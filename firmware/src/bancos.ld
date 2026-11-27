@@ -163,7 +163,7 @@ SECTIONS
     .mortos28 : { *(.mortos28.*) } > mortos28
     .mortos29 : { *(.mortos29.*) } > mortos29
     .mortos30 : { *(.mortos30.*) } > mortos30
-    .mortos31 : { *(.mortos31.*) } > mortos31
+    .mortos31 : { *(.mortos31.tela.rodata) *(.mortos31.*) } > mortos31   /* v178: as tabelas do radio no lugar delas (telas.c, RADIO_TAB_PASTAS), e o codigo depois */
     .mortos32 : { *(.mortos32.*) } > mortos32
     .mortos33 : { *(.mortos33.*) } > mortos33
     .mortos34 : { *(.mortos34.*) } > mortos34

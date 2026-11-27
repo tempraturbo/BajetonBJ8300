@@ -503,7 +503,7 @@ static const char SEM_ACENTO[65] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPsaaaaaaaceeee
  * (de pes), temperatura em graus Celsius, rumo em graus. */
 
 /* "DD MM.mmH" (graus com 2 ou 3 casas), de graus e centesimos de minuto. */
-static char *coordenada(char *p, unsigned graus, unsigned cmin, unsigned casas, unsigned letra)
+NOS_CAMINHOS static char *coordenada(char *p, unsigned graus, unsigned cmin, unsigned casas, unsigned letra)
 {
     p = numero(p, graus, casas);
     *p++ = ' ';
@@ -1324,9 +1324,11 @@ unsigned remoto_tecla(void);        /* remoto.c (v156): a varredura, ou a tecla 
 #define TECLAS  remoto_tecla
 unsigned remoto_retrato(unsigned);  /* remoto.c (v162): o retrato da tela pendente, so no laco do sinal; devolve a tecla */
 void luz_aplica(void);              /* tela.c: a luz na hora (v164: a tela apagada pelo controle remoto, remoto.c) */
+void cabo_vigia(void);              /* bancos.c (v178): a velocidade do cabo escolhida no CABLE SPEED */
 #else
 #define remoto_retrato(k) (k)
 #define luz_aplica()
+#define cabo_vigia()
 #endif
 FIRMWARE(COLUNAS, 0x01E43CF4);     void COLUNAS(unsigned);    /* o laco repoe as colunas com 60 */
 FIRMWARE(DESARMA_DW, 0x01E3FDE4);  void DESARMA_DW(void);     /* a dupla escuta no lado em evidencia */
@@ -1510,6 +1512,7 @@ unsigned gancho_teclas(void)
 {
     unsigned k = TECLAS(), t = TELA_APRS, j = INJETA, editor = MENU_TIPO == 7 && MENU_EDITANDO == 1;
 
+    cabo_vigia();                          /* v178: a serial na velocidade do CABLE SPEED, uma vez depois da partida */
     luz_aplica();                          /* v164: o PC apaga e acende a tela na hora; aqui, e nao no remoto_retrato, */
     k = remoto_retrato(k);                 /* fora do quadro dele, que a pilha do laco nao comporta */
     if (TECLA_PRESA) {                     /* a tecla que ja agiu segurada: nada passa ate soltar de vez */

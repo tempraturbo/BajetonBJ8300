@@ -161,7 +161,7 @@ struct estado {
     u8 bateria;            /* 0..3 = 1..4 tracos, 4 = so o contorno vermelho, 255 = sem pilha */
 };
 
-static u32 le32(u32 a)
+__attribute__((section(".mortos36.tela.text"), noinline)) static u32 le32(u32 a)   /* v178: fora do .livre */
 {
     return RAM(u8, a) | RAM(u8, a + 1) << 8 | RAM(u8, a + 2) << 16 | (u32)RAM(u8, a + 3) << 24;
 }
@@ -407,7 +407,7 @@ static char *numero(char *s, unsigned v, unsigned digitos)
 }
 
 /* Copia t para s com o 0 do fim; devolve onde o 0 ficou (v113: tambem a do mensagem.c). */
-static char *junta(char *s, const char *t)
+__attribute__((section(".mortos32.tela.text"), noinline)) static char *junta(char *s, const char *t)   /* v178: fora do .livre */
 {
     while ((*s = *t++) != 0)
         s++;
@@ -974,7 +974,7 @@ static void cena(const struct estado *e)
 
 /* O menu calado (v112): com a caixa da tela MESSAGES aberta, so ela se desenha, por cima da tela do RX que
  * o LCD guarda; com a tela voltando, nada. */
-static unsigned calado(void)
+__attribute__((section(".mortos31.tela.text"), noinline)) static unsigned calado(void)   /* v178: fora do .livre */
 {
     return MODO_TELA == 1 && (TELA_APRS & 11);
 }
@@ -1164,8 +1164,8 @@ void gancho_limite(unsigned x0, unsigned x1, unsigned y0, unsigned y1)
  * a quantidade de posicoes da tabela no byte 1 e uma marca por posicao a partir do byte 4. Os dois saem do
  * compilador com 0xFF no primeiro byte - para ficar no .rodata, nao no .bss - e zero no resto, e o
  * montar so escreve neles se achar exatamente isso. */
-const unsigned char menu_tabela[97 * 28] __attribute__((aligned(4))) = {0xFF};   /* v144: sem o MESSAGE e o SEND do Morse; v112: sem o MESSAGE e o SEND do APRS; v113: o RX GAIN; v167: o THRESHOLD */
-const unsigned char menu_textos[544] __attribute__((aligned(4))) = {0xFF};   /* o que o menu usa (v144) */
+const unsigned char menu_tabela[98 * 28] __attribute__((aligned(4))) = {0xFF};   /* v144: sem o MESSAGE e o SEND do Morse; v112: sem o MESSAGE e o SEND do APRS; v113: o RX GAIN; v167: o THRESHOLD; v178: o CABLE SPEED */
+const unsigned char menu_textos[548] __attribute__((aligned(4))) = {0xFF};   /* o que o menu usa (v144; v178: 548, o CABLE SPEED) */
 /* v176: o menu do radio em duas pastas, como o principal: a dos ajustes da banda e a CH MEMORY. O montar.py preenche as
  * tabelas dos itens de fabrica (RADIO_TABELAS): as duas pastas, que a entrada do menu do radio poe (0x01E49026); a CH
  * MEMORY (NAME, DELETE e SAVE, listas no molde do MEMCH); e os ajustes de FM e AM (o FM mostra so o MODE, o AM os 4) e os
@@ -1970,11 +1970,11 @@ u32 b_medidor(u32 estado, u32 nivel, u32 lado)
  * (luz_ciclo). */
 #define LUZ_FREQ     RAM(u8, 0x00014BE7)
 #define LUZ_PADRAO   3                      /* 240 Hz */
-static const u16 luz_prd[5] = {6000, 1200, 240, 25000, 10345};
+__attribute__((section(".mortos33.tela.rodata"))) static const u16 luz_prd[5] = {6000, 1200, 240, 25000, 10345};   /* v178: fora do .livre */
 /* O BRIGHTNESS (v61): o nivel no 0x9039 dos ajustes (b[0x14BE5], livre como os da v59), de 0 = 100% a
  * 4 = 10%, espacados para o olho; fora da faixa (o RESET de fabrica deixa 163) vale 100%. */
 #define BRILHO       RAM(u8, 0x00014BE5)
-static const u8 luz_ciclos[5] = {240, 144, 84, 48, 24};
+__attribute__((section(".mortos35.tela.rodata"))) static const u8 luz_ciclos[5] = {240, 144, 84, 48, 24};   /* v178: fora do .livre */
 #define CH2_T2_PWM   0x2E                   /* o CH2_T2_PWM_OUT do gpio.h do SDK */
 FIRMWARE(CANAL_SAIDA, 0x01E4370A); void CANAL_SAIDA(unsigned pino, unsigned fonte);
 

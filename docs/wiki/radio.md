@@ -40,7 +40,7 @@ em ordem alfabética, numa janela que mostra o que tem dentro de cada uma antes 
 | 11 MORSE | MESSAGES, SPEED, TONE |
 | 12 REPEATER | OFFSET, RPT TAIL CUT, RPT TAIL DELAY, TONE BURST, TX SHIFT |
 | 13 SCAN | SCAN ADD, SCAN RESUME, THRESHOLD |
-| 14 SYSTEM | ALARM MODE, BATTERY SAVE, BLUETOOTH, RESET, VERSION |
+| 14 SYSTEM | ALARM MODE, BATTERY SAVE, BLUETOOTH, CABLE SPEED (V4.3T, em teste), RESET, VERSION |
 | 15 TONES | RX CTCSS, RX DCS, TX CTCSS, TX DCS |
 | 16 TX | ROGER, TX TIMEOUT, VOX, VOX DELAY |
 | 17 WATCH | TRIPLE WATCH, TX SIDE, WATCH |
@@ -273,7 +273,7 @@ etiquetas coloridas e uma fonte própria:
 | 🔤 **Textos em inglês revisados** | 25 cadeias corrigidas e padronizadas (ex.: `VOICEPRI` → `ENCRYPT`), o `TDR` virou `TRIPLE WATCH`, porque com o TRIPLE a escuta é tripla, e o `TX-A/B` virou `TX SIDE`. O menu `VERSION` mostra `Firmware: V4.2T` |
 | 🏷️ **Nomes claros no menu** | Os nomes curtos de fábrica viraram nomes que dizem o que o item faz, iguais aos do Baofeng UV-17L: `SQL` é `SQUELCH`, `STE` é `TAIL CUT`, `BCL` é `BUSY LOCK`, `TXP` é `TX POWER`, `W/N` é `BANDWIDTH`, `TOT` é `TX TIMEOUT` e `MDF-A` é `SHOW A`, entre outros. A [tabela das pastas](#-menu-novo-tudo-em-pastas) traz todos, e a [seção 35](../engenharia-reversa.md#35-os-nomes-do-menu-desde-a-v141) lista o nome antigo de cada um |
 | 📶 **Bluetooth no TX** | O de fábrica desliga o Bluetooth a cada PTT, e o celular perdia o controle remoto. Com uma ligação aberta, ele agora fica ligado; sem ligação, é como de fábrica |
-| 🔌 **Cabo mais rápido** | A serial do cabo passa de 57600 a 460800 bauds. O Tempra Link e o driver do CHIRP descem sozinhos às velocidades de antes, para reconhecer os firmwares antigos |
+| 🔌 **Cabo mais rápido** | A serial do cabo passa de 57600 a 460800 bauds. O Tempra Link e o driver do CHIRP descem sozinhos às velocidades de antes, para reconhecer os firmwares antigos. Na V4.3T (em teste, ainda sem release), a velocidade se escolhe em **SYSTEM > CABLE SPEED**: 57600 (o padrão, a de fábrica), 115200 ou 460800; escolher outra grava e reinicia o rádio, e, se o cabo deixar de conversar, volte à última que funcionou |
 
 ### 🐞 Correções
 

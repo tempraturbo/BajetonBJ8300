@@ -1605,9 +1605,9 @@ DADO_NA_LIVRE const char titulo_porta[] = "NOISE GATE";
  * 4 HIGH. A porta: LOW (32) < DEFAULT (64) < MID (76) < HIGH (88) - a posicao troca o DEFAULT e o LOW, nos
  * dois sentidos. */
 DADO_NA_LIVRE const char *const porta_opcoes[5] = {"OFF", "LOW", "DEFAULT", "MID", "HIGH"};
-DADO_NA_LIVRE static const u8 porta_ordem[5] = {0, 2, 1, 3, 4};
+DADO_NOS_MORTOS(1) static const u8 porta_ordem[5] = {0, 2, 1, 3, 4};   /* v178: fora do .livre */
 /* O nivel e o limiar: quanto maior, mais corta (v80: o HIGH em 160 deixava o radio mudo; v81: MID 76, HIGH 88) */
-DADO_NA_LIVRE static const u8 porta_nivel[5] = {0, 64, 32, 76, 88};    /* 0: o bit 8 desligado */
+DADO_NOS_MORTOS(23) static const u8 porta_nivel[5] = {0, 64, 32, 76, 88};   /* 0: o bit 8 desligado; v178: fora do .livre */
 
 /* A DE-EMPHASIS (v85) mora no mesmo byte do expansor, nos bits 3:2 (os 1:0 sao o expansor): a marca
  * passa a ser so o nibble alto. O 0xC0 a 0xC3 de antes vale ON; o 208 do RESET (0xD0) continua sem a
@@ -1981,9 +1981,9 @@ FIRMWARE(NR_INICIA, 0x01E245F8);    unsigned NR_INICIA(u8 *, unsigned, unsigned,
 #define REDUCAO_RUIDO  (*(volatile u8 *)0x00014BDE)
 /* No menu, em ordem de quanto cortam (v82): LOW < MID < DEFAULT < HIGH, pela tabela do piso e da forca */
 DADO_NA_LIVRE const char *const nr_opcoes[5] = {"OFF", "LOW", "MID", "DEFAULT", "HIGH"};
-DADO_NA_LIVRE static const u8 nr_codigo[5] = {0, 2, 3, 1, 4};      /* a posicao no menu -> o codigo */
-DADO_NA_LIVRE static const u8 nr_posicao[5] = {0, 3, 1, 2, 4};     /* o codigo -> a posicao no menu */
-DADO_NA_LIVRE static const u32 nr_piso[3] = {0x3DCCCCCD, 0x3D4CCCCD, 0x3C23D70A};    /* 0,1 0,05 0,01 */
+DADO_NOS_MORTOS(5) static const u8 nr_codigo[5] = {0, 2, 3, 1, 4};   /* a posicao no menu -> o codigo; v178: fora do .livre */
+DADO_NOS_MORTOS(28) static const u8 nr_posicao[5] = {0, 3, 1, 2, 4};   /* o codigo -> a posicao no menu; v178: fora do .livre */
+__attribute__((section(".reserva.bancos"))) static const u32 nr_piso[3] = {0x3DCCCCCD, 0x3D4CCCCD, 0x3C23D70A};    /* 0,1 0,05 0,01; v178: fora do .livre */
 DADO_NA_LIVRE static const u32 nr_forca[3] = {0x3F99999A, 0x3FC00000, 0x40200000};   /* 1,2 1,5 2,5 */
 
 __attribute__((always_inline)) static inline unsigned nr_nivel(void)
@@ -2371,6 +2371,59 @@ void gancho_cabo(unsigned grava)
         return;
     }
     DADOS_CABO(grava);
+}
+
+/* ---------- a velocidade do cabo: SYSTEM > CABLE SPEED (v178, a V4.3T) ----------
+ * A partida de fabrica liga a serial do cabo a 57600 (0x01E54A92: o 0x01E4381A(baud) com a marca de abrir em zero so
+ * guarda a velocidade em [0x14760]) antes de ler os ajustes. Da v160 a v177 ela ia a 460800, que um cabo ou um radio
+ * que nao aguente deixa sem conversa nenhuma (issue #1: 57600 e 115200 funcionavam no mesmo cabo). Agora a partida fica
+ * nos 57600 de fabrica, e a escolha mora no 0x9023 dos ajustes (b[0x14BCF], que nada de fabrica le nem grava, como o
+ * 0x9022 do THRESHOLD): 0xD0 + a posicao no menu; fora disso (o 0xFF da flash apagada, o que as imagens de antes
+ * deixaram), 57600.
+ * Com 115200 ou 460800, o cabo_vigia (no gancho_teclas, a cada volta do laco do sinal) troca a velocidade uma vez, com
+ * a serial aberta (o dispositivo em [0x14784], que so a abertura 0x01E4378A grava) ainda nos 57600 da partida e fora
+ * da sessao do cabo (b[0x1666A]), pela sequencia da entrada do UPDATE (0x01E4C08E): o 0x01E433A0 fecha o dispositivo,
+ * refaz os aneis e liga a marca de abrir (b[0x1477C]), e o 0x01E4381A(baud) guarda a velocidade e, com a marca, abre
+ * na hora (0x01E4378A, nos pinos 61 e 62). Os 57600 guardados sao so os da partida: depois da troca, e no modo UPDATE
+ * (que poe os 115200 dele), a velocidade guardada e outra, e nada mais muda.
+ * O set faz o que o set de fabrica do Zone Or Channel fazia (0x01E3E25A): grava os ajustes (aqui pelo salva_menu, como
+ * o OK) e reinicia o radio (0x01E3E256), para a velocidade nova valer desde a partida. O get, o set e os textos sao do
+ * motor de menus de fabrica, e ficam no .livre, com o vigia. */
+#define CABO_ESCOLHA   (*(volatile u8 *)0x00014BCF)
+#define CABO_BAUD      (*(volatile u32 *)0x00014760)   /* a velocidade que o 0x01E4381A guardou */
+#define CABO_ABERTO    (*(volatile u32 *)0x00014784)   /* o dispositivo da serial; 0 fechada */
+#define CABO_SESSAO    (*(volatile u8 *)0x0001666A)
+#define CABO_PARTIDA   57600u
+FIRMWARE(SERIAL_FECHA, 0x01E433A0); void SERIAL_FECHA(void);
+FIRMWARE(SERIAL_LIGA, 0x01E4381A);  void SERIAL_LIGA(u32 baud);
+FIRMWARE(REINICIA, 0x01E3E256);     void REINICIA(void);
+DADO_NA_LIVRE const char titulo_cabo[] = "CABLE SPEED";
+DADO_NA_LIVRE static const char cabo_57600[] = "57600", cabo_115200[] = "115200", cabo_460800[] = "460800";
+DADO_NA_LIVRE const char *const cabo_opcoes[3] = {cabo_57600, cabo_115200, cabo_460800};
+
+NA_LIVRE_COD u16 cabo_le(void)
+{
+    unsigned n = CABO_ESCOLHA - 0xD0u;
+    return n < 3 ? n : 0;
+}
+
+NA_LIVRE_COD void cabo_grava(void)
+{
+    if (VALOR == cabo_le())
+        return;
+    CABO_ESCOLHA = (u8)(0xD0 + VALOR);     /* a lista so da 0 a 2 */
+    salva_menu();
+    REINICIA();
+}
+
+NA_LIVRE_COD void cabo_vigia(void)
+{
+    unsigned n = cabo_le();
+
+    if (n && CABO_ABERTO && CABO_BAUD == CABO_PARTIDA && !CABO_SESSAO) {
+        SERIAL_FECHA();
+        SERIAL_LIGA(115200u << (n - 1) * 2);    /* 1: 115200; 2: 460800 */
+    }
 }
 
 /* ---------- o tamanho do nome (v52) ----------

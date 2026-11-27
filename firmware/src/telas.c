@@ -504,7 +504,7 @@ static void triangulo(unsigned x, unsigned y, unsigned para_baixo, unsigned cor)
  * do menu do radio (v56) e para o radio_texto, mais abaixo. */
 static const char *const bandas_radio[5] = {"FM", "AM", "LSB", "USB", "CW"};
 
-static unsigned radio_banda(void)
+__attribute__((section(".mortos30.tela.text"), noinline)) static unsigned radio_banda(void)   /* v178: fora do .livre */
 {
     unsigned b = RADIO_BANDA;
 

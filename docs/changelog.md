@@ -5,6 +5,29 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v178 — Nov 27 — SYSTEM > CABLE SPEED, the cable speed, and V4.3T under test (not tested on the radio)
+
+GitHub issues #1 and #3: radios that went from the stock firmware to V4.2T worked, but neither Tempra Link nor CHIRP
+talked over the cable, and no byte came back at any of the three speeds; the same cable worked at 57600 with the stock
+CPS and at 115200 when flashing. The only thing only V4.2T's cable had was the UART at 460800 (v160). A hypothesis,
+not proven on their radios.
+
+- **The SYSTEM > CABLE SPEED item:** 57600, 115200 and 460800. The default is 57600, the stock speed, and with it boot is
+  the same as stock. Picking another one saves and restarts the radio; picking the same one does not restart. The switch
+  happens once after boot, through the same sequence the stock firmware uses on entering UPDATE mode
+  ([section 45](reverse-engineering.md#45-the-cable-speed-system--cable-speed-v178-v43t)).
+- **V4.3T:** v178 already carries its name, so it can become the stable one without rebuilding if it passes the owner's
+  tests. `BJ8300_BANK.anc` (outside `firmware/releases/`): sha256 `8ef7991299c49c44b46da7d194dce5ec3cd3cb910542f3203e99ccb880fcce85`.
+- **Tempra Link and the phone app:** `FAIXA` goes up to V4.3T, and the remote's screen drawing (`tempralink/tela`) was
+  rebuilt with the new item.
+- **CHIRP driver:** `FIRMWARES` goes up to V4.3T, and the module stays `bj8300_v4.2TEMPRA.py` until the release. It
+  already tried the three speeds.
+- **The cable scripts** (`tools/cabo`) try the three speeds, starting at 57600.
+
+Tested on the PC: the build ("tudo certo", the stacks the same as stock and the image the same size), the firmware
+tests, the CHIRP driver's, the remote drawing's and Tempra Link's. On the radio, not yet: still to pick 115200 and 460800
+and see Tempra Link talk at the chosen speed, and to check that UPDATE mode and the PWM backlight stay the same.
+
 ## V4.2T — Nov 20 — the AM, FM and SSB radio memories, the held arrow in the spectrum and the VFO label
 
 v177 becomes **V4.2T**, at the owner's request, in place of V4.1T, which never went out: the release gets the AM, FM and

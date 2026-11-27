@@ -3681,3 +3681,50 @@ read.
 Tested on the PC: the build (`tudo certo`, the stack and the image of the same size), the firmware tests and, in
 `teste_rx.py` (section 13), the three lists in the three bands, with the names sector and the stock routines emulated as
 mapped above (38 checks). On the radio, not yet.
+
+## 45. The cable speed: SYSTEM > CABLE SPEED (v178, V4.3T)
+
+**Why.** GitHub issue #1 (a BJ-8300 V01T32 that came with V0.13): with V4.2T neither Tempra Link nor CHIRP talked over
+the cable, and no byte came back at any of the three speeds; the same cable worked at 57600 (the stock CPS, with V0.12)
+and at 115200 (flashing, in UPDATE mode); over Bluetooth the radio accepted the magic and answered the `F`. The only
+thing only V4.2T's cable had was the UART at 460800 (section 38, v160). A hypothesis, not proven on his radio.
+
+**Boot.** The board setup (`0x01E546E8`, called at `0x01E574A2` by the boot `0x01E57472`) clears the serial
+configuration (`0x01E4335A`: the routines of the configuration at `0x1475C` become the empty ones and the flags
+`b[0x14778]` and `b[0x1477C]` go to 0) and, at `0x01E54A92`, calls `0x01E4381A(baud)`, which stores the configuration
+(the open `0x01E4378A` at `+0`, the speed at `[0x14760]`, the tick `0x01E4E074` at `+20` and the end of sending
+`0x01E4DFFA` at `+24`) and sets `b[0x14778]`; with flag `b[0x1477C]` at 0, it does not open. Who opens it on a normal
+boot was not found in the disassembly (no 32-bit pointer to the configuration, no read of its `+0`): the open device is
+in `[0x14784]`, which only the open writes (`0x01E437E6`), and sending over the serial (`0x01E4DFB6`) depends on it. The
+settings load (`0x01E56084`, called at `0x01E56CB6`: the settings at `0x01E564A0`, `gancho_partida` at `0x01E56AE8`)
+comes **after** the board setup: the saved value is no use at that point of boot. The other boot path (`0x01E56CA2`,
+screen mode 5 without the load) closes the serial at `0x01E55AF4`.
+
+**The switch with the radio on.** The UPDATE mode entry (`0x01E4C08E`) calls `0x01E433A0` (the empty routines, closes
+the device if `[0x14784]` is not 0, rebuilds the rings and sets `b[0x1477C]`) and `0x01E4381A(115200)`, which, with the
+flag, opens at once on pins 61 and 62 (`0x01E4378A(baud, 61, 62)`). They are the only two callers of `0x01E4381A` and,
+with `0x01E55AF8`, those of `0x01E433A0`.
+
+**v178.** Boot stays at the stock 57600 (the v160 patch is gone; `conferir.py` checks the bytes and the UPDATE entry).
+The choice lives at `0x9023` of the settings (`b[0x14BCF]`), which nothing stock reads or writes (offset 1359 does not
+appear in the flash or the RAM disassembly, its neighbors 1357 and 1367 do, and the boot check only looks from `0x14BD7`
+to `0x14BDD`): `0xD0` + the position (0 57600, 1 115200, 2 460800); anything else, 57600. `cabo_vigia` (in
+`gancho_teclas`, on every turn of the signal loop) switches once, with the serial open (`[0x14784]`), still at boot's
+57600 (`[0x14760]`) and outside a session (`b[0x1666A]`), through the same pair as the UPDATE entry; the stored 57600
+only exists before the switch, and UPDATE sets 115200, so nothing else changes. The set (`cabo_grava`) does what the
+stock set of Zone Or Channel did (`0x01E3E25A`, dead since v43): it saves (here through `salva_menu`, like OK) and
+restarts through the stock routine `0x01E3E256` (a `goto` to RAM `0x0200010A`, which sets bit 4 of register `0xA0`), and
+the speed applies from boot. Picking the same one does not restart.
+
+**The space.** The item needs one more slot in the table (98, 28 B) and 4 B in `menu_textos` (548). To fit in `.livre`,
+routines and tables only our code uses moved out of it into the dead ranges: `coordenada` to `.caminhos`, `calado` to
+`.mortos31` (`bancos.ld` puts the radio tables first, where `telas.c` reads them), `le32` to `.mortos36`, `radio_banda`
+to `.mortos30`, `junta` to `.mortos32`, `luz_prd` to `.mortos33`, `luz_ciclos` to `.mortos35`, `nr_piso` to `.reserva`
+and the four small port and NR tables to `.mortos1`, `.mortos5`, `.mortos23` and `.mortos28`. `.mortos37` and
+`.mortos38` keep only the radio tables. The option texts are named arrays in `.livre` (anonymous ones would go to the
+end of the image, which has 2 B).
+
+Tested on the PC: the build (`tudo certo`, the four stacks the same as stock: `gancho_teclas` with the watcher stays at
+496 B), the firmware and driver tests (`teste_clonagem.py` with the three speeds). On the radio, not yet: still to prove
+the switch at boot (pick 115200 and 460800 and see Tempra Link talk at the chosen speed) and that UPDATE mode and the
+PWM backlight stay the same after it.

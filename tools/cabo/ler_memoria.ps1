@@ -69,18 +69,22 @@ function Acha($dados, $texto) {
 $p = New-Object System.IO.Ports.SerialPort $Porta, 57600, 'None', 8, 'One'
 $p.ReadTimeout = 1500
 $p.WriteTimeout = 1500
-Write-Host "abrindo $Porta a 57600..."
+Write-Host "abrindo $Porta..."
 $p.Open()
 try {
-    $p.DiscardInBuffer(); $p.DiscardOutBuffer()
-
-    # 1. modo de programacao: o magic ate cinco vezes, esperando o ACK
+    # 1. modo de programacao: o magic, duas vezes em cada velocidade (V4.3T: o radio parte a 57600 e fica na do
+    #    SYSTEM > CABLE SPEED; da v160 a v177, 460800; da v157 a v159, 115200; o de fabrica, 57600)
     $ok = $false
-    for ($tentativa = 1; $tentativa -le 5 -and -not $ok; $tentativa++) {
-        $p.Write($MAGIC, 0, $MAGIC.Length)
-        try { $ok = (Le-Exato $p 1)[0] -eq $ACK } catch { $ok = $false }
+    foreach ($baud in 57600, 115200, 460800) {
+        $p.BaudRate = $baud
+        $p.DiscardInBuffer(); $p.DiscardOutBuffer()
+        for ($tentativa = 1; $tentativa -le 2 -and -not $ok; $tentativa++) {
+            $p.Write($MAGIC, 0, $MAGIC.Length)
+            try { $ok = (Le-Exato $p 1)[0] -eq $ACK } catch { $ok = $false }
+        }
+        if ($ok) { Write-Host "o radio respondeu a $baud"; break }
     }
-    if (-not $ok) { throw 'o radio nao aceitou o modo de programacao (ligado? cabo? CHIRP aberto?)' }
+    if (-not $ok) { throw 'o radio nao aceitou o modo de programacao a 57600, 115200 nem 460800 (ligado? cabo? CHIRP aberto?)' }
 
     # 2. identificacao e 3. configuracao da cifra
     $p.Write([byte[]][char[]]'F', 0, 1)

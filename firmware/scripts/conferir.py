@@ -1032,6 +1032,19 @@ for sitio, antes, depois, oque in montar.SERIAL_REMENDOS:
     if not ok:
         erros.append(f'serial: remendo errado em {sitio:#x}')
 previsto_tela += [(s_, s_ + len(a_) - 1, 'serial: ' + d_) for s_, a_, _, d_ in montar.SERIAL_REMENDOS]
+# v178: sem remendo, a partida liga o cabo a 57600, com os bytes de fabrica, e a entrada do UPDATE segue a 115200; a
+# troca para o CABLE SPEED (bancos.c, cabo_vigia) chama as duas rotinas da entrada do UPDATE.
+if not montar.SERIAL_REMENDOS:
+    o, u = montar.SERIAL_EM - montar.BASE_APP, montar.SERIAL_UPDATE_EM - montar.BASE_APP
+    ok = (bytes(app_velho[o:o + 8]) == bytes(app[o:o + 8])
+          and bytes(app[o:o + 4]) == montar.SERIAL_FABRICA and montar.imediato_rotacionado(app[o:o + 4]) == 57600
+          and bytes(app[o + 4:o + 8]) == montar.monta_call(montar.SERIAL_EM + 4, montar.SERIAL_LIGA)
+          and bytes(app_velho[u:u + 8]) == bytes(app[u:u + 8]) and montar.imediato_rotacionado(app[u:u + 4]) == 115200
+          and bytes(app[u - 4:u]) == montar.monta_call(montar.SERIAL_UPDATE_EM - 4, 0x01E433A0))
+    print(f'4x. serial {montar.SERIAL_EM:#x}: a partida a 57600 de fabrica, e a entrada do UPDATE '
+          f'({montar.SERIAL_UPDATE_EM - 4:#x}: fecha, liga a 115200) intacta: ' + ('ok' if ok else 'FALHOU'))
+    if not ok:
+        erros.append('serial: a partida ou a entrada do UPDATE mudou')
 # v65: o ponteiro da tecla 0 do editor: de fabrica o da sequencia original, remendado o da nossa, que
 # tem de estar no .livre e trazer o espaco primeiro e o 0 no fim. v86: o do bloco do microfone, o
 # gancho_mic, tambem no .livre.

@@ -137,7 +137,7 @@ ACK = b'\x06'
 # map here is theirs. From v170 (V3.8T) on, the extended read of 0x3F0000 answers b'TEMPRA ' and the version; the
 # firmwares before it answer what the chip has there, without that prefix, and are refused like any other one outside
 # the range: the radio could keep something else where this driver writes.
-FIRMWARES = ('V3.8T', 'V4.2T')
+FIRMWARES = ('V3.8T', 'V4.3T')
 VERSION_ADDRESS = 0x3F0000
 
 
@@ -1109,8 +1109,9 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
     # the channel scramble with the firmware's options, in menu order (see SCRAMBLE_OPTIONS)
     _scramble_map = [(name, v << 2) for name, v in zip(SCRAMBLE_OPTIONS, SCRAMBLE_VALUES)]
 
-    # The cable at 460800 from firmware v160 on and at 115200 from v157 to v159 (both set the UART at boot,
-    # 0x01E54A8E; the stock firmware and TEMPRA up to v156 keep 57600). The session opens at 460800 and, with no answer
+    # The cable at 460800 from firmware v160 to v177 and at 115200 from v157 to v159 (both set the UART at boot,
+    # 0x01E54A8E; the stock firmware and TEMPRA up to v156 keep 57600). Since v178 (V4.3T) the radio boots at 57600 and
+    # then goes to the speed chosen in SYSTEM > CABLE SPEED (57600, 115200 or 460800). The session opens at 460800 and, with no answer
     # at all, at each slower speed in turn: the tries at the wrong speed reach the radio as noise, and its PROGRAM
     # matcher (0x01E3FD12) looks for the first 'G' and the 7 bytes after it, so the five tries at the right speed
     # still get through.

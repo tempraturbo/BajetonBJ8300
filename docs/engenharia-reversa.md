@@ -3613,3 +3613,50 @@ leem.
 Testado no PC: o build (`tudo certo`, a pilha e a imagem do mesmo tamanho), os testes do firmware e, no `teste_rx.py`
 (seção 13), as três listas nas três bandas, com o setor dos nomes e as rotinas de fábrica imitados como estão mapeados
 acima (38 conferências). No rádio, ainda não.
+
+## 45. A velocidade do cabo: SYSTEM > CABLE SPEED (v178, a V4.3T)
+
+**Por quê.** A issue #1 do GitHub (um BJ-8300 V01T32 que veio com o V0.13): com a V4.2T, nem o Tempra Link nem o CHIRP
+conversavam pelo cabo, e nenhum byte voltava em nenhuma das três velocidades; o mesmo cabo funcionava a 57600 (o CPS de
+fábrica, com o V0.12) e a 115200 (a gravação, no modo UPDATE); pelo Bluetooth o rádio aceitou o magic e respondeu o `F`.
+A única coisa que só o cabo da V4.2T tinha era a UART a 460800 (seção 38, v160). Hipótese, sem prova no rádio dele.
+
+**A partida.** A placa (`0x01E546E8`, chamada em `0x01E574A2` pela partida `0x01E57472`) zera a configuração da serial
+(`0x01E4335A`: as rotinas da configuração em `0x1475C` viram as vazias e as marcas `b[0x14778]` e `b[0x1477C]` vão a 0) e,
+em `0x01E54A92`, chama `0x01E4381A(baud)`, que guarda a configuração (a abertura `0x01E4378A` em `+0`, a velocidade em
+`[0x14760]`, o tique `0x01E4E074` em `+20` e o fim do envio `0x01E4DFFA` em `+24`) e liga `b[0x14778]`; com a marca
+`b[0x1477C]` em 0, não abre. Quem abre na partida normal não foi achado no desmontado (nenhum ponteiro de 32 bits para a
+configuração, nenhuma leitura do `+0` dela): o dispositivo aberto fica em `[0x14784]`, que só a abertura grava
+(`0x01E437E6`), e o envio pela serial (`0x01E4DFB6`) depende dele. A carga dos ajustes (`0x01E56084`, chamada em
+`0x01E56CB6`: os ajustes em `0x01E564A0`, o `gancho_partida` em `0x01E56AE8`) vem **depois** da placa: o valor salvo não
+serve no ponto da partida. O outro caminho da partida (`0x01E56CA2`, o modo de tela 5 sem a carga) fecha a serial em
+`0x01E55AF4`.
+
+**A troca com o rádio ligado.** A entrada do modo UPDATE (`0x01E4C08E`) chama `0x01E433A0` (as rotinas vazias, fecha o
+dispositivo se `[0x14784]` não é 0, refaz os anéis e liga `b[0x1477C]`) e `0x01E4381A(115200)`, que, com a marca, abre na
+hora nos pinos 61 e 62 (`0x01E4378A(baud, 61, 62)`). São os dois únicos chamadores do `0x01E4381A` e, com o `0x01E55AF8`,
+os do `0x01E433A0`.
+
+**A v178.** A partida fica nos 57600 de fábrica (o remendo da v160 saiu; o `conferir.py` confere os bytes e a entrada do
+UPDATE). A escolha mora no `0x9023` dos ajustes (`b[0x14BCF]`), que nada de fábrica lê nem grava (o deslocamento 1359 não
+aparece no desmontado da flash nem no da RAM, os vizinhos 1357 e 1367 aparecem, e a conferência da partida só olha de
+`0x14BD7` a `0x14BDD`): `0xD0` + a posição (0 57600, 1 115200, 2 460800); fora disso, 57600. O `cabo_vigia` (no
+`gancho_teclas`, a cada volta do laço do sinal) troca uma vez, com a serial aberta (`[0x14784]`), ainda nos 57600 da
+partida (`[0x14760]`) e fora da sessão (`b[0x1666A]`), pelo mesmo par da entrada do UPDATE; os 57600 guardados só existem
+antes da troca, e o UPDATE põe 115200, então nada mais muda. O set (`cabo_grava`) faz o que o set de fábrica do Zone Or
+Channel fazia (`0x01E3E25A`, morto desde a v43): grava (aqui pelo `salva_menu`, como o OK) e reinicia pela rotina de
+fábrica `0x01E3E256` (um `goto` para a RAM `0x0200010A`, que liga o bit 4 do registrador `0xA0`), e a velocidade vale
+desde a partida. Escolher a mesma não reinicia.
+
+**O espaço.** O item pede uma vaga a mais na tabela (98, 28 B) e 4 B no `menu_textos` (548). Para caber no `.livre`,
+saíram dele, para as faixas mortas, rotinas e tabelas que só o nosso código usa: o `coordenada` para o `.caminhos`, o
+`calado` para o `.mortos31` (o `bancos.ld` põe as tabelas do rádio antes, no lugar que o `telas.c` lê), o `le32` para o
+`.mortos36`, o `radio_banda` para o `.mortos30`, o `junta` para o `.mortos32`, o `luz_prd` para o `.mortos33`, o
+`luz_ciclos` para o `.mortos35`, o `nr_piso` para o `.reserva` e as quatro tabelinhas da porta e da NR para o `.mortos1`,
+`.mortos5`, `.mortos23` e `.mortos28`. O `.mortos37` e o `.mortos38` seguem só com as tabelas do rádio. Os textos das
+opções são vetores com nome no `.livre` (os anônimos iriam para o fim da imagem, que tem 2 B).
+
+Testado no PC: o build (`tudo certo`, as quatro pilhas iguais às de fábrica: o `gancho_teclas` com o vigia fica em
+496 B), os testes do firmware e do driver (o `teste_clonagem.py` com as três velocidades). No rádio, ainda não: falta
+provar a troca na partida (escolher 115200 e 460800 e ver o Tempra Link conversar na velocidade escolhida) e que o
+modo UPDATE e a luz por PWM seguem iguais depois dela.

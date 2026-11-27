@@ -63,18 +63,25 @@ function Entra-Programacao($p) {
     # sincronia o casamento falha e esse 'U' sobra como comando solto - o radio entra em UPDATE
     # sozinho. Por isso: tres tentativas no maximo, e qualquer resposta que nao seja o ACK para
     # tudo na hora (o radio esta em outro estado; a saida e desligar e ligar).
-    $p.DiscardInBuffer(); $p.DiscardOutBuffer()
-    for ($i = 1; $i -le 3; $i++) {
-        $p.Write($MAGIC, 0, $MAGIC.Length)
-        try {
-            $b = (Le-Exato $p 1)[0]
-            if ($b -eq $ACK) { return "modo de programacao ok (tentativa $i)" }
-            throw ('o radio respondeu 0x{0:X2} em vez do ACK: ele nao esta na tela normal. ' -f $b) +
-                  'Desligue e ligue o radio (sem segurar botao) e rode de novo.'
-        } catch [TimeoutException] { $p.DiscardInBuffer() }
+    #
+    # A velocidade (V4.3T): o radio parte a 57600 e fica na do SYSTEM > CABLE SPEED (57600, 115200 ou 460800); da v160
+    # a v177 era sempre 460800, e da v157 a v159, 115200. Cada uma tem duas tentativas, como no Tempra Link: o magic na
+    # velocidade errada chega ao radio como ruido, e um 'G' no ruido estraga so a primeira tentativa da certa.
+    foreach ($baud in 57600, 115200, 460800) {
+        $p.BaudRate = $baud
+        $p.DiscardInBuffer(); $p.DiscardOutBuffer()
+        for ($i = 1; $i -le 2; $i++) {
+            $p.Write($MAGIC, 0, $MAGIC.Length)
+            try {
+                $b = (Le-Exato $p 1)[0]
+                if ($b -eq $ACK) { return "modo de programacao ok a $baud (tentativa $i)" }
+                throw ('o radio respondeu 0x{0:X2} em vez do ACK: ele nao esta na tela normal. ' -f $b) +
+                      'Desligue e ligue o radio (sem segurar botao) e rode de novo.'
+            } catch [TimeoutException] { $p.DiscardInBuffer() }
+        }
     }
-    throw 'o radio nao respondeu ao magic: desligue e ligue o radio (sem segurar botao), confira ' +
-          'que a tela normal apareceu, e feche CHIRP/CPS/BinTalk antes de rodar de novo.'
+    throw 'o radio nao respondeu ao magic a 57600, 115200 nem 460800: desligue e ligue o radio (sem segurar botao), ' +
+          'confira que a tela normal apareceu, e feche CHIRP/CPS/BinTalk antes de rodar de novo.'
 }
 
 function Identifica($p) {

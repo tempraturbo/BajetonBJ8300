@@ -394,9 +394,9 @@ PONTEIRO_ANTES = bytes.fromhex('40e03834651c')     # r0 = 13368 ; r5 = r6 + r0
 # devolve a tabela e, se o menu foi fechado de dentro de um grupo, poe o grupo em [+6], que a entrada
 # le logo depois (0x01E4CBCA). Na chamada, r1..r3 estao mortos (escritos antes de lidos depois dela)
 # e o r4 (0, lido em 0x01E4CBC6) a chamada preserva.
-MENU_VAGAS = 97                                    # v65: 87 com as pastas MORSE e APRS; v108: 97 com o EQ; v112: 95; v113: 96; v144: 95; v167: 97
+MENU_VAGAS = 98                                    # v65: 87 com as pastas MORSE e APRS; v108: 97 com o EQ; v112: 95; v113: 96; v144: 95; v167: 97; v178: 98
 TABELA_SIMBOLO = 'menu_tabela'
-TEXTOS_SIMBOLO, TEXTOS_VAGAS = 'menu_textos', 544   # v111: o que o menu usa (era 640); v144: 532; v143: 536; v140: 528; v112: 520; v113: 524; item novo pede mais
+TEXTOS_SIMBOLO, TEXTOS_VAGAS = 'menu_textos', 548   # v111: o que o menu usa (era 640); v144: 532; v143: 536; v140: 528; v112: 520; v113: 524; v178: 548; item novo pede mais
 R5_R0 = bytes.fromhex('0516')
 
 # v53: os grupos do menu (src/telas.c), um nivel acima dos itens, a pedido do dono. Cada item fica em
@@ -417,7 +417,7 @@ GRUPOS = {
             'EQ BASS TX', 'EQ TREBLE TX'),                             # v108
     'REPEATER': ('OFFSET', 'RPT TAIL CUT', 'RPT TAIL DELAY', 'TONE BURST', 'TX SHIFT'),
     'SCAN': ('SCAN ADD', 'SCAN RESUME', 'THRESHOLD'),                  # v167: o THRESHOLD
-    'SYSTEM': ('ALARM MODE', 'BATTERY SAVE', 'BLUETOOTH', 'RESET', 'VERSION'),
+    'SYSTEM': ('ALARM MODE', 'BATTERY SAVE', 'BLUETOOTH', 'CABLE SPEED', 'RESET', 'VERSION'),   # v178: o CABLE SPEED
     'TONES': ('RX CTCSS', 'RX DCS', 'TX CTCSS', 'TX DCS'),
     'TX': ('ROGER', 'TX TIMEOUT', 'VOX', 'VOX DELAY'),
     'WATCH': ('TRIPLE WATCH', 'TX SIDE', 'WATCH'),
@@ -529,6 +529,9 @@ ITENS = [
     # v167: o S minimo para a busca parar (bancos.c), uma lista no molde do TDR, como o BRIGHTNESS
     dict(nome='THRESHOLD', molde=TDR_ITEM, flags=0, maximo=9, get='limiar_le', set='limiar_grava',
          titulo='titulo_limiar', exibe='limiar_opcoes', opcoes_cn='limiar_opcoes'),
+    # v178: a velocidade da serial do cabo (bancos.c), uma lista no molde do TDR; o set grava e reinicia o radio
+    dict(nome='CABLE SPEED', molde=TDR_ITEM, flags=0, maximo=3, get='cabo_le', set='cabo_grava',
+         titulo='titulo_cabo', exibe='cabo_opcoes', opcoes_cn='cabo_opcoes'),
 ]
 
 # Itens nossos logo depois de um de fabrica (indice original -> itens): o MDF-C na sequencia do MDF-A e
@@ -904,6 +907,9 @@ BUSCA = ('busca_sinal', 'limiar_le', 'limiar_grava', 'limiar_opcoes', 'titulo_li
 NA_LIVRE += BUSCA
 PRECISA += BUSCA
 PRECISA += ('busca_sintonizou', 'noaa_avanca')   # v168: a espera por canal (no .text; a do modo 3 e o gancho_scan)
+CABO = ('cabo_le', 'cabo_grava', 'cabo_vigia', 'cabo_opcoes', 'titulo_cabo')   # v178: o CABLE SPEED
+NA_LIVRE += CABO
+PRECISA += CABO
 
 # v65: o Morse e o APRS (src/mensagem.c, inteiro no .livre). Duas pastas novas, e o envio pela TX de
 # fabrica: o SEND so arma, a chamada da ida do PTT no laco do sinal (0x01E46540) liga a TX como o PTT,
@@ -1060,9 +1066,11 @@ BARRAMENTO_REMENDOS = ((0x01E39D60, bytes.fromhex('4027'), bytes.fromhex('4021')
 # imediato dessa instrucao e o (0x80 | os 7 bits de baixo) rotacionado pelos 9 de cima: 0xE1 rotacionado da 57600
 # (0c61), 115200 (0be1) e 460800 (0ae1), conferido no montador da JieLi. O modo UPDATE fica nos 115200 dele. O CHIRP e
 # o Tempra Link tentam 460800, 115200 (v157 a v159) e 57600.
-SERIAL_REMENDOS = ((0x01E54A8E, bytes.fromhex('60e0610c'), bytes.fromhex('60e0e10a'),
-                    'a serial do cabo a 460800 (era 57600)'),)
-SERIAL_BAUD = 460800
+# v178: a partida volta aos 57600 de fabrica (o remendo saiu), e o CABLE SPEED (bancos.c, cabo_vigia) passa a 115200 ou
+# a 460800 depois dela, pela sequencia da entrada do UPDATE. O conferir.py confere os bytes de fabrica.
+SERIAL_REMENDOS = ()
+SERIAL_EM, SERIAL_FABRICA = 0x01E54A8E, bytes.fromhex('60e0610c')
+SERIAL_BAUD = 57600
 SERIAL_LIGA, SERIAL_UPDATE_EM = 0x01E4381A, 0x01E4C092
 
 

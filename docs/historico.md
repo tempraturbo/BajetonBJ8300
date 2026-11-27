@@ -5,6 +5,29 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v178 — 27/11 — SYSTEM > CABLE SPEED, a velocidade do cabo, e a V4.3T em teste (sem teste no rádio)
+
+As issues #1 e #3 do GitHub: rádios que saíram do firmware de fábrica para a V4.2T funcionavam, mas nem o Tempra Link
+nem o CHIRP conversavam pelo cabo, e nenhum byte voltava em nenhuma das três velocidades; o mesmo cabo funcionava a 57600
+com o CPS de fábrica e a 115200 na gravação. A única coisa que só o cabo da V4.2T tinha era a UART a 460800 (v160).
+Hipótese, sem prova no rádio deles.
+
+- **O item SYSTEM > CABLE SPEED:** 57600, 115200 e 460800. O padrão é 57600, a velocidade de fábrica, e com ele a
+  partida fica igual à de fábrica. Escolher outra grava e reinicia o rádio; escolher a mesma não reinicia. A troca é uma
+  vez depois da partida, pela mesma sequência que a fábrica usa na entrada do modo UPDATE
+  ([seção 45](engenharia-reversa.md#45-a-velocidade-do-cabo-system--cable-speed-v178-a-v43t)).
+- **A V4.3T:** a v178 já sai com o nome dela, para virar a estável sem compilar de novo se passar nos testes do dono.
+  `BJ8300_BANK.anc` (fora de `firmware/releases/`): sha256 `8ef7991299c49c44b46da7d194dce5ec3cd3cb910542f3203e99ccb880fcce85`.
+- **Tempra Link e app do celular:** a `FAIXA` vai até a V4.3T, e o desenho da tela do remoto (`tempralink/tela`) foi
+  recompilado com o item novo.
+- **Driver do CHIRP:** os `FIRMWARES` vão até a V4.3T, e o módulo segue `bj8300_v4.2TEMPRA.py` até o release. Ele já
+  tentava as três velocidades.
+- **Os scripts do cabo** (`tools/cabo`) tentam as três velocidades, a partir de 57600.
+
+Testado no PC: o build ("tudo certo", as pilhas iguais às de fábrica e a imagem do mesmo tamanho), os testes do firmware,
+os do driver do CHIRP, os do desenho do remoto e os do Tempra Link. No rádio, ainda não: falta escolher 115200 e 460800 e
+ver o Tempra Link conversar na velocidade escolhida, e conferir que o modo UPDATE e a luz por PWM seguem iguais.
+
 ## V4.2T — 20/11 — as memórias do rádio de AM, FM e SSB, a seta segurada no espectro e a etiqueta VFO
 
 A v177 vira a **V4.2T**, a pedido do dono, no lugar da V4.1T, que não chegou a sair: entram no release as memórias do
