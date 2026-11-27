@@ -220,6 +220,11 @@ com o rádio (os canais se editam pelo CHIRP, nos modelos de fábrica) até o TE
 Ao abrir, o Tempra Link procura no GitHub também uma versão mais nova dele mesmo. Havendo, ele pergunta se atualiza:
 baixa, confere pelo SHA-256, põe a nova no lugar desta e a abre. O botão **Atualizar o Tempra Link** faz o mesmo depois.
 
+No Tempra Link 1.1 (com a V4.3T, ainda sem release), o aviso é uma faixa no alto da janela, e o botão dela pergunta
+antes de atualizar. Outras duas faixas aparecem depois de ler o rádio: a do firmware TEMPRA mais novo que o dele, que
+leva à página Firmware, e, se o cabo conversou abaixo de 460800, a do **SYSTEM > CABLE SPEED**, que explica como subir
+a velocidade e tem a opção **Não mostrar mais**. O **×** esconde a faixa até fechar o programa.
+
 ## 12. Backup e registro
 
 - **Cada leitura do rádio guarda um backup sozinha,** em `%LOCALAPPDATA%\TempraLink\backups` (o botão **Abrir a pasta
@@ -256,11 +261,17 @@ por 6 s, e os achados entram na lista. Pelo Bluetooth vão a leitura, a gravaç�
 tela; o firmware só se grava pelo cabo. No rádio, o controle remoto pelo Bluetooth funcionou com o app do celular; a
 leitura e a gravação por ele ainda não foram testadas.
 
+No Tempra Link 1.1, cada escrita pelo Bluetooth do Windows espera a confirmação antes da próxima: no 1.0 os pedidos
+podiam chegar embaralhados ao rádio, que recusava a cifra. Escolher o Bluetooth na lista de portas também deixou de dar
+erro ao fechar a lista. Sem teste no rádio.
+
 ## 15. Problemas comuns
 
 - **A porta não aparece:** ligue o cabo e clique em **Atualizar**. Se ainda não aparece, instale o driver do CH340.
 - **"O rádio não respondeu"** ao ler ou no controle remoto: o rádio tem de estar ligado normalmente, fora do UPDATE, com
   o plugue do cabo bem encaixado. Feche o CHIRP, o CPS e o BinTalk.
+  Na V4.3T, se você subiu o **SYSTEM > CABLE SPEED** e o PC deixou de achar o rádio, volte-o para a velocidade de
+  antes: o cabo não aguenta a mais alta.
 - **"Este rádio está com o firmware ..., antigo para este Tempra Link"**, ou com o de fábrica: grave a V4.2T pela página
   Firmware ([As versões do firmware](#13-as-versões-do-firmware)).
 - **"O rádio mudou desde a leitura (...). Nada foi gravado"**: o rádio foi mexido depois da leitura. Leia de novo e refaça as

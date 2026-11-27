@@ -5,6 +5,29 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link 1.1 — Nov 27 — Bluetooth on Windows, the new-version bands and the cable speed notice (not tested on the radio)
+
+From GitHub issues #1 and #3 and from a crash the owner found in Tempra Link 1.0:
+
+- **Writing over Bluetooth on Windows:** Delphi's `WriteCharacteristic` returns before sending, and the value was read
+  later, when it could already be the next request's; above 20 B the radio got the requests scrambled and refused the
+  cipher ("The radio did not accept the protocol's cipher", in issue #1). Now each write waits for its confirmation (up
+  to 3 s) before the next one. Nothing changes on Android.
+- **The crash when choosing Bluetooth:** the Windows search (the WinRT watcher) runs on a thread without COM, and closing
+  the port list raised an access violation. The program now turns on the process's COM (`CoIncrementMTAUsage`) at
+  startup.
+- **The bands at the top of the window:** the one for a new Tempra Link, in place of the question at startup (its button
+  asks and updates); the one for new firmware, after reading the radio, when GitHub has a TEMPRA newer than the radio's
+  (its button goes to the Firmware page); and the cable speed one, when V4.3T talked below 460800: it explains SYSTEM >
+  CABLE SPEED and says to go back to the last speed that worked, with **Don't show again**. The × hides the band until
+  the program closes.
+- **"The radio did not answer"**, over the cable, gets the hint to set the radio's CABLE SPEED back to the previous
+  speed.
+
+Tested on the PC: `compilar.bat` (all tests passed) and the bands in a copy with forced values. The crash when choosing
+Bluetooth was reproduced and fixed in a small program; writing over Bluetooth with the radio, the band for a published
+new Tempra Link and the speed band with the radio, not yet.
+
 ## v178 — Nov 27 — SYSTEM > CABLE SPEED, the cable speed, and V4.3T under test (not tested on the radio)
 
 GitHub issues #1 and #3: radios that went from the stock firmware to V4.2T worked, but neither Tempra Link nor CHIRP

@@ -18,7 +18,7 @@ uses
   TelaBJ, EditorRoger, GravadorBJ, Atualizacao, Compatibilidade;
 
 const
-  VERSAO_TEMPRA_LINK = '1.0';  // a mesma do Recursos.rc e a do nome do .exe nos releases (TempraLink-BJ8300_v1.0.exe)
+  VERSAO_TEMPRA_LINK = '1.1';  // a mesma do Recursos.rc e a do nome do .exe nos releases (TempraLink-BJ8300_v1.0.exe)
 
 type
   TFim = (fOk, fCancelado, fFalha, fSemRadio, fConflito, fIncompativel, fErro);
@@ -276,7 +276,14 @@ type
     FPrograma: TRelease;        // o Tempra Link mais novo do GitHub
     FProcurou: Boolean;         // o GitHub já respondeu, ou o FErroRelease diz por que não
     FErroRelease: string;
-    FOfereceu: Boolean;         // a pergunta do Tempra Link novo já se fez desde que a janela abriu
+    // 1.1: as faixas no alto da janela (NovaFaixa, MostraFaixas): o Tempra Link novo, o firmware novo para o rádio e a
+    // velocidade do cabo; o x de cada uma a esconde até a janela fechar
+    FFaixaPrograma, FFaixaFirmware, FFaixaVelocidade: TPanel;
+    FTextoPrograma, FTextoFirmware, FTextoVelocidade: TLabel;
+    FFechouPrograma, FFechouFirmware, FFechouVelocidade: Boolean;
+    FFirmwareRadio: TFirmwareNoRadio;  // o da última conversa, com a versão dele e a velocidade do cabo nela
+    FVersaoRadio: string;
+    FVelocidadeRadio: Cardinal;
     FNoRadio: string;           // o firmware que o rádio mostrou na última conversa e se este Tempra Link trabalha com
                                 // ele, ou que ele não respondeu ('' = ainda não visto)
     FBaixado: string;           // onde o download deixa o arquivo
@@ -295,6 +302,12 @@ type
     procedure MostraRelease(const P: TProcura; const Erro: string);
     procedure AnotaRadio(Firmware: TFirmwareNoRadio; const Versao: string);
     procedure MostraVersoes;
+    function NovaFaixa(Cor, CorTexto: TColor; out Texto: TLabel; const Acao: string; AoClicar: TNotifyEvent): TPanel;
+    procedure MostraFaixas;
+    procedure FaixaProgramaClick(Sender: TObject);
+    procedure FaixaFirmwareClick(Sender: TObject);
+    procedure FaixaVelocidadeClick(Sender: TObject);
+    procedure FechaFaixa(Sender: TObject);
     function SemFirmware: string;
     procedure OfereceFirmware(Motivo: TIncompativel; const Msg: string);
     procedure AtualizaPrograma;
@@ -910,6 +923,13 @@ begin
   else
     LabelInfo.Caption := Tr('Escolha o arquivo .anc do firmware, ou baixe abaixo o mais novo.',
                             'Choose the firmware .anc file, or download the newest below.');
+  // as faixas, de baixo para cima (cada uma nasce no alto): a velocidade, o firmware e o Tempra Link
+  FFaixaVelocidade := NovaFaixa(COR_MUDOU, COR_AMBAR, FTextoVelocidade, Tr('Não mostrar mais', 'Do not show again'),
+                                FaixaVelocidadeClick);
+  FFaixaFirmware := NovaFaixa(COR_ESCOLHIDA, COR_TEXTO, FTextoFirmware, Tr('Ver e gravar', 'See and flash'),
+                              FaixaFirmwareClick);
+  FFaixaPrograma := NovaFaixa(COR_ESCOLHIDA, COR_TEXTO, FTextoPrograma, Tr('Atualizar...', 'Update...'),
+                              FaixaProgramaClick);
   MostraMemoria;
   MostraVersoes;
   JanelaViva := True;
@@ -3384,19 +3404,8 @@ begin
   else
     Registra(SemFirmware);
   MostraVersoes;
+  MostraFaixas;   // 1.1: o Tempra Link novo numa faixa no alto, que pergunta no clique (era uma pergunta ao abrir)
   Habilita;
-  // o Tempra Link novo: a pergunta uma vez por abertura, com a janela livre (senão, fica o botão na página Firmware)
-  if not FOfereceu and (FTarefa = nil) and (FPrograma.Url <> '') and
-     (ComparaVersoes(FPrograma.Versao, VERSAO_TEMPRA_LINK) > 0) then
-  begin
-    FOfereceu := True;
-    if Confirma(Format(Tr('Existe uma versão nova do Tempra Link: a %s (esta é a %s). Atualizar agora?'#13#10#13#10 +
-                          'Ele baixa a nova, confere, põe no lugar desta e abre de novo.',
-                          'There is a new version of Tempra Link: %s (this one is %s). Update now?'#13#10#13#10 +
-                          'It downloads the new one, checks it, puts it in place of this one and opens again.'),
-                       [FPrograma.Versao, VERSAO_TEMPRA_LINK])) then
-      AtualizaPrograma;
-  end;
 end;
 
 // O firmware que o rádio mostrou na última conversa (o de fábrica, um TEMPRA de antes da v170, que não diz a versão,
@@ -3405,6 +3414,8 @@ procedure TFormPrincipal.AnotaRadio(Firmware: TFirmwareNoRadio; const Versao: st
 begin
   if Firmware = fnNenhum then
     Exit;
+  FFirmwareRadio := Firmware;
+  FVersaoRadio := Versao;
   if Firmware = fnFabrica then
     FNoRadio := Tr('o firmware de fábrica', 'the factory firmware')
   else if Versao = '' then
@@ -3415,6 +3426,7 @@ begin
                                 Tr(', com que este Tempra Link trabalha', ', which this Tempra Link works with'),
                                 Tr(', com que este Tempra Link não trabalha', ', which this Tempra Link does not work with'));
   MostraVersoes;
+  MostraFaixas;
 end;
 
 procedure TFormPrincipal.MostraVersoes;
@@ -3516,6 +3528,163 @@ begin
                       'V%s.',
                       'GitHub does not have the firmware this Tempra Link works with yet (%s): the newest there is V%s.'),
                    [Versoes, FMaisNovo.Versao]);
+end;
+
+// Uma faixa no alto da página (1.1), acima do topo: o texto, o botão da ação e o x que a esconde até a janela fechar.
+// Cada uma nasce escondida e acima das que já existem; o MostraFaixas diz quais aparecem.
+function TFormPrincipal.NovaFaixa(Cor, CorTexto: TColor; out Texto: TLabel; const Acao: string;
+  AoClicar: TNotifyEvent): TPanel;
+var
+  B: TButton;
+  M: Integer;
+begin
+  M := MulDiv(8, CurrentPPI, 96);
+  Result := TPanel.Create(Self);
+  Result.Visible := False;
+  Result.Parent := PainelConteudo;
+  Result.Align := alTop;
+  Result.Top := 0;
+  Result.Height := MulDiv(48, CurrentPPI, 96);
+  Result.BevelOuter := bvNone;
+  Result.ParentBackground := False;
+  Result.StyleElements := Result.StyleElements - [seClient];
+  Result.Color := Cor;
+  // os dois alinhados à direita, na ordem da borda direita de cada um (o Left antes do Align): o x na ponta
+  B := TButton.Create(Self);           // a ação, à esquerda do x
+  B.Parent := Result;
+  B.Left := 2000;
+  B.Align := alRight;
+  B.AlignWithMargins := True;
+  B.Margins.SetBounds(M, M, M, M);
+  B.Width := MulDiv(150, CurrentPPI, 96);
+  B.Caption := Acao;
+  B.OnClick := AoClicar;
+  B := TButton.Create(Self);           // o x, na ponta
+  B.Parent := Result;
+  B.Left := 3000;
+  B.Align := alRight;
+  B.AlignWithMargins := True;
+  B.Margins.SetBounds(0, M, M * 2, M);
+  B.Width := MulDiv(32, CurrentPPI, 96);
+  B.Caption := '×';
+  B.Hint := Tr('Esconder', 'Hide');
+  B.ShowHint := True;
+  B.OnClick := FechaFaixa;
+  Texto := TLabel.Create(Self);
+  Texto.Parent := Result;
+  Texto.Align := alClient;
+  Texto.AlignWithMargins := True;
+  Texto.Margins.SetBounds(MulDiv(24, CurrentPPI, 96), 0, M, 0);
+  Texto.Layout := tlCenter;
+  Texto.WordWrap := True;
+  Texto.StyleElements := Texto.StyleElements - [seFont];
+  Texto.Font.Color := CorTexto;
+  Texto.Font.Style := [fsBold];
+end;
+
+// o arquivo que guarda o "Não mostrar mais" da faixa da velocidade
+function SemAvisoVelocidade: string;
+begin
+  Result := TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'TempraLink\sem-aviso-cable-speed');
+end;
+
+// Quais faixas aparecem (1.1), pelo que o GitHub e a última conversa com o rádio disseram:
+//  - o Tempra Link novo do GitHub;
+//  - o firmware novo: o rádio com um TEMPRA mais velho que o mais novo do GitHub com que este Tempra Link trabalha;
+//  - a velocidade: desde a V4.3T o rádio parte a 57600 e fica na do SYSTEM > CABLE SPEED, e o cabo conversou abaixo da
+//    mais alta. A faixa explica como subir e, se o PC parar de achar o rádio, voltar à última que funcionou.
+procedure TFormPrincipal.MostraFaixas;
+var
+  Mais: string;
+  Programa, Firmware, Velocidade: Boolean;
+begin
+  Programa := not FFechouPrograma and (FPrograma.Url <> '') and (ComparaVersoes(FPrograma.Versao, VERSAO_TEMPRA_LINK) > 0);
+  Firmware := not FFechouFirmware and (FFirmwareRadio = fnTempra) and (FVersaoRadio <> '') and (FRelease.Url <> '') and
+              (ComparaVersoes(FRelease.Versao, FVersaoRadio) > 0);
+  Velocidade := not FFechouVelocidade and (FFirmwareRadio = fnTempra) and
+                (ComparaVersoes(FVersaoRadio, VERSAO_CABLE_SPEED) >= 0) and (FVelocidadeRadio > 0) and
+                (FVelocidadeRadio < BAUD_CABO) and not FileExists(SemAvisoVelocidade);
+  if Programa then
+    FTextoPrograma.Caption := Format(Tr('Há um Tempra Link novo: a versão %s (esta é a %s).',
+                                        'There is a new Tempra Link: version %s (this one is %s).'),
+                                     [FPrograma.Versao, VERSAO_TEMPRA_LINK]);
+  if Firmware then
+    FTextoFirmware.Caption := Format(Tr('Há um firmware novo para o rádio: a V%s (ele está com a %s).',
+                                        'There is a new firmware for the radio: V%s (it has %s).'),
+                                     [FRelease.Versao, FVersaoRadio]);
+  if Velocidade then
+  begin
+    if FVelocidadeRadio < BAUD_CABO_V157 then
+      Mais := Tr('115200 ou 460800', '115200 or 460800')
+    else
+      Mais := '460800';
+    FTextoVelocidade.Caption := Format(Tr(
+      'O cabo conversou com o rádio a %d. Para ir mais rápido, mude no rádio SYSTEM > CABLE SPEED para %s e conecte ' +
+      'de novo. Se o Tempra Link deixar de achar o rádio, volte o CABLE SPEED para a última velocidade que funcionou: ' +
+      'é a mais rápida que o seu cabo aguenta.',
+      'The cable talked to the radio at %d. To go faster, set SYSTEM > CABLE SPEED on the radio to %s and connect ' +
+      'again. If Tempra Link stops finding the radio, set CABLE SPEED back to the last speed that worked: it is the ' +
+      'fastest your cable can handle.'), [FVelocidadeRadio, Mais]);
+    FFaixaVelocidade.Height := MulDiv(64, CurrentPPI, 96);
+  end;
+  // todas escondidas, e as que valem aparecem de baixo para cima no alto (Top 0, a que aparece ganha o empate com o
+  // topo da página): a do Tempra Link em cima, a do firmware, a da velocidade, e o topo da página embaixo delas
+  FFaixaPrograma.Visible := False;
+  FFaixaFirmware.Visible := False;
+  FFaixaVelocidade.Visible := False;
+  if Velocidade then
+  begin
+    FFaixaVelocidade.Top := 0;
+    FFaixaVelocidade.Visible := True;
+  end;
+  if Firmware then
+  begin
+    FFaixaFirmware.Top := 0;
+    FFaixaFirmware.Visible := True;
+  end;
+  if Programa then
+  begin
+    FFaixaPrograma.Top := 0;
+    FFaixaPrograma.Visible := True;
+  end;
+end;
+
+procedure TFormPrincipal.FaixaProgramaClick(Sender: TObject);
+begin
+  if Confirma(Format(Tr('Atualizar o Tempra Link para a %s (esta é a %s)?'#13#10#13#10 +
+                        'Ele baixa a nova, confere, põe no lugar desta e abre de novo.',
+                        'Update Tempra Link to %s (this one is %s)?'#13#10#13#10 +
+                        'It downloads the new one, checks it, puts it in place of this one and opens again.'),
+                     [FPrograma.Versao, VERSAO_TEMPRA_LINK])) then
+    AtualizaPrograma;
+end;
+
+procedure TFormPrincipal.FaixaFirmwareClick(Sender: TObject);
+begin
+  Mostra(CARTAO_FIRMWARE);
+end;
+
+procedure TFormPrincipal.FaixaVelocidadeClick(Sender: TObject);
+begin
+  try
+    TDirectory.CreateDirectory(ExtractFilePath(SemAvisoVelocidade));
+    TFile.WriteAllText(SemAvisoVelocidade, '');
+  except
+    // sem gravar, a faixa só some até a janela fechar
+  end;
+  FFechouVelocidade := True;
+  MostraFaixas;
+end;
+
+procedure TFormPrincipal.FechaFaixa(Sender: TObject);
+var
+  F: TControl;
+begin
+  F := TControl(Sender).Parent;
+  FFechouPrograma := FFechouPrograma or (F = FFaixaPrograma);
+  FFechouFirmware := FFechouFirmware or (F = FFaixaFirmware);
+  FFechouVelocidade := FFechouVelocidade or (F = FFaixaVelocidade);
+  MostraFaixas;
 end;
 
 // Baixa o Tempra Link mais novo, conferido pelo tamanho e pelo SHA-256 do GitHub, e o põe no lugar deste; no fim
@@ -3793,6 +3962,8 @@ begin
   end;
   if T.Fim in [fFalha, fSemRadio, fConflito, fErro] then
     Application.MessageBox(PChar(LabelEstado.Caption), PChar(Caption), MB_OK or MB_ICONWARNING);
+  if FCabo <> nil then
+    FVelocidadeRadio := FCabo.Velocidade;
   if T.Fim = fIncompativel then
   begin
     if T.Motivo = inFabrica then

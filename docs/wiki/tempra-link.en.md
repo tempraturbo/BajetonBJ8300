@@ -226,6 +226,12 @@ On startup, Tempra Link also looks on GitHub for a newer version of itself. If t
 it downloads it, checks the SHA-256, puts the new one in place of this one and opens it. The **Update Tempra Link** button
 does the same later.
 
+In Tempra Link 1.1 (with V4.3T, not released yet), the notice is a band at the top of the window, and its button
+asks before updating. Two more bands show after reading the radio: the one for a TEMPRA firmware newer than the
+radio's, which goes to the Firmware page, and, if the cable talked below 460800, the **SYSTEM > CABLE SPEED** one,
+which explains how to raise the speed and has a **Don't show again** option. The **×** hides the band until the
+program closes.
+
 ## 12. Backup and log
 
 - **Each reading of the radio keeps a backup by itself,** in `%LOCALAPPDATA%\TempraLink\backups` (the **Open the backups
@@ -262,11 +268,17 @@ Bluetooth for 6 s, and the ones found join the list. Over Bluetooth go reading, 
 control without the screen; the firmware only flashes over the cable. On the radio, the remote control over Bluetooth
 worked with the phone app; reading and writing over it have not been tested yet.
 
+In Tempra Link 1.1, each write over Windows Bluetooth waits for its confirmation before the next one: in 1.0 the
+requests could reach the radio scrambled, and it refused the cipher. Choosing Bluetooth in the port list also no
+longer crashes when the list closes. Not tested on the radio.
+
 ## 15. Common problems
 
 - **The port does not show:** plug the cable and click **Refresh**. If it still does not show, install the CH340 driver.
 - **"The radio did not answer"** when reading or in the remote control: the radio must be on normally, not in UPDATE,
   with the cable plug well seated. Close CHIRP, the CPS and BinTalk.
+  In V4.3T, if you raised **SYSTEM > CABLE SPEED** and the PC stopped finding the radio, set it back to the
+  previous speed: the cable cannot handle the higher one.
 - **"This radio runs firmware ..., too old for this Tempra Link"**, or the factory one: flash V4.2T from the Firmware page
   ([Firmware versions](#13-firmware-versions)).
 - **"The radio changed since it was read (...). Nothing was written"**: the radio was touched after the reading. Read it again

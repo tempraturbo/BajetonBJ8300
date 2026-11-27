@@ -13,7 +13,13 @@
 
   Então isto procura os aparelhos BLE, conecta no escolhido, escreve no Registro todos os serviços e características
   que ele anuncia (para o próximo passo, se não der certo) e usa a FFE1; sem ela, o primeiro serviço fora dos padrões
-  que tenha uma característica de escrita e uma de notificação. O protocolo em cima é o mesmo do cabo (CaboBJ.pas). }
+  que tenha uma característica de escrita e uma de notificação. O protocolo em cima é o mesmo do cabo (CaboBJ.pas).
+
+  Duas armadilhas do Delphi no Windows (1.1, issue #1 do GitHub): a escrita (WriteCharacteristic) volta na hora e escreve
+  numa thread, que lê o valor da característica só quando roda; e a procura cria o observador do WinRT na thread de quem
+  chama, que aqui é a da tarefa, sem COM. Por isso o Escreve espera cada pedaço antes de pôr o seguinte (senão o "SEND"
+  da cifra, 20 + 5 bytes, chegava trocado), e a partida deixa um MTA no processo (CoIncrementMTAUsage), sem o qual o
+  observador não nascia e o destrutor do adaptador estourava (o access violation do StopDiscovery). }
 
 interface
 
@@ -33,7 +39,10 @@ type
     FChegou: TBytes;
     FTrava: TCriticalSection;
     FSinal: TEvent;
+    FEscreveu: TEvent;                 // o pedaço que o Windows acabou de escrever (Escreve)
+    FStatusEscrita: TBluetoothGattStatus;
     procedure Leu(const Sender: TObject; const C: TBluetoothGattCharacteristic; Status: TBluetoothGattStatus);
+    procedure Escreveu(const Sender: TObject; const C: TBluetoothGattCharacteristic; Status: TBluetoothGattStatus);
   public
     constructor Create(Aparelho: TBluetoothLEDevice; Registra: TProc<string>);
     destructor Destroy; override;
@@ -54,6 +63,9 @@ function AchaRadio(const Endereco: string; EsperaMs: Cardinal): TRadioBLE;
 implementation
 
 uses
+{$IFDEF MSWINDOWS}
+  Winapi.Windows,
+{$ENDIF}
   Idioma;
 
 const
@@ -65,6 +77,7 @@ const
   AQUI_EN = 'PC';
 {$ENDIF}
   PEDACO = 20;
+  ESPERA_ESCRITA_MS = 3000;  // um pedaço escrito com resposta leva um ou dois intervalos de conexão (até uns 100 ms)
   FFE1: TBluetoothUUID = '{0000FFE1-0000-1000-8000-00805F9B34FB}';  // o que cabe numa escrita com o MTU de 23 bytes, o menor que o BLE garante
 
 type
@@ -213,6 +226,7 @@ begin
   inherited Create;
   FTrava := TCriticalSection.Create;
   FSinal := TEvent.Create(nil, False, False, '');
+  FEscreveu := TEvent.Create(nil, False, False, '');
   FAparelho := Aparelho;
   Registra(Format(Tr('Bluetooth: conectando em %s (%s)...', 'Bluetooth: connecting to %s (%s)...'),
                   [Aparelho.DeviceName, Aparelho.Address]));
@@ -267,6 +281,7 @@ begin
   Registra(Format(Tr('Bluetooth: escrevendo em %s e ouvindo %s.', 'Bluetooth: writing to %s and listening to %s.'),
                   [GUIDToString(FEscrita.UUID), GUIDToString(FAviso.UUID)]));
   Aparelho.OnCharacteristicRead := Leu;
+  Aparelho.OnCharacteristicWrite := Escreveu;
   if not Aparelho.SetCharacteristicNotification(FAviso, True) then
     raise EFalha.Create(Tr('O rádio não aceitou mandar as notificações.', 'The radio did not accept sending notifications.'));
 end;
@@ -276,10 +291,12 @@ begin
   if FAparelho <> nil then
   begin
     FAparelho.OnCharacteristicRead := nil;
+    FAparelho.OnCharacteristicWrite := nil;
     if FAviso <> nil then
       FAparelho.SetCharacteristicNotification(FAviso, False);
     FAparelho.Disconnect;
   end;
+  FEscreveu.Free;
   FSinal.Free;
   FTrava.Free;
   inherited;
@@ -299,6 +316,17 @@ begin
   FSinal.SetEvent;
 end;
 
+// a escrita chega numa thread (no Windows, a da própria escrita)
+procedure TTransporteBLE.Escreveu(const Sender: TObject; const C: TBluetoothGattCharacteristic;
+  Status: TBluetoothGattStatus);
+begin
+  if C <> FEscrita then
+    Exit;
+  FStatusEscrita := Status;
+  FEscreveu.SetEvent;
+end;
+
+// Em pedaços de 20 bytes, um de cada vez: no Windows o WriteCharacteristic volta antes de escrever (ver o alto).
 procedure TTransporteBLE.Escreve(const B: TBytes);
 var
   P: Integer;
@@ -306,9 +334,14 @@ begin
   P := 0;
   while P < Length(B) do
   begin
+    FEscreveu.ResetEvent;
     FEscrita.SetValue(Copy(B, P, PEDACO));
     if not FAparelho.WriteCharacteristic(FEscrita) then
       raise EFalha.Create(Tr('O Bluetooth não conseguiu escrever no rádio.', 'Bluetooth could not write to the radio.'));
+{$IFDEF MSWINDOWS}
+    if (FEscreveu.WaitFor(ESPERA_ESCRITA_MS) <> wrSignaled) or (FStatusEscrita <> TBluetoothGattStatus.Success) then
+      raise EFalha.Create(Tr('O Bluetooth não conseguiu escrever no rádio.', 'Bluetooth could not write to the radio.'));
+{$ENDIF}
     Inc(P, PEDACO);
   end;
 end;
@@ -359,5 +392,22 @@ function TTransporteBLE.Velocidade(Baud: Cardinal): Cardinal;
 begin
   Result := 0;
 end;
+
+{$IFDEF MSWINDOWS}
+// Um MTA para o processo inteiro (Windows 8 em diante): as threads das tarefas, que não iniciam o COM, entram nele, e o
+// WinRT do Bluetooth funciona nelas. Pelo GetProcAddress, para o programa abrir num Windows sem a rotina.
+procedure MtaDoProcesso;
+var
+  Incrementa: function(out Cookie: Pointer): HResult; stdcall;
+  Cookie: Pointer;
+begin
+  @Incrementa := GetProcAddress(GetModuleHandle('ole32.dll'), 'CoIncrementMTAUsage');
+  if Assigned(Incrementa) then
+    Incrementa(Cookie);
+end;
+
+initialization
+  MtaDoProcesso;
+{$ENDIF}
 
 end.

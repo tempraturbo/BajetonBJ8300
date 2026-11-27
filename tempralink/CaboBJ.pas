@@ -37,6 +37,8 @@ const
   // As versões do firmware com que este Tempra Link trabalha: o mapa da memória (BJ8300.pas) e o protocolo daqui são
   // os delas. A máxima é sempre a do firmware/src/versao.h (o teste confere).
   FAIXA: TFaixa = (Minima: 'V3.8T'; Maxima: 'V4.3T');
+  // desde esta versão o rádio parte a 57600 e passa à do SYSTEM > CABLE SPEED: o aviso da velocidade vale dela em diante
+  VERSAO_CABLE_SPEED = 'V4.3T';
   // depois do 'E', o rádio só fecha a sessão quando nenhum byte chega por um tempo: a próxima conversa espera isto
   SESSAO_FECHA_MS = 1500;
 
@@ -62,6 +64,7 @@ type
     Identificacao: string;  // os 16 bytes do 'F', em hexadecimal
     Firmware: TFirmwareNoRadio;
     Versao: string;         // a que o TEMPRA disse (vazia nos de antes da v170)
+    Velocidade: Cardinal;   // a do cabo em que o rádio aceitou o magic; 0 no Bluetooth ou sem resposta
     Feito, Total: Integer;  // os blocos, para o progresso; o Total quem chama põe
     // Entra (conferindo que o rádio é um BJ-8300 com um firmware TEMPRA da FAIXA: senão, EIncompativel), faz o Corpo e
     // sai, mesmo com erro no meio (e mesmo quando o rádio não serve: o 'E' fecha a sessão que o magic abriu).
@@ -165,12 +168,13 @@ var
 begin
   FT.LimpaEntrada;
   FResto := nil;
+  Velocidade := 0;
   FT.Escreve(Bytes(MAGIA));
   R := Recebe(1, ESPERA_MS);
   // Sem resposta, as velocidades mais baixas, uma a uma (Transporte.BAUDS_CABO): 115200 da v157 à v159, 57600 no de
-  // fábrica e no TEMPRA até a v156. O que foi na velocidade errada chega ao rádio como ruído, e o conferidor dele
-  // (0x01E3FD12) procura o primeiro 'G' e os 7 bytes seguintes: um 'G' no ruído estraga só a primeira tentativa, por
-  // isso vão duas. O Bluetooth não tem velocidade (0), e não volta.
+  // fábrica e no TEMPRA até a v156; desde a V4.3T, a do CABLE SPEED do rádio, uma das três. O que foi na velocidade
+  // errada chega ao rádio como ruído, e o conferidor dele (0x01E3FD12) procura o primeiro 'G' e os 7 bytes seguintes:
+  // um 'G' no ruído estraga só a primeira tentativa, por isso vão duas. O Bluetooth não tem velocidade (0), e não volta.
   for K := 1 to High(BAUDS_CABO) do
     if (R = nil) and (FT.Velocidade > BAUDS_CABO[K]) then
     begin
@@ -183,11 +187,20 @@ begin
           R := Recebe(1, ESPERA_MS);
         end;
     end;
-  if R = nil then
+  if (R = nil) and (FT.Velocidade = 0) then
     raise ESemRadio.Create(Tr('O rádio não respondeu. Confira se ele está ligado, com o cabo bem encaixado, e se a ' +
                               'porta é a do cabo.',
                               'The radio did not answer. Check that it is on, with the cable firmly plugged in, and ' +
                               'that the port is the cable''s.'));
+  if R = nil then
+    raise ESemRadio.Create(Tr('O rádio não respondeu. Confira se ele está ligado, com o cabo bem encaixado, e se a ' +
+                              'porta é a do cabo. Se você subiu o CABLE SPEED no rádio (menu SYSTEM) e o PC parou de ' +
+                              'achá-lo, volte-o para a velocidade de antes: o cabo não aguenta a mais alta.',
+                              'The radio did not answer. Check that it is on, with the cable firmly plugged in, and ' +
+                              'that the port is the cable''s. If you raised CABLE SPEED on the radio (SYSTEM menu) and ' +
+                              'the PC stopped finding it, set it back to the previous speed: the cable cannot handle ' +
+                              'the higher one.'));
+  Velocidade := FT.Velocidade;
   if R[0] <> ACK then
     raise EFalha.CreateFmt(Tr('O rádio respondeu %.2X em vez de entrar no modo de programação. Desligue e ligue o ' +
                               'rádio e tente de novo.',

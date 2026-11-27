@@ -5,6 +5,27 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link 1.1 — 27/11 — o Bluetooth do Windows, as faixas de versão nova e o aviso da velocidade do cabo (sem teste no rádio)
+
+Das issues #1 e #3 do GitHub e de um erro que o dono achou no Tempra Link 1.0:
+
+- **A escrita pelo Bluetooth no Windows:** a `WriteCharacteristic` do Delphi volta antes de mandar, e o valor era lido
+  depois, quando já podia ser o do pedido seguinte; com mais de 20 B, o rádio recebia os pedidos embaralhados e recusava
+  a cifra ("The radio did not accept the protocol's cipher", na issue #1). Agora cada escrita espera a confirmação dela
+  (até 3 s) antes da próxima. No Android nada muda.
+- **O erro ao escolher o Bluetooth:** a procura do Windows (o watcher do WinRT) roda numa thread sem o COM, e dava
+  violação de acesso ao fechar a lista de portas. O programa agora liga o COM do processo (`CoIncrementMTAUsage`) ao
+  abrir.
+- **As faixas no alto da janela:** a do Tempra Link novo, no lugar da pergunta ao abrir (o botão pergunta e atualiza); a
+  do firmware novo, depois de ler o rádio, quando o GitHub tem um TEMPRA mais novo que o dele (o botão leva à página
+  Firmware); e a da velocidade do cabo, quando a V4.3T conversou abaixo de 460800: explica o SYSTEM > CABLE SPEED e diz
+  para voltar à última velocidade que funcionou, com **Não mostrar mais**. O × esconde a faixa até fechar o programa.
+- **"O rádio não respondeu"**, pelo cabo, ganha a dica de voltar o CABLE SPEED do rádio para a velocidade de antes.
+
+Testado no PC: o `compilar.bat` (todos os testes passaram) e as faixas numa cópia com valores forçados. O erro ao escolher
+o Bluetooth foi reproduzido e corrigido num programa pequeno; a escrita pelo Bluetooth com o rádio, a faixa de um Tempra
+Link novo publicado e a da velocidade com o rádio, ainda não.
+
 ## v178 — 27/11 — SYSTEM > CABLE SPEED, a velocidade do cabo, e a V4.3T em teste (sem teste no rádio)
 
 As issues #1 e #3 do GitHub: rádios que saíram do firmware de fábrica para a V4.2T funcionavam, mas nem o Tempra Link
