@@ -3003,6 +3003,24 @@ option, and boot changes it with PTT and a key held.
 Changed by the keys, the firmware writes the byte, shows the mode's name on a card (`0x01E55FC0`) and stops there, until
 power-off. That ending is the factory's, not a lockup. Through CHIRP the mode only applies on the next boot, with no card.
 
+**The PTT TX bands** (`0x01E41022`; checked in the disassembly, not on the radio). From 108 to 136 MHz the PTT always
+refuses. In Super it only has to be between 18 and 1000 MHz, and in GMRS its own table applies. In the other modes the
+frequency has to fall in one of four bands that boot builds at `h[0x1465C..0x14678]` (in 100 kHz, the end excluded),
+or, only in `0xFF` and `0x00`, in 18 to 32 MHz. Outside them, the PTT goes to the same path as the other refusals
+(`0x01E4118C`). The four come from different places:
+
+| Mode | From | Bands |
+|---|---|---|
+| `0x55` | firmware table, `0x01E601C0` | 144-146, 430-440 and 50-54 MHz |
+| `0xAA` | firmware table, `0x01E601D0` | 144-146 and 430-440 MHz |
+| the others | the chip's calibration area: `0xF230` (three bands) and `0xF240` (one) | the ones stored in the radio; with `0xF230` blank (`0xFF`), 136-174, 400-520 and 220-260 MHz (`0x01E56B42`) |
+
+Each band in the chip has five bytes: an enable byte and the start and end in BCD, two bytes each (the hundreds of MHz,
+then the tens and units). The enable bytes go to `b[0x15358..0x1535B]`, and the PTT checks the one for the band
+(`0x01E38C04`: 108-200, 400 and up, 200-300 and 300-400 MHz) **in Super too**, where the band is only below or above
+300 MHz. Neither CHIRP nor Tempra Link writes that area: the stock upload goes up to `0xD040`, and Tempra Link only keeps
+it in the backup.
+
 **The modified firmware does not depend on this byte.** The routines that read it are the factory's and stay in place, none
 was replaced whole, and sector `0xD000` holds nothing of ours (the banks and the rest start at `0xC1000`). The channel lists
 handle GMRS: SAVE does not show channels 1 to 30, and DELETE follows the factory refusal. Checked in the disassembly, not on

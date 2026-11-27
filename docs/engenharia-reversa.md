@@ -2948,6 +2948,22 @@ Mode* do CHIRP, e a partida o troca segurando o PTT e uma tecla.
 Trocado pelas teclas, o firmware grava o byte, mostra o nome do modo num cartão (`0x01E55FC0`) e para ali, até desligar.
 Esse fim é de fábrica, e não um travamento. Pelo CHIRP o modo só vale na partida seguinte, sem cartão.
 
+**As faixas de TX do PTT** (`0x01E41022`; conferido no desmontado, não no rádio). De 108 a 136 MHz o PTT sempre recusa. No
+Super basta estar entre 18 e 1000 MHz, e no GMRS vale a tabela dele. Nos outros modos a frequência precisa cair numa de
+quatro faixas que a partida monta em `h[0x1465C..0x14678]` (em 100 kHz, o fim de fora), ou, só no `0xFF` e no `0x00`, em
+18 a 32 MHz. Fora delas, o PTT vai ao mesmo caminho das outras recusas (`0x01E4118C`). As quatro vêm de lugares diferentes:
+
+| Modo | De onde | Faixas |
+|---|---|---|
+| `0x55` | tabela do firmware, `0x01E601C0` | 144-146, 430-440 e 50-54 MHz |
+| `0xAA` | tabela do firmware, `0x01E601D0` | 144-146 e 430-440 MHz |
+| os outros | área de calibração do chip: `0xF230` (três faixas) e `0xF240` (uma) | as gravadas no rádio; com o `0xF230` em branco (`0xFF`), 136-174, 400-520 e 220-260 MHz (`0x01E56B42`) |
+
+Cada faixa do chip tem cinco bytes: um de liga e o começo e o fim em BCD, dois bytes cada (as centenas de MHz, depois as
+dezenas e as unidades). Os bytes de liga vão a `b[0x15358..0x1535B]`, e o PTT confere o da banda (`0x01E38C04`: 108-200,
+400 em diante, 200-300 e 300-400 MHz) **também no Super**, onde a banda é só abaixo ou acima de 300 MHz. Nem o CHIRP nem o
+Tempra Link gravam essa área: o upload de fábrica vai até `0xD040`, e o Link só a guarda no backup.
+
 **O firmware modificado não depende desse byte.** As rotinas que o leem são de fábrica e seguem no lugar, nenhuma foi
 trocada inteira, e o setor `0xD000` não guarda nada nosso (os bancos e o resto ficam de `0xC1000` em diante). As listas de
 canais tratam o GMRS: o SAVE não mostra os canais 1 a 30, e o DELETE segue a recusa de fábrica. Conferido no desmontado,
