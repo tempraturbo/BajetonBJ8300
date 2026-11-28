@@ -5,6 +5,30 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link — 28/11 — a tela do remoto pelo Bluetooth numa ligação lenta
+
+Um usuário com o Tempra Link 1.1 e o Bluetooth do PC tinha as teclas do controle remoto funcionando, mas o aviso "a
+tela parou de vir" aparecia e sumia sem parar, e o remoto ficava lento. No registro dele, as telas vinham a cada 0,8 a
+1,6 s, e de 1% a 3% chegavam estragadas. O rádio simulado dos testes, com a ligação a 40-80 ms por pacote, mostrou o
+porquê: a tela que passava de 2 s dava o aviso e era pedida de novo enquanto ainda chegava; a segunda entrava na fila do
+rádio (736 B) atrás da primeira, não cabia, e as seguintes chegavam estragadas.
+
+- **A tela que está chegando não se pede de novo:** enquanto os pedaços dela vêm com menos de 0,5 s entre um e outro, o
+  app espera, e só a pede de novo quando ela para de vir.
+- **O aviso pelo Bluetooth** só aparece com 5 s sem tela, e nunca enquanto uma está chegando: o APRS, o Morse e o
+  firmware antigo não mandam tela nenhuma, e a ligação lenta não chega a tanto. Pelo cabo segue 1,5 s.
+- **A tela seguinte só se pede quando cabe na fila do rádio:** cada quadro do PC (das teclas e o do vigia, a cada 0,7 s)
+  deixa lá uma resposta de 15 B, e a fila só tem lugar para 3 além da tela. Numa ligação lenta, uma tecla apertada
+  enquanto a tela saía passava disso, e a tela seguinte, a que mostra o efeito da tecla, chegava estragada. O app conta
+  as respostas que ainda não vieram e espera o lugar; as que a fila perdeu se dão por perdidas quando nada chega nem sai
+  por 0,5 s.
+
+O teste da tela pelo Bluetooth ganhou a ligação de 80 ms por pacote e a que varia de 40 a 70 ms, que reprovam com o
+código de antes; e a tecla do teste passou a ser apertada no primeiro estado depois do 3º segundo, porque na ligação
+lenta os estados vêm a mais de 2 s um do outro. No rádio simulado, em 120 s: de 21 avisos e 21 telas estragadas para
+nenhum dos dois, com a mesma velocidade na ligação rápida. No rádio do dono, pelo Bluetooth do PC: 169 telas inteiras e
+nenhuma estragada em 79 s, uma a cada 0,47 s. O usuário ainda não testou. Entra no próximo Tempra Link.
+
 ## Tempra Link — 28/11 — a mensagem de quando o Bluetooth acha o rádio e não conecta
 
 Um usuário escolheu o rádio pelo Bluetooth do PC, que a procura achou como BJ8300-TEMPRA, e 23 s depois o Tempra Link

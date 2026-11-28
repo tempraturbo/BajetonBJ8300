@@ -5,6 +5,30 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link — Nov 28 — the remote's screen over Bluetooth on a slow link
+
+A user with Tempra Link 1.1 and the PC's Bluetooth had the remote control's keys working, but the "screen stopped
+coming" warning kept appearing and disappearing, and the remote got slow. In their log, screens came every 0.8 to 1.6
+s, and 1% to 3% arrived corrupted. The tests' simulated radio, with the link at 40-80 ms per packet, showed why: a
+screen that took over 2 s raised the warning and was requested again while it was still arriving; the second one went
+into the radio's queue (736 B) behind the first, did not fit, and the following ones arrived corrupted.
+
+- **A screen that is still arriving is not requested again:** while its pieces come less than 0.5 s apart, the app
+  waits, and only requests it again once it stops coming.
+- **The warning over Bluetooth** only shows after 5 s with no screen, and never while one is arriving: APRS, Morse and
+  old firmware send no screen at all, and a slow link does not get that far. Over the cable it stays 1.5 s.
+- **The next screen is only requested when it fits in the radio's queue:** each frame from the PC (the keys', and the
+  watchdog's every 0.7 s) leaves a 15 B answer there, and the queue only has room for 3 besides the screen. On a slow
+  link, a key pressed while the screen was going out went past that, and the next screen, the one showing the key's
+  effect, arrived corrupted. The app counts the answers that have not come yet and waits for the room; the ones the
+  queue lost are given up when nothing comes in or goes out for 0.5 s.
+
+The Bluetooth screen test gained the 80 ms per packet link and the one that varies from 40 to 70 ms, which fail with
+the previous code; and the test's key is now pressed on the first state after the 3rd second, because on a slow link
+the states come more than 2 s apart. On the simulated radio, over 120 s: from 21 warnings and 21 corrupted screens to
+none of either, with the same speed on a fast link. On the owner's radio, over the PC's Bluetooth: 169 whole screens and
+none corrupted in 79 s, one every 0.47 s. The user has not tested it yet. It goes into the next Tempra Link.
+
 ## Tempra Link — Nov 28 — the message for when Bluetooth finds the radio and does not connect
 
 A user picked the radio over the PC's Bluetooth, which the search had found as BJ8300-TEMPRA, and 23 s later Tempra

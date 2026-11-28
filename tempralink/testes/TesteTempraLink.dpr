@@ -1498,7 +1498,9 @@ end;
 
 // A tela pelo Bluetooth (v180): a fila do BLE do rádio (SimuladorBJ, FilaBle) perde o que não cabe. Com os 512 B até a
 // v179 nenhum retrato chega inteiro; com os 736 da v180 e o UmRetratoPorVez, todos chegam, com teclas apertadas no meio
-// e com a ligação lenta; e sem o UmRetratoPorVez, na ligação lenta, a fila enche de novo.
+// e com a ligação lenta; e sem o UmRetratoPorVez, na ligação lenta, a fila enche de novo. Na ligação em que o retrato
+// passa dos 2 s do RETRATO_ESPERA_MS, ou que varia (o PC de um usuário, 28/11), o que está chegando não se pede de novo:
+// nada estraga, e o aviso de que a tela parou não pisca.
 procedure TesteTelaBluetooth;
 type
   TRodada = record
@@ -1506,7 +1508,8 @@ type
     Parou, Tecla: Boolean;     // o aviso de que a tela parou; a tecla apertada no meio chegou ao rádio
   end;
 
-  function Roda(Fila, Intervalo, PorEvento: Integer; UmPorVez: Boolean): TRodada;
+  // Variacao: a cada estado, o intervalo da ligação passa a um entre Intervalo e Intervalo + Variacao
+  function Roda(Fila, Intervalo, Variacao, PorEvento: Integer; UmPorVez: Boolean): TRodada;
   var
     R: TRadioBJSimulado;
     T: ITransporte;
@@ -1515,8 +1518,11 @@ type
     Linha: string;
     M: TMatch;
     X: TRodada;
+    Apertou: UInt64;
   begin
     X := Default(TRodada);
+    RandSeed := 1;
+    Apertou := 0;
     R := NovoRadio;
     R.FilaBle := Fila;
     R.IntervaloBle := Intervalo;
@@ -1541,7 +1547,8 @@ type
           if K = TELA_SEM_RETRATO then
             X.Parou := True;
         end;
-      // 10 s: a tela do rádio troca a cada segundo, e a tecla 5 fica apertada do 3o ao 4o
+      // 10 s: a tela do rádio troca a cada segundo, e a tecla 5 se aperta no primeiro estado depois do 3o segundo e se
+      // solta no primeiro que vier 1 s depois (na ligação lenta, de um estado ao outro passam mais de 2 s)
       Rem.OnEstado :=
         procedure(Es: TEstadoRadio)
         begin
@@ -1549,12 +1556,17 @@ type
             R.Retrato := Ret
           else
             R.Retrato := Outro;
-          if (R.Agora >= 3000) and (R.Agora < 4000) then
-            Rem.Aperta(TECLA_DIGITO[5])
-          else
+          if (Apertou = 0) and (R.Agora >= 3000) then
+          begin
+            Apertou := R.Agora;
+            Rem.Aperta(TECLA_DIGITO[5]);
+          end
+          else if (Apertou = 0) or (R.Agora >= Apertou + 1000) then
             Rem.Solta;
           if R.RemTecla = TECLA_DIGITO[5] then
             X.Tecla := True;
+          if Variacao > 0 then
+            R.IntervaloBle := Intervalo + Random(Variacao + 1);
           Rem.Parar := R.Agora >= 10000;
         end;
       Rem.Executa(T, True);
@@ -1574,26 +1586,37 @@ type
 
   function Mostra(const X: TRodada): string;
   begin
-    Result := Format('%d mandados, %d chegaram, %d estragados, %d notificações perdidas, %d telas',
-                     [X.Mandados, X.Chegaram, X.Estragadas, X.Perdidas, X.Telas]);
+    Result := Format('%d mandados, %d chegaram, %d estragados, %d notificações perdidas, %d telas, aviso %s, tecla %s',
+                     [X.Mandados, X.Chegaram, X.Estragadas, X.Perdidas, X.Telas, BoolToStr(X.Parou, True),
+                      BoolToStr(X.Tecla, True)]);
   end;
 
 var
   X: TRodada;
 begin
-  X := Roda(FILA_BLE_V179, 30, 4, True);
+  X := Roda(FILA_BLE_V179, 30, 0, 4, True);
   Confere((X.Mandados > 0) and (X.Chegaram = 0) and (X.Telas = 0) and (X.Perdidas > 0) and X.Parou,
           'tela pelo Bluetooth: na fila de 512 B (até a v179) nenhum retrato chega inteiro (' + Mostra(X) + ')');
-  X := Roda(FILA_BLE, 30, 4, True);
+  X := Roda(FILA_BLE, 30, 0, 4, True);
   Confere((X.Chegaram >= 30) and (X.Chegaram >= X.Mandados - 1) and (X.Estragadas = 0) and (X.Perdidas = 0) and
           (X.Telas >= 8) and not X.Parou and X.Tecla,
           'tela pelo Bluetooth: na de 736 (v180), um por vez, todos chegam, com a tecla no meio (' + Mostra(X) + ')');
-  X := Roda(FILA_BLE, 50, 1, True);
+  X := Roda(FILA_BLE, 50, 0, 1, True);
   Confere((X.Chegaram >= 5) and (X.Chegaram >= X.Mandados - 1) and (X.Estragadas = 0) and (X.Perdidas = 0) and
           not X.Parou and X.Tecla,
           'tela pelo Bluetooth: na ligação lenta (um pacote a cada 50 ms), todos chegam, sem aviso (' + Mostra(X) +
           ')');
-  X := Roda(FILA_BLE, 50, 1, False);
+  X := Roda(FILA_BLE, 80, 0, 1, True);
+  Confere((X.Chegaram >= 3) and (X.Chegaram >= X.Mandados - 1) and (X.Estragadas = 0) and (X.Perdidas = 0) and
+          not X.Parou and X.Tecla,
+          'tela pelo Bluetooth: a 80 ms por pacote o retrato passa de 2 s, não se pede de novo enquanto chega, e nada ' +
+          'estraga nem avisa (' + Mostra(X) + ')');
+  X := Roda(FILA_BLE, 40, 30, 1, True);
+  Confere((X.Chegaram >= 4) and (X.Chegaram >= X.Mandados - 1) and (X.Estragadas = 0) and (X.Perdidas = 0) and
+          not X.Parou and X.Tecla,
+          'tela pelo Bluetooth: na ligação que varia de 40 a 70 ms por pacote, nada estraga nem avisa (' + Mostra(X) +
+          ')');
+  X := Roda(FILA_BLE, 50, 0, 1, False);
   Confere((X.Perdidas > 0) and (X.Estragadas > 0),
           'tela pelo Bluetooth: sem o UmRetratoPorVez, a ligação lenta enche a fila de novo (' + Mostra(X) + ')');
 end;
