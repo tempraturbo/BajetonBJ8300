@@ -1621,6 +1621,72 @@ begin
           'tela pelo Bluetooth: sem o UmRetratoPorVez, a ligação lenta enche a fila de novo (' + Mostra(X) + ')');
 end;
 
+// A tecla pelo Bluetooth com o rádio ocupado depois dela (SimuladorBJ, VoltaBle e OcupaTecla): o pedido da tela que o
+// quadro de soltar a tecla, sem a tela, tira do lugar no rádio antes de ele o atender se pede de novo na hora. Até o
+// 28/11 ele só voltava depois do RETRATO_ESPERA_MS, e a tela nova chegava até 2,8 s depois do clique (no PC do dono,
+// "às vezes quase 2 s"). A demora vai do clique, numa hora sorteada, à tela trocada na janela; 120 s.
+procedure TesteTeclaBluetooth;
+var
+  R: TRadioBJSimulado;
+  T: ITransporte;
+  Rem: TRemoto;
+  Tela: TBytes;
+  Clique, ProximoClique: UInt64;
+  Esperando: Boolean;
+  Cliques, Maior: Integer;
+begin
+  RandSeed := 7;
+  R := NovoRadio;
+  R.FilaBle := FILA_BLE;
+  R.IntervaloBle := 30;
+  R.PorEventoBle := 2;
+  R.VoltaBle := 10;
+  R.OcupaTecla := 400;
+  R.Retrato := Amostra('1-a-em-evidencia-recebendo', Tela);
+  R.Outro := Amostra('9-menu-roger', Tela);
+  T := R;
+  Clique := 0;
+  ProximoClique := 2000;
+  Esperando := False;
+  Cliques := 0;
+  Maior := 0;
+  Rem := TRemoto.Create;
+  try
+    Rem.UmRetratoPorVez := True;
+    Rem.OnTela :=
+      procedure(Px: TBytes; K: Integer)
+      begin
+        if (Px <> nil) and Esperando then
+        begin
+          Maior := Max(Maior, Integer(R.Agora - Clique));
+          Inc(Cliques);
+          Esperando := False;
+        end;
+      end;
+    // o clique fora do ritmo das respostas: o Tique roda a cada leitura do rádio simulado
+    R.Tique :=
+      procedure
+      begin
+        if not Esperando and (R.Agora >= ProximoClique) then
+        begin
+          Rem.Aperta(TECLA_DIGITO[5]);
+          Rem.Solta;
+          Clique := R.Agora;
+          Esperando := True;
+          ProximoClique := R.Agora + 900 + UInt64(Random(800));
+        end;
+        Rem.Parar := R.Agora >= 120000;
+      end;
+    Rem.Executa(T, True);
+  finally
+    Rem.Free;
+  end;
+  Confere((R.TelasTomadas > 0) and (Cliques >= 60) and (Maior < 1500),
+          Format('tela pelo Bluetooth: com o rádio ocupado depois da tecla, o pedido da tela que o soltar dela tira do ' +
+                 'lugar se pede de novo na hora (%d pedidos tirados do lugar, %d cliques, a maior demora %d ms)',
+                 [R.TelasTomadas, Cliques, Maior]));
+end;
+
 { O firmware que a conversa pelo cabo mostra (o Verificar da página Firmware): o TEMPRA com a velocidade em que
   respondeu, que dá a faixa da versão, o de fábrica e o rádio mudo. }
 procedure TesteFirmwareNoRadio;
@@ -1916,6 +1982,7 @@ begin
       TesteVelocidadeReligando;
       TestePttMudo;
       TesteTelaBluetooth;
+      TesteTeclaBluetooth;
       TesteFirmwareNoRadio;
       TesteGravadorBJ;
       TesteAtualizacao;

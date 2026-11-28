@@ -23,7 +23,8 @@
   Pelo Bluetooth, a resposta e o retrato saem do rádio por uma fila de notificações de 20 B, e a que não cabe se perde:
   os 512 B dela até a v179 nunca levaram um retrato inteiro, e os 736 da v180 levam um só (docs/engenharia-reversa.md,
   seção 37). Com o UmRetratoPorVez, o retrato seguinte só se pede depois de o anterior chegar, e o atrasado só se pede de
-  novo quando para de chegar (CHEGANDO_MS).
+  novo quando para de chegar (CHEGANDO_MS); o pedido que o rádio não viu (um quadro mais novo tomou o lugar dele) se
+  pede de novo assim que a resposta mostra isso (o Sumiu).
 
   O ExecutaReligando se reconecta sozinho: o RF do PTT pode derrubar o USB do cabo, que volta como outro aparelho (às
   vezes com outro nome), e a porta aberta antes morre. Depois de falar com o rádio uma vez, a queda fecha o transporte e
@@ -108,6 +109,8 @@ type
     Retratos: Integer;     // quantos chegaram
     Estragados: Integer;   // retratos com as somas erradas
     Chegando: Boolean;     // o que chegou por último termina num retrato ainda pela metade
+    EstadosTela: Integer;  // dos estados, os que respondem a um quadro com o pedido da tela
+    EstadosAteTela: Integer;  // o Estados no último deles
     procedure Recebe(const B: TBytes);
   end;
 
@@ -345,6 +348,11 @@ begin
     begin
       Estado := E;
       Inc(Estados);
+      if E.Tela then
+      begin
+        Inc(EstadosTela);
+        EstadosAteTela := Estados;
+      end;
       Inc(I, 9);
     end
     else
@@ -457,7 +465,8 @@ var
   Leitor: TLeitorRemoto;
   Agora, Inicio, Chegou, Proximo, UltimoRetrato, TeclaDesde, UltimoPtt, Pedido, Escreveu: UInt64;
   Estados, Retratos, Tecla, Enviado, Apertos, Ativa, Codigo, Mostrado, Escritos, Perdidas: Integer;
-  SemRetrato, PedeTela, Esperando, Cheia: Boolean;
+  TelaAntes, AlvoPedido: Integer;
+  SemRetrato, PedeTela, Esperando, Cheia, Atendido, Sumiu: Boolean;
   Quer, Bits: Byte;
   B, Imagem, Mostrada: TBytes;
 begin
@@ -470,6 +479,9 @@ begin
     Escreveu := Inicio;
     Escritos := 0;         // os quadros escritos: cada um tem uma resposta (com o UmRetratoPorVez)
     Perdidas := 0;         // as respostas que não vieram
+    AlvoPedido := 0;       // com o UmRetratoPorVez: o Escritos do pedido do retrato
+    TelaAntes := 0;        // o EstadosTela do leitor quando ele saiu
+    Atendido := False;     // a resposta a ele (com o bit da tela) chegou
     UltimoRetrato := Inicio;
     UltimoPtt := 0;
     Esperando := False;    // com o UmRetratoPorVez: o retrato pedido (no Pedido) ainda não chegou
@@ -502,29 +514,46 @@ begin
       if not PedeTela then
         UltimoRetrato := Agora;   // sem pedir, o retrato não falta
       Quer := IfThen(FPtt, BIT_PTT, 0) or IfThen(PedeTela, BIT_TELA, 0) or IfThen(FApaga, BIT_APAGA, 0);
-      // a fila do rádio sem lugar para o retrato: mais que FOLGA_RESPOSTAS respostas ainda nela. As que a fila cheia
-      // perdeu se dão por perdidas quando nada chega nem sai por CHEGANDO_MS
+      // a fila do rádio sem lugar para o retrato: mais que FOLGA_RESPOSTAS respostas ainda nela. Nem todo quadro tem
+      // resposta: o rádio guarda só o mais novo até a volta do laço das teclas (o REM do remoto_cabo), e a fila cheia
+      // perde. A resposta com o bit da tela acerta a conta de tudo o que foi escrito até o pedido, e o que não chega nem
+      // sai por CHEGANDO_MS acerta o resto
       Cheia := False;
+      Sumiu := False;
       if UmRetratoPorVez then
       begin
+        if Esperando and not Atendido and (Leitor.EstadosTela > TelaAntes) then
+        begin
+          Atendido := True;
+          Perdidas := AlvoPedido - Leitor.EstadosAteTela;
+        end;
         if (Agora >= Chegou + CHEGANDO_MS) and (Agora >= Escreveu + CHEGANDO_MS) then
           Perdidas := Escritos - Leitor.Estados;
         Cheia := PedeTela and (Escritos - Leitor.Estados - Perdidas > FOLGA_RESPOSTAS);
+        // o pedido que sumiu: um quadro sem a tela (o de soltar a tecla) chegou antes de o rádio o atender e tomou o
+        // lugar dele, e a resposta que fecha a conta do pedido veio sem o bit da tela. Ele se pede de novo na hora, e
+        // não depois do RETRATO_ESPERA_MS (com o rádio ocupado com a tecla, a tela nova demorava uns 2 s, 28/11)
+        Sumiu := Esperando and PedeTela and not Atendido and not Cheia and not Leitor.Chegando and
+                 (Leitor.Estados + Perdidas >= AlvoPedido);
       end;
       // com ela cheia, o quadro não vai só porque deu a hora: vai a tecla que mudou, e o do vigia
-      if (Tecla or Quer shl 8 <> Enviado) or ((Agora >= Proximo) and not (Cheia and (Agora < Escreveu + VIVO_MS))) then
+      if (Tecla or Quer shl 8 <> Enviado) or Sumiu or
+         ((Agora >= Proximo) and not (Cheia and (Agora < Escreveu + VIVO_MS))) then
       begin
         // um retrato por vez: enquanto o pedido não chega, o quadro vai sem ele (e não sai só por isso: um quadro logo
         // atrás do pedido tomaria o lugar dele no rádio), e o que passa do tempo mas ainda está chegando não se pede de
         // novo
         Bits := Quer;
-        if Cheia or (Esperando and ((Agora < Pedido + RETRATO_ESPERA_MS) or
-                                    (Leitor.Chegando and (Agora < Chegou + CHEGANDO_MS)))) then
+        if Cheia or (Esperando and not Sumiu and ((Agora < Pedido + RETRATO_ESPERA_MS) or
+                                                  (Leitor.Chegando and (Agora < Chegou + CHEGANDO_MS)))) then
           Bits := Bits and not BIT_TELA
         else if UmRetratoPorVez and (Bits and BIT_TELA <> 0) then
         begin
           Esperando := True;
           Pedido := Agora;
+          Atendido := False;
+          TelaAntes := Leitor.EstadosTela;
+          AlvoPedido := Escritos + 1;
         end;
         // duas vezes: um resto de quadro perdido no buffer do rádio não estraga o seguinte (o rádio usa o mais novo)
         T.Escreve(QuadroRemoto(Tecla, Bits) + QuadroRemoto(Tecla, Bits));

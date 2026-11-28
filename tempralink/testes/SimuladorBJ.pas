@@ -14,7 +14,10 @@
   estraga um byte do próximo.
   Com a FilaBle, o rádio fala pelo Bluetooth: o que ele manda vai em notificações de até 20 B (cada resposta do firmware
   em pedaços, como o remoto_retrato as manda) por uma fila desse tamanho, cada uma ocupando nela 6 B a mais, e a que não
-  cabe se perde (o envio do firmware, 0x01E4E884); a cada IntervaloBle ms saem até PorEventoBle. }
+  cabe se perde (o envio do firmware, 0x01E4E884); a cada IntervaloBle ms saem até PorEventoBle. Com o VoltaBle, o
+  quadro do remoto não se atende na hora: fica guardado, o mais novo no lugar do que o rádio ainda não atendeu (o REM
+  do remoto_cabo, firmware/src/remoto.c), até a volta seguinte do laço das teclas, e a tecla nova para o laço por
+  OcupaTecla ms. }
 
 interface
 
@@ -35,10 +38,13 @@ type
     FFila: TQueue<TBytes>;   // as notificações na fila do BLE, e o que elas ocupam nela
     FOcupada: Integer;
     FEvento: UInt64;         // o próximo evento da ligação BLE
+    FGuardado: TBytes;       // com o VoltaBle, o quadro do remoto que o laço ainda não atendeu
+    FVolta: UInt64;          // a próxima volta do laço das teclas
     procedure GravaFabrica(Endereco: Cardinal; const Dados: TBytes);
     procedure Processa;
     procedure Manda(const B: TBytes);
     procedure Remoto;
+    procedure Atende(const Q: TBytes);
   public
     Memoria: TBytes;              // o chip de dados, 1 MB
     Fabrica: Boolean;             // o firmware de fábrica: sem o estendido
@@ -64,6 +70,10 @@ type
     // o Bluetooth (FilaBle > 0): o tamanho da fila, e a ligação
     FilaBle, IntervaloBle, PorEventoBle: Integer;
     Perdidas: Integer;            // as notificações que não couberam na fila
+    VoltaBle, OcupaTecla: Integer;   // o laço das teclas (no alto do arquivo)
+    TelasTomadas: Integer;        // os pedidos da tela guardados que um quadro sem ela tirou do lugar
+    Outro: TBytes;                // a tela troca com a tecla: o Retrato passa a ser este, e este o de antes
+    Tique: TProc;                 // a cada leitura, antes do resto: o teste age numa hora só dele
     constructor Create;
     destructor Destroy; override;
     function NaSessao: Boolean;
@@ -190,8 +200,28 @@ begin
     Delete(FEntrada, 0, 1);
     Exit;
   end;
+  Q := Copy(FEntrada, 0, 7);
+  Delete(FEntrada, 0, 7);
+  if (FilaBle > 0) and (VoltaBle > 0) then
+  begin
+    if (FGuardado <> nil) and (FGuardado[3] and BIT_TELA <> 0) and (Q[3] and BIT_TELA = 0) then
+      Inc(TelasTomadas);
+    FGuardado := Q;
+  end
+  else
+    Atende(Q);
+end;
+
+// O quadro Q atendido (o remoto_tecla do firmware): o estado e, com a tela pedida, o retrato.
+procedure TRadioBJSimulado.Atende(const Q: TBytes);
+var
+  K: Integer;
+  Nova: Boolean;
+  R: TBytes;
+begin
   Inc(RemQuadros);
-  K := IfThen(FEntrada[2] < 18, FEntrada[2], -1);
+  K := IfThen(Q[2] < 18, Q[2], -1);
+  Nova := (K >= 0) and (K <> RemTecla);
   if K <> RemTecla then
   begin
     if RemTecla >= 0 then
@@ -199,24 +229,35 @@ begin
     ToqueDesde := FRelogio;
   end;
   RemTecla := K;
-  if (FEntrada[3] and BIT_APAGA <> 0) and ((RemBits < 0) or (RemBits and BIT_APAGA = 0)) then
+  if (Q[3] and BIT_APAGA <> 0) and ((RemBits < 0) or (RemBits and BIT_APAGA = 0)) then
     Acorda := False;              // o pedido novo apaga na hora (firmware v165)
-  RemBits := FEntrada[3];
-  Delete(FEntrada, 0, 7);
-  Q := TBytes.Create(Ord('~'), Ord('r'), IfThen(RemTecla < 0, 0, RemTecla + 1) or (RemBits and 3) shl 5 or
+  RemBits := Q[3];
+  R := TBytes.Create(Ord('~'), Ord('r'), IfThen(RemTecla < 0, 0, RemTecla + 1) or (RemBits and 3) shl 5 or
                      IfThen(Acorda and (RemBits and BIT_APAGA <> 0), 128, 0), Status[0],
                      Status[1], Status[2], Status[3], Status[4], 0);
   for K := 0 to 7 do
-    Q[8] := Byte(Q[8] + Q[K]);
-  Manda(Q);
+    R[8] := Byte(R[8] + R[K]);
+  Manda(R);
   if (RemBits and BIT_TELA <> 0) and (Retrato <> nil) and not Laco then
   begin
-    Q := Copy(Retrato);
+    R := Copy(Retrato);
     if EstragaRetrato then
-      Q[Length(Q) div 2] := Q[Length(Q) div 2] xor $10;
+      R[Length(R) div 2] := R[Length(R) div 2] xor $10;
     EstragaRetrato := False;
-    Manda(Q);
+    Manda(R);
     Inc(Retratos);
+  end;
+  // a tecla nova: o rádio a atende depois desta volta (a tela muda) e o laço para enquanto isso
+  if Nova then
+  begin
+    if VoltaBle > 0 then
+      FVolta := FRelogio + UInt64(OcupaTecla);
+    if Outro <> nil then
+    begin
+      R := Retrato;
+      Retrato := Outro;
+      Outro := R;
+    end;
   end;
 end;
 
@@ -373,7 +414,17 @@ end;
 function TRadioBJSimulado.Le: TBytes;
 var
   K: Integer;
+  Q: TBytes;
 begin
+  if Assigned(Tique) then
+    Tique();
+  if (FGuardado <> nil) and (FRelogio >= FVolta) then
+  begin
+    Q := FGuardado;
+    FGuardado := nil;
+    FVolta := FRelogio + UInt64(VoltaBle);
+    Atende(Q);
+  end;
   Result := FSaida;
   FSaida := nil;
   if (FFila.Count > 0) and (FRelogio >= FEvento) then

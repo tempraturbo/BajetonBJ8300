@@ -5,6 +5,35 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link 1.2 — Nov 28 — the new screen after a key, over Bluetooth
+
+The owner, with the previous fix: sometimes the remote's screen changed right after a key, and sometimes it took almost
+2 s. The firmware code shows why: `remoto_cabo` keeps only the PC's newest frame (`REM`, `firmware/src/remoto.c`), and
+the radio handles it on the next turn of the key loop. When the screen request arrived and, before the radio handled
+it, the key-release frame arrived, which goes without the screen, the request was lost, and the app only repeated it
+after the 2 s of `RETRATO_ESPERA_MS`. With the radio busy with the key, that happens exactly when one wants to see the
+key's effect.
+
+- **A lost request is repeated at once:** each answer from the radio says whether the frame it handled asked for the
+  screen. If the answer that closes the request's account comes without that bit, the app asks for the screen again,
+  without waiting.
+- **The count of answers in the queue:** the answer with the screen bit settles the count of everything written up to
+  the request. Until now, each frame the radio did not handle stayed owed in the count, and with screens coming
+  non-stop it was never settled by a silence: after four, the app thought the radio's queue was full and held the
+  screen back.
+
+The tests' simulated radio now keeps the newest frame and handles it on the loop's turn, like the firmware, and stops
+the loop after a new key (how long the real radio stops is not known; the test uses 400 ms). The new test clicks at
+random times for 120 s and measures from the click to the new screen: with the previous code, 13 requests were lost and
+the longest delay was 2.8 s; with the new one, 18 were lost, all were requested again, and the longest delay was 1.12
+s. The fixed firmware was simulated too (the screen bit kept when a newer frame arrives): it adds nothing on top of the
+new app, and the firmware does not change. On the owner's radio, over the PC's Bluetooth: 152 whole screens and none
+corrupted in 61 s.
+
+- **Tempra Link 1.2:** the program's version (`VERSAO_TEMPRA_LINK` and the exe's version resource) goes to 1.2, with
+  the three changes of Nov 28: the message for when Bluetooth does not connect, the screen on a slow link and this one.
+  The release has not come out yet; the phone app stays at 1.0.
+
 ## Tempra Link — Nov 28 — the remote's screen over Bluetooth on a slow link
 
 A user with Tempra Link 1.1 and the PC's Bluetooth had the remote control's keys working, but the "screen stopped
@@ -27,7 +56,7 @@ The Bluetooth screen test gained the 80 ms per packet link and the one that vari
 the previous code; and the test's key is now pressed on the first state after the 3rd second, because on a slow link
 the states come more than 2 s apart. On the simulated radio, over 120 s: from 21 warnings and 21 corrupted screens to
 none of either, with the same speed on a fast link. On the owner's radio, over the PC's Bluetooth: 169 whole screens and
-none corrupted in 79 s, one every 0.47 s. The user has not tested it yet. It goes into the next Tempra Link.
+none corrupted in 79 s, one every 0.47 s. The user has not tested it yet. It goes into Tempra Link 1.2.
 
 ## Tempra Link — Nov 28 — the message for when Bluetooth finds the radio and does not connect
 
@@ -44,7 +73,7 @@ empty list. An empty list is a connection that was not made.
   pairing; then, with the radio close by, its BLUETOOTH is turned off and on again.
 
 Tested on the PC: the Tempra Link tests and the check against the CHIRP driver. The message was not seen in a real
-failure, and the cause of this user's failure is not known yet. It goes into the next Tempra Link; release 1.1 does not
+failure, and the cause of this user's failure is not known yet. It goes into Tempra Link 1.2; release 1.1 does not
 have it.
 
 ## V4.3T — Nov 27 — the cable speed in the menu, the remote's screen over Bluetooth and the BJ8300-TEMPRA name

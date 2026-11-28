@@ -5,6 +5,32 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link 1.2 — 28/11 — a tela nova depois da tecla, pelo Bluetooth
+
+O dono, com a correção anterior: às vezes a tela do remoto mudava logo depois da tecla, e às vezes demorava quase 2 s.
+O código do firmware mostra por quê: o `remoto_cabo` guarda só o quadro mais novo do PC (o `REM`,
+`firmware/src/remoto.c`), e o rádio o atende na volta seguinte do laço das teclas. Quando o pedido da tela chegava e,
+antes de o rádio o atender, chegava o quadro de soltar a tecla, que vai sem a tela, o pedido sumia, e o app só o
+repetia depois dos 2 s do `RETRATO_ESPERA_MS`. Com o rádio ocupado com a tecla, isso acontece justamente quando se
+espera ver o efeito dela.
+
+- **O pedido que sumiu se pede de novo na hora:** cada resposta do rádio diz se o quadro atendido pedia a tela. Se a
+  resposta que fecha a conta do pedido vem sem esse bit, o app pede a tela outra vez, sem esperar.
+- **A conta das respostas da fila:** a resposta com o bit da tela acerta a conta de tudo o que foi escrito até o pedido.
+  Até aqui, cada quadro que o rádio não atendeu ficava devendo na conta, e com as telas vindo sem parar ela não se
+  acertava pelo silêncio: depois de quatro, o app achava a fila do rádio cheia e segurava a tela.
+
+O rádio simulado dos testes passou a guardar o quadro mais novo e a atendê-lo na volta do laço, como o firmware, e a
+parar o laço depois de uma tecla nova (o tempo parado no rádio de verdade não se sabe; o teste usa 400 ms). O teste
+novo clica em horas sorteadas por 120 s e mede do clique à tela nova: com o código de antes, 13 pedidos sumiram e a
+maior demora foi de 2,8 s; com o novo, 18 sumiram, todos se pediram de novo, e a maior demora foi de 1,12 s. Simulado
+também o firmware corrigido (o bit da tela guardado quando chega um quadro mais novo): não melhora nada em cima do app
+novo, e o firmware não muda. No rádio do dono, pelo Bluetooth do PC: 152 telas inteiras e nenhuma estragada em 61 s.
+
+- **Tempra Link 1.2:** a versão do programa (o `VERSAO_TEMPRA_LINK` e o recurso de versão do exe) passa a 1.2, com as
+  três mudanças de 28/11: a mensagem de quando o Bluetooth não conecta, a tela na ligação lenta e esta. O release ainda
+  não saiu; o app do celular segue na 1.0.
+
 ## Tempra Link — 28/11 — a tela do remoto pelo Bluetooth numa ligação lenta
 
 Um usuário com o Tempra Link 1.1 e o Bluetooth do PC tinha as teclas do controle remoto funcionando, mas o aviso "a
@@ -27,7 +53,7 @@ O teste da tela pelo Bluetooth ganhou a ligação de 80 ms por pacote e a que va
 código de antes; e a tecla do teste passou a ser apertada no primeiro estado depois do 3º segundo, porque na ligação
 lenta os estados vêm a mais de 2 s um do outro. No rádio simulado, em 120 s: de 21 avisos e 21 telas estragadas para
 nenhum dos dois, com a mesma velocidade na ligação rápida. No rádio do dono, pelo Bluetooth do PC: 169 telas inteiras e
-nenhuma estragada em 79 s, uma a cada 0,47 s. O usuário ainda não testou. Entra no próximo Tempra Link.
+nenhuma estragada em 79 s, uma a cada 0,47 s. O usuário ainda não testou. Entra no Tempra Link 1.2.
 
 ## Tempra Link — 28/11 — a mensagem de quando o Bluetooth acha o rádio e não conecta
 
@@ -44,7 +70,7 @@ vazia é ligação que não se fez.
   parear; depois, com o rádio perto, o BLUETOOTH dele se desliga e se liga de novo.
 
 Testado no PC: os testes do Tempra Link e a conferência pelo driver do CHIRP. A mensagem não foi vista numa falha de
-verdade, e a causa da falha desse usuário ainda não se sabe. Entra no próximo Tempra Link; o 1.1 do release não a tem.
+verdade, e a causa da falha desse usuário ainda não se sabe. Entra no Tempra Link 1.2; o 1.1 do release não a tem.
 
 ## V4.3T — 27/11 — a velocidade do cabo no menu, a tela do remoto pelo Bluetooth e o nome BJ8300-TEMPRA
 
