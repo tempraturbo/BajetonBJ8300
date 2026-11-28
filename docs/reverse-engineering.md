@@ -3200,6 +3200,28 @@ goes out as a notification on handle `0x15` (`0x01E4E884`). Classic SPP does not
 (the UART) and `0x01E41718` (BLE) write to it. Any BLE write sets `b[0x153A0] = 1`, and the UART is then ignored
 (`0x01E4B47C`) until the session ends (`0x01E4BAB8`) or power-up (`0x01E56B04`).
 
+**The Bluetooth name** (v179; checked in the disassembly, and on the radio in the PC's search). The stock
+`walkie-talkie` is 13 bytes at `0x01E600F4`, the only copy in `app.bin`, and only two places load that address, both
+copying 13 fixed bytes (`rep 13`). At `0x01E3CEC8`, building the advertisement at `r7 + 1072`: the flags (`02 01 06`),
+the list of 16-bit UUIDs (`03 02 E0 FF`, the `FFE0`), the name (`0E 09` and the 13 bytes) and manufacturer data (`07 FF
+11 02` and 4 bytes), 30 bytes in all; the scan response carries the name again (`0E 09` and the same 13 bytes, 15
+bytes). At `0x01E56C00`, the copy to RAM `0x716C`, which is probably the name read on connection. The length (the `14`
+in `0E`) is an immediate in both, so the new name must be 13 letters: v179 writes `BJ8300-TEMPRA` in its place, through
+the `TEXTOS` list in `montar.py`, with no code.
+
+**The queue for what goes out over BLE** (v180; checked in the disassembly, and on the radio the screen came over
+Bluetooth). Sending the notification on handle `0x15` (`0x01E4E884`, JieLi's `app_send_user_data`) asks the library how
+much fits (`0x01E4E7F2`, command 9, `ATT_VAILD_LEN`) and sends only what fits: the rest returns 1, and nobody looks. The
+library keeps what is going out in a queue, opened on each connection at `0x01E4E4D0` (command 7, `ATT_SEND_INIT`) with
+the 947 B buffer at `0x13BC4` and MTU 247; it splits it (`0x01E0A4B0`) into 188 B of control, the MTU (where the packet
+is built) and the queue, the rest: 512 B. How much fits (`0x01E0A33C`) counts 6 B more per packet, and the MTU exchange
+leaves the packet at the smaller of the two, the phone's or its own (`0x01E10C2A`). The remote's answer (9 B) and the
+portrait (516 B, in 26 pieces of 20, `firmware/src/remoto.c`) go out at once and would take 687 B: with 512, the last 7
+pieces, with the checksums, were lost, and no portrait ever arrived whole over Bluetooth (the state, a single packet,
+did). v180 replaces the `r0 = 247` at `0x01E4E4D6` with `r0 = 23`, and the queue grows to 947 - 188 - 23 = 736 B; the
+packet stays at up to 23 B, and the portrait already goes out in 20. `conferir.py` checks the sum against the size in
+`retrato.h`. One portrait fits at a time, with 49 B to spare.
+
 **Outside a session, the UART only looks for the magic.** The interface loop (`0x01E4B416`) reads the UART every turn,
 up to 72 bytes, into `0x16671 + h[0x1666C]`; with 7 bytes or more it calls `0x01E3FD12`, which looks for `G` and
 compares 7 bytes with `0x01E5BE40`, and without the magic it clears the buffer. The programming session stops the

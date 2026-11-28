@@ -5,6 +5,46 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v180 — Nov 27 — the remote control's screen over Bluetooth (V4.3T under test)
+
+The owner flashed v179 and started the remote control over Bluetooth in the PC Tempra Link: the keys reached the radio,
+and the screen did not come. The disassembly showed why, and it holds for the phone too: the screen over Bluetooth never
+arrived whole
+([section 37](reverse-engineering.md#37-tempra-links-cable-bluetooth-and-room-for-the-remote-control-study-of-nov-17)).
+
+- **The Bluetooth queue:** the radio sends over BLE through a queue in the chip's library, 512 B, where each
+  notification takes what it carries plus 6, and one that does not fit is dropped silently. The answer and the screen
+  go out at once (27 notifications of up to 20 B, 687 B in the queue), and the last 7 pieces, with the checksums, never
+  went out. One byte changes: the radio hands the library MTU 23 instead of 247, and the queue grows to 736 B, in the
+  same 947 B buffer. The image does not grow. Programming over Bluetooth, never tested, now goes in packets of up to
+  23 B.
+- **V4.3T:** still under test, now with v180. `BJ8300_BANK.anc` (outside `firmware/releases/`): sha256
+  `eaba1c6a3d4a17ec3250b30ac45ca513d0870c0b899ea3a4afe3cea4780593ab`, replacing v179's.
+- **CHIRP driver:** it does not use Bluetooth, and nothing changes.
+
+Tested on the PC: the build ("tudo certo"; one byte more than v179), with the new check that the answer and the screen
+fit in the queue, and `tests/teste_bj8300.py`. On the owner's radio, flashed: the remote control over Bluetooth in the
+PC Tempra Link, with the screen, "worked" ("deu certo"). The phone, and how fast the screen comes, were not reported.
+Before that, v179: the keys over Bluetooth, and no screen.
+
+## v179 — Nov 27 — the Bluetooth name: BJ8300-TEMPRA (V4.3T under test)
+
+The owner's request: the radio advertised `walkie-talkie`, the stock name, and the Bluetooth search listed the
+headphones, phones and TVs around along with it.
+
+- **The name:** `BJ8300-TEMPRA`, with the stock name's 13 letters. The advertisement, the scan response and the copy in
+  RAM copy 13 fixed bytes from the same string, which is replaced in place, with no code
+  ([section 37](reverse-engineering.md#37-tempra-links-cable-bluetooth-and-room-for-the-remote-control-study-of-nov-17)).
+- **V4.3T:** still under test, now with v179. `BJ8300_BANK.anc` (outside `firmware/releases/`): sha256
+  `fb53011d6dc5cf09b653bef9ad3f4cd84d347e51c4755ba77515adcf93619dfb`, replacing v178's.
+- **CHIRP driver:** it does not use Bluetooth, and nothing changes.
+
+Tested on the PC: the build ("tudo certo"; 12 bytes more than v178, because the hyphen was already in place). On the
+owner's radio: `BJ8300-TEMPRA` in the PC search, which is how the remote control connected (the keys came, and the
+screen only with v180); on the phone, not reported. Before that, v178 on the owner's radio: it flashed, and the remote
+control worked over the cable and over Bluetooth, the latter without the screen, which the PC Tempra Link did not ask
+for over it yet.
+
 ## Tempra Link 1.1 — Nov 27 — Bluetooth on Windows, the new-version bands and the cable speed notice (not tested on the radio)
 
 From GitHub issues #1 and #3 and from a crash the owner found in Tempra Link 1.0:

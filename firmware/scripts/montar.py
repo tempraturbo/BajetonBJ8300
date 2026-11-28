@@ -631,6 +631,10 @@ TEXTOS = [
     # unica no app.bin; apontam para ela o item 7 da tabela de menus (0x01E63067) e a outra lista de
     # itens de fabrica (0x01E5E697, a de MEMCH, STEP, TXP, SQL...), e as duas passam a dizer TTR
     (0x01E5A782, 'TDR', 'TTR'),
+    # v179: o nome do Bluetooth, pedido do dono, para os Tempra Link procurarem so ele. Sao 13 letras, como as de
+    # fabrica: o anuncio e a resposta a procura (0x01E3CEC8) e a copia na RAM 0x716C (0x01E56C00) copiam 13 bytes
+    # fixos daqui, e nada mais aponta para a cadeia
+    (0x01E600F4, 'walkie-talkie', 'BJ8300-TEMPRA'),
 ]
 TEXTOS = [t for t in TEXTOS if not any(de <= t[0] < ate for de, ate in MORTOS)]   # v152: quem caiu num trecho morto nao se le mais
 
@@ -1069,6 +1073,15 @@ BARRAMENTO_REMENDOS = ((0x01E39D60, bytes.fromhex('4027'), bytes.fromhex('4021')
 # v178: a partida volta aos 57600 de fabrica (o remendo saiu), e o CABLE SPEED (bancos.c, cabo_vigia) passa a 115200 ou
 # a 460800 depois dela, pela sequencia da entrada do UPDATE. O conferir.py confere os bytes de fabrica.
 SERIAL_REMENDOS = ()
+# v180: a fila do que o radio manda pelo BLE. A ligacao abre a fila da biblioteca (0x01E4E4D0: o comando 7, o
+# ATT_SEND_INIT, com o buffer de 947 B em 0x13BC4 e o MTU 247), que o parte (0x01E0A4B0) em 188 B de controle, o MTU
+# (o maior pacote que sai: a troca de MTU fica no menor dos dois, 0x01E10C2A) e a fila, o resto: 512 B. Cada
+# notificacao ocupa nela o que leva e mais 6 (0x01E0A33C), e o envio (0x01E4E884) descarta, calado, a que nao cabe: o
+# estado e o retrato da tela (27 notificacoes, 687 B) perdiam os 7 ultimos pedacos, com as somas, e a tela nunca
+# chegava pelo Bluetooth. Com o MTU 23 (pacotes de ate 23 B; os do retrato tem 20), a fila vai a 736 B no mesmo buffer.
+BLE_REMENDOS = ((0x01E4E4D6, bytes.fromhex('7837'), bytes.fromhex('4037'),
+                 'a fila de saida com 736 B, e nao 512: o MTU da biblioteca vai de 247 a 23'),)
+BLE_FILA_EM, BLE_FILA_COMANDO = 0x01E4E4EA, 0x01E0A5BE   # a chamada do ATT_SEND_INIT, e a dos comandos do BLE
 SERIAL_EM, SERIAL_FABRICA = 0x01E54A8E, bytes.fromhex('60e0610c')
 SERIAL_BAUD = 57600
 SERIAL_LIGA, SERIAL_UPDATE_EM = 0x01E4381A, 0x01E4C092
@@ -1544,6 +1557,7 @@ def main():
     escritas += [(s, len(a), f'teclas: {d}') for s, a, _, d in TECLAS_REMENDOS]
     escritas += [(s, len(a), f'barramento: {d}') for s, a, _, d in BARRAMENTO_REMENDOS]
     escritas += [(s, len(a), f'serial: {d}') for s, a, _, d in SERIAL_REMENDOS]
+    escritas += [(s, len(a), f'bluetooth: {d}') for s, a, _, d in BLE_REMENDOS]
     escritas += [(s, 4, d) for s, _, _, d in PONTEIROS_LIVRE]
     escritas += [(ROGER_DESVIO_EM, 4, 'roger: valores 3 e 4 no caminho do BEEP'),
                  (ROGER_LACO_EM, len(ROGER_LACO_ANTES), 'roger: laco dos tons'),
@@ -1656,7 +1670,8 @@ def main():
     # do editor de nome
     for rotulo, remendos in (('vozes', VOZES_REMENDOS), ('editor de nome', EDITOR_REMENDOS),
                              ('ajustes', AJUSTES_REMENDOS), ('laco do sinal', SINAL_REMENDOS), ('teclas', TECLAS_REMENDOS),
-                             ('barramento', BARRAMENTO_REMENDOS), ('serial', SERIAL_REMENDOS)):
+                             ('barramento', BARRAMENTO_REMENDOS), ('serial', SERIAL_REMENDOS),
+                             ('bluetooth', BLE_REMENDOS)):
         for sitio, antes, depois, oque in remendos:
             o = sitio - BASE_APP
             if bytes(app[o:o + len(antes)]) != antes:

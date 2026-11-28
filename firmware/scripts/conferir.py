@@ -1045,6 +1045,31 @@ if not montar.SERIAL_REMENDOS:
           f'({montar.SERIAL_UPDATE_EM - 4:#x}: fecha, liga a 115200) intacta: ' + ('ok' if ok else 'FALHOU'))
     if not ok:
         erros.append('serial: a partida ou a entrada do UPDATE mudou')
+# 4z. a fila do BLE (v180): o "r0 = 247" do MTU vira "r0 = 23" na abertura da fila (o comando 7 da biblioteca, o
+# ATT_SEND_INIT), e o resto dela segue de fabrica: o buffer de 947 B em 0x13BC4 (que a biblioteca parte em 188 B de
+# controle, o MTU e a fila) e a chamada dos comandos.
+for sitio, antes, depois, oque in montar.BLE_REMENDOS:
+    o, c = sitio - montar.BASE_APP, montar.BLE_FILA_EM - montar.BASE_APP
+    ok = (bytes(app_velho[o:o + 2]) == antes and bytes(app[o:o + 2]) == depois
+          and bytes(app_velho[o + 2:c + 4]) == bytes(app[o + 2:c + 4])
+          and bytes(app[o + 2:o + 6]) == bytes.fromhex('44f0b303')
+          and bytes(app[o + 8:c]) == bytes.fromhex('c3ffc43b0100' '4027' '4124' '8420')
+          and bytes(app[c:c + 4]) == montar.monta_call(montar.BLE_FILA_EM, montar.BLE_FILA_COMANDO))
+    print(f'4z. bluetooth {sitio:#x}: {oque} (947 - 188 - 23): ' + ('ok' if ok else 'FALHOU'))
+    if not ok:
+        erros.append(f'bluetooth: remendo errado em {sitio:#x}')
+# e a resposta (9 B) com o retrato da tela atras (o tamanho do retrato.h, mais o cabecalho e as somas, em pedacos de
+# 20) cabem nela de uma vez, cada notificacao com os 6 B que a biblioteca poe nela
+tamanho = re.search(r'#define RETRATO_TAMANHO\s*\(([^)]*)\)', open(os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'retrato.h'), encoding='utf-8').read())[1]
+retrato = 5 + sum(map(int, re.findall(r'(\d+)u', tamanho))) + 2
+ocupa = 9 + 6 + retrato + 6 * -(-retrato // 20)
+ok = ocupa <= 947 - 188 - 23 and ocupa > 947 - 188 - 247
+print(f'4z. bluetooth: a resposta e o retrato ({retrato} B) ocupam {ocupa} B da fila: cabem nos 736, nao cabiam nos '
+      '512: ' + ('ok' if ok else 'FALHOU'))
+if not ok:
+    erros.append('bluetooth: o retrato nao cabe na fila do BLE')
+previsto_tela += [(s_, s_ + len(a_) - 1, 'bluetooth: ' + d_) for s_, a_, _, d_ in montar.BLE_REMENDOS]
 # v65: o ponteiro da tecla 0 do editor: de fabrica o da sequencia original, remendado o da nossa, que
 # tem de estar no .livre e trazer o espaco primeiro e o 0 no fim. v86: o do bloco do microfone, o
 # gancho_mic, tambem no .livre.

@@ -3141,6 +3141,26 @@ chega a esse buffer: só `0x01E4B438` (a UART) e `0x01E41718` (o BLE) escrevem n
 `b[0x153A0] = 1`, e a UART passa a ser ignorada (`0x01E4B47C`) até o fim da sessão (`0x01E4BAB8`) ou a partida
 (`0x01E56B04`).
 
+**O nome do Bluetooth** (v179; conferido no desmontado, e no rádio na procura do PC). O `walkie-talkie` de fábrica são
+13 bytes em `0x01E600F4`, a única cópia no `app.bin`, e só dois lugares carregam esse endereço, os dois copiando 13
+bytes fixos (`rep 13`). Em `0x01E3CEC8`, a montagem do anúncio, em `r7 + 1072`: as flags (`02 01 06`), a lista de UUIDs
+de 16 bits (`03 02 E0 FF`, o `FFE0`), o nome (`0E 09` e os 13 bytes) e um dado do fabricante (`07 FF 11 02` e 4 bytes),
+30 bytes ao todo; a resposta à procura leva o nome de novo (`0E 09` e os mesmos 13 bytes, 15 bytes). Em `0x01E56C00`, a
+cópia para a RAM `0x716C`, que deve ser o nome lido na ligação. O tamanho (o `14` do `0E`) é imediato nos dois, então o
+nome novo tem de ter 13 letras: a v179 grava `BJ8300-TEMPRA` no lugar, pela lista `TEXTOS` do `montar.py`, sem código.
+
+**A fila do que sai pelo BLE** (v180; conferido no desmontado, e no rádio a tela veio pelo Bluetooth). O envio da
+notificação no handle `0x15` (`0x01E4E884`, o `app_send_user_data` da JieLi) pergunta à biblioteca quanto cabe
+(`0x01E4E7F2`, o comando 9, o `ATT_VAILD_LEN`) e só manda o que cabe: o resto volta com 1, e ninguém olha. A biblioteca
+guarda o que vai sair numa fila, aberta a cada ligação em `0x01E4E4D0` (o comando 7, o `ATT_SEND_INIT`) com o buffer de
+947 B em `0x13BC4` e o MTU 247; ela o parte (`0x01E0A4B0`) em 188 B de controle, o MTU (onde o pacote se monta) e a
+fila, o resto: 512 B. O quanto cabe (`0x01E0A33C`) conta 6 B a mais por pacote, e a troca de MTU deixa o pacote no menor
+dos dois, o do celular ou o dela (`0x01E10C2A`). A resposta do remoto (9 B) e o retrato (516 B, em 26 pedaços de 20,
+`firmware/src/remoto.c`) saem de uma vez e ocupariam 687 B: com 512, os 7 últimos pedaços, com as somas, se perdiam, e
+nenhum retrato chegava inteiro pelo Bluetooth (o estado, de um pacote só, chegava). A v180 troca o `r0 = 247` de
+`0x01E4E4D6` por `r0 = 23`, e a fila vai a 947 - 188 - 23 = 736 B; o pacote fica em até 23 B, e o retrato já sai em 20.
+O `conferir.py` confere a conta com o tamanho do `retrato.h`. Cabe um retrato por vez, com 49 B de folga.
+
 **Fora da sessão, a UART só procura o magic.** O laço da interface (`0x01E4B416`) lê a UART a cada volta, até 72 bytes,
 para `0x16671 + h[0x1666C]`; com 7 bytes ou mais chama `0x01E3FD12`, que procura o `G` e compara 7 bytes com
 `0x01E5BE40`, e sem magic zera o buffer. A sessão de programação para o rádio (`MODO_TELA = 8` e a tela de sessão), e

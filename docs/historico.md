@@ -5,6 +5,43 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v180 — 27/11 — a tela do controle remoto pelo Bluetooth (V4.3T em teste)
+
+O dono gravou a v179 e ligou o controle remoto pelo Bluetooth no Tempra Link do PC: as teclas chegavam ao rádio, e a
+tela não vinha. O desmontado mostrou por quê, e vale também para o celular: a tela pelo Bluetooth nunca chegou inteira
+([seção 37](engenharia-reversa.md#37-o-cabo-do-tempra-link-o-bluetooth-e-o-espaço-para-o-controle-remoto-estudo-de-1711)).
+
+- **A fila do Bluetooth:** o rádio manda pelo BLE por uma fila da biblioteca do chip, de 512 B, em que cada notificação
+  ocupa o que leva e mais 6, e a que não cabe se perde, calada. A resposta e a tela saem de uma vez (27 notificações de
+  até 20 B, 687 B na fila), e os 7 últimos pedaços, com as somas, nunca saíam. Muda um byte: o rádio passa à biblioteca
+  o MTU 23 no lugar do 247, e a fila vai a 736 B, no mesmo buffer de 947. A imagem não cresce. A programação pelo
+  Bluetooth, que nunca foi testada, passa a ir em pacotes de até 23 B.
+- **A V4.3T:** segue em teste, agora com a v180. `BJ8300_BANK.anc` (fora de `firmware/releases/`): sha256
+  `eaba1c6a3d4a17ec3250b30ac45ca513d0870c0b899ea3a4afe3cea4780593ab`, no lugar do da v179.
+- **Driver do CHIRP:** não usa o Bluetooth, e nada muda.
+
+Testado no PC: o build ("tudo certo"; um byte a mais que a v179), com a conferência nova de que a resposta e a tela
+cabem na fila, e o `tests/teste_bj8300.py`. No rádio do dono, gravada: o controle remoto pelo Bluetooth no Tempra Link
+do PC, com a tela, "deu certo". O celular, e quão depressa a tela vem, ficaram sem registro. Antes, a v179: as teclas
+pelo Bluetooth, e a tela não.
+
+## v179 — 27/11 — o nome do Bluetooth: BJ8300-TEMPRA (V4.3T em teste)
+
+Pedido do dono: o rádio anunciava `walkie-talkie`, o nome de fábrica, e a procura pelo Bluetooth listava junto os fones,
+celulares e TVs em volta.
+
+- **O nome:** `BJ8300-TEMPRA`, com as 13 letras do de fábrica. O anúncio, a resposta à procura e a cópia na RAM copiam
+  13 bytes fixos da mesma cadeia, que se troca no lugar, sem código
+  ([seção 37](engenharia-reversa.md#37-o-cabo-do-tempra-link-o-bluetooth-e-o-espaço-para-o-controle-remoto-estudo-de-1711)).
+- **A V4.3T:** segue em teste, agora com a v179. `BJ8300_BANK.anc` (fora de `firmware/releases/`): sha256
+  `fb53011d6dc5cf09b653bef9ad3f4cd84d347e51c4755ba77515adcf93619dfb`, no lugar do da v178.
+- **Driver do CHIRP:** não usa o Bluetooth, e nada muda.
+
+Testado no PC: o build ("tudo certo"; 12 bytes a mais que a v178, porque o hífen já estava no lugar). No rádio do dono:
+o `BJ8300-TEMPRA` na procura do PC, por onde o controle remoto ligou (as teclas vieram, e a tela só com a v180); no
+celular, sem registro. Antes, a v178 no rádio do dono: gravou, e o controle remoto funcionou pelo cabo e pelo Bluetooth,
+este sem a tela, que o Tempra Link do PC ainda não pedia por ele.
+
 ## Tempra Link 1.1 — 27/11 — o Bluetooth do Windows, as faixas de versão nova e o aviso da velocidade do cabo (sem teste no rádio)
 
 Das issues #1 e #3 do GitHub e de um erro que o dono achou no Tempra Link 1.0:
