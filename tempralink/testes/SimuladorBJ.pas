@@ -72,6 +72,8 @@ type
     Perdidas: Integer;            // as notificações que não couberam na fila
     VoltaBle, OcupaTecla: Integer;   // o laço das teclas (no alto do arquivo)
     TelasTomadas: Integer;        // os pedidos da tela guardados que um quadro sem ela tirou do lugar
+    PeloBle: Boolean;             // o b[0x153A0]: toda escrita pelo Bluetooth o liga, e o rádio ignora o cabo até o
+                                  // fim de uma sessão (o 'E') ou a partida (docs/engenharia-reversa.md, seção 37)
     Outro: TBytes;                // a tela troca com a tecla: o Retrato passa a ser este, e este o de antes
     Tique: TProc;                 // a cada leitura, antes do resto: o teste age numa hora só dele
     constructor Create;
@@ -330,6 +332,7 @@ begin
             Delete(FEntrada, 0, 1);
             Manda([$06]);
             FEstado := 0;
+            PeloBle := False;
             Continue;
           end;
           if Length(FEntrada) < 4 then
@@ -402,6 +405,8 @@ procedure TRadioBJSimulado.Escreve(const B: TBytes);
 begin
   if Mudo then
     Exit;
+  if FilaBle > 0 then
+    PeloBle := True;
   if (FilaBle = 0) and (Porta <> Serial) then
   begin
     Inc(Ruido, Length(B));

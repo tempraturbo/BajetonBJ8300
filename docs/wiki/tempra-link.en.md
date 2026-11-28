@@ -164,7 +164,10 @@ With the radio on normally, **Connect** starts the remote control, and the radio
 - **The keypad:** each key stays pressed on the radio while the mouse button is pressed on it; holding 1 s is the long
   press.
 - **PTT** transmits while it is held, and the radio's TX TIMEOUT applies too. If the PC stops sending for 1 s, the radio
-  releases the key and PTT by itself.
+  releases the key and PTT by itself. **Over Bluetooth only** (since Tempra Link 1.2): over the cable, it does not
+  transmit and shows a warning, because the radio's RF while transmitting with the cable plugged in locks up the
+  cable's USB chip (measured: Windows says the device is not working, and the link only comes back by replugging the
+  USB).
 - **Radio screen:** in **Off**, the radio's screen stays off, to save the battery. A key on the radio turns it on, and the
   switch goes back to **On**.
 - **Next to Disconnect,** the state: who is receiving, the S and the voltage.
@@ -279,6 +282,12 @@ PC with the screen too, which needs V4.3T; reading and writing over it have not 
 In Tempra Link 1.1, each write over Windows Bluetooth waits for its confirmation before the next one: in 1.0 the
 requests could reach the radio scrambled, and it refused the cipher. Choosing Bluetooth in the port list also no
 longer crashes when the list closes. Not tested on the radio.
+
+**From Bluetooth to the cable.** After any exchange over Bluetooth, the radio stops listening to the cable until a read
+or write ends, or until it is turned off and on. Reading and writing end that way on their own, and so does the remote
+control since Tempra Link 1.2: when it disconnects, it opens and closes a short session, and the cable works again. If
+Bluetooth drops halfway, or the radio was used by another program over Bluetooth, turn the radio off and on before
+using the cable.
 
 ## 15. Common problems
 

@@ -1687,6 +1687,52 @@ begin
                  [R.TelasTomadas, Cliques, Maior]));
 end;
 
+// O cabo depois do remoto pelo Bluetooth: toda escrita pelo BLE faz o rádio ignorar o cabo até o fim de uma sessão
+// (SimuladorBJ.PeloBle), e o remoto não abre sessão; até o 28/11 o cabo só voltava desligando e ligando o rádio. O fim
+// do remoto abre e fecha uma, e ela dá certo mesmo parando logo depois de um pedido da tela, com o retrato ainda vindo.
+procedure TesteCaboDepoisDoBluetooth;
+var
+  R: TRadioBJSimulado;
+  T: ITransporte;
+  Rem: TRemoto;
+  Tela: TBytes;
+  Registro: string;
+begin
+  R := NovoRadio;
+  R.FilaBle := FILA_BLE;
+  R.IntervaloBle := 50;
+  R.PorEventoBle := 1;
+  R.Retrato := Amostra('1-a-em-evidencia-recebendo', Tela);
+  T := R;
+  Registro := '';
+  Rem := TRemoto.Create;
+  try
+    Rem.UmRetratoPorVez := True;
+    Rem.PausaReligaMs := 0;
+    Rem.OnRegistro :=
+      procedure(S: string)
+      begin
+        Registro := Registro + S + '|';
+      end;
+    // o estado do pedido vem logo antes do retrato dele: parar ali deixa o retrato inteiro na fila do rádio
+    Rem.OnEstado :=
+      procedure(Es: TEstadoRadio)
+      begin
+        Rem.Parar := R.Agora >= 3000;
+      end;
+    Rem.ExecutaReligando(
+      function: ITransporte
+      begin
+        Result := T;
+      end, True);
+  finally
+    Rem.Free;
+  end;
+  Confere(not R.PeloBle and not R.NaSessao and (R.Sessoes = 2) and not Registro.Contains('cabo'),
+          Format('remoto pelo Bluetooth: o fim abre e fecha uma sessão, e o rádio volta a ouvir o cabo (%d sessões, ' +
+                 'registro: %s)', [R.Sessoes, Registro]));
+end;
+
 { O firmware que a conversa pelo cabo mostra (o Verificar da página Firmware): o TEMPRA com a velocidade em que
   respondeu, que dá a faixa da versão, o de fábrica e o rádio mudo. }
 procedure TesteFirmwareNoRadio;
@@ -1983,6 +2029,7 @@ begin
       TestePttMudo;
       TesteTelaBluetooth;
       TesteTeclaBluetooth;
+      TesteCaboDepoisDoBluetooth;
       TesteFirmwareNoRadio;
       TesteGravadorBJ;
       TesteAtualizacao;

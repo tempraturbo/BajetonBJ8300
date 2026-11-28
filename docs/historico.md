@@ -5,6 +5,29 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link 1.2 — 28/11 — o PTT do remoto só pelo Bluetooth, e o cabo de volta depois dele
+
+O dono apertou o PTT do controle remoto pelo cabo, e a ligação caiu com "Um dispositivo conectado ao sistema não está
+funcionando": o chip USB do cabo travou com o RF do rádio transmitindo (o plugue fica ao lado da antena). Só replugar o
+USB a trouxe de volta, sem desligar o rádio. E, usado o controle remoto pelo Bluetooth, o cabo não conectava mais ("O
+rádio respondeu B7 em vez de entrar no modo de programação") até o rádio ser desligado e ligado.
+
+- **O PTT do controle remoto só transmite pelo Bluetooth.** Pelo cabo, apertá-lo abre um aviso na hora (o RF trava o
+  chip USB do cabo; o plugue ocupa o conector do microfone e do alto-falante, então a voz pode nem ir ao ar; use o
+  Bluetooth), e o rádio não transmite. A tecla se solta antes de o aviso abrir, porque o soltar do mouse vai para ele.
+- **O cabo de volta depois do Bluetooth.** Toda escrita pelo Bluetooth faz o rádio ignorar o cabo até o fim de uma
+  sessão ou a partida ([seção 37](engenharia-reversa.md#37-o-cabo-do-tempra-link-o-bluetooth-e-o-espaço-para-o-controle-remoto-estudo-de-1711)),
+  e o controle remoto não abre sessão. Agora, ao desconectar pelo Bluetooth, ele abre e fecha uma curta, a mesma de
+  quando conecta; antes, joga fora o que ainda vem do rádio até a ligação calar, senão a sessão leria a resposta ao
+  último quadro (um `7E`) como a dela. Se ela não dá certo, o Registro manda desligar e ligar o rádio, e a mensagem de
+  quando o cabo não responde lembra o Bluetooth.
+
+O rádio simulado dos testes ganhou a marca do firmware (a escrita pelo Bluetooth a liga, o fim da sessão a desliga), e
+o teste novo para o controle remoto logo depois de um pedido da tela, com o retrato ainda vindo: ele reprova sem a
+sessão do fim e sem o descarte. No rádio do dono: o aviso apareceu ao apertar o PTT pelo cabo, e o cabo voltou a
+conectar depois do controle remoto pelo Bluetooth, sem desligar o rádio. O manual do Tempra Link (o PTT e a seção do
+Bluetooth) diz as duas coisas. O `B7` que o rádio mandou pelo cabo não está explicado.
+
 ## Tempra Link 1.2 — 28/11 — a tela nova depois da tecla, pelo Bluetooth
 
 O dono, com a correção anterior: às vezes a tela do remoto mudava logo depois da tecla, e às vezes demorava quase 2 s.

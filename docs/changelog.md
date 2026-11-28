@@ -5,6 +5,31 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link 1.2 — Nov 28 — the remote's PTT over Bluetooth only, and the cable back after it
+
+The owner pressed the remote control's PTT over the cable, and the link dropped with "A device attached to the system is
+not functioning": the cable's USB chip locked up with the radio's RF while transmitting (the plug sits next to the
+antenna). Only replugging the USB brought it back, without turning the radio off. And after using the remote control
+over Bluetooth, the cable would no longer connect ("The radio answered B7 instead of entering programming mode") until
+the radio was turned off and on.
+
+- **The remote control's PTT only transmits over Bluetooth.** Over the cable, pressing it opens a warning at once (the
+  RF locks up the cable's USB chip; the plug takes the microphone and speaker jack, so the voice may not even go on
+  the air; use Bluetooth), and the radio does not transmit. The key is released before the warning opens, because the
+  mouse release goes to it.
+- **The cable back after Bluetooth.** Any write over Bluetooth makes the radio ignore the cable until a session ends or
+  it restarts ([section 37](reverse-engineering.md#37-tempra-links-cable-bluetooth-and-room-for-the-remote-control-study-of-nov-17)),
+  and the remote control opens no session. Now, when it disconnects over Bluetooth, it opens and closes a short one,
+  the same as when it connects; first, it throws away whatever is still coming from the radio until the link goes
+  quiet, or the session would read the answer to the last frame (a `7E`) as its own. If it fails, the Log says to turn
+  the radio off and on, and the message for when the cable does not answer mentions Bluetooth.
+
+The tests' simulated radio got the firmware's flag (a write over Bluetooth sets it, a session's end clears it), and the
+new test stops the remote control right after a screen request, with the portrait still coming: it fails without the
+closing session and without the discard. On the owner's radio: the warning showed when pressing PTT over the cable, and
+the cable connected again after the remote control over Bluetooth, without turning the radio off. The Tempra Link
+manual (PTT and the Bluetooth section) says both. The `B7` the radio sent over the cable is not explained.
+
 ## Tempra Link 1.2 — Nov 28 — the new screen after a key, over Bluetooth
 
 The owner, with the previous fix: sometimes the remote's screen changed right after a key, and sometimes it took almost

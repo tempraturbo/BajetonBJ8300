@@ -161,7 +161,9 @@ Com o rádio ligado normalmente, **Conectar** liga o controle remoto, e o rádio
 - **O teclado:** cada tecla fica apertada no rádio enquanto o botão do mouse está apertado nela; segurar 1 s é o toque
   longo.
 - **O PTT** transmite enquanto estiver apertado, e o TX TIMEOUT do rádio vale também. Se o PC parar de mandar por 1 s, o
-  rádio solta a tecla e o PTT sozinho.
+  rádio solta a tecla e o PTT sozinho. **Só pelo Bluetooth** (desde o Tempra Link 1.2): pelo cabo, ele não transmite e
+  mostra um aviso, porque o RF do rádio transmitindo com o cabo plugado trava o chip USB do cabo (medido: o Windows diz
+  que o dispositivo não está funcionando, e a ligação só volta replugando o USB).
 - **Tela do rádio:** em **Apagada**, a tela do rádio fica apagada, para poupar a bateria. Uma tecla do rádio a acende, e
   a chave volta a **Acesa**.
 - **Ao lado do Desconectar,** o estado: quem recebe, o S e a tensão.
@@ -271,6 +273,12 @@ V4.3T; a leitura e a gravação por ele ainda não foram testadas.
 No Tempra Link 1.1, cada escrita pelo Bluetooth do Windows espera a confirmação antes da próxima: no 1.0 os pedidos
 podiam chegar embaralhados ao rádio, que recusava a cifra. Escolher o Bluetooth na lista de portas também deixou de dar
 erro ao fechar a lista. Sem teste no rádio.
+
+**Do Bluetooth para o cabo.** Depois de qualquer conversa pelo Bluetooth, o rádio deixa de ouvir o cabo até o fim de
+uma leitura ou gravação, ou até ser desligado e ligado. A leitura e a gravação terminam assim por conta própria, e o
+controle remoto, desde o Tempra Link 1.2, também: ao desconectar, ele abre e fecha uma sessão curta, e o cabo volta a
+funcionar. Se o Bluetooth cair no meio, ou se o rádio foi usado por outro programa pelo Bluetooth, desligue e ligue o
+rádio antes de usar o cabo.
 
 ## 15. Problemas comuns
 

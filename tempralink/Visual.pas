@@ -56,6 +56,7 @@ type
     procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
     constructor Create(AOwner: TComponent); override;
+    procedure Solta;
     property Caption;
     property Font;
     property Letras: string read FLetras write FLetras;
@@ -405,6 +406,15 @@ begin
     Invalidate;
   end;
   inherited;
+end;
+
+// Volta ao desenho solta e larga o mouse sem esperar o soltar: quem abre uma caixa no apertar (o PTT pelo cabo) chama
+// isto antes, porque o soltar vai para a caixa.
+procedure TTecla.Solta;
+begin
+  FApertada := False;
+  MouseCapture := False;
+  Invalidate;
 end;
 
 // como as teclas de borracha do rádio: escuras, com o número grande e as letras embaixo; a apertada acende

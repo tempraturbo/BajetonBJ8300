@@ -192,14 +192,18 @@ begin
                               'porta é a do cabo.',
                               'The radio did not answer. Check that it is on, with the cable firmly plugged in, and ' +
                               'that the port is the cable''s.'));
+  // depois do Bluetooth, o rádio ignora o cabo até o fim de uma sessão ou a partida (Remoto.SoltaCabo)
   if R = nil then
     raise ESemRadio.Create(Tr('O rádio não respondeu. Confira se ele está ligado, com o cabo bem encaixado, e se a ' +
                               'porta é a do cabo. Se você subiu o CABLE SPEED no rádio (menu SYSTEM) e o PC parou de ' +
-                              'achá-lo, volte-o para a velocidade de antes: o cabo não aguenta a mais alta.',
+                              'achá-lo, volte-o para a velocidade de antes: o cabo não aguenta a mais alta. Se ele foi ' +
+                              'usado pelo Bluetooth desde que foi ligado, desligue e ligue o rádio: às vezes ele fica ' +
+                              'sem ouvir o cabo depois do Bluetooth.',
                               'The radio did not answer. Check that it is on, with the cable firmly plugged in, and ' +
                               'that the port is the cable''s. If you raised CABLE SPEED on the radio (SYSTEM menu) and ' +
                               'the PC stopped finding it, set it back to the previous speed: the cable cannot handle ' +
-                              'the higher one.'));
+                              'the higher one. If it was used over Bluetooth since it was turned on, turn the radio off ' +
+                              'and on: sometimes it stops listening to the cable after Bluetooth.'));
   Velocidade := FT.Velocidade;
   if R[0] <> ACK then
     raise EFalha.CreateFmt(Tr('O rádio respondeu %.2X em vez de entrar no modo de programação. Desligue e ligue o ' +

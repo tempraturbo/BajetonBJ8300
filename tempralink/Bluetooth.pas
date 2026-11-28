@@ -8,8 +8,9 @@
   E o que a leitura do firmware mostrou (sem teste no rádio): a tabela do GATT tem o serviço FFE0, com a
   característica FFE1 de escrita e notificação, e o que se escreve nela cai no mesmo buffer que o cabo enche, com o
   mesmo magic; a resposta volta por notificação na FFE1. O AE00 da JieLi (AE01 e AE02) é outro protocolo, e o SPP
-  clássico não chega a esse buffer: parear o rádio como porta COM não serve para programar. Enquanto a sessão pelo
-  BLE não fecha, o rádio ignora o cabo.
+  clássico não chega a esse buffer: parear o rádio como porta COM não serve para programar. Depois de qualquer escrita
+  pelo BLE, o rádio ignora o cabo até o fim de uma sessão ou a partida (o controle remoto fecha uma no fim, o
+  Remoto.SoltaCabo; o dono viu isso no rádio em 28/11).
 
   Então isto procura os rádios (os aparelhos BLE que anunciam o NOME_RADIO), conecta no escolhido, escreve no Registro
   todos os serviços e características que ele anuncia (para o próximo passo, se não der certo) e usa a FFE1; sem ela, o

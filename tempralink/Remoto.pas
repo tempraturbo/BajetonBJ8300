@@ -57,6 +57,8 @@ const
   VIVO_MS = 700;            // com o UmRetratoPorVez, esperando o retrato: o quadro só para o vigia do rádio (1 s),
                             // porque cada resposta entra na fila atrás dele e tira lugar do seguinte (a folga é de 49 B)
   TECLA_MIN_MS = 150;       // o clique mais curto que vai ao rádio: a leitura dele quer a tecla em 3 voltas de 10 ms
+  CALADO_MS = 300;          // o SoltaCabo: a ligação calada por esse tempo já entregou o que vinha do remoto
+  CALA_ATE_MS = 3000;       // e não se espera mais que isso por ela
   // os códigos crus da varredura do teclado (a tabela 0x01E60357 do firmware)
   TECLA_PF2 = 0;
   TECLA_PF3 = 1;
@@ -132,6 +134,7 @@ type
     FVelocidade: Cardinal;
     FTentativa: Integer;  // as reconexões sem resposta desde a última que falou: escolhe a velocidade da próxima
     procedure ConfereFirmware(const T: ITransporte);
+    procedure SoltaCabo(const T: ITransporte);
   public
     Parar: Boolean;
     PausaReligaMs: Cardinal;   // entre as tentativas de reconectar (os testes o zeram)
@@ -409,6 +412,32 @@ begin
   T.Dorme(SESSAO_FECHA_MS);
 end;
 
+{ Pelo Bluetooth, o rádio ignora o cabo depois de qualquer escrita, até o fim de uma sessão ou a partida (o b[0x153A0],
+  docs/engenharia-reversa.md, seção 37): depois do remoto, que não abre sessão, o cabo só voltava desligando e ligando o
+  rádio (28/11). No fim do remoto, então, uma sessão curta, a do ConfereFirmware. Antes, o que ainda vem do rádio (a
+  resposta ao último quadro, ou o resto de um retrato) se joga fora até a ligação calar: a sessão o leria como a
+  resposta dela. Se ela não dá certo, o Registro diz o que fazer. }
+procedure TRemoto.SoltaCabo(const T: ITransporte);
+var
+  Calou, Ate: UInt64;
+begin
+  try
+    Calou := T.Agora;
+    Ate := Calou + CALA_ATE_MS;
+    while (T.Agora < Calou + CALADO_MS) and (T.Agora < Ate) do
+      if T.Le <> nil then
+        Calou := T.Agora;
+    ConfereFirmware(T);
+  except
+    on E: Exception do
+      if Assigned(OnRegistro) then
+        OnRegistro(Format(Tr('O rádio pode ter ficado sem ouvir o cabo (%s). Antes de usar o cabo, desligue e ligue o ' +
+                             'rádio.',
+                             'The radio may have stopped listening to the cable (%s). Before using the cable, turn ' +
+                             'the radio off and on.'), [E.Message]));
+  end;
+end;
+
 procedure TRemoto.ExecutaReligando(const Abre: TFunc<ITransporte>; Tela: Boolean);
 var
   T: ITransporte;
@@ -434,6 +463,8 @@ begin
         Inc(FTentativa);
       end;
       Executa(T, Tela);
+      if T.Velocidade = 0 then     // o Bluetooth
+        SoltaCabo(T);
     except
       on E: Exception do
       begin

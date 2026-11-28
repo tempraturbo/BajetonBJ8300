@@ -242,7 +242,8 @@ type
     FConectado: Boolean;            // o controle remoto já ouviu o rádio
     FEstadoRemoto: TEstadoRadio;    // o último estado que ele mandou
     FBotaoPtt: TTecla;
-    FSegurado: TTimer;              // anda enquanto uma tecla ou o PTT está apertado: solta se o mouse soltou fora
+    FRemotoPorCabo: Boolean;        // o controle remoto ligado pelo cabo: o PTT daqui não transmite (o TeclaSobe)
+    FSegurado: TTimer;             // anda enquanto uma tecla ou o PTT está apertado: solta se o mouse soltou fora
     FTela: TBitmap;                 // a última tela do rádio que chegou
     FAvisoTela: string;             // o que falta nela (TelaBJ: o espectro, o APRS e o Morse), ou por que ela parou
     FTarefa: TTarefa;
@@ -3004,6 +3005,7 @@ begin
   // nenhum com o PTT apertado (menos trabalho no rádio no TX). Até a 1.0 vinha só pelo cabo
   R.PausaTelaNoPtt := Escolhida >= Length(FPortas);
   R.UmRetratoPorVez := Escolhida >= Length(FPortas);
+  FRemotoPorCabo := Escolhida < Length(FPortas);
   R.Apaga(not FChaveTela.Ligada);
   R.OnRegistro := Avisos();
   R.OnEstado :=
@@ -3129,11 +3131,30 @@ begin
 end;
 
 { As teclas e o PTT ficam apertados no rádio enquanto o botão esquerdo do mouse está apertado neles, como no teclado: o
-  longo de 1 s e a repetição das setas saem do próprio rádio. }
+  longo de 1 s e a repetição das setas saem do próprio rádio. Pelo cabo, o PTT daqui não transmite (28/11): o RF do
+  rádio transmitindo com o cabo plugado trava o chip USB dele ("Um dispositivo conectado ao sistema não está
+  funcionando", e a ligação só voltou replugando o USB). O aviso vem no apertar, para quem segura o botão ler na hora; a
+  tecla se solta antes, porque o soltar do mouse vai para a caixa. }
 procedure TFormPrincipal.TeclaDesce(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
   if (Button <> mbLeft) or (FRemoto = nil) then
     Exit;
+  if (Sender = FBotaoPtt) and FRemotoPorCabo then
+  begin
+    FBotaoPtt.Solta;
+    Alerta(Tr(
+      'Pelo cabo, o PTT do controle remoto fica desligado.'#13#10#13#10 +
+      'Transmitindo com o cabo plugado, o RF do rádio entra no fio e trava o chip USB do cabo: a ligação cai e só ' +
+      'volta replugando o USB. E o plugue ocupa o conector do microfone e do alto-falante do rádio, então a voz pode ' +
+      'nem ir ao ar.'#13#10#13#10 +
+      'Para transmitir pelo controle remoto, conecte pelo Bluetooth.',
+      'Over the cable, the remote control''s PTT is turned off.'#13#10#13#10 +
+      'Transmitting with the cable plugged in, the radio''s RF gets into the wire and locks up the cable''s USB chip: ' +
+      'the link drops and only comes back by replugging the USB. And the plug takes the radio''s microphone and ' +
+      'speaker jack, so the voice may not even go on the air.'#13#10#13#10 +
+      'To transmit from the remote control, connect over Bluetooth.'));
+    Exit;
+  end;
   if Sender = FBotaoPtt then
   begin
     FRemoto.Ptt(True);
