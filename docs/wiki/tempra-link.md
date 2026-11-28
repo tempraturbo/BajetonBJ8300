@@ -33,13 +33,13 @@ ao vivo no PC, e **grava o próprio firmware**. É um `.exe` só, sem instalar n
 
 ## 1. Antes de começar
 
-- **O firmware do rádio.** O Tempra Link 1.1 trabalha com o firmware TEMPRA **V4.3T** (e com a V4.2T e a V3.8T, que só
+- **O firmware do rádio.** O Tempra Link 1.2 trabalha com o firmware TEMPRA **V4.3T** (e com a V4.2T e a V3.8T, que só
   existiu em teste). Com o firmware de fábrica ou com um TEMPRA de antes, ele não lê nem grava nada, mas grava o
   firmware certo: veja [Gravar o firmware](#11-gravar-o-firmware).
 - **O cabo** é o de programação USB do rádio, com o chip CH340, o mesmo do CPS de fábrica e do CHIRP. Se o Windows não o
   reconhece, instale o driver do `CH340-driver.zip` do release (veja na
   [página de gravar](gravar.md#-o-cabo-e-o-driver)).
-- **Baixe** o `TempraLink-BJ8300_v1.1.exe` da
+- **Baixe** o `TempraLink-BJ8300_v1.2.exe` da
   [página do release V4.3T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) e ponha numa pasta sua.
   Ele não instala nada: os backups ficam na pasta do usuário ([Backup e registro](#12-backup-e-registro)).
 - **Na primeira vez,** o Windows pode avisar que o programa é de um editor desconhecido (o SmartScreen), porque o `.exe`
@@ -252,7 +252,7 @@ Desde a V3.8T, o rádio diz a versão do firmware pelo cabo e pelo Bluetooth, e 
 conhece, porque cada versão pode guardar as coisas em outro lugar da memória. Com outra, ele não lê nem grava nada e
 oferece o certo:
 
-| No rádio | O que o Tempra Link 1.1 faz |
+| No rádio | O que o Tempra Link 1.2 faz |
 |---|---|
 | TEMPRA V4.3T, V4.2T ou V3.8T | tudo |
 | TEMPRA de antes, até a V3.7T (não diz a versão) | não lê nem grava; oferece baixar e gravar a V4.3T |

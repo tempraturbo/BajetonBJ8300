@@ -5,6 +5,16 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link 1.2 — Nov 28 — the V4.3T release's Tempra Link
+
+At the owner's request, Tempra Link 1.2 becomes the one in the
+[V4.3T release](https://github.com/tempraturbo/BajetonBJ8300/releases/tag/v4.3T): `TempraLink-BJ8300_v1.1.exe` left it
+and `TempraLink-BJ8300_v1.2.exe` came in, which is the `TempraLink-BJ8300.exe` of commit `9610d3f` (sha256
+`17d5604c481f50b520510ad335ed773000462b590284e61e818fc5488431712c`), and the release notes tell about the swap. The tag does not move. Whoever has 1.1 gets the new-version
+notice in the program itself, which finds the newest Tempra Link by the file name in the releases. The README, the
+flashing page, the versions page and the Tempra Link manual now name 1.2; the manual's photos still show "version 1.1"
+in the corner. The phone app stays at 1.0, with no APK in the release.
+
 ## Tempra Link 1.2 — Nov 28 — the remote's PTT over Bluetooth only, and the cable back after it
 
 The owner pressed the remote control's PTT over the cable, and the link dropped with "A device attached to the system is

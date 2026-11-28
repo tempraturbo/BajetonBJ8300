@@ -33,13 +33,13 @@ screen live on the PC, and **flashes the firmware itself**. It is a single `.exe
 
 ## 1. Before you start
 
-- **The radio's firmware.** Tempra Link 1.1 works with TEMPRA firmware **V4.3T** (and with V4.2T and V3.8T, which only
+- **The radio's firmware.** Tempra Link 1.2 works with TEMPRA firmware **V4.3T** (and with V4.2T and V3.8T, which only
   existed as a test build). With the factory firmware or an older TEMPRA, it reads and writes nothing, but it flashes
   the right firmware: see [Flashing the firmware](#11-flashing-the-firmware).
 - **The cable** is the radio's USB programming cable, with the CH340 chip, the same one the factory CPS and CHIRP use. If
   Windows does not recognize it, install the driver from the release's `CH340-driver.zip` (see the
   [flashing page](gravar.en.md#-the-cable-and-the-driver)).
-- **Download** `TempraLink-BJ8300_v1.1.exe` from the
+- **Download** `TempraLink-BJ8300_v1.2.exe` from the
   [V4.3T release page](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) and put it in a folder of your
   own. It installs nothing: the backups go to the user's folder ([Backup and log](#12-backup-and-log)).
 - **The first time,** Windows may warn that the program comes from an unknown publisher (SmartScreen), because the `.exe`
@@ -261,7 +261,7 @@ Since V3.8T, the radio reports its firmware version over the cable and Bluetooth
 it knows, because each version may keep things in another place of the memory. With another one, it reads and writes
 nothing and offers the right thing:
 
-| On the radio | What Tempra Link 1.1 does |
+| On the radio | What Tempra Link 1.2 does |
 |---|---|
 | TEMPRA V4.3T, V4.2T or V3.8T | everything |
 | an older TEMPRA, up to V3.7T (does not report the version) | reads and writes nothing; offers to download and flash V4.3T |

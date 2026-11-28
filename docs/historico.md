@@ -5,6 +5,16 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link 1.2 — 28/11 — o Tempra Link do release V4.3T
+
+A pedido do dono, o Tempra Link 1.2 passa a ser o do
+[release V4.3T](https://github.com/tempraturbo/BajetonBJ8300/releases/tag/v4.3T): o `TempraLink-BJ8300_v1.1.exe` saiu
+dele e entrou o `TempraLink-BJ8300_v1.2.exe`, que é o `TempraLink-BJ8300.exe` do commit `9610d3f` (sha256
+`17d5604c481f50b520510ad335ed773000462b590284e61e818fc5488431712c`), e as notas do release contam a troca. A tag não muda. Quem está com o 1.1 recebe o aviso da versão nova
+no próprio programa, que acha o Tempra Link mais novo pelo nome do arquivo nos releases. O README, a página de gravar,
+a de versões e o manual do Tempra Link passam a citar o 1.2; as fotos do manual ainda mostram "versão 1.1" no canto. O
+app do celular segue na 1.0, sem APK no release.
+
 ## Tempra Link 1.2 — 28/11 — o PTT do remoto só pelo Bluetooth, e o cabo de volta depois dele
 
 O dono apertou o PTT do controle remoto pelo cabo, e a ligação caiu com "Um dispositivo conectado ao sistema não está
