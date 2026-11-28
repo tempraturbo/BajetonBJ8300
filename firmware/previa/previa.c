@@ -1018,6 +1018,13 @@ int main(int argc, char **argv)
         LINHA(2, 1, "S5");
         telas_b(1, 0);
         grava("60n-menu-scan-threshold");
+        /* V4.3T: o CABLE SPEED da pasta SYSTEM (v178), com o padrao de fabrica gravado, para o README */
+        menu_no("SYSTEM", "CABLE SPEED");
+        LINHA(0, 2, "57600");
+        LINHA(1, 1, "115200");
+        LINHA(2, 1, "460800");
+        telas_b(1, 0);
+        grava("60o-menu-cable-speed");
         BASE_TELAS();
         memoria[0x1533D] = 1;
         {

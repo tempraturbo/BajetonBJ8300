@@ -5,6 +5,28 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## V4.3T — 27/11 — a velocidade do cabo no menu, a tela do remoto pelo Bluetooth e o nome BJ8300-TEMPRA
+
+A v180 vira a **V4.3T**, a pedido do dono, depois de ele gravá-la e ver a tela do controle remoto pelo Bluetooth do PC.
+Entram no release o **SYSTEM > CABLE SPEED** (v178), o nome **BJ8300-TEMPRA** no Bluetooth (v179) e a fila de saída do
+BLE que leva a tela do remoto (v180), com o Tempra Link 1.1. O firmware é o da v180, que já tinha o nome da versão:
+`firmware/releases/BJ8300_BANK_v4.3T.anc`, sha256 `eaba1c6a3d4a17ec3250b30ac45ca513d0870c0b899ea3a4afe3cea4780593ab`.
+
+- **Tempra Link 1.1:** sai no release, como `TempraLink-BJ8300_v1.1.exe`. A `FAIXA` já ia da V3.8T à V4.3T desde a
+  v178.
+- **Driver do CHIRP:** o módulo passa a `bj8300_v4.3TEMPRA.py` (modelo `BJ8300_v4.3TEMPRA`), com o da V4.2T no
+  `MODEL_COMPAT`; os `FIRMWARES` já iam até a V4.3T.
+- **A documentação:** o README e a wiki passam à V4.3T. A página das funções do rádio ganha a tela do **SYSTEM > CABLE
+  SPEED** (uma cena nova da prévia), e a de gravar e o manual do Tempra Link, o que fazer quando, com a V4.2T, o cabo
+  não conversa (issues #1 e #3): gravar a V4.3T pelo BinTalk, que ela parte a 57600. O README mostra também o ROGER
+  CUSTOM e o logo de abertura no Tempra Link, e as fotos do manual foram refeitas com a V4.3T e o Tempra Link 1.1.
+
+Testado no PC: o build ("tudo certo", o mesmo sha da v180), os testes do firmware, os do driver do CHIRP e os do Tempra
+Link. No rádio do dono, a v180 gravou, e a tela do controle remoto pelo Bluetooth do PC deu certo; o CABLE SPEED a
+115200 e a 460800 e os cabos das issues #1 e #3 ainda não. Publicada no
+[release V4.3T do GitHub](https://github.com/tempraturbo/BajetonBJ8300/releases/tag/v4.3T), com o Tempra Link, o
+módulo do CHIRP, o gravador e o driver do cabo.
+
 ## v180 — 27/11 — a tela do controle remoto pelo Bluetooth (V4.3T em teste)
 
 O dono gravou a v179 e ligou o controle remoto pelo Bluetooth no Tempra Link do PC: as teclas chegavam ao rádio, e a

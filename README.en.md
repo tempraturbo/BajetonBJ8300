@@ -1,4 +1,4 @@
-# Bajeton BJ-8300 — TEMPRA firmware V4.2T
+# Bajeton BJ-8300 — TEMPRA firmware V4.3T
 
 <p align="center">
   <a href="README.md"><img src="docs/imagens/botao-portugues.svg" alt="Versão em português" height="56"></a>
@@ -10,7 +10,7 @@ New firmware for the **Baojie/Bajeton BJ-8300** radio, built by reverse engineer
 radio over the cable. The "T" in the version stands for **Tempra**.
 
 <p align="center">
-  <a href="https://github.com/tempraturbo/BajetonBJ8300/releases/latest"><img src="https://img.shields.io/badge/Download%20V4.2T-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Download V4.2T"></a>
+  <a href="https://github.com/tempraturbo/BajetonBJ8300/releases/latest"><img src="https://img.shields.io/badge/Download%20V4.3T-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Download V4.3T"></a>
   <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/English"><img src="https://img.shields.io/badge/Full%20documentation-0969da?style=for-the-badge&logo=bookstack&logoColor=white" alt="Full documentation"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=2VPWYBMKBSJX6"><img src="https://img.shields.io/badge/Donate%20with-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Donate with PayPal"></a>
 </p>
@@ -31,9 +31,10 @@ radio over the cable. The "T" in the version stands for **Tempra**.
 - [📜 Credits and licence](#credits-and-licence)
 
 > [!NOTE]
-> **🎉 New in V4.2T:** Tempra Link, remote control from the PC, ROGER CUSTOM, a faster scan with THRESHOLD, the AM,
-> FM and SSB radio memories with names, Bluetooth that stays on during TX and the spectrum line, which left at the
-> bottom would not come back up. [Everything that changed](https://github.com/tempraturbo/BajetonBJ8300/wiki/Versions)
+> **🎉 New in V4.3T:** the cable speed chosen on the radio, in **SYSTEM > CABLE SPEED**, with the default back at the
+> stock 57600; the radio's screen in the remote control over Bluetooth too; the **BJ8300-TEMPRA** name over Bluetooth;
+> and Tempra Link 1.1, which shows the cable speed and tells you when there is a new version. From V4.2T: Tempra Link,
+> remote control from the PC, ROGER CUSTOM, a faster scan with THRESHOLD and the AM, FM and SSB radio memories. [Everything that changed](https://github.com/tempraturbo/BajetonBJ8300/wiki/Versions)
 
 ---
 
@@ -50,7 +51,8 @@ radio over the cable. The "T" in the version stands for **Tempra**.
 
 **And more:** an S-meter from S1 to S9+60, the AM, FM and SSB radio memories with names, a scramble that talks to the
 Baofeng UV-17L, a scan at one channel every 60 ms with THRESHOLD, microphone compressor and AGC, crystal fine tuning,
-screen brightness, a full C side and remote control over the cable and Bluetooth. **[Every feature, explained in the wiki →](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features)**
+screen brightness, a full C side, remote control over the cable and Bluetooth and the cable speed in the menu.
+**[Every feature, explained in the wiki →](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features)**
 
 ---
 
@@ -63,6 +65,8 @@ with nothing to download by hand) and then programs the whole radio over the cab
 |:---:|:---:|
 | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#10-remote-control"><img src="docs/imagens/tempralink-remoto-en.png" alt="The remote control, with the radio's screen on the PC" width="430"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#4-channels"><img src="docs/imagens/tempralink-canais-en.png" alt="The channels, like a spreadsheet" width="430"></a> |
 | [**Remote control:** the radio's screen, keypad and PTT on the PC](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#10-remote-control) | [**Channels:** all 960, like a spreadsheet](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#4-channels) |
+| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#8-roger-custom"><img src="docs/imagens/tempralink-roger-en.png" alt="ROGER CUSTOM, composed on a piano" width="430"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#9-boot-logo"><img src="docs/imagens/tempralink-logo-en.png" alt="The radio's boot logo" width="430"></a> |
+| [**ROGER CUSTOM:** your own end-of-transmission beep, composed on a piano](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#8-roger-custom) | [**Boot logo:** what the radio shows when it turns on, read and saved on the PC](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#9-boot-logo) |
 
 - 🔥 **Flashes the firmware:** downloads the right version from GitHub, checks it and flashes it over the cable; and goes back to stock.
 - 📻 **Channels and banks:** copy and paste and CHIRP's CSV; and the **AM/FM/SSB radio memories**, with names.
@@ -82,22 +86,22 @@ same the stock CPS uses). Two ways:
 
 ### 🚀 With Tempra Link: automatic
 
-1. Download and open `TempraLink-BJ8300_v1.0.exe`, from the [V4.2T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest).
+1. Download and open `TempraLink-BJ8300_v1.1.exe`, from the [V4.3T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest).
 2. With the radio on and the cable plugged into the PC, click **Read from radio**. Seeing the stock firmware, it offers
-   to download and flash V4.2T: **Yes**.
+   to download and flash V4.3T: **Yes**.
 3. When it asks, turn the radio off and turn it on holding **PTT2 + the shortcut key**, until `UPDATE` shows, and
    confirm.
 4. Wait for the flashing to finish, which takes about 3 minutes on average, and then turn the radio off and on:
-   `SYSTEM > VERSION` shows `Firmware: V4.2T`.
+   `SYSTEM > VERSION` shows `Firmware: V4.3T`.
 
 | | |
 |:---:|:---:|
-| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Flashing-the-firmware#-option-1-with-tempra-link-automatic"><img src="docs/imagens/tempralink-fabrica-en.png" alt="With the stock firmware, it offers V4.2T" width="430"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#11-flashing-the-firmware"><img src="docs/imagens/tempralink-gravando-en.png" alt="Flashing in progress" width="430"></a> |
-| [It sees the stock firmware and offers V4.2T](https://github.com/tempraturbo/BajetonBJ8300/wiki/Flashing-the-firmware#-option-1-with-tempra-link-automatic) | [Flashing: the red bar until the end](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#11-flashing-the-firmware) |
+| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Flashing-the-firmware#-option-1-with-tempra-link-automatic"><img src="docs/imagens/tempralink-fabrica-en.png" alt="With the stock firmware, it offers V4.3T" width="430"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#11-flashing-the-firmware"><img src="docs/imagens/tempralink-gravando-en.png" alt="Flashing in progress" width="430"></a> |
+| [It sees the stock firmware and offers V4.3T](https://github.com/tempraturbo/BajetonBJ8300/wiki/Flashing-the-firmware#-option-1-with-tempra-link-automatic) | [Flashing: the red bar until the end](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#11-flashing-the-firmware) |
 
 ### 🔧 With BinTalk: the factory flasher
 
-1. Download `BJ8300_BANK_v4.2T.anc` and `BinTalk-V1.1.zip` from the [V4.2T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest),
+1. Download `BJ8300_BANK_v4.3T.anc` and `BinTalk-V1.1.zip` from the [V4.3T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest),
    and open `BinTe ANC Bootloader.exe`.
 2. Pick the `.anc`, the cable's COM port and **115200**.
 3. Turn the radio off and turn it on holding **PTT2 + the shortcut key**, until `UPDATE` shows, and click **Update**.
@@ -111,8 +115,8 @@ to stock →](https://github.com/tempraturbo/BajetonBJ8300/wiki/Flashing-the-fir
 
 ## 🔌 How to use CHIRP with this firmware
 
-Load the `bj8300_v4.2TEMPRA.py` module from the [V4.2T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)
-into CHIRP (**File → Load Module**, with developer mode on) and pick **Bajeton → BJ8300_v4.2TEMPRA**. CHIRP's stock models
+Load the `bj8300_v4.3TEMPRA.py` module from the [V4.3T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)
+into CHIRP (**File → Load Module**, with developer mode on) and pick **Bajeton → BJ8300_v4.3TEMPRA**. CHIRP's stock models
 (Bajeton BJ7800 and Radtel RT-920) do not work with this firmware. **[The step by step →](https://github.com/tempraturbo/BajetonBJ8300/wiki/Using-CHIRP)**
 
 ---

@@ -5,6 +5,29 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## V4.3T — Nov 27 — the cable speed in the menu, the remote's screen over Bluetooth and the BJ8300-TEMPRA name
+
+v180 becomes **V4.3T**, at the owner's request, after he flashed it and saw the remote control's screen over the PC's
+Bluetooth. The release gets **SYSTEM > CABLE SPEED** (v178), the **BJ8300-TEMPRA** name over Bluetooth (v179) and the
+BLE output queue that carries the remote's screen (v180), with Tempra Link 1.1. The firmware is v180, which already had
+the version name: `firmware/releases/BJ8300_BANK_v4.3T.anc`, sha256 `eaba1c6a3d4a17ec3250b30ac45ca513d0870c0b899ea3a4afe3cea4780593ab`.
+
+- **Tempra Link 1.1:** goes out in the release, as `TempraLink-BJ8300_v1.1.exe`. `FAIXA` already went from V3.8T to
+  V4.3T since v178.
+- **CHIRP driver:** the module becomes `bj8300_v4.3TEMPRA.py` (model `BJ8300_v4.3TEMPRA`), with V4.2T's in
+  `MODEL_COMPAT`; `FIRMWARES` already went up to V4.3T.
+- **The documentation:** the README and the wiki move to V4.3T. The radio features page gets the **SYSTEM > CABLE
+  SPEED** screen (a new preview scene), and the flashing page and the Tempra Link manual, what to do when, with V4.2T,
+  the cable does not talk (issues #1 and #3): flash V4.3T with BinTalk, since it starts at 57600. The README also
+  shows ROGER CUSTOM and the boot logo in Tempra Link, and the manual's photos were retaken with V4.3T and Tempra Link
+  1.1.
+
+Tested on the PC: the build ("tudo certo", the same sha as v180), the firmware tests, the CHIRP driver's and Tempra
+Link's. On the owner's radio, v180 flashed, and the remote control's screen over the PC's Bluetooth worked; CABLE SPEED
+at 115200 and 460800 and the cables of issues #1 and #3, not yet. Released in the
+[V4.3T GitHub release](https://github.com/tempraturbo/BajetonBJ8300/releases/tag/v4.3T), with Tempra Link, the CHIRP
+module, the flasher and the cable driver.
+
 ## v180 — Nov 27 — the remote control's screen over Bluetooth (V4.3T under test)
 
 The owner flashed v179 and started the remote control over Bluetooth in the PC Tempra Link: the keys reached the radio,
