@@ -11,12 +11,19 @@
   Fora da sessão, os quadros do controle remoto (v162, firmware/src/remoto.c): cada '~' 'R' com a soma certa vira o
   estado de 9 bytes e, com a tela pedida, o Retrato logo depois (o que se puser nele: os testes usam os da prévia,
   testes\retrato-*.bin). Com o Laco (o APRS ou o Morse no rádio), o estado vem e o retrato não. EstragaRetrato
-  estraga um byte do próximo. }
+  estraga um byte do próximo.
+  Com a FilaBle, o rádio fala pelo Bluetooth: o que ele manda vai em notificações de até 20 B (cada resposta do firmware
+  em pedaços, como o remoto_retrato as manda) por uma fila desse tamanho, cada uma ocupando nela 6 B a mais, e a que não
+  cabe se perde (o envio do firmware, 0x01E4E884); a cada IntervaloBle ms saem até PorEventoBle. }
 
 interface
 
 uses
   System.SysUtils, System.Generics.Collections, Transporte;
+
+const
+  FILA_BLE_V179 = 512;   // a fila do BLE do firmware até a v179 (947 B - 188 de controle - o MTU 247)
+  FILA_BLE = 736;        // desde a v180 (o MTU 23)
 
 type
   TRadioBJSimulado = class(TInterfacedObject, ITransporte)
@@ -25,6 +32,9 @@ type
     FEntrada, FSaida: TBytes;
     FBuffer: TBytes;   // o buffer de 64 B do cabo no rádio (0x14E02): o último bloco lido ou gravado
     FEstado: Integer;  // 0 esperando o magic, 1 o 'F', 2 a cifra, 3 na sessão
+    FFila: TQueue<TBytes>;   // as notificações na fila do BLE, e o que elas ocupam nela
+    FOcupada: Integer;
+    FEvento: UInt64;         // o próximo evento da ligação BLE
     procedure GravaFabrica(Endereco: Cardinal; const Dados: TBytes);
     procedure Processa;
     procedure Manda(const B: TBytes);
@@ -51,6 +61,9 @@ type
     Retrato: TBytes;              // o que vai depois do estado com a tela pedida (nil, nada)
     Laco: Boolean;                // o laço do APRS ou do Morse: o estado vem, e o retrato não
     EstragaRetrato: Boolean;      // o próximo retrato sai com um byte trocado
+    // o Bluetooth (FilaBle > 0): o tamanho da fila, e a ligação
+    FilaBle, IntervaloBle, PorEventoBle: Integer;
+    Perdidas: Integer;            // as notificações que não couberam na fila
     constructor Create;
     destructor Destroy; override;
     function NaSessao: Boolean;
@@ -80,6 +93,9 @@ begin
   SetLength(Memoria, $100000);
   FillChar(Memoria[0], Length(Memoria), $FF);
   Gravados := TList<Cardinal>.Create;
+  FFila := TQueue<TBytes>.Create;
+  IntervaloBle := 30;
+  PorEventoBle := 4;
   Limite := ESTENDIDO_FIM;
   Versao := FAIXA.Maxima;
   Serial := BAUD_CABO;
@@ -91,6 +107,7 @@ end;
 
 destructor TRadioBJSimulado.Destroy;
 begin
+  FFila.Free;
   Gravados.Free;
   inherited;
 end;
@@ -129,8 +146,28 @@ begin
 end;
 
 procedure TRadioBJSimulado.Manda(const B: TBytes);
+var
+  P: Integer;
+  N: TBytes;
 begin
-  FSaida := FSaida + B;
+  if FilaBle = 0 then
+    FSaida := FSaida + B
+  else
+  begin
+    P := 0;
+    while P < Length(B) do
+    begin
+      N := Copy(B, P, 20);
+      if FOcupada + Length(N) + 6 <= FilaBle then
+      begin
+        FFila.Enqueue(N);
+        Inc(FOcupada, Length(N) + 6);
+      end
+      else
+        Inc(Perdidas);
+      Inc(P, 20);
+    end;
+  end;
 end;
 
 // Um quadro do remoto no começo da entrada: o estado e, com a tela pedida, o retrato.
@@ -140,6 +177,10 @@ var
   S: Byte;
   Q: TBytes;
 begin
+  // pelo Bluetooth, cada escrita chama o remoto_cabo uma vez (0x01E41706), e ele atende só o quadro mais novo dela
+  if FilaBle > 0 then
+    while (Length(FEntrada) >= 14) and (FEntrada[7] = Ord('~')) do
+      Delete(FEntrada, 0, 7);
   S := 0;
   for K := 0 to 5 do
     S := Byte(S + FEntrada[K]);
@@ -320,7 +361,7 @@ procedure TRadioBJSimulado.Escreve(const B: TBytes);
 begin
   if Mudo then
     Exit;
-  if Porta <> Serial then
+  if (FilaBle = 0) and (Porta <> Serial) then
   begin
     Inc(Ruido, Length(B));
     Exit;
@@ -330,9 +371,20 @@ begin
 end;
 
 function TRadioBJSimulado.Le: TBytes;
+var
+  K: Integer;
 begin
   Result := FSaida;
   FSaida := nil;
+  if (FFila.Count > 0) and (FRelogio >= FEvento) then
+  begin
+    for K := 1 to Min(PorEventoBle, FFila.Count) do
+    begin
+      Dec(FOcupada, Length(FFila.Peek) + 6);
+      Result := Result + FFila.Dequeue;
+    end;
+    FEvento := FRelogio + UInt64(IntervaloBle);
+  end;
   if Result = nil then
     Inc(FRelogio, 20);
 end;
@@ -354,6 +406,8 @@ end;
 
 function TRadioBJSimulado.Velocidade(Baud: Cardinal): Cardinal;
 begin
+  if FilaBle > 0 then
+    Exit(0);   // pelo Bluetooth não há velocidade (o TTransporteBLE)
   if Baud <> 0 then
   begin
     Porta := Baud;

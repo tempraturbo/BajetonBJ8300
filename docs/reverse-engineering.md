@@ -3220,7 +3220,8 @@ portrait (516 B, in 26 pieces of 20, `firmware/src/remoto.c`) go out at once and
 pieces, with the checksums, were lost, and no portrait ever arrived whole over Bluetooth (the state, a single packet,
 did). v180 replaces the `r0 = 247` at `0x01E4E4D6` with `r0 = 23`, and the queue grows to 947 - 188 - 23 = 736 B; the
 packet stays at up to 23 B, and the portrait already goes out in 20. `conferir.py` checks the sum against the size in
-`retrato.h`. One portrait fits at a time, with 49 B to spare.
+`retrato.h`. One portrait fits at a time, with 49 B to spare, and Tempra Link asks for the next one only after the
+previous one arrives.
 
 **Outside a session, the UART only looks for the magic.** The interface loop (`0x01E4B416`) reads the UART every turn,
 up to 72 bytes, into `0x16671 + h[0x1666C]`; with 7 bytes or more it calls `0x01E3FD12`, which looks for `G` and

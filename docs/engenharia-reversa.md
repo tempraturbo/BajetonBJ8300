@@ -3159,7 +3159,8 @@ dos dois, o do celular ou o dela (`0x01E10C2A`). A resposta do remoto (9 B) e o 
 `firmware/src/remoto.c`) saem de uma vez e ocupariam 687 B: com 512, os 7 últimos pedaços, com as somas, se perdiam, e
 nenhum retrato chegava inteiro pelo Bluetooth (o estado, de um pacote só, chegava). A v180 troca o `r0 = 247` de
 `0x01E4E4D6` por `r0 = 23`, e a fila vai a 947 - 188 - 23 = 736 B; o pacote fica em até 23 B, e o retrato já sai em 20.
-O `conferir.py` confere a conta com o tamanho do `retrato.h`. Cabe um retrato por vez, com 49 B de folga.
+O `conferir.py` confere a conta com o tamanho do `retrato.h`. Cabe um retrato por vez, com 49 B de folga, e o Tempra
+Link pede o seguinte só depois de o anterior chegar.
 
 **Fora da sessão, a UART só procura o magic.** O laço da interface (`0x01E4B416`) lê a UART a cada volta, até 72 bytes,
 para `0x16671 + h[0x1666C]`; com 7 bytes ou mais chama `0x01E3FD12`, que procura o `G` e compara 7 bytes com

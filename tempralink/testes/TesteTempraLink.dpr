@@ -1290,6 +1290,66 @@ begin
   end;
 end;
 
+// O CABLE SPEED (V4.3T): a porta que o remoto reabre depois da queda parte a 460800, e ele volta na velocidade em que
+// falava; trocada pelo próprio remoto (o rádio grava e reinicia na nova), ele procura a nova, uma por tentativa.
+procedure TesteVelocidadeReligando;
+
+  procedure Religa(Antes, Depois: Cardinal; Aberturas: Integer; const Oque: string);
+  var
+    R1, R2: TRadioBJSimulado;
+    T1, T2: ITransporte;
+    Rem: TRemoto;
+    Abertas, Estados: Integer;
+    Msgs: string;
+  begin
+    R1 := NovoRadio;
+    R1.Serial := Antes;
+    R2 := NovoRadio;
+    R2.Serial := Depois;
+    T1 := R1;
+    T2 := R2;
+    Rem := TRemoto.Create;
+    try
+      Rem.PausaReligaMs := 0;
+      Abertas := 0;
+      Estados := 0;
+      Msgs := '';
+      Rem.OnRegistro := procedure(S: string) begin Msgs := Msgs + S + '|'; end;
+      Rem.OnEstado :=
+        procedure(Es: TEstadoRadio)
+        begin
+          Inc(Estados);
+          if Estados = 10 then
+            R1.Mudo := True;
+          if Estados = 20 then
+            Rem.Parar := True;
+        end;
+      Rem.ExecutaReligando(
+        function: ITransporte
+        begin
+          Inc(Abertas);
+          Rem.Parar := Rem.Parar or (Abertas > 5);   // sem achar a velocidade, o teste não fica preso
+          if Abertas = 1 then
+            Result := T1
+          else
+            Result := T2;
+        end, False);
+      Confere((Abertas = Aberturas) and (Estados = 20) and (R2.Porta = Depois) and (Rem.Velocidade = Depois) and
+              Msgs.Contains('reconectado'),
+              Format('%s (%d aberturas, a porta a %d)', [Oque, Abertas, R2.Porta]));
+    finally
+      Rem.Free;
+    end;
+  end;
+
+begin
+  Religa(BAUD_CABO, BAUD_CABO, 2, 'remoto: o cabo que cai a 460800 volta a 460800');
+  Religa(BAUD_CABO_V157, BAUD_CABO_V157, 2, 'remoto: o cabo que cai a 115200 (CABLE SPEED) volta a 115200');
+  Religa(BAUD_CABO_ANTIGA, BAUD_CABO_ANTIGA, 2, 'remoto: o cabo que cai a 57600 (CABLE SPEED) volta a 57600');
+  Religa(BAUD_CABO_V157, BAUD_CABO_ANTIGA, 3, 'remoto: o CABLE SPEED trocado de 115200 para 57600, e ele acha a nova');
+  Religa(BAUD_CABO_ANTIGA, BAUD_CABO, 3, 'remoto: o CABLE SPEED trocado de 57600 para 460800, e ele acha a nova');
+end;
+
 // Um transporte que avisa a cada leitura, com o relógio dele: o teste age no meio do Executa sem esperar resposta.
 type
   TComRelogio = class(TInterfacedObject, ITransporte)
@@ -1434,6 +1494,108 @@ begin
   finally
     Rem.Free;
   end;
+end;
+
+// A tela pelo Bluetooth (v180): a fila do BLE do rádio (SimuladorBJ, FilaBle) perde o que não cabe. Com os 512 B até a
+// v179 nenhum retrato chega inteiro; com os 736 da v180 e o UmRetratoPorVez, todos chegam, com teclas apertadas no meio
+// e com a ligação lenta; e sem o UmRetratoPorVez, na ligação lenta, a fila enche de novo.
+procedure TesteTelaBluetooth;
+type
+  TRodada = record
+    Telas, Chegaram, Estragadas, Mandados, Perdidas: Integer;
+    Parou, Tecla: Boolean;     // o aviso de que a tela parou; a tecla apertada no meio chegou ao rádio
+  end;
+
+  function Roda(Fila, Intervalo, PorEvento: Integer; UmPorVez: Boolean): TRodada;
+  var
+    R: TRadioBJSimulado;
+    T: ITransporte;
+    Rem: TRemoto;
+    Ret, Outro, Tela: TBytes;
+    Linha: string;
+    M: TMatch;
+    X: TRodada;
+  begin
+    X := Default(TRodada);
+    R := NovoRadio;
+    R.FilaBle := Fila;
+    R.IntervaloBle := Intervalo;
+    R.PorEventoBle := PorEvento;
+    Ret := Amostra('1-a-em-evidencia-recebendo', Tela);
+    Outro := Amostra('9-menu-roger', Tela);
+    R.Retrato := Ret;
+    T := R;
+    Rem := TRemoto.Create;
+    try
+      Rem.UmRetratoPorVez := UmPorVez;
+      Rem.OnRegistro :=
+        procedure(S: string)
+        begin
+          Linha := S;
+        end;
+      Rem.OnTela :=
+        procedure(Px: TBytes; K: Integer)
+        begin
+          if Px <> nil then
+            Inc(X.Telas);
+          if K = TELA_SEM_RETRATO then
+            X.Parou := True;
+        end;
+      // 10 s: a tela do rádio troca a cada segundo, e a tecla 5 fica apertada do 3o ao 4o
+      Rem.OnEstado :=
+        procedure(Es: TEstadoRadio)
+        begin
+          if R.Agora div 1000 mod 2 = 0 then
+            R.Retrato := Ret
+          else
+            R.Retrato := Outro;
+          if (R.Agora >= 3000) and (R.Agora < 4000) then
+            Rem.Aperta(TECLA_DIGITO[5])
+          else
+            Rem.Solta;
+          if R.RemTecla = TECLA_DIGITO[5] then
+            X.Tecla := True;
+          Rem.Parar := R.Agora >= 10000;
+        end;
+      Rem.Executa(T, True);
+    finally
+      Rem.Free;
+    end;
+    M := TRegEx.Match(Linha, '(\d+)\D+(\d+)');
+    if M.Success then
+    begin
+      X.Chegaram := StrToInt(M.Groups[1].Value);
+      X.Estragadas := StrToInt(M.Groups[2].Value);
+    end;
+    X.Mandados := R.Retratos;
+    X.Perdidas := R.Perdidas;
+    Result := X;
+  end;
+
+  function Mostra(const X: TRodada): string;
+  begin
+    Result := Format('%d mandados, %d chegaram, %d estragados, %d notificações perdidas, %d telas',
+                     [X.Mandados, X.Chegaram, X.Estragadas, X.Perdidas, X.Telas]);
+  end;
+
+var
+  X: TRodada;
+begin
+  X := Roda(FILA_BLE_V179, 30, 4, True);
+  Confere((X.Mandados > 0) and (X.Chegaram = 0) and (X.Telas = 0) and (X.Perdidas > 0) and X.Parou,
+          'tela pelo Bluetooth: na fila de 512 B (até a v179) nenhum retrato chega inteiro (' + Mostra(X) + ')');
+  X := Roda(FILA_BLE, 30, 4, True);
+  Confere((X.Chegaram >= 30) and (X.Chegaram >= X.Mandados - 1) and (X.Estragadas = 0) and (X.Perdidas = 0) and
+          (X.Telas >= 8) and not X.Parou and X.Tecla,
+          'tela pelo Bluetooth: na de 736 (v180), um por vez, todos chegam, com a tecla no meio (' + Mostra(X) + ')');
+  X := Roda(FILA_BLE, 50, 1, True);
+  Confere((X.Chegaram >= 5) and (X.Chegaram >= X.Mandados - 1) and (X.Estragadas = 0) and (X.Perdidas = 0) and
+          not X.Parou and X.Tecla,
+          'tela pelo Bluetooth: na ligação lenta (um pacote a cada 50 ms), todos chegam, sem aviso (' + Mostra(X) +
+          ')');
+  X := Roda(FILA_BLE, 50, 1, False);
+  Confere((X.Perdidas > 0) and (X.Estragadas > 0),
+          'tela pelo Bluetooth: sem o UmRetratoPorVez, a ligação lenta enche a fila de novo (' + Mostra(X) + ')');
 end;
 
 { O firmware que a conversa pelo cabo mostra (o Verificar da página Firmware): o TEMPRA com a velocidade em que
@@ -1728,7 +1890,9 @@ begin
       TesteTelaApagada;
       TesteReligando;
       TesteVelocidade;
+      TesteVelocidadeReligando;
       TestePttMudo;
+      TesteTelaBluetooth;
       TesteFirmwareNoRadio;
       TesteGravadorBJ;
       TesteAtualizacao;

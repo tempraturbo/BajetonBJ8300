@@ -12,9 +12,8 @@
 interface
 
 uses
-  System.SysUtils, System.Classes, System.Types, System.UITypes, System.Generics.Defaults, System.Generics.Collections,
-  System.StrUtils, FMX.Types, FMX.Controls, FMX.Objects, FMX.Layouts, Bluetooth, ModeloRadio, TemaCelular,
-  RadiosLembrados;
+  System.SysUtils, System.Classes, System.Types, System.UITypes, System.StrUtils, FMX.Types, FMX.Controls, FMX.Objects,
+  FMX.Layouts, Bluetooth, ModeloRadio, TemaCelular, RadiosLembrados;
 
 type
   TTelaConectar = class
@@ -247,21 +246,21 @@ begin
             FRadios := Achados;
             MostraRadios;
             if Length(FRadios) = 1 then
-              Avisa('1 aparelho achado: toque nele para conectar.')
+              Avisa('1 rádio achado: toque nele para conectar.')
             else if FRadios <> nil then
-              Avisa(Format('%d aparelhos achados: toque no rádio para conectar.', [Length(FRadios)]))
+              Avisa(Format('%d rádios achados: toque no seu para conectar (pelo endereço).', [Length(FRadios)]))
             else if Achados <> nil then
               Avisa('Por perto, só os rádios usados antes: toque num deles para conectar.')
             else
-              Avisa('Nenhum aparelho achado. Confira o BLUETOOTH do rádio em ON e o Bluetooth do celular ligado (até ' +
-                    'o Android 11, a localização também).', COR_AMBAR);
+              Avisa('Nenhum rádio achado. Confira o BLUETOOTH do rádio em ON e o Bluetooth do celular ligado (até o ' +
+                    'Android 11, a localização também). O rádio aparece como ' + NOME_RADIO + ' desde o firmware ' +
+                    'V4.3T: com um de antes, grave a V4.3T pelo cabo, no Tempra Link do PC.', COR_AMBAR);
           end;
         end);
     end).Start;
 end;
 
-// Os lembrados, o usado por último primeiro; depois os achados, os com nome antes (o rádio tem nome; relógios e fones
-// sem nome vão para o fim), em ordem de nome.
+// Os lembrados, o usado por último primeiro; depois os achados agora que não estão entre eles.
 procedure TTelaConectar.MostraRadios;
 var
   Y: Single;
@@ -336,13 +335,6 @@ begin
       Novos := Novos + [R];
   end;
   FRadios := Novos;
-  TArray.Sort<TRadioBLE>(FRadios, TComparer<TRadioBLE>.Construct(
-    function(const A, B: TRadioBLE): Integer
-    begin
-      Result := Ord(A.Aparelho.DeviceName = '') - Ord(B.Aparelho.DeviceName = '');
-      if Result = 0 then
-        Result := CompareText(A.Nome, B.Nome);
-    end));
   FLista.Content.DeleteChildren;
   Y := 0;
   if FLembrados <> nil then

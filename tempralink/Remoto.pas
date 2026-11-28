@@ -20,9 +20,13 @@
   linha, que não cabia na saída do rádio e saiu. Enquanto o laço do APRS ou do Morse roda, o rádio responde e não manda
   o retrato (o laço do sinal, que o manda, fica parado).
 
+  Pelo Bluetooth, a resposta e o retrato saem do rádio por uma fila de notificações de 20 B, e a que não cabe se perde:
+  os 512 B dela até a v179 nunca levaram um retrato inteiro, e os 736 da v180 levam um só (docs/engenharia-reversa.md,
+  seção 37). Com o UmRetratoPorVez, o retrato seguinte só se pede depois de o anterior chegar.
+
   O ExecutaReligando se reconecta sozinho: o RF do PTT pode derrubar o USB do cabo, que volta como outro aparelho (às
   vezes com outro nome), e a porta aberta antes morre. Depois de falar com o rádio uma vez, a queda fecha o transporte e
-  o abre de novo, até o Parar. }
+  o abre de novo, até o Parar: pelo cabo, na velocidade em que o rádio falava e, sem resposta, nas outras. }
 
 interface
 
@@ -36,6 +40,10 @@ const
   TELA_MS = 150;            // com a tela pedida: um retrato a cada quadro, uns 500 B (11 ms a 460800)
   SEM_RETRATO_MS = 1500;    // a tela pedida, as respostas chegando e o retrato não: o laço do APRS ou do Morse, ou um
                             // firmware antes da v162
+  RETRATO_ESPERA_MS = 2000; // com o UmRetratoPorVez: o retrato pedido que não chega nesse tempo se pede de novo, com o
+                            // aviso de que a tela parou (27 pacotes a um por evento de 50 ms levariam 1,4 s)
+  VIVO_MS = 700;            // com o UmRetratoPorVez, esperando o retrato: o quadro só para o vigia do rádio (1 s),
+                            // porque cada resposta entra na fila atrás dele e tira lugar do seguinte (a folga é de 49 B)
   TECLA_MIN_MS = 150;       // o clique mais curto que vai ao rádio: a leitura dele quer a tecla em 3 voltas de 10 ms
   // os códigos crus da varredura do teclado (a tabela 0x01E60357 do firmware)
   TECLA_PF2 = 0;
@@ -106,11 +114,14 @@ type
     FArmado: Boolean;     // o pedido de apagar já chegou ao rádio: o aviso de que acordou vale
     FFalou: Boolean;      // o ExecutaReligando já falou com o rádio: dali em diante, queda é reconexão
     FCaiu: Boolean;       // caiu e ainda não voltou
+    FVelocidade: Cardinal;
+    FTentativa: Integer;  // as reconexões sem resposta desde a última que falou: escolhe a velocidade da próxima
     procedure ConfereFirmware(const T: ITransporte);
   public
     Parar: Boolean;
     PausaReligaMs: Cardinal;   // entre as tentativas de reconectar (os testes o zeram)
     PausaTelaNoPtt: Boolean;   // o retrato não se pede com o PTT apertado (o celular: menos trabalho no rádio no TX)
+    UmRetratoPorVez: Boolean;  // o Bluetooth: o retrato seguinte só se pede depois de o anterior chegar (firmware v180)
     OnRegistro: TProc<string>;
     OnEstado: TProc<TEstadoRadio>;
     OnTela: TProcTela;
@@ -130,6 +141,8 @@ type
     procedure Apaga(Liga: Boolean);
     // O pedido de agora: acaba sozinho quando uma tecla do rádio acende a tela (o Acordou, v165).
     property Apagando: Boolean read FApaga;
+    // A do cabo em que o rádio respondeu da última vez (Transporte.BAUDS_CABO); 0 no Bluetooth ou antes de responder.
+    property Velocidade: Cardinal read FVelocidade;
   end;
 
 function QuadroRemoto(Tecla, Bits: Byte): TBytes;
@@ -376,6 +389,7 @@ procedure TRemoto.ExecutaReligando(const Abre: TFunc<ITransporte>; Tela: Boolean
 var
   T: ITransporte;
   Ate: UInt64;
+  K: Integer;
 begin
   FFalou := False;
   FCaiu := False;
@@ -384,7 +398,17 @@ begin
     try
       T := Abre();
       if not FFalou then
-        ConfereFirmware(T);
+        ConfereFirmware(T)
+      else if FVelocidade > 0 then
+      begin
+        // a porta reaberta parte a 460800: primeiro a velocidade em que o rádio falava, depois as outras do cabo, uma
+        // por tentativa (o CABLE SPEED trocado pelo remoto, V4.3T, reinicia o rádio na nova)
+        K := High(BAUDS_CABO);
+        while (K > 0) and (BAUDS_CABO[K] <> FVelocidade) do
+          Dec(K);
+        T.Velocidade(BAUDS_CABO[(K + FTentativa) mod Length(BAUDS_CABO)]);
+        Inc(FTentativa);
+      end;
       Executa(T, Tela);
     except
       on E: Exception do
@@ -415,10 +439,10 @@ end;
 procedure TRemoto.Executa(const T: ITransporte; Tela: Boolean);
 var
   Leitor: TLeitorRemoto;
-  Agora, Inicio, Chegou, Proximo, UltimoRetrato, TeclaDesde, UltimoPtt: UInt64;
+  Agora, Inicio, Chegou, Proximo, UltimoRetrato, TeclaDesde, UltimoPtt, Pedido: UInt64;
   Estados, Retratos, Tecla, Enviado, Apertos, Ativa, Codigo, Mostrado: Integer;
-  SemRetrato, PedeTela: Boolean;
-  Bits: Byte;
+  SemRetrato, PedeTela, Esperando: Boolean;
+  Quer, Bits: Byte;
   B, Imagem, Mostrada: TBytes;
 begin
   Leitor := TLeitorRemoto.Create;
@@ -429,6 +453,8 @@ begin
     Proximo := Inicio;
     UltimoRetrato := Inicio;
     UltimoPtt := 0;
+    Esperando := False;    // com o UmRetratoPorVez: o retrato pedido (no Pedido) ainda não chegou
+    Pedido := 0;
     SemRetrato := False;
     Estados := 0;
     Retratos := 0;
@@ -456,13 +482,26 @@ begin
       PedeTela := Tela and not (FPtt and PausaTelaNoPtt);
       if not PedeTela then
         UltimoRetrato := Agora;   // sem pedir, o retrato não falta
-      Bits := IfThen(FPtt, BIT_PTT, 0) or IfThen(PedeTela, BIT_TELA, 0) or IfThen(FApaga, BIT_APAGA, 0);
-      if (Tecla or Bits shl 8 <> Enviado) or (Agora >= Proximo) then
+      Quer := IfThen(FPtt, BIT_PTT, 0) or IfThen(PedeTela, BIT_TELA, 0) or IfThen(FApaga, BIT_APAGA, 0);
+      if (Tecla or Quer shl 8 <> Enviado) or (Agora >= Proximo) then
       begin
+        // um retrato por vez: enquanto o pedido não chega, o quadro vai sem ele (e não sai só por isso: um quadro logo
+        // atrás do pedido tomaria o lugar dele no rádio)
+        Bits := Quer;
+        if Esperando and (Agora < Pedido + RETRATO_ESPERA_MS) then
+          Bits := Bits and not BIT_TELA
+        else if UmRetratoPorVez and (Bits and BIT_TELA <> 0) then
+        begin
+          Esperando := True;
+          Pedido := Agora;
+        end;
         // duas vezes: um resto de quadro perdido no buffer do rádio não estraga o seguinte (o rádio usa o mais novo)
         T.Escreve(QuadroRemoto(Tecla, Bits) + QuadroRemoto(Tecla, Bits));
-        Enviado := Tecla or Bits shl 8;
-        Proximo := Agora + UInt64(IfThen(PedeTela, TELA_MS, ESTADO_MS));
+        Enviado := Tecla or Quer shl 8;
+        if Esperando then
+          Proximo := Agora + VIVO_MS
+        else
+          Proximo := Agora + UInt64(IfThen(Bits and BIT_TELA <> 0, TELA_MS, ESTADO_MS));
       end;
       B := T.Le;
       if B <> nil then
@@ -472,11 +511,16 @@ begin
       end;
       if Leitor.Estados > Estados then
       begin
-        if (Estados = 0) and Assigned(OnRegistro) then
-          if FCaiu then
-            OnRegistro(Tr('Controle remoto reconectado.', 'Remote control reconnected.'))
-          else
-            OnRegistro(Tr('Controle remoto conectado.', 'Remote control connected.'));
+        if Estados = 0 then
+        begin
+          FVelocidade := T.Velocidade;
+          FTentativa := 0;
+          if Assigned(OnRegistro) then
+            if FCaiu then
+              OnRegistro(Tr('Controle remoto reconectado.', 'Remote control reconnected.'))
+            else
+              OnRegistro(Tr('Controle remoto conectado.', 'Remote control connected.'));
+        end;
         FFalou := True;
         FCaiu := False;
         Estados := Leitor.Estados;
@@ -496,6 +540,13 @@ begin
         Retratos := Leitor.Retratos;
         UltimoRetrato := Agora;
         SemRetrato := False;
+        if Esperando then
+        begin
+          // chegou: o seguinte se pede já, mas não antes de TELA_MS do último (o rádio que responde na hora, como a
+          // demonstração do celular)
+          Esperando := False;
+          Proximo := Max(Agora, Pedido + TELA_MS);
+        end;
         Imagem := nil;
         Codigo := DesenhaRetrato(Leitor.Retrato, Leitor.Estado.SinalCru, Imagem);
         // só o que mudou vai à janela, que assim só repinta quando a tela do rádio muda
@@ -508,7 +559,8 @@ begin
             OnTela(Imagem, Codigo);
         end;
       end
-      else if Tela and (Estados > 0) and not SemRetrato and (Agora >= UltimoRetrato + SEM_RETRATO_MS) then
+      else if Tela and (Estados > 0) and not SemRetrato and
+              (Agora >= UltimoRetrato + UInt64(IfThen(UmRetratoPorVez, RETRATO_ESPERA_MS, SEM_RETRATO_MS))) then
       begin
         SemRetrato := True;
         Mostrado := TELA_SEM_RETRATO;
@@ -528,6 +580,11 @@ begin
     T.Escreve(QuadroRemoto(TECLA_NENHUMA, 0) + QuadroRemoto(TECLA_NENHUMA, 0));
     T.Dorme(50);
   finally
+    // para quem lê o Registro depois de um teste (a tela pelo Bluetooth, v180): quantas vieram, e quantas estragadas
+    if Tela and (Leitor.Estados > 0) and Assigned(OnRegistro) then
+      OnRegistro(Format(Tr('Tela do rádio nesta ligação: %d chegaram inteiras, %d estragadas.',
+                           'Radio screen on this link: %d arrived whole, %d corrupted.'),
+                        [Leitor.Retratos, Leitor.Estragados]));
     Leitor.Free;
   end;
 end;

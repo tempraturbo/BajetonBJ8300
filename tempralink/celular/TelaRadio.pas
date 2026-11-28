@@ -59,7 +59,8 @@ type
     constructor Create(Pai: TFmxObject);
     destructor Destroy; override;
     // Liga o controle remoto (numa thread) no transporte que Abre dá, e de novo a cada queda, até o Desliga; com Tela,
-    // a tela do rádio vem junto (o retrato, v162), menos com o PTT apertado (o Remoto.PausaTelaNoPtt).
+    // a tela do rádio vem junto (o retrato, v162), um por vez e nenhum com o PTT apertado (o Remoto.UmRetratoPorVez e
+    // o PausaTelaNoPtt).
     procedure Liga(const Abre: TFunc<ITransporte>; Tela: Boolean);
     procedure Desliga;
     // Arruma a frente no tamanho de agora (a janela chama depois de mostrá-la: escondida, ela não ouve o tamanho).
@@ -326,6 +327,7 @@ begin
   FTela.Repaint;
   R.Apaga(FApaga);
   R.PausaTelaNoPtt := True;
+  R.UmRetratoPorVez := True;
   R.OnRegistro :=
     procedure(S: string)
     begin

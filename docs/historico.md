@@ -18,12 +18,19 @@ tela não vinha. O desmontado mostrou por quê, e vale também para o celular: a
   Bluetooth, que nunca foi testada, passa a ir em pacotes de até 23 B.
 - **A V4.3T:** segue em teste, agora com a v180. `BJ8300_BANK.anc` (fora de `firmware/releases/`): sha256
   `eaba1c6a3d4a17ec3250b30ac45ca513d0870c0b899ea3a4afe3cea4780593ab`, no lugar do da v179.
+- **Tempra Link, no PC e no celular:** pelo Bluetooth, a tela seguinte só se pede depois de a anterior chegar, ou de 2 s
+  sem ela; e, enquanto ela não chega, o quadro do PC vai só a cada 700 ms, o bastante para o vigia de 1 s do rádio,
+  porque cada resposta entra na fila atrás da tela e tira lugar da seguinte. O Registro diz, ao fim de cada ligação,
+  quantas telas chegaram inteiras e quantas estragadas. Pelo cabo nada muda.
 - **Driver do CHIRP:** não usa o Bluetooth, e nada muda.
 
 Testado no PC: o build ("tudo certo"; um byte a mais que a v179), com a conferência nova de que a resposta e a tela
-cabem na fila, e o `tests/teste_bj8300.py`. No rádio do dono, gravada: o controle remoto pelo Bluetooth no Tempra Link
-do PC, com a tela, "deu certo". O celular, e quão depressa a tela vem, ficaram sem registro. Antes, a v179: as teclas
-pelo Bluetooth, e a tela não.
+cabem na fila, e o `tests/teste_bj8300.py`; o `compilar.bat` (todos os testes passaram), com o rádio simulado ganhando a
+fila do Bluetooth: na de 512 B nenhuma tela chega inteira; na de 736 todas chegam, com uma tecla apertada no meio e
+também numa ligação lenta (um pacote a cada 50 ms); e, sem o pedido de uma por vez, a ligação lenta enche a fila de
+novo. E o APK do celular. No rádio do dono, gravada: o controle remoto pelo Bluetooth no Tempra Link do PC, com a tela,
+"deu certo". O celular, e quão depressa a tela vem, ficaram sem registro. Antes, a v179: as teclas pelo Bluetooth, e a
+tela não.
 
 ## v179 — 27/11 — o nome do Bluetooth: BJ8300-TEMPRA (V4.3T em teste)
 
@@ -35,14 +42,19 @@ celulares e TVs em volta.
   ([seção 37](engenharia-reversa.md#37-o-cabo-do-tempra-link-o-bluetooth-e-o-espaço-para-o-controle-remoto-estudo-de-1711)).
 - **A V4.3T:** segue em teste, agora com a v179. `BJ8300_BANK.anc` (fora de `firmware/releases/`): sha256
   `fb53011d6dc5cf09b653bef9ad3f4cd84d347e51c4755ba77515adcf93619dfb`, no lugar do da v178.
+- **Tempra Link, no PC e no celular:** a procura pelo Bluetooth mostra só os rádios que anunciam `BJ8300-TEMPRA`, pelo
+  nome que veio no anúncio (no Android, o nome guardado do aparelho pode ser o de uma ligação de antes). Com um firmware
+  de antes, o rádio não aparece, e o aviso diz para gravar a V4.3T pelo cabo; os rádios lembrados no celular seguem
+  conectando pelo endereço. A `FAIXA` não muda.
 - **Driver do CHIRP:** não usa o Bluetooth, e nada muda.
 
-Testado no PC: o build ("tudo certo"; 12 bytes a mais que a v178, porque o hífen já estava no lugar). No rádio do dono:
-o `BJ8300-TEMPRA` na procura do PC, por onde o controle remoto ligou (as teclas vieram, e a tela só com a v180); no
-celular, sem registro. Antes, a v178 no rádio do dono: gravou, e o controle remoto funcionou pelo cabo e pelo Bluetooth,
-este sem a tela, que o Tempra Link do PC ainda não pedia por ele.
+Testado no PC: o build ("tudo certo"; 12 bytes a mais que a v178, porque o hífen já estava no lugar), o `compilar.bat`
+(todos os testes passaram) e o APK do celular. No rádio do dono: o `BJ8300-TEMPRA` na procura do PC, por onde o controle
+remoto ligou (as teclas vieram, e a tela só com a v180); no celular, sem registro. Antes, a v178 no rádio do dono:
+gravou, e o controle remoto funcionou pelo cabo e pelo Bluetooth, este sem a tela, que o Tempra Link do PC ainda não
+pedia por ele.
 
-## Tempra Link 1.1 — 27/11 — o Bluetooth do Windows, as faixas de versão nova e o aviso da velocidade do cabo (sem teste no rádio)
+## Tempra Link 1.1 — 27/11 — o Bluetooth do Windows, as faixas de versão nova e a velocidade do cabo (sem teste no rádio)
 
 Das issues #1 e #3 do GitHub e de um erro que o dono achou no Tempra Link 1.0:
 
@@ -58,10 +70,23 @@ Das issues #1 e #3 do GitHub e de um erro que o dono achou no Tempra Link 1.0:
   Firmware); e a da velocidade do cabo, quando a V4.3T conversou abaixo de 460800: explica o SYSTEM > CABLE SPEED e diz
   para voltar à última velocidade que funcionou, com **Não mostrar mais**. O × esconde a faixa até fechar o programa.
 - **"O rádio não respondeu"**, pelo cabo, ganha a dica de voltar o CABLE SPEED do rádio para a velocidade de antes.
+- **A velocidade na janela:** o canto direito da barra de baixo mostra a velocidade em que o rádio respondeu na última
+  conversa (`Cabo a 460800 bps`), ou `Bluetooth`. Fica vazio antes de ele responder e ao trocar a porta; lendo ou
+  gravando, a barra de andamento o cobre.
+- **O controle remoto que se reconecta:** depois de uma queda do USB, a porta reaberta voltava sempre a 460800, e com o
+  CABLE SPEED em 115200 ou 57600 o remoto ficava em "Reconectando..." para sempre. Agora ele volta na velocidade em que
+  o rádio falava e, sem resposta, tenta as outras, uma por vez: o CABLE SPEED trocado pelo próprio remoto reinicia o
+  rádio na nova.
+- **A tela do rádio no controle remoto pelo Bluetooth:** o Tempra Link do PC passa a pedi-la também por ele, como o
+  app do celular: uma de cada vez, e nenhuma com o PTT apertado. Até aqui vinha só pelo cabo. Precisa da v180: até a
+  v179, a fila do Bluetooth do rádio perdia o fim de toda tela.
 
-Testado no PC: o `compilar.bat` (todos os testes passaram) e as faixas numa cópia com valores forçados. O erro ao escolher
-o Bluetooth foi reproduzido e corrigido num programa pequeno; a escrita pelo Bluetooth com o rádio, a faixa de um Tempra
-Link novo publicado e a da velocidade com o rádio, ainda não.
+Testado no PC: o `compilar.bat` (todos os testes passaram), as faixas numa cópia com valores forçados, a velocidade no
+canto numa cópia com o texto forçado e a reconexão do remoto no rádio simulado (a queda nas três velocidades e a troca
+de 115200 para 57600 e de 57600 para 460800; antes da correção, as quedas a 115200 e a 57600 não voltavam). O erro ao
+escolher o Bluetooth foi reproduzido e corrigido num programa pequeno; a escrita pelo Bluetooth com o rádio, a faixa de
+um Tempra Link novo publicado, a da velocidade e a reconexão do remoto com o rádio, ainda não. A tela pelo Bluetooth do
+PC deu certo no rádio com a v180.
 
 ## v178 — 27/11 — SYSTEM > CABLE SPEED, a velocidade do cabo, e a V4.3T em teste (sem teste no rádio)
 

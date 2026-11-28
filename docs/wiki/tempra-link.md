@@ -57,8 +57,9 @@ ao vivo no PC, e **grava o próprio firmware**. É um `.exe` só, sem instalar n
 - **Embaixo do título:** o rádio, a versão do firmware e de onde veio a memória que está na tela (a leitura, com a hora,
   ou o backup aberto). Em âmbar, quantas mudanças ainda não foram para o rádio.
 - **À esquerda,** as páginas.
-- **Embaixo,** a última mensagem; todas ficam na página **Registro**. Enquanto o firmware grava, essa barra fica
-  vermelha, com uma roda girando ([Gravar o firmware](#11-gravar-o-firmware)).
+- **Embaixo,** a última mensagem; todas ficam na página **Registro**. No canto direito, a velocidade em que o rádio
+  respondeu da última vez (`Cabo a 460800 bps`), ou `Bluetooth`. Enquanto o firmware grava, essa barra fica vermelha,
+  com uma roda girando ([Gravar o firmware](#11-gravar-o-firmware)).
 
 ## 3. Ler o rádio e gravar de volta
 
@@ -165,8 +166,12 @@ Com o rádio ligado normalmente, **Conectar** liga o controle remoto, e o rádio
   a chave volta a **Acesa**.
 - **Ao lado do Desconectar,** o estado: quem recebe, o S e a tensão.
 - **Se a ligação cai** (o RF do PTT pode derrubar o USB do cabo, que volta como outra porta), o Tempra Link se reconecta
-  sozinho, a cada segundo, até o **Desconectar**.
-- **Pelo Bluetooth,** vão as teclas e o PTT e vem o estado, sem a tela.
+  sozinho, a cada segundo, até o **Desconectar**. Pelo cabo, ele volta na velocidade em que o rádio falava e, sem
+  resposta, tenta as outras: o **CABLE SPEED** trocado pelo próprio controle remoto reinicia o rádio na nova.
+- **Pelo Bluetooth,** vem também a tela, uma de cada vez, mais devagar que pelo cabo, e parada enquanto o PTT está
+  apertado (no PC, desde o Tempra Link 1.1). Ela precisa da V4.3T (em teste): até a V4.2T, a fila do Bluetooth do rádio
+  perdia o fim de cada tela, e ela nunca chegava. Ao fim de cada ligação, o Registro diz quantas telas chegaram
+  inteiras e quantas estragadas. No rádio, deu certo no Tempra Link do PC.
 - Com o cabo plugado, o microfone e o alto-falante do rádio podem passar a ser os do plugue: isso não foi testado no BJ.
 
 ## 11. Gravar o firmware
@@ -256,10 +261,12 @@ O driver do CHIRP faz o mesmo: cada release traz o módulo da versão dele.
 
 ## 14. Bluetooth (experimental)
 
-Com o **BLUETOOTH** do rádio em ON (pasta SYSTEM), a última opção da lista de portas procura o rádio pelo Bluetooth do PC
-por 6 s, e os achados entram na lista. Pelo Bluetooth vão a leitura, a gravação dos canais e o controle remoto sem a
-tela; o firmware só se grava pelo cabo. No rádio, o controle remoto pelo Bluetooth funcionou com o app do celular; a
-leitura e a gravação por ele ainda não foram testadas.
+Com o **BLUETOOTH** do rádio em ON (pasta SYSTEM), a última opção da lista de portas procura o rádio pelo Bluetooth do
+PC por 6 s, e os achados entram na lista. Só aparecem os rádios com o nome **BJ8300-TEMPRA**, o do firmware desde a
+V4.3T (em teste): com um de antes, que se chama walkie-talkie como o de fábrica, grave a V4.3T pelo cabo. Pelo Bluetooth
+vão a leitura, a gravação dos canais e o controle remoto, com a tela; o firmware só se grava pelo cabo. No rádio, o
+controle remoto pelo Bluetooth funcionou com o app do celular e com o do PC, e no PC também com a tela, que precisa da
+V4.3T; a leitura e a gravação por ele ainda não foram testadas.
 
 No Tempra Link 1.1, cada escrita pelo Bluetooth do Windows espera a confirmação antes da próxima: no 1.0 os pedidos
 podiam chegar embaralhados ao rádio, que recusava a cifra. Escolher o Bluetooth na lista de portas também deixou de dar
@@ -282,10 +289,12 @@ erro ao fechar a lista. Sem teste no rádio.
 ## 16. O app do celular (Android)
 
 O Tempra Link no celular, pelo Bluetooth do rádio: o controle remoto com a tela do rádio, os canais e os bancos, as
-memórias do rádio de AM, FM e SSB, os ajustes (com o ROGER CUSTOM), ler e gravar, os backups e um aviso de recepção, e uma demonstração sem rádio. Ele lembra
-os rádios já usados, com um apelido para cada, e conecta neles sem a procura inteira; com um firmware com que não
-trabalha, só avisa e abre a página de releases, porque o celular não grava firmware. A versão 1.0 ainda não tem APK
-publicado: compila pelo `tempralink/celular/compilar.ps1` (Delphi). No rádio, só o controle remoto foi testado.
+memórias do rádio de AM, FM e SSB, os ajustes (com o ROGER CUSTOM), ler e gravar, os backups e um aviso de recepção, e
+uma demonstração sem rádio. A procura mostra só os rádios com o nome **BJ8300-TEMPRA**
+([Bluetooth](#14-bluetooth-experimental)). Ele lembra os rádios já usados, com um apelido para cada, e conecta neles sem
+a procura inteira; com um firmware com que não trabalha, só avisa e abre a página de releases, porque o celular não
+grava firmware. A versão 1.0 ainda não tem APK publicado: compila pelo `tempralink/celular/compilar.ps1` (Delphi). No
+rádio, só o controle remoto foi testado.
 
 ---
 

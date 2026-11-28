@@ -223,6 +223,21 @@ object FormPrincipal: TFormPrincipal
         Font.Style = []
         ParentFont = False
       end
+      object LabelVelocidade: TLabel
+        Left = 606
+        Top = 12
+        Width = 350
+        Height = 15
+        Alignment = taRightJustify
+        Anchors = [akTop, akRight]
+        AutoSize = False
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clGrayText
+        Font.Height = -12
+        Font.Name = 'Segoe UI'
+        Font.Style = []
+        ParentFont = False
+      end
       object Barra: TProgressBar
         Left = 606
         Top = 12

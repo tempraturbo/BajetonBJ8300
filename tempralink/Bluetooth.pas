@@ -11,9 +11,10 @@
   clássico não chega a esse buffer: parear o rádio como porta COM não serve para programar. Enquanto a sessão pelo
   BLE não fecha, o rádio ignora o cabo.
 
-  Então isto procura os aparelhos BLE, conecta no escolhido, escreve no Registro todos os serviços e características
-  que ele anuncia (para o próximo passo, se não der certo) e usa a FFE1; sem ela, o primeiro serviço fora dos padrões
-  que tenha uma característica de escrita e uma de notificação. O protocolo em cima é o mesmo do cabo (CaboBJ.pas).
+  Então isto procura os rádios (os aparelhos BLE que anunciam o NOME_RADIO), conecta no escolhido, escreve no Registro
+  todos os serviços e características que ele anuncia (para o próximo passo, se não der certo) e usa a FFE1; sem ela, o
+  primeiro serviço fora dos padrões que tenha uma característica de escrita e uma de notificação. O protocolo em cima é
+  o mesmo do cabo (CaboBJ.pas).
 
   Duas armadilhas do Delphi no Windows (1.1, issue #1 do GitHub): a escrita (WriteCharacteristic) volta na hora e escreve
   numa thread, que lê o valor da característica só quando roda; e a procura cria o observador do WinRT na thread de quem
@@ -25,6 +26,11 @@ interface
 
 uses
   System.SysUtils, System.Classes, System.SyncObjs, System.Bluetooth, Transporte;
+
+const
+  // o nome que o firmware TEMPRA anuncia desde a V4.3T (v179): a procura só mostra ele, sem os fones, celulares e TVs
+  // em volta. O de fábrica e os TEMPRA de antes anunciam walkie-talkie e não aparecem (com eles, o cabo).
+  NOME_RADIO = 'BJ8300-TEMPRA';
 
 type
   TRadioBLE = record
@@ -54,7 +60,8 @@ type
     function Velocidade(Baud: Cardinal = 0): Cardinal;
   end;
 
-// Os aparelhos BLE em volta, procurando por EsperaMs (fora da thread da janela: espera o fim da procura).
+// Os rádios em volta que anunciam o NOME_RADIO, procurando por EsperaMs (fora da thread da janela: espera o fim da
+// procura).
 function ProcuraRadios(EsperaMs: Cardinal): TArray<TRadioBLE>;
 // O aparelho de um endereço já conhecido (o rádio que se usou antes), procurando até ele aparecer, por no máximo
 // EsperaMs; não achado, ESemRadio. Fora da thread da janela.
@@ -121,6 +128,17 @@ begin
     raise ESemRadio.Create(Tr('Este ' + AQUI_PT + ' não tem Bluetooth LE.', 'This ' + AQUI_EN + ' has no Bluetooth LE.'));
 end;
 
+// O nome que veio no anúncio. O DeviceName do Android é o getName(), que pode guardar o de uma ligação de antes: o do
+// rádio com o firmware de antes da troca do nome.
+function NomeAnunciado(A: TBluetoothLEDevice): string;
+var
+  B: TBytes;
+begin
+  Result := '';
+  if (A.AdvertisedData <> nil) and A.AdvertisedData.TryGetValue(TScanResponseKey.CompleteLocalName, B) then
+    Result := TEncoding.UTF8.GetString(B);
+end;
+
 function ProcuraRadios(EsperaMs: Cardinal): TArray<TRadioBLE>;
 var
   M: TBluetoothLEManager;
@@ -142,14 +160,13 @@ begin
     M.OnDiscoveryEnd := nil;
     if M.LastDiscoveredDevices <> nil then
       for A in M.LastDiscoveredDevices do
-      begin
-        R.Nome := A.DeviceName;
-        if R.Nome = '' then
-          R.Nome := Tr('(sem nome)', '(no name)');
-        R.Endereco := A.Address;
-        R.Aparelho := A;
-        Result := Result + [R];
-      end;
+        if NomeAnunciado(A) = NOME_RADIO then
+        begin
+          R.Nome := NOME_RADIO;
+          R.Endereco := A.Address;
+          R.Aparelho := A;
+          Result := Result + [R];
+        end;
   finally
     E.Fim.Free;
     E.Free;
@@ -181,7 +198,9 @@ begin
                                        'The radio (%s) did not show up. Check its BLUETOOTH is ON, near this ' + AQUI_EN +
                                        ', or search again.'), [Endereco]));
     M.CancelDiscovery;   // achou antes do fim: a procura para
-    Result.Nome := E.Achado.DeviceName;
+    Result.Nome := NomeAnunciado(E.Achado);
+    if Result.Nome = '' then
+      Result.Nome := E.Achado.DeviceName;
     if Result.Nome = '' then
       Result.Nome := Tr('(sem nome)', '(no name)');
     Result.Endereco := E.Achado.Address;

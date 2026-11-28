@@ -6,7 +6,7 @@
   lista (o sim e o não também, numa lista SIM/NÃO), e os bancos numa lista de marcar; com várias linhas
   escolhidas, o valor vai para todas. A mesma janela do Tempra Link do UV-17L, com o Bluetooth na lista das portas. O
   ROGER CUSTOM (firmware v164) se edita na pasta TX dos ajustes, com o editor do UV-17L. O controle remoto (v159) traz
-  a tela do rádio pelo cabo; pelo Bluetooth, o estado. O firmware se grava pelo cabo, como o BinTe ANC Bootloader faz
+  a tela do rádio, pelo cabo e pelo Bluetooth. O firmware se grava pelo cabo, como o BinTe ANC Bootloader faz
   (GravadorBJ), o arquivo escolhido, o do último release do GitHub ou o de fábrica, sempre conferido antes. }
 
 interface
@@ -71,6 +71,7 @@ type
     BotaoDesfazer: TButton;
     PainelBase: TPanel;
     LabelEstado: TLabel;
+    LabelVelocidade: TLabel;
     Barra: TProgressBar;
     BotaoCancelar: TButton;
     Cartoes: TCardPanel;
@@ -302,6 +303,7 @@ type
     procedure MostraRelease(const P: TProcura; const Erro: string);
     procedure AnotaRadio(Firmware: TFirmwareNoRadio; const Versao: string);
     procedure MostraVersoes;
+    procedure MostraVelocidade(Baud: Cardinal; Respondeu: Boolean);
     function NovaFaixa(Cor, CorTexto: TColor; out Texto: TLabel; const Acao: string; AoClicar: TNotifyEvent): TPanel;
     procedure MostraFaixas;
     procedure FaixaProgramaClick(Sender: TObject);
@@ -828,18 +830,17 @@ begin
   // o controle remoto: o teclado como o do rádio, e o toque longo segurando o botão
   FTela := TBitmap.Create;
   LabelAvisoCabo.Caption := Tr(
-    'Pelo cabo vem a tela do rádio; pelo Bluetooth, só o estado (quem recebe, o S-meter e a tensão). Com o cabo ' +
-    'plugado, o microfone e o alto-falante podem passar a ser os do plugue: isso não foi testado no BJ.',
-    'Over the cable the radio screen comes along; over Bluetooth, only the state (who is receiving, the S-meter and ' +
-    'the voltage). With the cable plugged in, the microphone and speaker may become the plug''s: this was not tested ' +
-    'on the BJ.');
+    'A tela do rádio vem pelo cabo e pelo Bluetooth; pelo Bluetooth, ela para enquanto o PTT está apertado. Com o ' +
+    'cabo plugado, o microfone e o alto-falante podem passar a ser os do plugue: isso não foi testado no BJ.',
+    'The radio screen comes over the cable and over Bluetooth; over Bluetooth, it pauses while PTT is held. With the ' +
+    'cable plugged in, the microphone and speaker may become the plug''s: this was not tested on the BJ.');
   LabelControleNota.Caption := Tr(
-    'Com o rádio ligado normalmente, Conectar liga o controle remoto; pelo cabo, a tela ' +
+    'Com o rádio ligado normalmente, Conectar liga o controle remoto; a tela ' +
     'do rádio vem junto e daí em diante muda com ela. As teclas daqui ficam apertadas no rádio enquanto o botão do ' +
     'mouse está apertado nelas: segurar 1 s é o toque longo. O PTT transmite enquanto estiver apertado, e o TX TIMEOUT ' +
     'do rádio vale também. Se o PC parar de mandar por 1 s, o rádio solta a tecla e o PTT sozinho. Com a tela do rádio ' +
     'apagada, que poupa a bateria, uma tecla dele a acende.',
-    'With the radio on normally, Connect starts the remote control; over the cable, the radio ' +
+    'With the radio on normally, Connect starts the remote control; the radio ' +
     'screen comes along and from then on changes with it. The keys here stay pressed on the radio while the mouse ' +
     'button is pressed on them: holding 1 s is the long press. PTT transmits while pressed, and the radio''s TX TIMEOUT ' +
     'also applies. If the PC stops sending for 1 s, the radio releases the key and the PTT by itself. With the radio ' +
@@ -861,6 +862,7 @@ begin
   FRoda.Parent := PainelBase;
   FRoda.SetBounds(LabelEstado.Left, LabelEstado.Top + (LabelEstado.Height - MulDiv(20, CurrentPPI, 96)) div 2,
                   MulDiv(20, CurrentPPI, 96), MulDiv(20, CurrentPPI, 96));
+  LabelVelocidade.Font.Color := COR_TEXTO_FRACO;
   // a linha de cima com 4, os números em 4 linhas de 3, as laterais lado a lado e o PTT na largura toda
   for I := 0 to High(TECLAS_RADIO) + 1 do
   begin
@@ -2619,6 +2621,7 @@ begin
   BotaoFabrica.Enabled := PeloCabo;
   BotaoCancelar.Visible := not Livre and not (FAcao in [acProcurar, acRemoto]);
   Barra.Visible := not Livre and (FAcao <> acRemoto);
+  LabelVelocidade.Visible := not Barra.Visible;
 end;
 
 procedure TFormPrincipal.Registra(const Msg: string);
@@ -2629,6 +2632,19 @@ begin
     LabelEstado.Font.Color := COR_TEXTO
   else
     LabelEstado.Font.Color := COR_TEXTO_FRACO;
+end;
+
+// O canto direito da barra de baixo: a velocidade em que o rádio respondeu na última conversa pelo cabo (desde a V4.3T,
+// a do SYSTEM > CABLE SPEED), ou o Bluetooth; vazio antes de ele responder. Lendo ou gravando, a barra de andamento o
+// cobre.
+procedure TFormPrincipal.MostraVelocidade(Baud: Cardinal; Respondeu: Boolean);
+begin
+  if Baud > 0 then
+    LabelVelocidade.Caption := Format(Tr('Cabo a %d bps', 'Cable at %d bps'), [Baud])
+  else if Respondeu then
+    LabelVelocidade.Caption := 'Bluetooth'
+  else
+    LabelVelocidade.Caption := '';
 end;
 
 // A gravação do firmware: a barra de baixo em vermelho, com o texto claro e em negrito e a roda girando, para ninguém
@@ -2778,6 +2794,7 @@ end;
 // O último item da lista procura o rádio pelo Bluetooth LE por 6 s; os achados entram na lista.
 procedure TFormPrincipal.ComboPortaChange(Sender: TObject);
 begin
+  MostraVelocidade(0, False);   // a velocidade era a da porta de antes
   if Escolhida = PROCURA_BLE then
   begin
     Registra(Tr('Procurando rádios pelo Bluetooth (6 s). O BLUETOOTH do rádio (menu SYSTEM) tem que estar ON.',
@@ -2974,7 +2991,6 @@ end;
 procedure TFormPrincipal.BotaoConectarClick(Sender: TObject);
 var
   R: TRemoto;
-  Tela: Boolean;
   Abre: TFunc<ITransporte>;
 begin
   if (FTarefa <> nil) and (FAcao = acRemoto) then
@@ -2982,19 +2998,22 @@ begin
     FRemoto.Parar := True;
     Exit;
   end;
-  // a tela só se pede pelo cabo: pelo Bluetooth do Windows não há prova de que o retrato (uns 500 B a cada quadro)
-  // passa sem atrasar as teclas
-  Tela := Escolhida < Length(FPortas);
   FRemoto := TRemoto.Create;
   R := FRemoto;
+  // 1.1: a tela vem também pelo Bluetooth, como no celular: um retrato por vez (a fila do rádio só leva um, v180) e
+  // nenhum com o PTT apertado (menos trabalho no rádio no TX). Até a 1.0 vinha só pelo cabo
+  R.PausaTelaNoPtt := Escolhida >= Length(FPortas);
+  R.UmRetratoPorVez := Escolhida >= Length(FPortas);
   R.Apaga(not FChaveTela.Ligada);
   R.OnRegistro := Avisos();
   R.OnEstado :=
     procedure(E: TEstadoRadio)
     var
       Apagando: Boolean;
+      Baud: Cardinal;
     begin
       Apagando := R.Apagando;   // aqui, na thread do remoto: na janela o R pode já não existir
+      Baud := R.Velocidade;
       NaJanela(
         procedure
         var
@@ -3002,6 +3021,7 @@ begin
         begin
           FConectado := True;
           FEstadoRemoto := E;
+          MostraVelocidade(Baud, True);
           // a chave segue o rádio: uma tecla dele acendeu a tela apagada (v165)
           FChaveTela.Ligada := not Apagando;
           if E.TX = 1 then
@@ -3056,7 +3076,7 @@ begin
   Inicia(acRemoto,
     procedure(T: ITransporte)
     begin
-      R.ExecutaReligando(Abre, Tela);
+      R.ExecutaReligando(Abre, True);
     end);
   PaintVisor.Invalidate;
 end;
@@ -3148,8 +3168,8 @@ begin
     SoltaTudo;
 end;
 
-{ O visor: a tela do rádio, na proporção dela e no meio, com o aviso do que falta embaixo. Sem ela (o Bluetooth, ou
-  antes de chegar), o estado: a letra de quem recebe, o S-meter em 24 segmentos e a tensão; e antes de tudo, o que está
+{ O visor: a tela do rádio, na proporção dela e no meio, com o aviso do que falta embaixo. Sem ela (antes de chegar),
+  o estado: a letra de quem recebe, o S-meter em 24 segmentos e a tensão; e antes de tudo, o que está
   acontecendo. }
 procedure TFormPrincipal.PaintVisorPaint(Sender: TObject);
 var
@@ -3872,14 +3892,22 @@ begin
         FRadiosBle := FAchados;
         ListaAsPortas;
         if FRadiosBle = nil then
-          Registra(Tr('Nenhum aparelho Bluetooth LE por perto. Confira o BLUETOOTH do rádio (menu SYSTEM) e procure de ' +
-                      'novo.',
-                      'No Bluetooth LE device nearby. Check the radio''s BLUETOOTH (SYSTEM menu) and search again.'))
+          Registra(Tr('Nenhum rádio achado pelo Bluetooth. Confira o BLUETOOTH do rádio (menu SYSTEM) em ON e ' +
+                      'procure de novo. O rádio aparece como ' + NOME_RADIO + ' desde o firmware V4.3T: com um de ' +
+                      'antes, grave a V4.3T pelo cabo (página Firmware).',
+                      'No radio found over Bluetooth. Check the radio''s BLUETOOTH (SYSTEM menu) is ON and search ' +
+                      'again. The radio shows up as ' + NOME_RADIO + ' since firmware V4.3T: with an older one, flash ' +
+                      'V4.3T over the cable (Firmware page).'))
         else
         begin
           ComboPorta.ItemIndex := Length(FPortas);
-          Registra(Format(Tr('%d aparelhos Bluetooth LE achados: escolha o rádio na lista.',
-                             '%d Bluetooth LE devices found: choose the radio in the list.'), [Length(FRadiosBle)]));
+          if Length(FRadiosBle) = 1 then
+            Registra(Tr('Rádio achado pelo Bluetooth, e já escolhido.',
+                        'Radio found over Bluetooth, and already chosen.'))
+          else
+            Registra(Format(Tr('%d rádios achados pelo Bluetooth: escolha o seu na lista, pelo endereço.',
+                               '%d radios found over Bluetooth: choose yours in the list, by its address.'),
+                            [Length(FRadiosBle)]));
         end;
       end
       else
@@ -3963,7 +3991,10 @@ begin
   if T.Fim in [fFalha, fSemRadio, fConflito, fErro] then
     Application.MessageBox(PChar(LabelEstado.Caption), PChar(Caption), MB_OK or MB_ICONWARNING);
   if FCabo <> nil then
+  begin
     FVelocidadeRadio := FCabo.Velocidade;
+    MostraVelocidade(FCabo.Velocidade, FCabo.Firmware <> fnNenhum);
+  end;
   if T.Fim = fIncompativel then
   begin
     if T.Motivo = inFabrica then

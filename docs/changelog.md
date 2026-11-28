@@ -20,12 +20,20 @@ arrived whole
   23 B.
 - **V4.3T:** still under test, now with v180. `BJ8300_BANK.anc` (outside `firmware/releases/`): sha256
   `eaba1c6a3d4a17ec3250b30ac45ca513d0870c0b899ea3a4afe3cea4780593ab`, replacing v179's.
+- **Tempra Link, on the PC and on the phone:** over Bluetooth, the next screen is asked for only after the previous one
+  arrives, or after 2 s without it; and while it has not arrived, the PC's frame goes only every 700 ms, enough for the
+  radio's 1 s watchdog, because each answer joins the queue behind the screen and takes room from the next one. At the
+  end of each connection the Log says how many screens arrived whole and how many corrupted. Over the cable nothing
+  changes.
 - **CHIRP driver:** it does not use Bluetooth, and nothing changes.
 
 Tested on the PC: the build ("tudo certo"; one byte more than v179), with the new check that the answer and the screen
-fit in the queue, and `tests/teste_bj8300.py`. On the owner's radio, flashed: the remote control over Bluetooth in the
-PC Tempra Link, with the screen, "worked" ("deu certo"). The phone, and how fast the screen comes, were not reported.
-Before that, v179: the keys over Bluetooth, and no screen.
+fit in the queue, and `tests/teste_bj8300.py`; `compilar.bat` (all tests passed), with the simulated radio given the
+Bluetooth queue: in the 512 B one no screen arrives whole; in the 736 B one they all arrive, with a key pressed in the
+middle and also on a slow link (one packet every 50 ms); and without asking for one at a time, the slow link fills the
+queue again. And the phone APK. On the owner's radio, flashed: the remote control over Bluetooth in the PC Tempra Link,
+with the screen, "worked" ("deu certo"). The phone, and how fast the screen comes, were not reported. Before that, v179:
+the keys over Bluetooth, and no screen.
 
 ## v179 — Nov 27 — the Bluetooth name: BJ8300-TEMPRA (V4.3T under test)
 
@@ -37,15 +45,19 @@ headphones, phones and TVs around along with it.
   ([section 37](reverse-engineering.md#37-tempra-links-cable-bluetooth-and-room-for-the-remote-control-study-of-nov-17)).
 - **V4.3T:** still under test, now with v179. `BJ8300_BANK.anc` (outside `firmware/releases/`): sha256
   `fb53011d6dc5cf09b653bef9ad3f4cd84d347e51c4755ba77515adcf93619dfb`, replacing v178's.
+- **Tempra Link, on the PC and on the phone:** the Bluetooth search shows only radios advertising `BJ8300-TEMPRA`, by
+  the name that came in the advertisement (on Android, the device's stored name may be one from an earlier connection).
+  With older firmware the radio does not show up, and the notice says to flash V4.3T over the cable; the radios
+  remembered on the phone still connect by address. The `FAIXA` does not change.
 - **CHIRP driver:** it does not use Bluetooth, and nothing changes.
 
-Tested on the PC: the build ("tudo certo"; 12 bytes more than v178, because the hyphen was already in place). On the
-owner's radio: `BJ8300-TEMPRA` in the PC search, which is how the remote control connected (the keys came, and the
-screen only with v180); on the phone, not reported. Before that, v178 on the owner's radio: it flashed, and the remote
-control worked over the cable and over Bluetooth, the latter without the screen, which the PC Tempra Link did not ask
-for over it yet.
+Tested on the PC: the build ("tudo certo"; 12 bytes more than v178, because the hyphen was already in place),
+`compilar.bat` (all tests passed) and the phone APK. On the owner's radio: `BJ8300-TEMPRA` in the PC search, which is
+how the remote control connected (the keys came, and the screen only with v180); on the phone, not reported. Before
+that, v178 on the owner's radio: it flashed, and the remote control worked over the cable and over Bluetooth, the latter
+without the screen, which the PC Tempra Link did not ask for over it yet.
 
-## Tempra Link 1.1 — Nov 27 — Bluetooth on Windows, the new-version bands and the cable speed notice (not tested on the radio)
+## Tempra Link 1.1 — Nov 27 — Bluetooth on Windows, the new-version bands and the cable speed (not tested on the radio)
 
 From GitHub issues #1 and #3 and from a crash the owner found in Tempra Link 1.0:
 
@@ -63,10 +75,23 @@ From GitHub issues #1 and #3 and from a crash the owner found in Tempra Link 1.0
   the program closes.
 - **"The radio did not answer"**, over the cable, gets the hint to set the radio's CABLE SPEED back to the previous
   speed.
+- **The speed in the window:** the right corner of the bottom bar shows the speed at which the radio answered in the
+  last conversation (`Cable at 460800 bps`), or `Bluetooth`. It is empty before the radio answers and after changing the
+  port; while reading or writing, the progress bar covers it.
+- **The remote control reconnecting:** after a USB drop, the reopened port always came back at 460800, and with CABLE
+  SPEED at 115200 or 57600 the remote stayed at "Reconnecting..." forever. Now it comes back at the speed the radio was
+  talking at and, with no answer, tries the others, one at a time: CABLE SPEED changed through the remote itself reboots
+  the radio at the new one.
+- **The radio screen in the remote control over Bluetooth:** the PC Tempra Link now asks for it over Bluetooth too,
+  like the phone app: one at a time, and none while PTT is held. Until now it came only over the cable. It needs v180:
+  up to v179, the radio's Bluetooth queue lost the end of every screen.
 
-Tested on the PC: `compilar.bat` (all tests passed) and the bands in a copy with forced values. The crash when choosing
-Bluetooth was reproduced and fixed in a small program; writing over Bluetooth with the radio, the band for a published
-new Tempra Link and the speed band with the radio, not yet.
+Tested on the PC: `compilar.bat` (all tests passed), the bands in a copy with forced values, the speed in the corner in
+a copy with forced text and the remote's reconnection on the simulated radio (the drop at the three speeds and the
+change from 115200 to 57600 and from 57600 to 460800; before the fix, the drops at 115200 and 57600 never came back).
+The crash when choosing Bluetooth was reproduced and fixed in a small program; writing over Bluetooth with the radio,
+the band for a published new Tempra Link, the speed band and the remote's reconnection with the radio, not yet. The
+screen over the PC's Bluetooth worked on the radio with v180.
 
 ## v178 — Nov 27 — SYSTEM > CABLE SPEED, the cable speed, and V4.3T under test (not tested on the radio)
 

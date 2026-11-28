@@ -57,8 +57,9 @@ screen live on the PC, and **flashes the firmware itself**. It is a single `.exe
 - **Below the title:** the radio, the firmware version and where the memory on screen came from (the reading, with its
   time, or the open backup). In amber, how many changes have not gone to the radio yet.
 - **On the left,** the pages.
-- **At the bottom,** the last message; all of them stay on the **Log** page. While the firmware flashes, this bar turns
-  red, with a spinning wheel ([Flashing the firmware](#11-flashing-the-firmware)).
+- **At the bottom,** the last message; all of them stay on the **Log** page. In the right corner, the speed at which the
+  radio last answered (`Cable at 460800 bps`), or `Bluetooth`. While the firmware flashes, this bar turns red, with a
+  spinning wheel ([Flashing the firmware](#11-flashing-the-firmware)).
 
 ## 3. Reading the radio and writing it back
 
@@ -168,8 +169,13 @@ With the radio on normally, **Connect** starts the remote control, and the radio
   switch goes back to **On**.
 - **Next to Disconnect,** the state: who is receiving, the S and the voltage.
 - **If the link drops** (the PTT's RF can drop the cable's USB, which comes back as another port), Tempra Link reconnects
-  by itself, every second, until **Disconnect**.
-- **Over Bluetooth,** the keys and PTT go and the state comes, without the screen.
+  by itself, every second, until **Disconnect**. Over the cable, it comes back at the speed the radio was talking at
+  and, with no answer, tries the others: **CABLE SPEED** changed through the remote control itself reboots the radio at
+  the new one.
+- **Over Bluetooth,** the screen comes too, one at a time, slower than over the cable, and paused while PTT is held
+  (on the PC, since Tempra Link 1.1). It needs V4.3T (under test): up to V4.2T, the radio's Bluetooth queue lost the end
+  of every screen, and it never arrived. At the end of each connection, the Log says how many screens arrived whole and
+  how many corrupted. On the radio, it worked in the PC Tempra Link.
 - With the cable plugged, the radio's microphone and speaker may switch to the plug's: this was not tested on the BJ.
 
 ## 11. Flashing the firmware
@@ -264,9 +270,11 @@ The CHIRP driver does the same: each release brings the module for its version.
 ## 14. Bluetooth (experimental)
 
 With the radio's **BLUETOOTH** ON (SYSTEM folder), the last item of the port list looks for the radio over the PC's
-Bluetooth for 6 s, and the ones found join the list. Over Bluetooth go reading, writing the channels and the remote
-control without the screen; the firmware only flashes over the cable. On the radio, the remote control over Bluetooth
-worked with the phone app; reading and writing over it have not been tested yet.
+Bluetooth for 6 s, and the ones found join the list. Only radios named **BJ8300-TEMPRA** show up, the firmware's name
+since V4.3T (under test): with an older one, named walkie-talkie like the stock firmware, flash V4.3T over the cable.
+Over Bluetooth go reading, writing the channels and the remote control, with the screen; the firmware only flashes over
+the cable. On the radio, the remote control over Bluetooth worked with the phone app and with the PC one, and on the
+PC with the screen too, which needs V4.3T; reading and writing over it have not been tested yet.
 
 In Tempra Link 1.1, each write over Windows Bluetooth waits for its confirmation before the next one: in 1.0 the
 requests could reach the radio scrambled, and it refused the cipher. Choosing Bluetooth in the port list also no
@@ -289,11 +297,12 @@ longer crashes when the list closes. Not tested on the radio.
 ## 16. The phone app (Android)
 
 Tempra Link on the phone, over the radio's Bluetooth: the remote control with the radio's screen, the channels and the
-banks, the AM/FM/SSB radio memories, the settings (with ROGER CUSTOM), reading and writing, backups and a receive alert, plus a demo with no radio. It
-remembers the radios used before, with a nickname for each, and connects to them without the full search; with a
-firmware it does not work with, it only warns and opens the releases page, because the phone does not flash firmware.
-Version 1.0 has no published APK yet: it builds with `tempralink/celular/compilar.ps1` (Delphi). On the radio, only the
-remote control was tested.
+banks, the AM/FM/SSB radio memories, the settings (with ROGER CUSTOM), reading and writing, backups and a receive alert,
+plus a demo with no radio. The search shows only radios named **BJ8300-TEMPRA**
+([Bluetooth](#14-bluetooth-experimental)). It remembers the radios used before, with a nickname for each, and connects
+to them without the full search; with a firmware it does not work with, it only warns and opens the releases page,
+because the phone does not flash firmware. Version 1.0 has no published APK yet: it builds with
+`tempralink/celular/compilar.ps1` (Delphi). On the radio, only the remote control was tested.
 
 ---
 
