@@ -251,11 +251,25 @@ begin
                   [Aparelho.DeviceName, Aparelho.Address]));
   if not Aparelho.IsConnected then
     Aparelho.Connect;
+  // O aparelho veio de uma procura, então o BLUETOOTH do rádio estava ON. No Windows o Connect do Delphi não faz nada: a
+  // ligação acontece dentro do DiscoverServices, que esconde o Status do GetGattServicesAsync (Unreachable e os outros)
+  // e devolve a lista vazia. Lista vazia é ligação que não se fez.
   if not Aparelho.DiscoverServices or (Aparelho.Services = nil) or (Aparelho.Services.Count = 0) then
-    raise ESemRadio.Create(Tr('O aparelho não mostrou nenhum serviço Bluetooth. Confira se o BLUETOOTH do rádio (menu ' +
-                              'SYSTEM) está ON.',
-                              'The device showed no Bluetooth service. Check that the radio''s BLUETOOTH (SYSTEM ' +
-                              'menu) is ON.'));
+    raise ESemRadio.Create(Tr(
+      'O rádio foi encontrado, mas o ' + AQUI_PT + ' não conseguiu se conectar a ele. Confira primeiro se o rádio não ' +
+      'está preso a outro aparelho: ele não pode estar conectado nem pareado com nenhum outro computador ou celular ' +
+      '(Android ou iPhone, inclusive pelo aplicativo de fábrica do rádio). Em cada um desses aparelhos, abra as ' +
+      'configurações de Bluetooth e remova o rádio, que aparece como BJ8300-TEMPRA ou walkie-talkie (a opção costuma se ' +
+      'chamar "Esquecer", "Desparear" ou "Remover dispositivo"), ou desligue o Bluetooth do aparelho. Neste ' + AQUI_PT +
+      ' também: se o rádio estiver na lista de aparelhos Bluetooth pareados, remova; o Tempra Link se conecta sozinho, ' +
+      'sem parear. Depois, com o rádio perto, desligue e ligue o BLUETOOTH dele (menu SYSTEM) e tente de novo.',
+      'The radio was found, but the ' + AQUI_EN + ' could not connect to it. First make sure the radio is not tied to ' +
+      'another device: it must not be connected to or paired with any other computer or phone (Android or iPhone, ' +
+      'including through the radio''s factory app). On each of those devices, open the Bluetooth settings and remove the ' +
+      'radio, which shows up as BJ8300-TEMPRA or walkie-talkie (the option is usually called "Forget", "Unpair" or ' +
+      '"Remove device"), or turn that device''s Bluetooth off. On this ' + AQUI_EN + ' too: if the radio is in the list ' +
+      'of paired Bluetooth devices, remove it; Tempra Link connects by itself, without pairing. Then, with the radio ' +
+      'close by, turn its BLUETOOTH off and on (SYSTEM menu) and try again.'));
   // tudo o que ele anuncia vai para o Registro: é o mapa para o próximo passo
   for S in Aparelho.Services do
   begin

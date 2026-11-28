@@ -5,6 +5,24 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link — Nov 28 — the message for when Bluetooth finds the radio and does not connect
+
+A user picked the radio over the PC's Bluetooth, which the search had found as BJ8300-TEMPRA, and 23 s later Tempra
+Link said the device showed no Bluetooth service and told them to check that the radio's BLUETOOTH was ON. It was: the
+search only finds the radio with it on. On Windows, Delphi's `Connect` does nothing; the connection happens inside
+`DiscoverServices`, which hides the reason for the failure (the `Status` of `GetGattServicesAsync`) and returns an
+empty list. An empty list is a connection that was not made.
+
+- **The new message** says the radio was found and the PC (or the phone) could not connect to it, and explains to
+  anyone, technical or not, what to check: the radio must not be connected to or paired with any other computer or
+  phone (Android or iPhone, including through the factory app); on each of them, the radio comes off the Bluetooth
+  list (it shows up as BJ8300-TEMPRA or walkie-talkie), and on this PC too, because Tempra Link connects without
+  pairing; then, with the radio close by, its BLUETOOTH is turned off and on again.
+
+Tested on the PC: the Tempra Link tests and the check against the CHIRP driver. The message was not seen in a real
+failure, and the cause of this user's failure is not known yet. It goes into the next Tempra Link; release 1.1 does not
+have it.
+
 ## V4.3T — Nov 27 — the cable speed in the menu, the remote's screen over Bluetooth and the BJ8300-TEMPRA name
 
 v180 becomes **V4.3T**, at the owner's request, after he flashed it and saw the remote control's screen over the PC's

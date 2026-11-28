@@ -5,6 +5,23 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link — 28/11 — a mensagem de quando o Bluetooth acha o rádio e não conecta
+
+Um usuário escolheu o rádio pelo Bluetooth do PC, que a procura achou como BJ8300-TEMPRA, e 23 s depois o Tempra Link
+disse que o aparelho não mostrou nenhum serviço Bluetooth e mandou conferir se o BLUETOOTH do rádio estava ON. Estava:
+a procura só acha o rádio com ele ligado. No Windows, o `Connect` do Delphi não faz nada; a ligação acontece dentro do
+`DiscoverServices`, que esconde o motivo da falha (o `Status` do `GetGattServicesAsync`) e devolve a lista vazia. Lista
+vazia é ligação que não se fez.
+
+- **A mensagem nova** diz que o rádio foi encontrado e que o PC (ou o celular) não conseguiu se conectar a ele, e
+  explica a quem não é do ramo o que conferir: o rádio não pode estar conectado nem pareado com nenhum outro computador
+  ou celular (Android ou iPhone, inclusive pelo aplicativo de fábrica); em cada um deles, o rádio sai da lista do
+  Bluetooth (ele aparece como BJ8300-TEMPRA ou walkie-talkie), e neste PC também, porque o Tempra Link se conecta sem
+  parear; depois, com o rádio perto, o BLUETOOTH dele se desliga e se liga de novo.
+
+Testado no PC: os testes do Tempra Link e a conferência pelo driver do CHIRP. A mensagem não foi vista numa falha de
+verdade, e a causa da falha desse usuário ainda não se sabe. Entra no próximo Tempra Link; o 1.1 do release não a tem.
+
 ## V4.3T — 27/11 — a velocidade do cabo no menu, a tela do remoto pelo Bluetooth e o nome BJ8300-TEMPRA
 
 A v180 vira a **V4.3T**, a pedido do dono, depois de ele gravá-la e ver a tela do controle remoto pelo Bluetooth do PC.
