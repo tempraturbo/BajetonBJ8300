@@ -18,7 +18,7 @@ uses
   TelaBJ, EditorRoger, GravadorBJ, Atualizacao, Compatibilidade;
 
 const
-  VERSAO_TEMPRA_LINK = '1.2';  // a mesma do Recursos.rc e a do nome do .exe nos releases (TempraLink-BJ8300_v1.2.exe)
+  VERSAO_TEMPRA_LINK = '1.3';  // a mesma do Recursos.rc e a do nome do .exe nos releases (TempraLink-BJ8300_v1.3.exe)
 
 type
   TFim = (fOk, fCancelado, fFalha, fSemRadio, fConflito, fIncompativel, fErro);

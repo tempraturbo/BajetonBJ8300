@@ -5,7 +5,7 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
-## Tempra Link — 28/11 — o backup aberto restaura
+## Tempra Link 1.3 — 28/11 — o backup aberto restaura
 
 Um usuário mudou canais e bancos no Tempra Link, mexeu no rádio e, ao gravar, ouviu do programa que o rádio tinha mudado
 desde a leitura. Salvou um backup, leu o rádio de novo e abriu o backup: tudo apareceu, mas o **Gravar no rádio** ficou
@@ -27,7 +27,7 @@ mudanças, o rádio mexido, o conflito, o backup, a releitura e o backup aberto)
 com o backup, a calibração do rádio e que uma segunda restauração não grava nada; com o código de antes, 6 das 10
 conferências reprovam. Numa cópia do programa com o rádio simulado, pela tela: o botão aceso ao abrir o backup, a
 pergunta da restauração, "Gravado e conferido" e a releitura com o canal que só o backup tinha. No rádio, nada ainda.
-Entra no próximo Tempra Link.
+A versão do Tempra Link passa a 1.3, com esta mudança.
 
 ## Tempra Link 1.2 — 28/11 — o Tempra Link do release V4.3T
 

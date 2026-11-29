@@ -5,7 +5,7 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
-## Tempra Link — Nov 28 — an opened backup restores
+## Tempra Link 1.3 — Nov 28 — an opened backup restores
 
 A user changed channels and banks in Tempra Link, played with the radio and, when writing, was told the radio had
 changed since it was read. They saved a backup, read the radio again and opened the backup: everything showed up, but
@@ -28,7 +28,7 @@ the radio changed, the conflict, the backup, the new reading and the opened back
 by byte against the backup, the radio's calibration, and that a second restore writes nothing; with the old code, 6 of
 its 10 checks fail. In a copy of the program with the simulated radio, on screen: the button lit when the backup opens,
 the restore question, "Written and checked" and the new reading with the channel only the backup had. On the radio,
-nothing yet. It goes into the next Tempra Link.
+nothing yet. Tempra Link's version becomes 1.3 with this change.
 
 ## Tempra Link 1.2 — Nov 28 — the V4.3T release's Tempra Link
 
