@@ -56,6 +56,7 @@ type
     procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
     constructor Create(AOwner: TComponent); override;
+    procedure Aperta;
     procedure Solta;
     property Caption;
     property Font;
@@ -406,6 +407,13 @@ begin
     Invalidate;
   end;
   inherited;
+end;
+
+// O desenho apertada sem o mouse: a tecla do PC que a aperta no controle remoto.
+procedure TTecla.Aperta;
+begin
+  FApertada := True;
+  Invalidate;
 end;
 
 // Volta ao desenho solta e larga o mouse sem esperar o soltar: quem abre uma caixa no apertar (o PTT pelo cabo) chama

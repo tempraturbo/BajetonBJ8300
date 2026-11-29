@@ -168,6 +168,13 @@ type
     procedure PoeCanal(const C: TCanal);
     procedure ApagaCanal(N: Integer);
     function Salvos: Integer;
+    // a ordem dos canais: Destino[N] é o número novo do canal N (os que não mudam, o dele); mover, abrir um número
+    // vazio, tirar um canal subindo os de baixo e compactar devolvem o que contar para o aviso
+    procedure ReordenaCanais(const Destino: TArray<Integer>);
+    function MoveCanal(De, Para: Integer): Integer;
+    function InsereLinha(N: Integer): Integer;
+    function RemoveLinha(N: Integer): Integer;
+    function Compacta: Integer;
     // as memórias do rádio de AM, FM e SSB
     function MemoriaRadio(Banda: TBandaRadio; N: Integer): TMemoriaRadio;
     procedure PoeMemoriaRadio(const M: TMemoriaRadio);
@@ -179,6 +186,8 @@ type
     function BancoAtivo(K: Integer): Boolean;
     procedure PoeBancoAtivo(K: Integer; Ativo: Boolean);
     function CanaisNoBanco(K: Integer): Integer;
+    function BancosPelasZonas: Integer;  // os canais de cada zona de fábrica (64) no banco do mesmo número
+    procedure TrocaBancos(A, B: Integer);
     // os ajustes do menu, os VFOs e os textos
     property Menu: TMenu read FMenu;
     function Valor(It: TItem): Integer;
@@ -958,6 +967,211 @@ begin
   FillChar(FAtual[AREA_CANAIS][(N - 1) * 32], 32, $FF);
 end;
 
+{ A ordem dos canais }
+
+// o canal N existe na área dos canais, pelo mesmo critério do Canal
+function ExisteNa(const Canais: TBytes; N: Integer): Boolean;
+begin
+  Result := (Canais[(N - 1) * 32] <> $FF) and (Bcd(Canais, (N - 1) * 32) <> 0);
+end;
+
+function BitDoMapa(const M: TBytes; N: Integer): Boolean;
+begin
+  Result := M[MAPA_INICIO + (N - 1) shr 3] shr ((N - 1) and 7) and 1 <> 0;
+end;
+
+procedure PoeBitDoMapa(var M: TBytes; N: Integer; Liga: Boolean);
+var
+  P: Integer;
+  B: Byte;
+begin
+  P := MAPA_INICIO + (N - 1) shr 3;
+  B := 1 shl ((N - 1) and 7);
+  if Liga then
+    M[P] := M[P] or B
+  else
+    M[P] := M[P] and not B;
+end;
+
+function Identidade: TArray<Integer>;
+var
+  N: Integer;
+begin
+  SetLength(Result, CANAIS + 1);
+  for N := 0 to CANAIS do
+    Result[N] := N;
+end;
+
+{ Destino[N], de 1 a CANAIS, é o número novo do canal N; o que não muda fica com o dele. O registro vai inteiro, os 32
+  bytes, e não pelo PoeCanal, que guardaria os bits sem uso do registro que estava no lugar; os bancos vão com ele (o bit
+  dele em cada mapa, que no lugar novo fica igual ao do canal, sem herdar o de um canal apagado ali), e o canal da C no
+  WATCH acompanha. O canal do A e o do B o rádio guarda no log da flash (0xE000), que o cabo não grava: esses ficam no
+  número em que estavam, e o rádio passa ao próximo canal se o número ficou vazio. }
+procedure TMemoriaBJ8300.ReordenaCanais(const Destino: TArray<Integer>);
+var
+  Velho, W: TBytes;
+  Mapas, Novos: array[0..BANCOS - 1] of TBytes;
+  Ocupado: array[1..CANAIS] of Boolean;
+  N, D, K, Area: Integer;
+
+  procedure Acompanha(Pos: Integer);
+  var
+    C: Integer;
+  begin
+    C := (W[Pos] or W[Pos + 1] shl 8) + 1;
+    if (C >= 1) and (C <= CANAIS) and ExisteNa(Velho, C) and (Destino[C] <> C) then
+    begin
+      W[Pos] := Byte(Destino[C] - 1);
+      W[Pos + 1] := Byte((Destino[C] - 1) shr 8);
+    end;
+  end;
+
+begin
+  if Length(Destino) <> CANAIS + 1 then
+    raise EArgumentException.Create('ReordenaCanais: um destino por canal');
+  Velho := Copy(FAtual[AREA_CANAIS]);
+  FillChar(Ocupado, SizeOf(Ocupado), 0);
+  for N := 1 to CANAIS do
+    if ExisteNa(Velho, N) then
+    begin
+      D := Destino[N];
+      if (D < 1) or (D > CANAIS) or Ocupado[D] then
+        raise EArgumentException.CreateFmt('ReordenaCanais: o canal %d iria para %d', [N, D]);
+      Ocupado[D] := True;
+    end;
+  for K := 0 to BANCOS - 1 do
+  begin
+    Mapas[K] := Mapa(K);
+    Novos[K] := Copy(Mapas[K]);
+  end;
+  // primeiro todos saem de onde estavam, depois entram no lugar novo: um pode ir para onde outro estava
+  for N := 1 to CANAIS do
+    if (Destino[N] <> N) and ExisteNa(Velho, N) then
+    begin
+      FillChar(FAtual[AREA_CANAIS][(N - 1) * 32], 32, $FF);
+      for K := 0 to BANCOS - 1 do
+        PoeBitDoMapa(Novos[K], N, False);
+    end;
+  for N := 1 to CANAIS do
+    if (Destino[N] <> N) and ExisteNa(Velho, N) then
+    begin
+      D := Destino[N];
+      Move(Velho[(N - 1) * 32], FAtual[AREA_CANAIS][(D - 1) * 32], 32);
+      for K := 0 to BANCOS - 1 do
+        PoeBitDoMapa(Novos[K], D, BitDoMapa(Mapas[K], N));
+    end;
+  for K := 0 to BANCOS - 1 do
+    if not CompareMem(@Novos[K][MAPA_INICIO], @Mapas[K][MAPA_INICIO], (CANAIS + 7) div 8) then
+    begin
+      Area := AREA_BANCO1 + K;
+      Garante(Area);
+      Move(Novos[K][MAPA_INICIO], FAtual[Area][MAPA_INICIO], (CANAIS + 7) div 8);
+      Sela(Area);
+    end;
+  // o canal da C (e o do B guardado, com a C no lado B); sem registro, o WATCH de fábrica não tem canal da C
+  if (FRegistros[AREA_WATCH].Tamanho <> 0) and Valido(FAtual[AREA_WATCH], FRegistros[AREA_WATCH]) then
+  begin
+    W := FAtual[AREA_WATCH];
+    Acompanha(6);
+    if W[8] <> 0 then
+      Acompanha(10);
+    Sela(AREA_WATCH);
+  end;
+end;
+
+{ Muda o número do canal De para Para. Ocupado, o Para e os que vêm logo depois dele descem uma posição, até o primeiro
+  número livre (o De conta como livre: subir um canal desce os que estavam entre os dois). Devolve o último número que
+  desceu, ou 0 se nenhum. }
+function TMemoriaBJ8300.MoveCanal(De, Para: Integer): Integer;
+var
+  Destino: TArray<Integer>;
+  N, K: Integer;
+begin
+  Result := 0;
+  if (Para < 1) or (Para > CANAIS) then
+    raise EConvertError.CreateFmt(Tr('O número vai de 1 a %d.', 'The number goes from 1 to %d.'), [CANAIS]);
+  if (De = Para) or not Canal(De).Existe then
+    Exit;
+  Destino := Identidade;
+  Destino[De] := Para;
+  if Canal(Para).Existe then
+  begin
+    K := Para;
+    while (K <= CANAIS) and (K <> De) and Canal(K).Existe do
+      Inc(K);
+    if K > CANAIS then
+      raise EConvertError.CreateFmt(Tr('Não há número livre depois do %d para os canais descerem.',
+                                       'There is no free number after %d for the channels to move down.'), [Para]);
+    for N := Para to K - 1 do
+      Destino[N] := N + 1;
+    Result := K - 1;
+  end;
+  ReordenaCanais(Destino);
+end;
+
+{ Abre um número vazio no N: ele e os que vêm logo depois descem uma posição, até o primeiro número livre. Devolve o
+  último número que desceu, ou 0 se o N já estava vazio. }
+function TMemoriaBJ8300.InsereLinha(N: Integer): Integer;
+var
+  Destino: TArray<Integer>;
+  J, K: Integer;
+begin
+  Result := 0;
+  if not Canal(N).Existe then
+    Exit;
+  K := N;
+  while (K <= CANAIS) and Canal(K).Existe do
+    Inc(K);
+  if K > CANAIS then
+    raise EConvertError.CreateFmt(Tr('Não há número livre depois do %d para os canais descerem.',
+                                     'There is no free number after %d for the channels to move down.'), [N]);
+  Destino := Identidade;
+  for J := N to K - 1 do
+    Destino[J] := J + 1;
+  ReordenaCanais(Destino);
+  Result := K - 1;
+end;
+
+{ Apaga o canal N e sobe uma posição os que vêm logo depois dele, até o primeiro número livre. Devolve quantos subiram. }
+function TMemoriaBJ8300.RemoveLinha(N: Integer): Integer;
+var
+  Destino: TArray<Integer>;
+  J: Integer;
+begin
+  ApagaCanal(N);
+  Destino := Identidade;
+  J := N + 1;
+  while (J <= CANAIS) and Canal(J).Existe do
+  begin
+    Destino[J] := J - 1;
+    Inc(J);
+  end;
+  Result := J - N - 1;
+  if Result > 0 then
+    ReordenaCanais(Destino);
+end;
+
+// Os canais em 1, 2, 3..., na ordem em que estão. Devolve quantos mudaram de número.
+function TMemoriaBJ8300.Compacta: Integer;
+var
+  Destino: TArray<Integer>;
+  N, K: Integer;
+begin
+  Result := 0;
+  Destino := Identidade;
+  K := 0;
+  for N := 1 to CANAIS do
+    if Canal(N).Existe then
+    begin
+      Inc(K);
+      Destino[N] := K;
+      if K <> N then
+        Inc(Result);
+    end;
+  if Result > 0 then
+    ReordenaCanais(Destino);
+end;
+
 function TMemoriaBJ8300.Salvos: Integer;
 var
   N: Integer;
@@ -1131,6 +1345,74 @@ begin
   for N := 1 to CANAIS do
     if (M[MAPA_INICIO + (N - 1) shr 3] shr ((N - 1) and 7) and 1 <> 0) and Canal(N).Existe then
       Inc(Result);
+end;
+
+{ As zonas do firmware de fábrica são 15 blocos de 64 canais (oito bytes do mapa de cada uma, no bancos.c): os canais
+  de cada zona entram no banco do mesmo número, de 1 a 15, sem sair dos bancos em que já estão. Devolve quantos canais
+  entraram num banco. }
+function TMemoriaBJ8300.BancosPelasZonas: Integer;
+const
+  POR_ZONA = 64;
+var
+  M: TBytes;
+  N, Z, Area: Integer;
+  Mudou: Boolean;
+begin
+  Result := 0;
+  for Z := 0 to CANAIS div POR_ZONA - 1 do
+  begin
+    M := Mapa(Z);
+    Mudou := False;
+    for N := Z * POR_ZONA + 1 to (Z + 1) * POR_ZONA do
+      if Canal(N).Existe and not BitDoMapa(M, N) then
+      begin
+        PoeBitDoMapa(M, N, True);
+        Mudou := True;
+        Inc(Result);
+      end;
+    if Mudou then
+    begin
+      Area := AREA_BANCO1 + Z;
+      Garante(Area);
+      Move(M[MAPA_INICIO], FAtual[Area][MAPA_INICIO], (CANAIS + 7) div 8);
+      Sela(Area);
+    end;
+  end;
+end;
+
+{ Troca dois bancos de lugar: o registro inteiro (o nome e o mapa, que não diz o número do banco), o ligado do
+  cabeçalho e o banco escolhido no menu do rádio, que segue o mesmo banco. Os canais dele vão junto, pelo mapa. }
+procedure TMemoriaBJ8300.TrocaBancos(A, B: Integer);
+var
+  T: TBytes;
+  AtivoA, AtivoB: Boolean;
+  E: Byte;
+begin
+  if A = B then
+    Exit;
+  AtivoA := BancoAtivo(A);
+  AtivoB := BancoAtivo(B);
+  T := FAtual[AREA_BANCO1 + A];
+  FAtual[AREA_BANCO1 + A] := FAtual[AREA_BANCO1 + B];
+  FAtual[AREA_BANCO1 + B] := T;
+  if AtivoA <> AtivoB then
+  begin
+    PoeBancoAtivo(A, AtivoB);
+    PoeBancoAtivo(B, AtivoA);
+  end;
+  if Valido(FAtual[AREA_CABECALHO], FRegistros[AREA_CABECALHO]) then
+  begin
+    E := FAtual[AREA_CABECALHO][6];
+    if E = A then
+      E := B
+    else if E = B then
+      E := A;
+    if E <> FAtual[AREA_CABECALHO][6] then
+    begin
+      FAtual[AREA_CABECALHO][6] := E;
+      Sela(AREA_CABECALHO);
+    end;
+  end;
 end;
 
 { Os ajustes }

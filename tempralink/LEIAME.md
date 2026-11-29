@@ -35,6 +35,13 @@ backup.
 - **Um backup aberto se restaura:** o **Gravar no rádio** vale logo ao abrir, mesmo sem mudança, e vão todos os
   pedaços, sem conferir contra o lido: grava tudo o que o backup tem de diferente do rádio. A calibração, que é de cada
   rádio, não se grava; ela se lê, e a memória fica com a do rádio.
+- **A ordem dos canais** (`ReordenaCanais`): mover, abrir um número (inserir linha), tirar um canal subindo os de baixo
+  e compactar viram um número novo para cada canal. O registro vai inteiro, os 32 bytes, e não pelo `PoeCanal`, que
+  guardaria os bits sem uso do registro que estava no lugar; o bit de cada banco vai junto, sem herdar o de um canal
+  apagado no lugar novo. O canal da C no WATCH (o `canal_c`, e o `canal_b` com a C no lado B) acompanha; o do A e o do B
+  o rádio guarda no log da flash (`0xE000`), que o cabo não grava. Os **bancos pelas zonas** (`BancosPelasZonas`) põem as
+  15 zonas de 64 canais do firmware de fábrica (oito bytes do mapa cada uma, no `bancos.c`) nos bancos 1 a 15, e
+  **trocar dois bancos** (`TrocaBancos`) troca o registro inteiro, o ligado do cabeçalho e o escolhido no menu do rádio.
 - **As regras do driver** antes de gravar (`sync_out`): o rádio sem zonas (`0x9028` = 1), sem o TRIPLE WATCH quando o
   WATCH é SINGLE, e sem banco ligado que não tenha canal.
 - **O backup** (`.tempra`) é o mesmo formato do UV-17L, com o modelo `BJ-8300`: um recusa o do outro.

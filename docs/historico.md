@@ -5,6 +5,40 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link — 29/11 — colar como numa planilha, o teclado e a ordem dos canais
+
+O usuário que achou o defeito do backup mandou sugestões para o Tempra Link, depois de usá-lo com os canais que vieram
+do firmware de fábrica.
+
+- **Copiar e colar como numa planilha:** escolhida a partir da coluna Nº, vai o canal inteiro, como antes; de outra
+  coluna, só as células. Um valor colado em várias células escolhidas vai para todas, e um bloco vai a partir da célula
+  escolhida. Um valor que não serve na coluna (uma potência que não existe, um banco 17) desfaz a colagem e diz qual.
+- **Digitar nas células de lista:** a letra escolhe a opção que começa com ela, nas linhas escolhidas ("1" e "5" em
+  seguida dão o grupo 15), num Desfazer só. Na coluna Bancos, o número do banco o põe ou tira; o 1 espera 0,8 s, o
+  Enter ou o segundo algarismo (10 a 16).
+- **O seletor de bancos com várias linhas** muda só o banco marcado ou desmarcado. Antes ele punha em todas o conjunto da
+  linha do cursor, e os outros bancos de cada canal se perdiam.
+- **A ordem dos canais:** escrever outro número na coluna Nº muda o canal de lugar (o ocupado e os de logo depois descem
+  até o primeiro número livre); pelo botão direito, Inserir linha (Ctrl++), Remover linha (Ctrl+-) e Compactar a
+  numeração. O registro vai inteiro, com os bancos, e o canal da C do TRIPLE acompanha; o do A e o do B o rádio guarda
+  no log da flash (`0xE000`), que o cabo não grava, e eles ficam no número em que estavam. Uma faixa no alto conta o que
+  mudou de número, com o Desfazer.
+- **Os bancos:** subir e descer um banco, com o nome, os canais e o ligado, e os bancos pelas zonas de fábrica: as 15
+  zonas de 64 canais do firmware de fábrica nos bancos 1 a 15, para quem gravou o TEMPRA por cima dele (os canais estavam
+  nas zonas, que o TEMPRA não usa, e ficaram fora de qualquer banco).
+- **O teclado do PC no controle remoto:** as setas, o Enter (MENU), o Backspace e o Esc (EXIT), os números, o * e o #
+  (pelo teclado de cada país), o F2 e o F3 (o PF2 e o PF3) e o espaço (o PTT, que só transmite pelo Bluetooth). Segurar
+  a tecla segura a do rádio, e ela se solta sozinha se a janela perder o foco.
+
+O logo de abertura animado ficou de fora: o firmware não tem espaço para os quadros nem para o código. Os bancos ligados
+por lado (A, B e C) dependem de abrir espaço no firmware, e ficaram para estudo. O Tempra Link do UV-17L ganhou o mesmo,
+menos as zonas, que o firmware de fábrica dele não tinha.
+
+Testado no PC: 15 testes novos na bateria (no rádio simulado, a ordem byte a byte, os bancos de cada canal sem herdar o
+bit de um canal apagado, o canal da C, a tabela cheia, as zonas, a troca de dois bancos e a gravação), e um teste da
+janela de verdade, com 61 conferências (copiar, colar, digitar, os bancos, mover, inserir, remover, compactar, as zonas e
+as teclas do remoto). No rádio, nada ainda. Entra no próximo Tempra Link.
+
 ## Tempra Link 1.3 — 28/11 — o Tempra Link do release V4.3T
 
 A pedido do dono, o Tempra Link 1.3 passa a ser o do [release V4.3T](https://github.com/tempraturbo/BajetonBJ8300/releases/tag/v4.3T): o `TempraLink-BJ8300_v1.2.exe` saiu dele e

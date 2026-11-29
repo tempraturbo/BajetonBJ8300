@@ -1071,6 +1071,208 @@ begin
   end;
 end;
 
+{ A ordem dos canais e dos bancos (pedido de um usuário, 29/11): mover um canal, abrir um número vazio, tirar um canal
+  subindo os de baixo e compactar levam o registro inteiro, byte a byte, os bancos dele (sem herdar o bit velho de um
+  canal apagado no lugar novo) e o canal da C e o do B guardado no WATCH; a tabela cheia recusa abrir um número; os
+  bancos pelas zonas de fábrica e a troca de dois bancos; e o rádio fica igual à memória depois de gravar. }
+procedure TesteOrdem;
+const
+  MAPA_INICIO_TESTE = 4 + 12;   // a marca e o nome, antes do mapa do banco
+var
+  R: TRadioBJSimulado;
+  T: ITransporte;
+  M: TMemoriaBJ8300;
+  Cb: TCaboBJ;
+  Cab, Ultimo, Penultimo: TBytes;
+  Antes: array[1..12] of TBytes;
+  BancosAntes: array[1..12] of Word;
+  N, K, Esperado: Integer;
+  B1, B64: Word;
+  Ok: Boolean;
+  Msg: string;
+
+  function Cru(N: Integer): TBytes;
+  begin
+    Result := Copy(M.Atual(AREA_CANAIS), (N - 1) * 32, 32);
+  end;
+
+  procedure Novo(N: Integer; const Nome: string; Bancos: Word);
+  var
+    C: TCanal;
+  begin
+    C := Default(TCanal);
+    C.Numero := N;
+    C.Existe := True;
+    C.Nome := Nome;
+    C.RX := 43900000 + Cardinal(N) * 1250;
+    C.TX := C.RX;
+    C.Varre := True;
+    C.Bancos := Bancos;
+    M.PoeCanal(C);
+  end;
+
+  procedure Fotografa;
+  var
+    N: Integer;
+  begin
+    for N := 1 to 12 do
+    begin
+      Antes[N] := Cru(N);
+      BancosAntes[N] := M.Canal(N).Bancos;
+    end;
+  end;
+
+  // o canal de agora no número Novo é o que estava no Velho: os 32 bytes e os bancos
+  function Veio(Velho, Novo: Integer): Boolean;
+  begin
+    Result := M.Canal(Novo).Existe and Iguais(Cru(Novo), Antes[Velho]) and (M.Canal(Novo).Bancos = BancosAntes[Velho]);
+  end;
+
+  function Watch(Pos: Integer): Integer;
+  var
+    W: TBytes;
+  begin
+    W := M.Atual(AREA_WATCH);
+    Result := W[Pos] or W[Pos + 1] shl 8;
+  end;
+
+  procedure PoeRegistro(Endereco: Cardinal; const B: TBytes);
+  var
+    S: Word;
+  begin
+    R.Poe(Endereco, B);
+    S := Soma(B, Length(B));
+    R.Poe(Endereco + Cardinal(Length(B)), [Byte(S), Byte(S shr 8)]);
+  end;
+
+begin
+  R := NovoRadio;
+  // no rádio: o banco 1 com o bit do canal 7, que não existe (o que um DELCH no rádio deixa), e o WATCH com a C no
+  // canal 10 e no lado B, com o B guardado no 4
+  Cab := TEncoding.ASCII.GetBytes('BCO1');
+  SetLength(Cab, 4 + 12 + 120);
+  Cab[MAPA_INICIO_TESTE + 0] := 1 shl 6;
+  PoeRegistro($C2000, Cab);
+  Cab := R.Pega($D2000, 12);
+  Cab[6] := 9;
+  Cab[7] := 0;
+  Cab[8] := 1;
+  Cab[10] := 3;
+  Cab[11] := 0;
+  PoeRegistro($D2000, Cab);
+  // o cabeçalho com o banco 1 ligado e o 1 escolhido no menu
+  PoeRegistro($C1000, TBytes.Create(Ord('B'), Ord('N'), Ord('K'), Ord('3'), 1, 0, 0, 0));
+  T := R;
+  M := Le(T);
+  try
+    Novo(10, 'DEZ', 1 or 1 shl 2);
+    Novo(11, 'ONZE', 0);
+    Ok := True;
+    for N := 1 to 6 do
+      Ok := Ok and M.Canal(N).Existe;
+    Confere(Ok and not M.Canal(7).Existe and (Watch(6) = 9) and (Watch(10) = 3),
+            'ordem: o rádio de teste com os canais 1 a 6, o 10 e o 11, e o WATCH com a C no 10 e o B no 4');
+    Fotografa;
+    K := M.MoveCanal(10, 3);
+    Confere((K = 6) and Veio(10, 3) and Veio(3, 4) and Veio(4, 5) and Veio(5, 6) and Veio(6, 7) and Veio(1, 1) and
+            Veio(2, 2) and Veio(11, 11) and not M.Canal(10).Existe,
+            'ordem: o 10 vai para o 3 ocupado, e o 3 ao 6 descem até o 7, que estava livre');
+    Confere(M.Canal(7).Bancos = BancosAntes[6], 'ordem: o canal que chega ao 7 não herda o bit velho do banco 1');
+    Confere((Watch(6) = 2) and (Watch(10) = 4), 'ordem: a C vai com o canal 10 para o 3, e o B guardado com o 4 para o 5');
+
+    Fotografa;
+    K := M.MoveCanal(6, 2);
+    Confere((K = 5) and Veio(6, 2) and Veio(2, 3) and Veio(3, 4) and Veio(4, 5) and Veio(5, 6) and Veio(7, 7),
+            'ordem: subir o 6 para o 2 desce o 2 ao 5 até o lugar que ele deixou');
+    Fotografa;
+    K := M.MoveCanal(11, 20);
+    Confere((K = 0) and Veio(11, 20) and not M.Canal(11).Existe, 'ordem: para um número livre, só ele vai');
+
+    Fotografa;
+    K := M.InsereLinha(2);
+    Confere((K = 7) and not M.Canal(2).Existe and Veio(2, 3) and Veio(7, 8) and Veio(1, 1),
+            'ordem: abrir o 2 desce o 2 ao 7 uma posição');
+    Fotografa;
+    Confere((M.InsereLinha(9) = 0) and Veio(8, 8), 'ordem: abrir um número que já está vazio não muda nada');
+    Fotografa;
+    K := M.RemoveLinha(4);
+    Confere((K = 4) and Veio(3, 3) and Veio(5, 4) and Veio(8, 7) and not M.Canal(8).Existe,
+            'ordem: tirar o 4 sobe o 5 ao 8 uma posição');
+
+    Fotografa;
+    K := M.Compacta;
+    Confere((K = 6) and Veio(1, 1) and Veio(3, 2) and Veio(4, 3) and Veio(7, 6) and M.Canal(7).Existe and
+            not M.Canal(8).Existe and (M.Canal(7).Nome = 'ONZE'),
+            Format('ordem: compactar põe os 7 canais em 1 a 7, na ordem (%d mudaram de número)', [K]));
+
+    // gravado: o rádio fica como a memória
+    Cb := TCaboBJ.Create;
+    try
+      M.Guarda;
+      M.PreparaGravacao;
+      Cb.Sessao(T, procedure begin M.GravaNoRadio(Cb) end);
+      M.Gravou;
+    finally
+      Cb.Free;
+    end;
+    Confere(RadioComoAMemoria(R, M), 'ordem: o rádio ficou byte a byte com a memória');
+
+    // a tabela cheia: abrir um número não tem para onde descer; o 960 ao 1 desce todos, até o lugar que ele deixou
+    for N := 1 to CANAIS do
+      if not M.Canal(N).Existe then
+        Novo(N, Format('C%d', [N]), 0);
+    Fotografa;
+    Msg := '';
+    try
+      M.InsereLinha(5);
+    except
+      on E: EConvertError do
+        Msg := E.Message;
+    end;
+    Confere((Msg <> '') and Veio(5, 5) and Veio(6, 6), 'ordem: com os 960 ocupados, abrir um número é recusado');
+    Ultimo := Cru(CANAIS);
+    Penultimo := Cru(CANAIS - 1);
+    K := M.MoveCanal(CANAIS, 1);
+    Confere((K = CANAIS - 1) and Iguais(Cru(1), Ultimo) and Iguais(Cru(2), Antes[1]) and Iguais(Cru(CANAIS), Penultimo),
+            'ordem: com a tabela cheia, o 960 vai para o 1 e os outros descem uma posição');
+  finally
+    M.Free;
+  end;
+
+  // os bancos pelas zonas de fábrica (64 canais cada) e a troca de dois bancos
+  R := NovoRadio;
+  PoeRegistro($C1000, TBytes.Create(Ord('B'), Ord('N'), Ord('K'), Ord('3'), 1, 0, 0, 0));
+  T := R;
+  M := Le(T);
+  try
+    Novo(64, 'Z1 FIM', 1 shl 5);
+    Novo(65, 'Z2 INICIO', 0);
+    Novo(900, 'Z15', 0);
+    Esperado := 0;
+    for N := 1 to CANAIS do
+      if M.Canal(N).Existe and (M.Canal(N).Bancos shr ((N - 1) div 64) and 1 = 0) then
+        Inc(Esperado);
+    K := M.BancosPelasZonas;
+    Confere((K = Esperado) and (K >= 3) and (M.Canal(1).Bancos and 1 <> 0) and (M.Canal(64).Bancos = 1 or 1 shl 5) and
+            (M.Canal(65).Bancos = 1 shl 1) and (M.Canal(900).Bancos = 1 shl 14) and (M.BancosPelasZonas = 0),
+            Format('bancos pelas zonas: 1 a 64 no banco 1, 65 a 128 no 2, o 900 no 15, sem sair dos outros (%d)', [K]));
+    M.PoeBancoNome(0, 'PRIMEIRO');
+    M.PoeBancoNome(2, 'TERCEIRO');
+    B1 := M.Canal(1).Bancos;
+    B64 := M.Canal(64).Bancos;
+    M.TrocaBancos(0, 2);
+    Cab := M.Atual(AREA_CABECALHO);
+    // os bits 0 e 2 de cada canal trocados, e o resto igual
+    Confere((M.BancoNome(2) = 'PRIMEIRO') and (M.BancoNome(0) = 'TERCEIRO') and M.BancoAtivo(2) and
+            not M.BancoAtivo(0) and
+            (M.Canal(1).Bancos = B1 and not 5 or (B1 and 1) shl 2 or (B1 shr 2 and 1)) and
+            (M.Canal(64).Bancos = B64 and not 5 or (B64 and 1) shl 2 or (B64 shr 2 and 1)) and (Cab[6] = 2),
+            'bancos: trocar o 1 e o 3 leva o nome, os canais, o ligado e o escolhido no menu');
+  finally
+    M.Free;
+  end;
+end;
+
 { A restauração de um backup, no caminho de quem a achou quebrada (28/11): mudanças no Tempra Link, o rádio mexido
   depois (gravar dá conflito), o backup salvo, o rádio lido de novo e o backup aberto. Gravar vale sem mudança nenhuma
   depois de abrir, e põe no rádio tudo o que o backup tem e o rádio não (os bancos e o ROGER também), sem tocar no que
@@ -2138,6 +2340,7 @@ begin
       TesteRemoto;
       TesteRoger;
       TesteRestaura;
+      TesteOrdem;
       TesteTelaApagada;
       TesteReligando;
       TesteVelocidade;

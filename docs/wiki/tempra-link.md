@@ -82,13 +82,27 @@ ao vivo no PC, e **grava o próprio firmware**. É um `.exe` só, sem instalar n
 - **Os 960 canais** numa grade, como numa planilha: o nome (até 12 letras), o RX e o TX, os tons, a potência, a
   largura, a modulação, o BCL, a varredura, o scramble, o encrypt, o grupo DTMF, o PTT-ID e os bancos de cada um.
 - **Editar:** dois cliques na célula, ou Enter, F2 ou espaço; num campo de texto, é só começar a digitar. Enter confirma
-  e desce para a linha de baixo, e Esc desiste. As colunas de opções abrem a lista do rádio.
+  e desce para a linha de baixo, e Esc desiste. As colunas de opções abrem a lista do rádio, e começar a digitar nelas
+  escolhe a opção que começa assim ("b" põe Baixa na potência; "1" e "5" em seguida, o grupo 15). Com várias linhas
+  escolhidas, a mudança vale para todas.
 - **Buscar** por nome, frequência ou tom; **Mostrar os vazios** mostra também os números livres.
 - **Novo canal** pega o primeiro número livre e abre a frequência de RX; **Apagar** (ou Delete) apaga os canais
   escolhidos.
-- **Copiar e colar** canais com Ctrl+C e Ctrl+V, ou pelo botão direito.
+- **Copiar e colar** com Ctrl+C e Ctrl+V, ou pelo botão direito, como numa planilha: escolhida a partir da coluna
+  **Nº**, vai o canal inteiro; de outra coluna, só as células. Um valor colado em várias células escolhidas vai para
+  todas (o mesmo banco ou a mesma potência em vários canais), e um bloco vai a partir da célula escolhida. Um valor que
+  não serve na coluna não muda nada, e o motivo aparece embaixo.
 - **Importar CSV** e **Exportar CSV** no formato do CHIRP, para trazer os canais de outro rádio ou de uma planilha.
-- **Bancos:** a última coluna diz em quais dos 16 bancos o canal está; na célula, cada banco se marca e desmarca.
+- **Bancos:** a última coluna diz em quais dos 16 bancos o canal está; na célula, cada banco se marca e desmarca. Com
+  várias linhas escolhidas, o seletor muda só o banco marcado ou desmarcado, e os outros bancos de cada canal ficam.
+  Digitar o número do banco na célula o põe ou o tira (o 1 espera um instante pelo segundo algarismo, de 10 a 16, ou
+  pelo Enter).
+- **A ordem dos canais:** escrever outro número na coluna **Nº** muda o canal de lugar; se o número estiver ocupado, ele
+  e os que vêm logo depois descem uma posição, até o primeiro número livre. Pelo botão direito (ou Ctrl++ e Ctrl+-),
+  **Inserir linha** abre um número vazio no canal escolhido e desce os de baixo, e **Remover linha** tira o canal e sobe
+  os de baixo; **Compactar a numeração** põe os canais em 1, 2, 3..., na ordem, sem os números vazios no meio. Os bancos
+  vão com cada canal, e o canal da C do TRIPLE acompanha; o do A e o do B o rádio guarda à parte, e eles ficam no número
+  em que estavam. Uma faixa no alto conta o que mudou de número, com um **Desfazer**.
 
 ## 5. Bancos
 
@@ -99,6 +113,11 @@ ao vivo no PC, e **grava o próprio firmware**. É um `.exe` só, sem instalar n
 - Para pôr um canal num banco, use a coluna **Bancos** da página Canais.
 - Um banco ativo sem canal o rádio recusa: ele sai desligado na gravação.
 - Depois de gravar os bancos, desligue e ligue o rádio.
+- **Subir o banco** e **Descer o banco** levam o banco escolhido na grade ao lugar do vizinho, com o nome, os canais e o
+  ligado.
+- **Bancos pelas zonas de fábrica:** o firmware de fábrica guardava os canais em 15 zonas de 64 (1 a 64, 65 a 128...), e
+  o TEMPRA não as usa, então quem gravou o TEMPRA por cima do de fábrica fica com os canais fora de qualquer banco. O
+  botão põe os canais de cada zona no banco do mesmo número (1 a 15), sem tirá-los dos bancos em que já estão.
 
 ## 6. Rádio AM/FM/SSB
 
@@ -161,6 +180,9 @@ Com o rádio ligado normalmente, **Conectar** liga o controle remoto, e o rádio
   firmware, a partir do que o rádio manda.
 - **O teclado:** cada tecla fica apertada no rádio enquanto o botão do mouse está apertado nela; segurar 1 s é o toque
   longo.
+- **O teclado do PC,** com esta página aberta: as setas são o ▲ e o ▼, o Enter é o MENU, o Backspace e o Esc são o EXIT,
+  os números, o * e o # são os do rádio, o F2 e o F3 são o PF2 e o PF3, e a barra de espaço é o PTT (que só transmite
+  pelo Bluetooth). Segurar a tecla segura a do rádio, e ela se solta sozinha se a janela perder o foco.
 - **O PTT** transmite enquanto estiver apertado, e o TX TIMEOUT do rádio vale também. Se o PC parar de mandar por 1 s, o
   rádio solta a tecla e o PTT sozinho. **Só pelo Bluetooth** (desde o Tempra Link 1.2): pelo cabo, ele não transmite e
   mostra um aviso, porque o RF do rádio transmitindo com o cabo plugado trava o chip USB do cabo (medido: o Windows diz

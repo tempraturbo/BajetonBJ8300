@@ -294,6 +294,48 @@ type
     FListaBancos: TCheckListBox;
     FEdGrade: TStringGrid;
     FEdCol, FEdLin: Integer;
+    FBancosAntes: Word;         // os bancos da célula quando o seletor abriu: o OK muda só os marcados e os desmarcados
+    // o que se digita numa célula de lista acha a opção que começa assim, e some em 1 s
+    FDigitado: string;
+    FDigitadoEm: UInt64;
+    FDigitadoGrade: TStringGrid;
+    FDigitadoCol, FDigitadoLin: Integer;
+    FDigitadoAplicou: Boolean;  // a letra de antes já mudou a célula: a de agora a desfaz antes (um Desfazer só)
+    // na coluna Bancos, o número liga ou desliga o banco; o "1" espera um instante pelo segundo algarismo (10 a 16)
+    FBancoPendente: Boolean;
+    FBancoLin, FBancoPrimeira, FBancoUltima: Integer;
+    FTimerBanco: TTimer;
+    // a ordem dos canais: o aviso do que mudou de número, no alto, com o Desfazer
+    FFaixaCanais: TPanel;
+    FTextoCanais: TLabel;
+    ItemInserirLinha, ItemRemoverLinha, ItemCompactar: TMenuItem;
+    BotaoSubirBanco, BotaoDescerBanco, BotaoZonas: TButton;
+    LabelZonas, LabelTeclasRemoto: TLabel;
+    // o teclado do PC no controle remoto: a tecla segurada e a do rádio que ela aperta
+    FTeclaVk: Word;
+    FTeclaControle: TTecla;
+    procedure AvisaCanais(const Msg: string);
+    procedure FaixaCanaisClick(Sender: TObject);
+    procedure MoveDaGrade(N: Integer; const Valor: string);
+    procedure ItemInserirLinhaClick(Sender: TObject);
+    procedure ItemRemoverLinhaClick(Sender: TObject);
+    procedure ItemCompactarClick(Sender: TObject);
+    procedure ColaCanais(const Linhas: TArray<string>);
+    procedure ColaCelulas(const Tabela: TArray<TArray<string>>);
+    function ColaNaCelula(Col, Lin: Integer; Valor: string): Boolean;
+    procedure AplicaBancos(Primeira, Ultima: Integer; Somar, Tirar: Word);
+    procedure AlternaBanco(K, Lin, Primeira, Ultima: Integer);
+    procedure DigitaNaLista(G: TStringGrid; Key: Char; const Opcoes: TArray<string>);
+    procedure DigitaBanco(Key: Char);
+    procedure TimerBancoTimer(Sender: TObject);
+    procedure MoveBanco(Delta: Integer);
+    procedure BotaoSubirBancoClick(Sender: TObject);
+    procedure BotaoDescerBancoClick(Sender: TObject);
+    procedure BotaoZonasClick(Sender: TObject);
+    procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+    function TeclaDoRemoto(Key: Word): TTecla;
+    procedure SoltaDoTeclado;
+    procedure AppDesativou(Sender: TObject);
     procedure Mostra(Cartao: Integer);
     procedure AbreFirmware(const Caminho: string);
     procedure GravaFirmware;
@@ -356,7 +398,7 @@ type
     procedure WMDropFiles(var Msg: TWMDropFiles); message WM_DROPFILES;
     // a edição na célula
     function Celula(G: TStringGrid; Col, Lin: Integer; out Opcoes: TArray<string>; out Atual: string): TTipoCelula;
-    procedure Aplica(G: TStringGrid; Col, Lin: Integer; const Valor: string);
+    function Aplica(G: TStringGrid; Col, Lin: Integer; const Valor: string): Boolean;
     procedure AplicaCanal(Col, N: Integer; const Valor: string);
     procedure AplicaRadio(Col, K: Integer; const Valor: string);
     procedure IniciaEdicao(G: TStringGrid; Col, Lin: Integer; const Primeira: string = '');
@@ -442,6 +484,12 @@ begin
     Result := Tr('Sim', 'Yes')
   else
     Result := Tr('Não', 'No');
+end;
+
+// "1 canal", "3 canais"
+function Quantos(N: Integer; const Um, Varios: string): string;
+begin
+  Result := IntToStr(N) + ' ' + IfThen(N = 1, Um, Varios);
 end;
 
 function TextoBancos(B: Word): string;
@@ -610,6 +658,15 @@ begin
   ItemColar.Caption := Tr('Colar', 'Paste') + #9'Ctrl+V';
   ItemApagar.Caption := Tr('Apagar', 'Delete') + #9'Del';
   ItemApagar.OnClick := BotaoApagarCanalClick;
+  // a ordem dos canais, como as linhas de uma planilha (o Ctrl++ e o Ctrl+- do GradeKeyDown)
+  MenuCanais.Items.Add(NewLine);
+  ItemInserirLinha := NewItem(Tr('Inserir linha', 'Insert row') + #9'Ctrl++', 0, False, True, ItemInserirLinhaClick, 0,
+                              'ItemInserirLinha');
+  ItemRemoverLinha := NewItem(Tr('Remover linha', 'Remove row') + #9'Ctrl+-', 0, False, True, ItemRemoverLinhaClick, 0,
+                              'ItemRemoverLinha');
+  ItemCompactar := NewItem(Tr('Compactar a numeração...', 'Compact the numbering...'), 0, False, True,
+                           ItemCompactarClick, 0, 'ItemCompactar');
+  MenuCanais.Items.Add([ItemInserirLinha, ItemRemoverLinha, ItemCompactar]);
   LabelVazio.Caption := Tr('Nenhum rádio lido ainda.'#13#10#13#10'Ligue o rádio normalmente, conecte o cabo e clique em Ler ' +
                            'do rádio: o Tempra Link confere o firmware dele e, se não for um com que ele trabalha, ' +
                            'oferece o certo. Ou abra um backup, na página Backup.',
@@ -643,6 +700,42 @@ begin
     'the Banks column on the Channels page. Without a name, the radio shows BANK 01 to BANK 16. The radio refuses an ' +
     'active bank with no channel: it is written turned off. After writing the banks, turn the radio off and on: it ' +
     'builds the banks at power-up.');
+  // embaixo da nota: mudar o banco escolhido de lugar, e os bancos pelas zonas de fábrica
+  BotaoSubirBanco := TButton.Create(Self);
+  BotaoSubirBanco.Parent := CartaoBancos;
+  BotaoSubirBanco.SetBounds(LabelBancosNota.Left, LabelBancosNota.Top + LabelBancosNota.Height + MulDiv(12, CurrentPPI, 96),
+                            MulDiv(150, CurrentPPI, 96), MulDiv(33, CurrentPPI, 96));
+  BotaoSubirBanco.Caption := Tr('▲  Subir o banco', '▲  Move bank up');
+  BotaoSubirBanco.OnClick := BotaoSubirBancoClick;
+  BotaoDescerBanco := TButton.Create(Self);
+  BotaoDescerBanco.Parent := CartaoBancos;
+  BotaoDescerBanco.SetBounds(BotaoSubirBanco.Left + BotaoSubirBanco.Width + MulDiv(8, CurrentPPI, 96), BotaoSubirBanco.Top,
+                             BotaoSubirBanco.Width, BotaoSubirBanco.Height);
+  BotaoDescerBanco.Caption := Tr('▼  Descer o banco', '▼  Move bank down');
+  BotaoDescerBanco.OnClick := BotaoDescerBancoClick;
+  BotaoZonas := TButton.Create(Self);
+  BotaoZonas.Parent := CartaoBancos;
+  BotaoZonas.SetBounds(BotaoSubirBanco.Left, BotaoSubirBanco.Top + BotaoSubirBanco.Height + MulDiv(24, CurrentPPI, 96),
+                       MulDiv(240, CurrentPPI, 96), BotaoSubirBanco.Height);
+  BotaoZonas.Caption := Tr('Bancos pelas zonas de fábrica...', 'Banks from the stock zones...');
+  BotaoZonas.OnClick := BotaoZonasClick;
+  LabelZonas := TLabel.Create(Self);
+  LabelZonas.Parent := CartaoBancos;
+  LabelZonas.AutoSize := False;
+  LabelZonas.WordWrap := True;
+  LabelZonas.Font := LabelBancosNota.Font;
+  LabelZonas.StyleElements := LabelBancosNota.StyleElements;
+  LabelZonas.SetBounds(BotaoZonas.Left, BotaoZonas.Top + BotaoZonas.Height + MulDiv(8, CurrentPPI, 96),
+                       LabelBancosNota.Width, MulDiv(96, CurrentPPI, 96));
+  LabelZonas.Caption := Tr(
+    'Subir e descer levam o banco escolhido na grade para o lugar do vizinho, com o nome, os canais e o ligado. As ' +
+    'zonas: o firmware de fábrica guardava os canais em 15 zonas de 64 (1 a 64, 65 a 128...), e o TEMPRA não as usa. ' +
+    'O botão põe os canais de cada zona no banco do mesmo número (1 a 15), sem tirá-los dos bancos em que já estão: ' +
+    'serve para quem gravou o TEMPRA por cima do de fábrica.',
+    'Up and down move the bank chosen in the grid to its neighbor''s place, with the name, the channels and the on/off. ' +
+    'The zones: the stock firmware kept the channels in 15 zones of 64 (1 to 64, 65 to 128...), and TEMPRA does not ' +
+    'use them. The button puts each zone''s channels in the bank with the same number (1 to 15), without taking them ' +
+    'out of the banks they are already in: it is for those who flashed TEMPRA over the stock firmware.');
 
   // o rádio de AM, FM e SSB
   CheckVaziasRadio.Caption := Tr('Mostrar as vazias', 'Show empty ones');
@@ -846,6 +939,22 @@ begin
     'button is pressed on them: holding 1 s is the long press. PTT transmits while pressed, and the radio''s TX TIMEOUT ' +
     'also applies. If the PC stops sending for 1 s, the radio releases the key and the PTT by itself. With the radio ' +
     'screen turned off, which saves battery, a key on the radio turns it on.');
+  // o teclado do PC, embaixo do aviso do cabo, ao lado do teclado do rádio (FormKeyDown)
+  LabelTeclasRemoto := TLabel.Create(Self);
+  LabelTeclasRemoto.Parent := CartaoControle;
+  LabelTeclasRemoto.AutoSize := False;
+  LabelTeclasRemoto.WordWrap := True;
+  LabelTeclasRemoto.Font := LabelAvisoCabo.Font;
+  LabelTeclasRemoto.StyleElements := LabelAvisoCabo.StyleElements;
+  LabelTeclasRemoto.SetBounds(LabelAvisoCabo.Left, LabelAvisoCabo.Top + LabelAvisoCabo.Height + MulDiv(8, CurrentPPI, 96),
+                              LabelAvisoCabo.Width, MulDiv(112, CurrentPPI, 96));
+  LabelTeclasRemoto.Caption := Tr(
+    'Pelo teclado do PC, com esta página aberta: as setas são o ▲ e o ▼, o Enter é o MENU, o Backspace e o Esc são o ' +
+    'EXIT, os números, o * e o # são os do rádio, o F2 e o F3 são o PF2 e o PF3, e a barra de espaço é o PTT (só pelo ' +
+    'Bluetooth). Segurar a tecla segura a do rádio, e ela se solta sozinha se a janela perder o foco.',
+    'From the PC keyboard, with this page open: the arrows are ▲ and ▼, Enter is MENU, Backspace and Esc are EXIT, ' +
+    'the digits, * and # are the radio''s, F2 and F3 are PF2 and PF3, and the space bar is PTT (over Bluetooth only). ' +
+    'Holding a key holds the radio''s, and it releases by itself if the window loses focus.');
   LabelRemoto.Caption := '';
   LabelTelaRadio.Caption := Tr('Tela do rádio', 'Radio screen');
   FChaveTela := TChave.Create(Self);
@@ -908,6 +1017,12 @@ begin
   FSegurado.Enabled := False;
   FSegurado.Interval := 100;
   FSegurado.OnTimer := ConfereSegurado;
+  OnKeyUp := FormKeyUp;
+  Application.OnDeactivate := AppDesativou;
+  FTimerBanco := TTimer.Create(Self);
+  FTimerBanco.Enabled := False;
+  FTimerBanco.Interval := 800;
+  FTimerBanco.OnTimer := TimerBancoTimer;
 
   for B in [BotaoGravarRadio, BotaoGravarLogo, BotaoGravar] do
     Destaca(B, tbPrincipal);
@@ -926,7 +1041,8 @@ begin
   else
     LabelInfo.Caption := Tr('Escolha o arquivo .anc do firmware, ou baixe abaixo o mais novo.',
                             'Choose the firmware .anc file, or download the newest below.');
-  // as faixas, de baixo para cima (cada uma nasce no alto): a velocidade, o firmware e o Tempra Link
+  // as faixas, de baixo para cima (cada uma nasce no alto): o aviso dos canais, a velocidade, o firmware e o Tempra Link
+  FFaixaCanais := NovaFaixa(COR_ESCOLHIDA, COR_TEXTO, FTextoCanais, Tr('Desfazer', 'Undo'), FaixaCanaisClick);
   FFaixaVelocidade := NovaFaixa(COR_MUDOU, COR_AMBAR, FTextoVelocidade, Tr('Não mostrar mais', 'Do not show again'),
                                 FaixaVelocidadeClick);
   FFaixaFirmware := NovaFaixa(COR_ESCOLHIDA, COR_TEXTO, FTextoFirmware, Tr('Ver e gravar', 'See and flash'),
@@ -995,6 +1111,9 @@ end;
 procedure TFormPrincipal.Mostra(Cartao: Integer);
 begin
   CancelaEdicao;
+  SoltaDoTeclado;
+  if Cartao <> CARTAO_CANAIS then
+    AvisaCanais('');
   ListaNav.ItemIndex := Cartao;
   Cartoes.ActiveCardIndex := Cartao;
   LabelTitulo.Caption := ListaNav.Items[Cartao];
@@ -1025,13 +1144,40 @@ begin
   ItemDeLista(ListaNav, Index, Rect, Index = ListaNav.ItemIndex, State, COR_NAV, COR_TEXTO_FRACO, 14);
 end;
 
+{ O Ctrl+Z, e o teclado do PC no controle remoto, com a página dele aberta e ligado: a tecla do rádio fica apertada
+  enquanto a do PC estiver (a repetição do Windows não aperta de novo), uma por vez. O Ctrl ou o Alt sozinhos não vão ao
+  rádio; o AltGr (os dois juntos) vai, porque dá o * e o # em alguns teclados. }
 procedure TFormPrincipal.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+var
+  T: TTecla;
 begin
-  if (Key = Ord('Z')) and (ssCtrl in Shift) and not FEditor.Visible then
+  if (Key = Ord('Z')) and (ssCtrl in Shift) and not (ssAlt in Shift) and not FEditor.Visible then
   begin
     BotaoDesfazerClick(nil);
     Key := 0;
+    Exit;
   end;
+  if (FRemoto = nil) or (ListaNav.ItemIndex <> CARTAO_CONTROLE) or not PainelTeclado.Enabled or
+     ((ssCtrl in Shift) <> (ssAlt in Shift)) or (ActiveControl is TCustomEdit) or (ActiveControl is TCustomComboBox) then
+    Exit;
+  if Key = FTeclaVk then
+  begin
+    Key := 0;
+    Exit;
+  end;
+  T := TeclaDoRemoto(Key);
+  if T = nil then
+    Exit;
+  SoltaDoTeclado;
+  TeclaDesce(T, mbLeft, [], 0, 0);
+  // apertou mesmo (pelo cabo, o PTT abre o aviso e não aperta)
+  if FSegurado.Enabled then
+  begin
+    FTeclaVk := Key;
+    FTeclaControle := T;
+    T.Aperta;
+  end;
+  Key := 0;
 end;
 
 procedure TFormPrincipal.AbreImagem(const Caminho: string);
@@ -1128,6 +1274,7 @@ end;
 procedure TFormPrincipal.MostraMemoria;
 begin
   CancelaEdicao;
+  AvisaCanais('');
   if FMemoria.Vazia then
     LabelBackup.Caption := Tr('Nada lido ainda.', 'Nothing read yet.')
   else
@@ -1830,7 +1977,7 @@ begin
     if (Lin > Length(FLinhas)) or not FMemoria.Canal(FLinhas[Lin - 1]).Existe and (Col <> COL_RX) then
       Exit;
     case Col of
-      COL_NOME, COL_RX, COL_TX:
+      0, COL_NOME, COL_RX, COL_TX:   // o número: escrever outro move o canal (MoveDaGrade)
         Result := tcTexto;
       COL_TOM_RX, COL_TOM_TX:
         begin
@@ -2047,15 +2194,18 @@ end;
 
 { O valor que saiu do editor, no lugar dele: nos canais, em todas as linhas escolhidas. Um valor que não serve não
   muda nada e aparece embaixo. }
-procedure TFormPrincipal.Aplica(G: TStringGrid; Col, Lin: Integer; const Valor: string);
+function TFormPrincipal.Aplica(G: TStringGrid; Col, Lin: Integer; const Valor: string): Boolean;
 var
   Primeira, Ultima, L, V: Integer;
   A: TLinhaAjuste;
   F: Cardinal;
 begin
+  Result := True;
   FMemoria.Guarda;
   try
-    if G = Grade then
+    if (G = Grade) and (Col = 0) then
+      MoveDaGrade(FLinhas[Lin - 1], Valor)
+    else if G = Grade then
     begin
       LinhasEscolhidas(Primeira, Ultima);
       if (Lin < Primeira) or (Lin > Ultima) then
@@ -2117,6 +2267,7 @@ begin
     begin
       FMemoria.Desfaz;
       Avisa(E.Message);
+      Result := False;
     end;
   end;
   Mudou;
@@ -2175,6 +2326,7 @@ begin
       end;
     tcBancos:
       begin
+        FBancosAntes := BancosDeTexto(Atual);
         FPainelBancos.Parent := Self;
         FListaBancos.Items.Clear;
         for K := 0 to BANCOS - 1 do
@@ -2265,9 +2417,11 @@ begin
   ConfirmaEdicao(Sender);
 end;
 
+{ O OK do seletor: com várias linhas escolhidas, vale o que mudou nele (o banco marcado entra em todas, o desmarcado sai
+  de todas) e os outros bancos de cada canal ficam como estavam; com uma, dá no mesmo que pôr o que está marcado. }
 procedure TFormPrincipal.BancosOkClick(Sender: TObject);
 var
-  K: Integer;
+  K, Primeira, Ultima: Integer;
   B: Word;
   G: TStringGrid;
 begin
@@ -2280,14 +2434,167 @@ begin
   FEdGrade := nil;
   if G <> nil then
   begin
-    Aplica(G, FEdCol, FEdLin, TextoBancos(B));
+    LinhasEscolhidas(Primeira, Ultima);
+    if (FEdLin < Primeira) or (FEdLin > Ultima) then
+    begin
+      Primeira := FEdLin;
+      Ultima := FEdLin;
+    end;
+    AplicaBancos(Primeira, Ultima, B and not FBancosAntes, FBancosAntes and not B);
     G.SetFocus;
   end;
+end;
+
+procedure TFormPrincipal.AplicaBancos(Primeira, Ultima: Integer; Somar, Tirar: Word);
+var
+  L: Integer;
+  C: TCanal;
+begin
+  if (Somar = 0) and (Tirar = 0) then
+    Exit;
+  FMemoria.Guarda;
+  for L := Primeira to Ultima do
+  begin
+    C := FMemoria.Canal(FLinhas[L - 1]);
+    if not C.Existe then
+      Continue;
+    C.Bancos := (C.Bancos or Somar) and not Tirar;
+    FMemoria.PoeCanal(C);
+    PreencheLinhaDoCanal(L, FLinhas[L - 1]);
+  end;
+  PreencheBancos;
+  Mudou;
+  Grade.Invalidate;
+end;
+
+{ O número digitado na coluna Bancos: o banco entra nas linhas escolhidas se a da célula não está nele, e sai se está. }
+procedure TFormPrincipal.AlternaBanco(K, Lin, Primeira, Ultima: Integer);
+var
+  Bit: Word;
+  C: TCanal;
+  N, L: Integer;
+begin
+  if (K < 1) or (K > BANCOS) or (Lin < 1) or (Lin > Length(FLinhas)) then
+    Exit;
+  C := FMemoria.Canal(FLinhas[Lin - 1]);
+  if not C.Existe then
+    Exit;
+  if (Lin < Primeira) or (Lin > Ultima) or (Ultima > Length(FLinhas)) then
+  begin
+    Primeira := Lin;
+    Ultima := Lin;
+  end;
+  N := 0;
+  for L := Primeira to Ultima do
+    if FMemoria.Canal(FLinhas[L - 1]).Existe then
+      Inc(N);
+  Bit := 1 shl (K - 1);
+  if C.Bancos and Bit <> 0 then
+  begin
+    AplicaBancos(Primeira, Ultima, 0, Bit);
+    Avisa(Format(Tr('Banco %d tirado de %s.', 'Bank %d taken out of %s.'),
+                 [K, Quantos(N, Tr('canal', 'channel'), Tr('canais', 'channels'))]));
+  end
+  else
+  begin
+    AplicaBancos(Primeira, Ultima, Bit, 0);
+    Avisa(Format(Tr('Banco %d posto em %s.', 'Bank %d put on %s.'),
+                 [K, Quantos(N, Tr('canal', 'channel'), Tr('canais', 'channels'))]));
+  end;
+end;
+
+{ Os algarismos na coluna Bancos: de 2 a 9 valem na hora; o 1 espera 0,8 s, o Enter ou o algarismo seguinte (0 a 6 dão
+  o 10 a 16; outro vale o 1 e começa de novo). O 0 sozinho não é banco. }
+procedure TFormPrincipal.DigitaBanco(Key: Char);
+var
+  D, Primeira, Ultima: Integer;
+begin
+  D := Ord(Key) - Ord('0');
+  if FBancoPendente then
+  begin
+    FTimerBanco.Enabled := False;
+    FBancoPendente := False;
+    if D <= 6 then
+    begin
+      AlternaBanco(10 + D, FBancoLin, FBancoPrimeira, FBancoUltima);
+      Exit;
+    end;
+    AlternaBanco(1, FBancoLin, FBancoPrimeira, FBancoUltima);
+  end;
+  LinhasEscolhidas(Primeira, Ultima);
+  if D = 1 then
+  begin
+    FBancoPendente := True;
+    FBancoLin := Grade.Row;
+    FBancoPrimeira := Primeira;
+    FBancoUltima := Ultima;
+    FTimerBanco.Enabled := True;
+  end
+  else if D >= 2 then
+    AlternaBanco(D, Grade.Row, Primeira, Ultima);
+end;
+
+procedure TFormPrincipal.TimerBancoTimer(Sender: TObject);
+begin
+  FTimerBanco.Enabled := False;
+  if FBancoPendente then
+  begin
+    FBancoPendente := False;
+    AlternaBanco(1, FBancoLin, FBancoPrimeira, FBancoUltima);
+  end;
+end;
+
+{ Uma letra numa célula de lista escolhe a primeira opção que começa com o que se digitou (as letras de até 1 s atrás
+  na mesma célula contam juntas: "1" e "5" dão o 15), nas linhas escolhidas, como o editor da lista. As letras de uma
+  vez ficam num Desfazer só. }
+procedure TFormPrincipal.DigitaNaLista(G: TStringGrid; Key: Char; const Opcoes: TArray<string>);
+
+  function Acha(const S: string): Integer;
+  begin
+    for Result := 0 to High(Opcoes) do
+      if StartsText(S, Opcoes[Result]) then
+        Exit;
+    Result := -1;
+  end;
+
+var
+  Agora: UInt64;
+  K, Primeira, Ultima: Integer;
+begin
+  Agora := GetTickCount64;
+  if (FDigitadoGrade <> G) or (FDigitadoCol <> G.Col) or (FDigitadoLin <> G.Row) or (Agora - FDigitadoEm > 1000) then
+  begin
+    FDigitado := '';
+    FDigitadoAplicou := False;
+  end;
+  FDigitadoGrade := G;
+  FDigitadoCol := G.Col;
+  FDigitadoLin := G.Row;
+  FDigitadoEm := Agora;
+  FDigitado := FDigitado + Key;
+  K := Acha(FDigitado);
+  if (K < 0) and (Length(FDigitado) > 1) then
+  begin
+    FDigitado := Key;
+    K := Acha(FDigitado);
+  end;
+  if K < 0 then
+    Exit;
+  // com uma linha só, a opção que a célula já tem não muda nada; com várias, as outras podem não ter
+  LinhasEscolhidas(Primeira, Ultima);
+  if (Opcoes[K] = G.Cells[G.Col, G.Row]) and ((G <> Grade) or (Primeira = Ultima)) then
+    Exit;
+  if FDigitadoAplicou then
+    FMemoria.Desfaz;
+  FDigitadoAplicou := Aplica(G, G.Col, G.Row, Opcoes[K]);
 end;
 
 // a linha inteira se pinta de novo: a grade só repinta as células que mudaram de escolha
 procedure TFormPrincipal.GradeSelectCell(Sender: TObject; ACol, ARow: Integer; var CanSelect: Boolean);
 begin
+  // o "1" que esperava o segundo algarismo vale na célula de onde se sai
+  if FBancoPendente then
+    TimerBancoTimer(nil);
   (Sender as TStringGrid).Invalidate;
 end;
 
@@ -2315,7 +2622,23 @@ begin
   case Key of
     VK_RETURN, VK_F2, VK_SPACE:
       begin
-        IniciaEdicao(G, G.Col, G.Row);
+        // o Enter confirma o "1" que esperava o segundo algarismo na coluna Bancos
+        if (Key = VK_RETURN) and FBancoPendente then
+          TimerBancoTimer(nil)
+        else
+          IniciaEdicao(G, G.Col, G.Row);
+        Key := 0;
+      end;
+    VK_ADD, VK_OEM_PLUS:
+      if (ssCtrl in Shift) and (G = Grade) then
+      begin
+        ItemInserirLinhaClick(nil);
+        Key := 0;
+      end;
+    VK_SUBTRACT, VK_OEM_MINUS:
+      if (ssCtrl in Shift) and (G = Grade) then
+      begin
+        ItemRemoverLinhaClick(nil);
         Key := 0;
       end;
     VK_DELETE:
@@ -2344,7 +2667,8 @@ begin
   end;
 end;
 
-// Começar a digitar numa célula de texto já abre o editor com a letra.
+{ Começar a digitar numa célula de texto já abre o editor com a letra; numa de lista, escolhe a opção que começa com
+  ela (DigitaNaLista); na de bancos, o número liga ou desliga o banco (DigitaBanco). }
 procedure TFormPrincipal.GradeKeyPress(Sender: TObject; var Key: Char);
 var
   G: TStringGrid;
@@ -2352,11 +2676,20 @@ var
   Atual: string;
 begin
   G := Sender as TStringGrid;
-  if (Key > ' ') and (Celula(G, G.Col, G.Row, Opcoes, Atual) = tcTexto) then
-  begin
-    IniciaEdicao(G, G.Col, G.Row, Key);
-    Key := #0;
+  if Key <= ' ' then
+    Exit;
+  case Celula(G, G.Col, G.Row, Opcoes, Atual) of
+    tcTexto:
+      IniciaEdicao(G, G.Col, G.Row, Key);
+    tcLista:
+      DigitaNaLista(G, Key, Opcoes);
+    tcBancos:
+      if CharInSet(Key, ['0'..'9']) then
+        DigitaBanco(Key);
+  else
+    Exit;
   end;
+  Key := #0;
 end;
 
 procedure TFormPrincipal.BotaoNovoCanalClick(Sender: TObject);
@@ -2404,67 +2737,478 @@ begin
   PreencheBancos;
 end;
 
-// as linhas escolhidas como texto separado por TAB, uma por canal, com o número na frente
+{ Copiar, como numa planilha: com a escolha a partir da coluna Nº, os canais inteiros (texto separado por TAB, um por
+  linha, com o número na frente); de outra coluna, só as células escolhidas. }
 procedure TFormPrincipal.ItemCopiarClick(Sender: TObject);
 var
-  Primeira, Ultima, L: Integer;
+  Primeira, Ultima, L, Col: Integer;
   S: TStringList;
+  Campos: TArray<string>;
+  Sel: TGridRect;
 begin
   LinhasEscolhidas(Primeira, Ultima);
+  Sel := Grade.Selection;
+  if (Sel.Top <> Primeira) or (Sel.Bottom <> Ultima) then
+  begin
+    Sel.Left := Grade.Col;
+    Sel.Right := Grade.Col;
+  end;
   S := TStringList.Create;
   try
-    for L := Primeira to Ultima do
-      if (L >= 1) and (L <= Length(FLinhas)) and FMemoria.Canal(FLinhas[L - 1]).Existe then
-        S.Add(string.Join(#9, Grade.Rows[L].ToStringArray));
+    if Sel.Left = 0 then
+    begin
+      for L := Primeira to Ultima do
+        if (L >= 1) and (L <= Length(FLinhas)) and FMemoria.Canal(FLinhas[L - 1]).Existe then
+          S.Add(string.Join(#9, Grade.Rows[L].ToStringArray));
+      Avisa(Format(Tr('%d canais copiados.', '%d channels copied.'), [S.Count]));
+    end
+    else
+    begin
+      for L := Primeira to Ultima do
+      begin
+        Campos := nil;
+        for Col := Sel.Left to Sel.Right do
+          Campos := Campos + [Grade.Cells[Col, L]];
+        S.Add(string.Join(#9, Campos));
+      end;
+      Avisa(Quantos(S.Count * (Sel.Right - Sel.Left + 1), Tr('célula copiada', 'cell copied'),
+                    Tr('células copiadas', 'cells copied')) + '.');
+    end;
     Clipboard.AsText := S.Text;
-    Avisa(Format(Tr('%d canais copiados.', '%d channels copied.'), [S.Count]));
   finally
     S.Free;
   end;
 end;
 
-{ O que foi copiado (daqui ou de uma planilha, com as mesmas colunas) entra a partir da linha de agora, um canal por
-  linha, na ordem: os números de onde veio não importam. }
+{ Colar: linhas com todas as colunas (copiadas daqui a partir do Nº, ou de uma planilha igual) são canais inteiros
+  (ColaCanais); o resto são células (ColaCelulas). }
 procedure TFormPrincipal.ItemColarClick(Sender: TObject);
 var
-  Linhas: TStringList;
+  Linhas: TArray<string>;
+  Tabela: TArray<TArray<string>>;
+  Canais: Boolean;
+  L: Integer;
+begin
+  CancelaEdicao;
+  if FMemoria.Vazia or (Grade.Row < 1) or (Grade.Row > Length(FLinhas)) then
+    Exit;
+  Linhas := Clipboard.AsText.Replace(#13#10, #10).Replace(#13, #10).Split([#10]);
+  while (Linhas <> nil) and (Linhas[High(Linhas)] = '') do
+    SetLength(Linhas, Length(Linhas) - 1);
+  if Linhas = nil then
+    Exit;
+  Canais := True;
+  SetLength(Tabela, Length(Linhas));
+  for L := 0 to High(Linhas) do
+  begin
+    Tabela[L] := Linhas[L].Split([#9]);
+    Canais := Canais and ((Linhas[L].Trim = '') or (Length(Tabela[L]) = Grade.ColCount));
+  end;
+  if Canais then
+    ColaCanais(Linhas)
+  else
+    ColaCelulas(Tabela);
+end;
+
+{ Os canais copiados entram a partir da linha de agora, um por linha, na ordem: os números de onde vieram não
+  importam. }
+procedure TFormPrincipal.ColaCanais(const Linhas: TArray<string>);
+var
   Campos: TArray<string>;
   L, N, Col: Integer;
 begin
-  if (Grade.Row < 1) or (Grade.Row > Length(FLinhas)) then
-    Exit;
-  Linhas := TStringList.Create;
+  FMemoria.Guarda;
+  N := FLinhas[Grade.Row - 1];
   try
-    Linhas.Text := Clipboard.AsText;
-    FMemoria.Guarda;
-    N := FLinhas[Grade.Row - 1];
-    try
-      for L := 0 to Linhas.Count - 1 do
-      begin
-        if (N > CANAIS) or (Linhas[L].Trim = '') then
-          Continue;
-        Campos := Linhas[L].Split([#9]);
-        if Length(Campos) <= COL_RX then
-          Continue;
-        FMemoria.ApagaCanal(N);
-        AplicaCanal(COL_RX, N, Campos[COL_RX]);
-        for Col := COL_NOME to Min(High(Campos), COL_BANCOS) do
-          if Col <> COL_RX then
-            AplicaCanal(Col, N, Campos[Col]);
-        Inc(N);
-      end;
-    except
-      on E: EConvertError do
-      begin
-        FMemoria.Desfaz;
-        Avisa(E.Message);
-      end;
+    for L := 0 to High(Linhas) do
+    begin
+      if (N > CANAIS) or (Linhas[L].Trim = '') then
+        Continue;
+      Campos := Linhas[L].Split([#9]);
+      if Length(Campos) <= COL_RX then
+        Continue;
+      FMemoria.ApagaCanal(N);
+      AplicaCanal(COL_RX, N, Campos[COL_RX]);
+      for Col := COL_NOME to Min(High(Campos), COL_BANCOS) do
+        if Col <> COL_RX then
+          AplicaCanal(Col, N, Campos[Col]);
+      Inc(N);
     end;
-  finally
-    Linhas.Free;
+  except
+    on E: EConvertError do
+    begin
+      FMemoria.Desfaz;
+      Avisa(E.Message);
+    end;
   end;
   PreencheGrade;
   PreencheBancos;
+end;
+
+{ As células copiadas: um valor só vai para todas as células escolhidas (o mesmo banco ou a mesma potência em vários
+  canais); um bloco vai a partir da célula escolhida, linha a linha, cortado no fim da grade. A coluna Nº não se cola
+  (mover é escrevendo nela), e um canal vazio só nasce pela frequência de RX, que vai antes das outras colunas da
+  linha. Um valor que não serve na coluna desfaz tudo e diz qual. }
+procedure TFormPrincipal.ColaCelulas(const Tabela: TArray<TArray<string>>);
+var
+  Sel: TGridRect;
+  L, Col, I, J, N, Primeira, Ultima: Integer;
+begin
+  LinhasEscolhidas(Primeira, Ultima);
+  Sel := Grade.Selection;
+  if (Sel.Top <> Primeira) or (Sel.Bottom <> Ultima) then
+  begin
+    Sel.Left := Grade.Col;
+    Sel.Right := Grade.Col;
+  end;
+  N := 0;
+  FMemoria.Guarda;
+  try
+    if (Length(Tabela) = 1) and (Length(Tabela[0]) = 1) then
+    begin
+      for L := Primeira to Ultima do
+      begin
+        if (Sel.Left <= COL_RX) and (Sel.Right >= COL_RX) and ColaNaCelula(COL_RX, L, Tabela[0][0]) then
+          Inc(N);
+        for Col := Max(1, Sel.Left) to Sel.Right do
+          if (Col <> COL_RX) and ColaNaCelula(Col, L, Tabela[0][0]) then
+            Inc(N);
+      end;
+    end
+    else
+      for I := 0 to High(Tabela) do
+      begin
+        L := Primeira + I;
+        if L > Length(FLinhas) then
+          Break;
+        J := COL_RX - Sel.Left;
+        if (J >= 0) and (J <= High(Tabela[I])) and ColaNaCelula(COL_RX, L, Tabela[I][J]) then
+          Inc(N);
+        for J := 0 to High(Tabela[I]) do
+        begin
+          Col := Sel.Left + J;
+          if (Col >= 1) and (Col < Grade.ColCount) and (Col <> COL_RX) and ColaNaCelula(Col, L, Tabela[I][J]) then
+            Inc(N);
+        end;
+      end;
+  except
+    on E: EConvertError do
+    begin
+      FMemoria.Desfaz;
+      PreencheGrade;
+      PreencheBancos;
+      Avisa(E.Message);
+      Exit;
+    end;
+  end;
+  if N = 0 then
+    FMemoria.Desfaz;
+  PreencheGrade;
+  PreencheBancos;
+  Avisa(Quantos(N, Tr('célula colada', 'cell pasted'), Tr('células coladas', 'cells pasted')) + '.');
+end;
+
+{ Um valor colado numa célula, conferido como o editor dela confere: o de lista tem de ser uma das opções (sem olhar
+  maiúsculas), e o de bancos, números de 1 a 16. Devolve se colou (a célula de um canal vazio, fora o RX, não cola). }
+function TFormPrincipal.ColaNaCelula(Col, Lin: Integer; Valor: string): Boolean;
+var
+  Opcoes: TArray<string>;
+  Atual, Parte: string;
+  K: Integer;
+begin
+  Result := False;
+  Valor := Valor.Trim;
+  case Celula(Grade, Col, Lin, Opcoes, Atual) of
+    tcNada:
+      Exit;
+    tcLista:
+      begin
+        K := High(Opcoes);
+        while (K >= 0) and not SameText(Opcoes[K], Valor) do
+          Dec(K);
+        if K < 0 then
+          raise EConvertError.CreateFmt(Tr('"%s" não é um valor da coluna %s.', '"%s" is not a value of the %s column.'),
+                                        [Valor, Grade.Cells[Col, 0]]);
+        Valor := Opcoes[K];
+      end;
+    tcBancos:
+      for Parte in Valor.Split([',', ' ', ';'], TStringSplitOptions.ExcludeEmpty) do
+        if not TryStrToInt(Parte, K) or (K < 1) or (K > BANCOS) then
+          raise EConvertError.CreateFmt(Tr('"%s" não é um banco: eles vão de 1 a %d.',
+                                           '"%s" is not a bank: they go from 1 to %d.'), [Parte, BANCOS]);
+  end;
+  AplicaCanal(Col, FLinhas[Lin - 1], Valor);
+  Result := True;
+end;
+
+{ A ordem dos canais }
+
+// o número escrito na coluna Nº: o canal vai para ele (TMemoriaBJ8300.MoveCanal), e a faixa no alto conta o que desceu
+procedure TFormPrincipal.MoveDaGrade(N: Integer; const Valor: string);
+var
+  Para, K, L: Integer;
+begin
+  if not TryStrToInt(Valor.Trim, Para) then
+    raise EConvertError.CreateFmt(Tr('O número vai de 1 a %d.', 'The number goes from 1 to %d.'), [CANAIS]);
+  K := FMemoria.MoveCanal(N, Para);
+  PreencheGrade;
+  PreencheBancos;
+  for L := 0 to High(FLinhas) do
+    if FLinhas[L] = Para then
+      Grade.Row := L + 1;
+  if K > 0 then
+    AvisaCanais(Format(Tr('O canal %d foi para o %d, e os canais %d a %d desceram uma posição (agora são o %d a %d).',
+                          'Channel %d went to %d, and channels %d to %d moved down one position (they are now %d to ' +
+                          '%d).'), [N, Para, Para, K, Para + 1, K + 1]))
+  else if N <> Para then
+    AvisaCanais(Format(Tr('O canal %d foi para o %d.', 'Channel %d went to %d.'), [N, Para]));
+end;
+
+// Ctrl++: um número vazio no canal da linha, que desce com os de logo depois dele; o canal novo começa pelo RX
+procedure TFormPrincipal.ItemInserirLinhaClick(Sender: TObject);
+var
+  N, K, L: Integer;
+begin
+  CancelaEdicao;
+  if FMemoria.Vazia or (Grade.Row < 1) or (Grade.Row > Length(FLinhas)) then
+    Exit;
+  N := FLinhas[Grade.Row - 1];
+  FMemoria.Guarda;
+  try
+    K := FMemoria.InsereLinha(N);
+  except
+    on E: EConvertError do
+    begin
+      FMemoria.Desfaz;
+      Avisa(E.Message);
+      Exit;
+    end;
+  end;
+  if K = 0 then
+    FMemoria.Desfaz;   // o número já estava vazio: nada mudou
+  FNovo := N;
+  Busca.Text := '';
+  PreencheGrade;
+  PreencheBancos;
+  if K > 0 then
+    AvisaCanais(Format(Tr('Aberto o número %d: os canais %d a %d desceram uma posição (agora são o %d a %d). Digite a ' +
+                          'frequência de RX do canal novo.',
+                          'Number %d opened: channels %d to %d moved down one position (they are now %d to %d). Type ' +
+                          'the new channel''s RX frequency.'), [N, N, K, N + 1, K + 1]));
+  for L := 0 to High(FLinhas) do
+    if FLinhas[L] = N then
+    begin
+      Grade.Row := L + 1;
+      Grade.Col := COL_RX;
+      Grade.SetFocus;
+      IniciaEdicao(Grade, COL_RX, L + 1);
+    end;
+end;
+
+// Ctrl+-: os canais das linhas escolhidas saem, e os de logo depois de cada um sobem uma posição
+procedure TFormPrincipal.ItemRemoverLinhaClick(Sender: TObject);
+var
+  Primeira, Ultima, L, N, Subiram, Numero: Integer;
+begin
+  CancelaEdicao;
+  LinhasEscolhidas(Primeira, Ultima);
+  if FMemoria.Vazia or (Primeira < 1) or (Ultima > Length(FLinhas)) then
+    Exit;
+  N := 0;
+  Numero := 0;
+  for L := Primeira to Ultima do
+    if FMemoria.Canal(FLinhas[L - 1]).Existe then
+    begin
+      Inc(N);
+      Numero := FLinhas[L - 1];
+    end;
+  if (N = 0) or (N > 1) and not Confirma(Format(Tr('Tirar %d canais e subir os que vêm depois deles?',
+                                                   'Remove %d channels and move up the ones after them?'), [N])) then
+    Exit;
+  FMemoria.Guarda;
+  Subiram := 0;
+  // de baixo para cima: tirar um não muda o número dos de cima
+  for L := Ultima downto Primeira do
+    if FMemoria.Canal(FLinhas[L - 1]).Existe then
+      Inc(Subiram, FMemoria.RemoveLinha(FLinhas[L - 1]));
+  PreencheGrade;
+  PreencheBancos;
+  Grade.Row := Max(1, Min(Primeira, Length(FLinhas)));
+  if (N = 1) and (Subiram = 0) then
+    AvisaCanais(Format(Tr('O canal %d saiu.', 'Channel %d was removed.'), [Numero]))
+  else if N = 1 then
+    AvisaCanais(Format(Tr('O canal %d saiu, e %s depois dele subiu uma posição.',
+                          'Channel %d was removed, and %s after it moved up one position.'),
+                       [Numero, Quantos(Subiram, Tr('canal que vinha', 'channel'), Tr('canais que vinham', 'channels'))]))
+  else
+    AvisaCanais(Format(Tr('%d canais saíram, e os que vinham depois deles subiram uma posição.',
+                          '%d channels were removed, and the ones after them moved up one position.'), [N]));
+end;
+
+// os canais em 1, 2, 3..., na ordem em que estão, sem os números vazios no meio
+procedure TFormPrincipal.ItemCompactarClick(Sender: TObject);
+var
+  K: Integer;
+begin
+  CancelaEdicao;
+  if FMemoria.Vazia then
+    Exit;
+  if not Confirma(Format(Tr(
+       'Numerar os %d canais de 1 a %d, na ordem em que estão, sem os números vazios no meio?'#13#10#13#10 +
+       'Os bancos vão com cada canal, e o rádio passa a mostrar os números novos. Desfazer volta.',
+       'Number the %d channels from 1 to %d, in their current order, without the empty numbers in between?'#13#10#13#10 +
+       'The banks go with each channel, and the radio will show the new numbers. Undo brings it back.'),
+       [FMemoria.Salvos, FMemoria.Salvos])) then
+    Exit;
+  FMemoria.Guarda;
+  K := FMemoria.Compacta;
+  if K = 0 then
+  begin
+    FMemoria.Desfaz;
+    Avisa(Format(Tr('Os canais já estão em sequência, de 1 a %d.', 'The channels are already in sequence, 1 to %d.'),
+                 [FMemoria.Salvos]));
+    Exit;
+  end;
+  PreencheGrade;
+  PreencheBancos;
+  AvisaCanais(Format(Tr('Os canais foram numerados de 1 a %d, na ordem: %s de número.',
+                        'The channels were numbered 1 to %d, in order: %s number.'),
+                     [FMemoria.Salvos, Quantos(K, Tr('mudou', 'changed'), Tr('mudaram', 'changed'))]));
+end;
+
+{ Os bancos: subir e descer o escolhido na grade, e os bancos pelas zonas de fábrica }
+
+procedure TFormPrincipal.MoveBanco(Delta: Integer);
+var
+  K: Integer;
+begin
+  CancelaEdicao;
+  K := GradeBancos.Row - 1;
+  if FMemoria.Vazia or (K < 0) or (K + Delta < 0) or (K + Delta >= BANCOS) then
+    Exit;
+  FMemoria.Guarda;
+  FMemoria.TrocaBancos(K, K + Delta);
+  PreencheBancos;
+  PreencheGrade;
+  GradeBancos.Row := K + Delta + 1;
+  Mudou;
+  Avisa(Format(Tr('O banco %d passou a ser o %d, e o %d o %d.', 'Bank %d became %d, and %d became %d.'),
+               [K + 1, K + Delta + 1, K + Delta + 1, K + 1]));
+end;
+
+procedure TFormPrincipal.BotaoSubirBancoClick(Sender: TObject);
+begin
+  MoveBanco(-1);
+end;
+
+procedure TFormPrincipal.BotaoDescerBancoClick(Sender: TObject);
+begin
+  MoveBanco(1);
+end;
+
+procedure TFormPrincipal.BotaoZonasClick(Sender: TObject);
+var
+  K: Integer;
+begin
+  CancelaEdicao;
+  if FMemoria.Vazia or not Confirma(Tr(
+       'Pôr os canais de cada zona de fábrica no banco do mesmo número?'#13#10#13#10 +
+       'A zona 1 é a dos canais 1 a 64, a 2 a dos canais 65 a 128, e assim até a 15 (897 a 960). Nenhum canal sai dos ' +
+       'bancos em que já está, e Desfazer volta.',
+       'Put the channels of each stock zone in the bank with the same number?'#13#10#13#10 +
+       'Zone 1 is channels 1 to 64, zone 2 channels 65 to 128, and so on up to zone 15 (897 to 960). No channel leaves ' +
+       'the banks it is already in, and Undo brings it back.')) then
+    Exit;
+  FMemoria.Guarda;
+  K := FMemoria.BancosPelasZonas;
+  if K = 0 then
+  begin
+    FMemoria.Desfaz;
+    Avisa(Tr('Nada mudou: os canais já estão no banco da zona deles.',
+             'Nothing changed: the channels are already in their zone''s bank.'));
+    Exit;
+  end;
+  PreencheBancos;
+  PreencheGrade;
+  Mudou;
+  Avisa(Quantos(K, Tr('canal entrou no banco da zona de fábrica dele', 'channel went into its stock zone''s bank'),
+                Tr('canais entraram no banco da zona de fábrica deles', 'channels went into their stock zone''s bank')) + '.');
+end;
+
+{ O teclado do PC no controle remoto }
+
+// o caractere que a tecla dá com o Shift (e o AltGr) de agora, pelo teclado do Windows: o * e o # de cada país
+function CaractereDaTecla(Key: Word): Char;
+var
+  Estado: TKeyboardState;
+  Buf: array[0..3] of WideChar;
+begin
+  Result := #0;
+  // o bit 2 do wFlags deixa o estado das teclas mortas como estava (Windows 10 1607 em diante)
+  if GetKeyboardState(Estado) and (ToUnicode(Key, MapVirtualKey(Key, MAPVK_VK_TO_VSC), Estado, Buf, Length(Buf), 4) = 1) then
+    Result := Buf[0];
+end;
+
+// a tecla do rádio de uma tecla do PC, ou nil
+function TFormPrincipal.TeclaDoRemoto(Key: Word): TTecla;
+var
+  Codigo, I: Integer;
+  Ch: Char;
+begin
+  Result := nil;
+  case Key of
+    VK_SPACE:
+      Exit(FBotaoPtt);
+    VK_UP:
+      Codigo := TECLA_CIMA;
+    VK_DOWN:
+      Codigo := TECLA_BAIXO;
+    VK_RETURN:
+      Codigo := TECLA_OK;
+    VK_BACK, VK_ESCAPE:
+      Codigo := TECLA_EXIT;
+    VK_F2:
+      Codigo := TECLA_PF2;
+    VK_F3:
+      Codigo := TECLA_PF3;
+  else
+    Ch := CaractereDaTecla(Key);
+    Codigo := -1;
+    for I := 0 to High(TECLAS_RADIO) do
+      if (Ch <> #0) and (TECLAS_RADIO[I].Texto = Ch) then
+        Codigo := TECLAS_RADIO[I].Codigo;
+    if Codigo < 0 then
+      Exit;
+  end;
+  for I := 0 to PainelTeclado.ControlCount - 1 do
+    if (PainelTeclado.Controls[I] is TTecla) and (PainelTeclado.Controls[I].Tag = Codigo) then
+      Exit(TTecla(PainelTeclado.Controls[I]));
+end;
+
+procedure TFormPrincipal.FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if (FTeclaVk <> 0) and (Key = FTeclaVk) then
+  begin
+    SoltaDoTeclado;
+    Key := 0;
+  end;
+end;
+
+// a tecla do PC solta (ou a janela sem o foco): a do rádio também, e o PTT
+procedure TFormPrincipal.SoltaDoTeclado;
+begin
+  if FTeclaVk = 0 then
+    Exit;
+  FTeclaVk := 0;
+  if FTeclaControle <> nil then
+    FTeclaControle.Solta;
+  FTeclaControle := nil;
+  SoltaTudo;
+end;
+
+procedure TFormPrincipal.AppDesativou(Sender: TObject);
+begin
+  SoltaDoTeclado;
 end;
 
 procedure TFormPrincipal.BotaoImportarCsvClick(Sender: TObject);
@@ -2593,6 +3337,9 @@ begin
   MostraNotaEscolhida;
   BotaoNovoCanal.Enabled := Edita;
   BotaoApagarCanal.Enabled := Edita;
+  BotaoSubirBanco.Enabled := Edita;
+  BotaoDescerBanco.Enabled := Edita;
+  BotaoZonas.Enabled := Edita;
   BotaoImportarCsv.Enabled := Edita;
   BotaoExportarCsv.Enabled := Edita;
   BotaoImagem.Enabled := Livre;
@@ -2886,6 +3633,7 @@ end;
 procedure TFormPrincipal.BotaoDesfazerClick(Sender: TObject);
 begin
   CancelaEdicao;
+  AvisaCanais('');
   if (FTarefa = nil) and FMemoria.Desfaz then
   begin
     PreencheGrade;
@@ -3189,10 +3937,16 @@ begin
   end;
 end;
 
-// O soltar que o botão não viu (o mouse solto em outra janela, a janela que perdeu o foco): solta do mesmo jeito.
+// O soltar que o botão não viu (o mouse solto em outra janela, a janela que perdeu o foco): solta do mesmo jeito. Com a
+// tecla segurada pelo teclado do PC, vale ela: o soltar que a janela não viu, ou a janela sem o foco.
 procedure TFormPrincipal.ConfereSegurado(Sender: TObject);
 begin
-  if GetAsyncKeyState(VK_LBUTTON) and $8000 = 0 then
+  if FTeclaVk <> 0 then
+  begin
+    if (GetAsyncKeyState(FTeclaVk) and $8000 = 0) or not Application.Active then
+      SoltaDoTeclado;
+  end
+  else if GetAsyncKeyState(VK_LBUTTON) and $8000 = 0 then
     SoltaTudo;
 end;
 
@@ -3680,6 +4434,12 @@ begin
   FFaixaPrograma.Visible := False;
   FFaixaFirmware.Visible := False;
   FFaixaVelocidade.Visible := False;
+  FFaixaCanais.Visible := False;
+  if FTextoCanais.Caption <> '' then
+  begin
+    FFaixaCanais.Top := 0;
+    FFaixaCanais.Visible := True;
+  end;
   if Velocidade then
   begin
     FFaixaVelocidade.Top := 0;
@@ -3732,7 +4492,23 @@ begin
   FFechouPrograma := FFechouPrograma or (F = FFaixaPrograma);
   FFechouFirmware := FFechouFirmware or (F = FFaixaFirmware);
   FFechouVelocidade := FFechouVelocidade or (F = FFaixaVelocidade);
+  if F = FFaixaCanais then
+    FTextoCanais.Caption := '';
   MostraFaixas;
+end;
+
+// O aviso do que mudou de número, numa faixa no alto (e não numa caixa); vazio, ela some.
+procedure TFormPrincipal.AvisaCanais(const Msg: string);
+begin
+  if (FTextoCanais = nil) or (FTextoCanais.Caption = Msg) then
+    Exit;
+  FTextoCanais.Caption := Msg;
+  MostraFaixas;
+end;
+
+procedure TFormPrincipal.FaixaCanaisClick(Sender: TObject);
+begin
+  BotaoDesfazerClick(nil);
 end;
 
 // Baixa o Tempra Link mais novo, conferido pelo tamanho e pelo SHA-256 do GitHub, e o põe no lugar deste; no fim

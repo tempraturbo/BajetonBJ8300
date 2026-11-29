@@ -83,14 +83,28 @@ screen live on the PC, and **flashes the firmware itself**. It is a single `.exe
 - **The 960 channels** in a grid, like a spreadsheet: the name (up to 12 letters), RX and TX, the tones, power,
   bandwidth, modulation, busy lock, scan, scramble, encrypt, DTMF group, PTT-ID and the banks of each one.
 - **Editing:** double-click the cell, or Enter, F2 or space; in a text field, just start typing. Enter confirms and goes
-  down to the next row, and Esc gives up. Option columns open the radio's list.
+  down to the next row, and Esc gives up. Option columns open the radio's list, and typing in them picks the option that
+  starts like that ("l" sets Low power; "1" and "5" in a row, group 15). With several rows chosen, the change goes to all
+  of them.
 - **Search** by name, frequency or tone; **Show empty ones** also shows the free numbers.
 - **New channel** takes the first free number and opens the RX frequency; **Delete** (or the Delete key) deletes the
   chosen channels.
-- **Copy and paste** channels with Ctrl+C and Ctrl+V, or with the right button.
+- **Copy and paste** with Ctrl+C and Ctrl+V, or with the right button, like a spreadsheet: chosen from the **No.**
+  column, the whole channel goes; from another column, only the cells. A value pasted on several chosen cells goes to all
+  of them (the same bank or the same power on several channels), and a block goes from the chosen cell on. A value that
+  does not fit the column changes nothing, and the reason shows at the bottom.
 - **Import CSV** and **Export CSV** in the CHIRP format, to bring the channels from another radio or a spreadsheet.
 - **Banks:** the last column says which of the 16 banks the channel is in; in the cell, each bank is checked or
-  unchecked.
+  unchecked. With several rows chosen, the selector changes only the bank checked or unchecked, and each channel's other
+  banks stay. Typing the bank number in the cell puts it on or takes it off (1 waits a moment for the second digit, 10 to
+  16, or for Enter).
+- **The channel order:** writing another number in the **No.** column moves the channel; if the number is taken, it and
+  the ones right after it move down one position, up to the first free number. With the right button (or Ctrl++ and
+  Ctrl+-), **Insert row** opens an empty number at the chosen channel and moves the ones below down, and **Remove row**
+  takes the channel out and moves the ones below up; **Compact the numbering** puts the channels at 1, 2, 3..., in order,
+  without the empty numbers in between. The banks go with each channel, and the channel of TRIPLE's C follows; the radio
+  keeps A's and B's separately, and they stay at the number they were on. A band at the top tells what changed number,
+  with an **Undo**.
 
 ## 5. Banks
 
@@ -101,6 +115,12 @@ screen live on the PC, and **flashes the firmware itself**. It is a single `.exe
 - To put a channel in a bank, use the **Banks** column of the Channels page.
 - The radio refuses an active bank with no channel: it goes off when written.
 - After writing the banks, turn the radio off and on.
+- **Move bank up** and **Move bank down** take the bank chosen in the grid to its neighbor's place, with the name, the
+  channels and the on/off.
+- **Banks from the stock zones:** the stock firmware kept the channels in 15 zones of 64 (1 to 64, 65 to 128...), and
+  TEMPRA does not use them, so whoever flashed TEMPRA over the stock firmware ends up with the channels out of any bank.
+  The button puts each zone's channels in the bank with the same number (1 to 15), without taking them out of the banks
+  they are already in.
 
 ## 6. AM/FM/SSB radio
 
@@ -165,6 +185,9 @@ With the radio on normally, **Connect** starts the remote control, and the radio
   the firmware's screen, from what the radio sends.
 - **The keypad:** each key stays pressed on the radio while the mouse button is pressed on it; holding 1 s is the long
   press.
+- **The PC keyboard,** with this page open: the arrows are ▲ and ▼, Enter is MENU, Backspace and Esc are EXIT, the
+  digits, * and # are the radio's, F2 and F3 are PF2 and PF3, and the space bar is PTT (which only transmits over
+  Bluetooth). Holding a key holds the radio's, and it releases by itself if the window loses focus.
 - **PTT** transmits while it is held, and the radio's TX TIMEOUT applies too. If the PC stops sending for 1 s, the radio
   releases the key and PTT by itself. **Over Bluetooth only** (since Tempra Link 1.2): over the cable, it does not
   transmit and shows a warning, because the radio's RF while transmitting with the cable plugged in locks up the

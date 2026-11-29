@@ -5,6 +5,40 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link — Nov 29 — spreadsheet-like paste, the keyboard and the channel order
+
+The user who found the backup bug sent suggestions for Tempra Link, after using it with the channels that came from the
+stock firmware.
+
+- **Copy and paste like a spreadsheet:** chosen from the No. column, the whole channel goes, as before; from another
+  column, only the cells. A value pasted on several chosen cells goes to all of them, and a block goes from the chosen
+  cell on. A value that does not fit the column (a power that does not exist, a bank 17) undoes the paste and says which.
+- **Typing in list cells:** the letter picks the option that starts with it, on the chosen rows ("1" and "5" in a row
+  give group 15), in a single Undo. In the Banks column, the bank number puts it on or takes it off; 1 waits 0.8 s, for
+  Enter or for the second digit (10 to 16).
+- **The bank selector with several rows** changes only the bank checked or unchecked. Before, it put the cursor row's
+  set on all of them, and each channel's other banks were lost.
+- **The channel order:** writing another number in the No. column moves the channel (the one there and the ones right
+  after it move down to the first free number); with the right button, Insert row (Ctrl++), Remove row (Ctrl+-) and
+  Compact the numbering. The record goes whole, with the banks, and the channel of TRIPLE's C follows; the radio keeps
+  A's and B's in the flash log (`0xE000`), which the cable does not write, and they stay at the number they were on. A
+  band at the top tells what changed number, with the Undo.
+- **The banks:** moving a bank up and down, with the name, the channels and the on/off, and the banks from the stock
+  zones: the stock firmware's 15 zones of 64 channels in banks 1 to 15, for those who flashed TEMPRA over it (the
+  channels were in the zones, which TEMPRA does not use, and ended up out of any bank).
+- **The PC keyboard in the remote control:** the arrows, Enter (MENU), Backspace and Esc (EXIT), the digits, * and #
+  (from each country's keyboard), F2 and F3 (PF2 and PF3) and space (PTT, which only transmits over Bluetooth). Holding
+  the key holds the radio's, and it releases by itself if the window loses focus.
+
+The animated boot logo was left out: the firmware has no room for the frames or for the code. Banks turned on per side
+(A, B and C) depend on making room in the firmware, and were left for study. The UV-17L's Tempra Link got the same,
+except the zones, which its stock firmware did not have.
+
+Tested on the PC: 15 new tests in the suite (on the simulated radio, the order byte by byte, each channel's banks without
+inheriting a deleted channel's bit, C's channel, the full table, the zones, swapping two banks and the write), and a test
+of the real window, with 61 checks (copy, paste, typing, the banks, move, insert, remove, compact, the zones and the
+remote's keys). On the radio, nothing yet. It goes into the next Tempra Link.
+
 ## Tempra Link 1.3 — Nov 28 — the V4.3T release's Tempra Link
 
 At the owner's request, Tempra Link 1.3 becomes the one in the [V4.3T release](https://github.com/tempraturbo/BajetonBJ8300/releases/tag/v4.3T): `TempraLink-BJ8300_v1.2.exe`
