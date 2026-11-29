@@ -76,7 +76,7 @@ depois **OK** para ler.
   |---|---|
   | **Name** | o nome do banco (até 12 caracteres), editável aqui também |
   | **Channels** | quantos canais gravados o banco tem (só leitura, contados quando a página abre) |
-  | **Enabled** | liga ou desliga o banco |
+  | **Enabled on A**, **on B** e **on C** | liga ou desliga o banco em cada vigia (desde a V4.4T; até a V4.3T o rádio usa o do A nas três) |
 
   Banco sem nenhum canal gravado **não liga**: se você marcar, o CHIRP desmarca na hora. E tirar
   o último canal de um banco o desliga sozinho.

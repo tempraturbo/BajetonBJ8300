@@ -434,7 +434,7 @@ object FormPrincipal: TFormPrincipal
           Width = 372
           Height = 446
           BorderStyle = bsNone
-          ColCount = 4
+          ColCount = 6
           DefaultDrawing = False
           DefaultRowHeight = 26
           FixedCols = 0

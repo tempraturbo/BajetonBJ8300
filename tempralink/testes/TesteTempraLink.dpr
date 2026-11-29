@@ -225,9 +225,11 @@ begin
             It := Menu.Item(C[1], C[2], C[3][1]);
             Bate((It <> nil) and (M.Valor(It) = StrToInt(C[4])), Linha);
           end;
-        'B':
-          Bate((M.BancoNome(StrToInt(C[1])) = C[2]) and (Ord(M.BancoAtivo(StrToInt(C[1]))) = StrToInt(C[3])) and
-               (M.CanaisNoBanco(StrToInt(C[1])) = StrToInt(C[4])), Linha);
+        'B':   // o ligado no A, no B e na C (V4.4T)
+          Bate((M.BancoNome(StrToInt(C[1])) = C[2]) and (Ord(M.BancoAtivo(StrToInt(C[1]), 0)) = StrToInt(C[3])) and
+               (Ord(M.BancoAtivo(StrToInt(C[1]), 1)) = StrToInt(C[4])) and
+               (Ord(M.BancoAtivo(StrToInt(C[1]), 2)) = StrToInt(C[5])) and
+               (M.CanaisNoBanco(StrToInt(C[1])) = StrToInt(C[6])), Linha);
         'T':
           Bate(M.Texto(C[1]) = C[2], Linha);
         'D':
@@ -299,6 +301,8 @@ begin
   M.ApagaCanal(2);
   M.PoeBancoNome(4, 'NOVO');
   M.PoeBancoAtivo(4, True);
+  M.PoeBancoAtivo(2, False, 1);   // V4.4T: o banco 3 sai do B e entra na C (o driver confere)
+  M.PoeBancoAtivo(2, True, 2);
   Escolhe(M, 'AUDIO', 'SQUELCH', '-', '7');
   Escolhe(M, 'TX', 'TX TIMEOUT', '-', '30S');
   Escolhe(M, 'AUDIO', 'EXPANDER', '-', 'HIGH');
@@ -1277,6 +1281,72 @@ end;
   depois (gravar dá conflito), o backup salvo, o rádio lido de novo e o backup aberto. Gravar vale sem mudança nenhuma
   depois de abrir, e põe no rádio tudo o que o backup tem e o rádio não (os bancos e o ROGER também), sem tocar no que
   já está igual e sem a calibração, que fica a do rádio, no rádio e na memória. }
+{ Os bancos ligados de cada vigia (V4.4T): o cabeçalho de 10 bytes de antes vale com os do A nas três vigias; mudar uma
+  vigia grava o de 16, com a soma dos 8 de cima (a do firmware de antes) e a dos 14; a troca de dois bancos e a regra do
+  banco sem canal valem nas três; e a gravação leva o cabeçalho inteiro ao rádio. }
+procedure TesteVigias;
+var
+  R: TRadioBJSimulado;
+  T: ITransporte;
+  M: TMemoriaBJ8300;
+  Cab, NoRadio: TBytes;
+  S8, S14: Word;
+  Ok: Boolean;
+  V: Integer;
+  C: TCaboBJ;
+
+  function Palavra(const B: TBytes; P: Integer): Integer;
+  begin
+    Result := B[P] or B[P + 1] shl 8;
+  end;
+
+begin
+  R := NovoRadio;
+  // o cabeçalho de antes: os bancos 1 e 3 ligados, o 2 escolhido, e o resto do setor apagado
+  Cab := TBytes.Create(Ord('B'), Ord('N'), Ord('K'), Ord('3'), 1 or 1 shl 2, 0, 1, 0);
+  S8 := Soma(Cab, 8);
+  R.Poe($C1000, Cab + [Byte(S8), Byte(S8 shr 8), $FF, $FF, $FF, $FF, $FF, $FF]);
+  T := R;
+  M := Le(T);
+  try
+    Ok := True;
+    for V := 0 to 2 do
+      Ok := Ok and M.BancoAtivo(0, V) and not M.BancoAtivo(1, V) and M.BancoAtivo(2, V);
+    Confere(Ok, 'vigias: o cabeçalho de 10 B de antes vale com os bancos do A nas três vigias');
+
+    M.PoeBancoAtivo(2, False, 1);   // o banco 3 sai do B
+    M.PoeBancoAtivo(1, True, 2);    // o 2 entra na C
+    Cab := M.Atual(AREA_CABECALHO);
+    S8 := Soma(Cab, 8);
+    S14 := Soma(Cab, 14);
+    Confere((Palavra(Cab, 4) = 5) and (Palavra(Cab, 10) = 1) and (Palavra(Cab, 12) = 7) and (Cab[6] = 1) and
+            (Palavra(Cab, 8) = S8) and (Palavra(Cab, 14) = S14),
+            Format('vigias: A %d, B %d, C %d e as duas somas (%.4x %.4x, as certas %.4x %.4x)',
+                   [Palavra(Cab, 4), Palavra(Cab, 10), Palavra(Cab, 12), Palavra(Cab, 8), Palavra(Cab, 14), S8, S14]));
+    Confere(M.BancoAtivo(0, 0) and M.BancoAtivo(2, 0) and not M.BancoAtivo(2, 1) and M.BancoAtivo(1, 2) and
+            not M.BancoAtivo(1, 0) and not M.BancoAtivo(1, 1),
+            'vigias: cada vigia muda sozinha (o A como estava)');
+
+    M.TrocaBancos(1, 2);            // o 2 e o 3: no A (só o 3), no B (nenhum) e na C (os dois)
+    Confere(M.BancoAtivo(1, 0) and not M.BancoAtivo(2, 0) and not M.BancoAtivo(1, 1) and not M.BancoAtivo(2, 1) and
+            M.BancoAtivo(1, 2) and M.BancoAtivo(2, 2) and (M.Atual(AREA_CABECALHO)[6] = 2),
+            'vigias: trocar o 2 e o 3 leva o ligado de cada vigia e o escolhido no menu');
+
+    C := TCaboBJ.Create;
+    try
+      M.PreparaGravacao;
+      C.Sessao(T, procedure begin M.GravaNoRadio(C) end);
+      M.Gravou;
+    finally
+      C.Free;
+    end;
+    NoRadio := R.Pega($C1000, 16);
+    Confere(Iguais(NoRadio, Copy(M.Atual(AREA_CABECALHO), 0, 16)), 'vigias: a gravação leva o cabeçalho de 16 B ao rádio');
+  finally
+    M.Free;
+  end;
+end;
+
 procedure TesteRestaura;
 var
   R: TRadioBJSimulado;
@@ -2341,6 +2411,7 @@ begin
       TesteRoger;
       TesteRestaura;
       TesteOrdem;
+      TesteVigias;
       TesteTelaApagada;
       TesteReligando;
       TesteVelocidade;

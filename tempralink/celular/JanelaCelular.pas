@@ -1023,6 +1023,19 @@ begin
     end;
 end;
 
+{ As vigias em que o banco está ligado, "A B C", ou '' em nenhuma. }
+function LigadoEm(M: TMemoriaBJ8300; K: Integer): string;
+const
+  LETRAS = 'ABC';
+var
+  V: Integer;
+begin
+  Result := '';
+  for V := 0 to 2 do
+    if M.BancoAtivo(K, V) then
+      Result := Result + IfThen(Result <> '', ' ', '') + LETRAS[V + 1];
+end;
+
 function TJanela.PaginaCanais: TArray<TLinha>;
 var
   M: TMemoriaBJ8300;
@@ -1035,7 +1048,7 @@ begin
     Exit(PaginaVazia);
   Ligados := 0;
   for K := 0 to BANCOS - 1 do
-    if M.BancoAtivo(K) then
+    if LigadoEm(M, K) <> '' then
       Inc(Ligados);
   Result := [Linha('Novo canal', 'no primeiro número livre', '+', NovoCanal),
              Linha('Bancos', Format('%d de %d ligados', [Ligados, BANCOS]), '',
@@ -1531,11 +1544,23 @@ begin
                     Muda(procedure begin FNucleo.Memoria.PoeBancoNome(K, NomeValido(UpperCase(V))); end);
                   end);
               end),
-            Linha('Ligado', 'na lista do BANKS > ACTIVE do rádio; um toque troca',
-                  SimNao(FNucleo.Memoria.BancoAtivo(K)),
+            // cada vigia tem os seus (V4.4T), como o BANKS > ACTIVE do rádio os liga na que está em evidência
+            Linha('Ligado no A', 'o BANKS > ACTIVE do rádio no A; um toque troca',
+                  SimNao(FNucleo.Memoria.BancoAtivo(K, 0)),
               procedure
               begin
-                Muda(procedure begin FNucleo.Memoria.PoeBancoAtivo(K, not FNucleo.Memoria.BancoAtivo(K)); end);
+                Muda(procedure begin FNucleo.Memoria.PoeBancoAtivo(K, not FNucleo.Memoria.BancoAtivo(K, 0), 0); end);
+              end),
+            Linha('Ligado no B', 'idem, no B', SimNao(FNucleo.Memoria.BancoAtivo(K, 1)),
+              procedure
+              begin
+                Muda(procedure begin FNucleo.Memoria.PoeBancoAtivo(K, not FNucleo.Memoria.BancoAtivo(K, 1), 1); end);
+              end),
+            Linha('Ligado na C', 'idem, na C (no TRIPLE); até a V4.3T valem os do A nas três',
+                  SimNao(FNucleo.Memoria.BancoAtivo(K, 2)),
+              procedure
+              begin
+                Muda(procedure begin FNucleo.Memoria.PoeBancoAtivo(K, not FNucleo.Memoria.BancoAtivo(K, 2), 2); end);
               end),
             Linha('Canais nele', 'eles se põem no banco pela página de cada canal',
                   IntToStr(FNucleo.Memoria.CanaisNoBanco(K)))];
@@ -1557,8 +1582,8 @@ begin
     if Nome = '' then
       Nome := Format('BANK %.2d', [K + 1]);
     Result := Result + [Linha(Format('%d   %s', [K + 1, Nome]), Format('%d canais', [M.CanaisNoBanco(K)]),
-                              IfThen(M.BancoAtivo(K), 'ligado', 'desligado'), AcaoBanco(K))];
-    if not M.BancoAtivo(K) then
+                              IfThen(LigadoEm(M, K) <> '', LigadoEm(M, K), 'desligado'), AcaoBanco(K))];
+    if LigadoEm(M, K) = '' then
       Result[High(Result)].CorDireita := COR_TEXTO_FRACO;
   end;
 end;

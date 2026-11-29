@@ -132,6 +132,8 @@ def monta():
     loja = bj._BankStore(radio)
     loja.set_enabled(0, True)
     loja.set_enabled(15, True)
+    loja.set_enabled(2, True, 1)          # V4.4T: cada vigia com os seus - o AIR no B, o REPEATERS na C
+    loja.set_enabled(0, True, 2)
     for nome, valor in (('settings_sql', 5), ('settings_tot', '60S'), ('expander', 'Mid'), ('deemphasis', 'Off'),
                         ('eq_rx_bass', '+2 dB'), ('eq_tx_treble', '0 dB'), ('noise_gate', 'High'),
                         ('modem_gain', 'Low'), ('settings_unknown_9037', -120), ('watch_mode', 'TRIPLE'),
@@ -227,7 +229,9 @@ def esperado(radio):
                 linhas.append('A\t%s\t%s\t%s\t%d' % (pasta, nome, lado, ops.index(atual)))
     loja = bj._BankStore(radio)
     for k in range(bj.NUM_BANKS):
-        linhas.append('B\t%d\t%s\t%d\t%d' % (k, loja.name(k), loja.enabled_mask() >> k & 1, loja.programmed_count(k)))
+        linhas.append('B\t%d\t%s\t%d\t%d\t%d\t%d' % (k, loja.name(k), loja.enabled_mask(0) >> k & 1,
+                                                    loja.enabled_mask(1) >> k & 1, loja.enabled_mask(2) >> k & 1,
+                                                    loja.programmed_count(k)))
     for nome, campo in (('CALLSIGN', bj.APRS_CALL), ('TO', bj.APRS_TO), ('APRS MESSAGE', bj.APRS_MESSAGE),
                         ('MORSE MESSAGE', bj.MORSE_TEXT)):
         linhas.append('T\t%s\t%s' % (nome, bj._record_text(campo[0](radio).record(), campo)))
@@ -277,6 +281,7 @@ def confere():
     igual('canal 1 intacto', (radio.get_memory(1).name, radio.get_memory(1).freq), ('SIMPLEX', 146520000))
     loja = bj._BankStore(radio)
     igual('banco 5', (loja.name(4), loja.enabled_mask() >> 4 & 1), ('NOVO', 1))
+    igual('banco 3 no B e na C', (loja.enabled_mask(1) >> 2 & 1, loja.enabled_mask(2) >> 2 & 1), (0, 1))
     igual('banco 1 ainda com o 3', loja.has(0, 2), True)
     arvore = radio.get_settings()
     for nome, quer in (('settings_sql', 7), ('settings_tot', '30S'), ('expander', 'High'), ('deemphasis', 'Off'),

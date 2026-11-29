@@ -24,14 +24,15 @@ evidência), e o sobe/desce, a busca e o número digitado nela só veem os canai
   rotinas de fábrica da tela principal mudaria telas que rodam nelas (o NOAA, o DTMF, a sessão do cabo). O espaço saiu
   do código nosso: o cartão do DUAL e do TRIPLE e o do SINGLE viraram uma rotina só (600 B), sem mudar um pixel nas 121
   cenas da prévia. A pilha da interface e a do laço do sinal ficaram nos 740 e nos 620 B da fábrica.
-- A faixa do Tempra Link e a do driver do CHIRP vão até a V4.4T.
+- O Tempra Link (Windows e Android) ganhou uma coluna de ativo por vigia na página Bancos, e o driver do CHIRP o
+  Enabled on A, on B e on C. A faixa dos dois vai até a V4.4T.
 - **A V4.4T:** em teste, com a v181. `BJ8300_BANK.anc` (fora de `firmware/releases/`): sha256
   `eee683685002f15a3cb0831ae1889d084295a06aa23c9d5752585c27de74b662`.
 
 Testado no PC: o build confere tudo (`RESULTADO: tudo certo`, a pilha nas três raízes), os testes do firmware (o do
 APRS RX e o do controle remoto com as rotinas novas imitadas), a prévia (125 cenas, as 4 da etiqueta novas), o retrato
-do controle remoto (105 cenas iguais pixel a pixel no app), os testes do Tempra Link e os do CHIRP. No rádio, nada
-ainda.
+do controle remoto (105 cenas iguais pixel a pixel no app), os 182 testes do Tempra Link, o teste da janela de verdade
+e os do CHIRP. No rádio, nada ainda.
 
 ## Tempra Link — 29/11 — colar como numa planilha, o teclado e a ordem dos canais
 

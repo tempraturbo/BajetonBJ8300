@@ -230,9 +230,9 @@ def main():
     blocos = [e for e in grupos[0].values() if isinstance(e, settings.RadioSettingSubGroup)]
     confere('5b. um bloco por banco, de BANK 1 a BANK 16', [b.get_shortname() for b in blocos],
             ['BANK %i' % i for i in range(1, 17)])
-    confere('5c. cada bloco com Name, Channels e Enabled',
+    confere('5c. cada bloco com Name, Channels e o Enabled de cada vigia (V4.4T)',
             {tuple(s.get_shortname() for s in b.values()) for b in blocos},
-            {('Name', 'Channels', 'Enabled')})
+            {('Name', 'Channels', 'Enabled on A', 'Enabled on B', 'Enabled on C')})
     confere('5d. bancos 1 a 3: nome, canais gravados e ligado',
             [(str(ajuste['bank_%i_name' % i].value), str(ajuste['bank_%i_channels' % i].value),
               bool(ajuste['bank_%i_enabled' % i].value)) for i in (1, 2, 3)],
@@ -263,12 +263,20 @@ def main():
     confere('5k. tirar o ultimo canal do banco o desliga sozinho', banco.enabled_mask() & 1, 0)
     aplica(ajustes)                                   # a pagina ainda tem o banco 1 marcado
     confere('5l. e o valor antigo da pagina nao o religa', banco.enabled_mask() & 1, 0)
+    ajuste['bank_4_enabled_c'].value.set_value(True)
+    aplica(ajustes)
+    confere('5m. o Enabled on C liga o banco so na C (V4.4T)',
+            tuple(banco.enabled_mask(w) >> 3 & 1 for w in range(3)), (1, 0, 1))
+    modelo.remove_memory_from_mapping(radio.get_memory(42), modelo.get_mappings()[3])
+    confere('5n. e tirar o ultimo canal do banco o desliga nas tres', tuple(banco.enabled_mask(w) >> 3 & 1 for w in range(3)),
+            (0, 0, 0))
 
     # 6. o que foi mexido esta mesmo nos bytes da imagem, com marca e soma validas
     crua = radio._mmap.get_packed()
     cab = crua[bj.BLOB_BASE:bj.BLOB_BASE + bj.HEADER_LEN]
-    confere('6. cabecalho com marca e soma que fecham',
-            (cab[:4], struct.unpack('<H', cab[8:10])[0]), (bj.HEADER_MAGIC, bj._checksum(cab[:8])))
+    confere('6. cabecalho com marca e as duas somas que fecham (a dos 8 e, desde a V4.4T, a dos 14)',
+            (cab[:4], struct.unpack('<H', cab[8:10])[0], struct.unpack('<H', cab[14:16])[0]),
+            (bj.HEADER_MAGIC, bj._checksum(cab[:8]), bj._checksum(cab[:14])))
     reg4 = crua[bj.BLOB_BASE + 4 * bj.SECTOR_SIZE:bj.BLOB_BASE + 4 * bj.SECTOR_SIZE + bj.RECORD_LEN]
     confere('6b. banco 4 (que ganhou canal no 5j) com marca e soma que fecham',
             (reg4[:4], struct.unpack('<H', reg4[136:])[0]), (bj.BANK_MAGIC, bj._checksum(reg4[:136])))

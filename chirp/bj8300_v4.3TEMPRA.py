@@ -15,7 +15,9 @@
 # The modified BJ-8300 firmware (BJ8300_BANK, v1.0T on) keeps 16 channel banks in the data chip,
 # OUTSIDE the 64 KB the cable protocol reaches with a 16-bit address:
 #
-#   0xC1000            header: "BNK3" magic, mask of enabled banks, selected bank, checksum
+#   0xC1000            header: "BNK3" magic, mask of enabled banks (watch A), selected bank, checksum of the 8
+#                      bytes before it, and, since V4.4T, the masks of watches B and C and a checksum of all 14
+#                      (a header with only the first checksum right is the old one: the same banks on A, B and C)
 #   0xC2000 + n*0x1000 bank n: "BCO1" magic, 12-character name, 120-byte map (960 channels at one
 #                      bit each) and checksum - one 4 KB sector per bank
 #
@@ -66,7 +68,8 @@ BLOB_SIZE = (NUM_BANKS + 1) * SECTOR_SIZE      # header + 16 banks = 3264 bytes
 
 NAME_LEN = 12
 MAP_LEN = 120                                  # 960 channels, one bit each
-HEADER_LEN = 10
+HEADER_LEN = 16
+WATCH_MASK_AT = (4, 10, 12)                    # the enabled banks of watches A, B and C, inside the header
 RECORD_LEN = 4 + NAME_LEN + MAP_LEN + 2        # 138
 HEADER_MAGIC = b'BNK3'
 BANK_MAGIC = b'BCO1'
@@ -202,23 +205,28 @@ class _BankStore(object):
 
     # ---- header ----
     def header(self):
-        d = self._read(0, HEADER_LEN)
-        if d[:4] == HEADER_MAGIC and _checksum(d[:8]) == struct.unpack('<H', d[8:10])[0]:
-            return bytearray(d)
-        return bytearray(HEADER_MAGIC + b'\x00' * (HEADER_LEN - 4))
+        d = bytearray(self._read(0, HEADER_LEN))
+        if d[:4] != HEADER_MAGIC or _checksum(bytes(d[:8])) != struct.unpack('<H', d[8:10])[0]:
+            return bytearray(HEADER_MAGIC + b'\x00' * (HEADER_LEN - 4))
+        if _checksum(bytes(d[:14])) != struct.unpack('<H', d[14:16])[0]:
+            d[10:14] = d[4:6] * 2                  # the old 10-byte header: A's banks on B and C too
+        return d
 
     def write_header(self, h):
         h[8:10] = struct.pack('<H', _checksum(bytes(h[:8])))
+        h[14:16] = struct.pack('<H', _checksum(bytes(h[:14])))
         self._write(0, bytes(h) + b'\xff' * (SECTOR_SIZE - HEADER_LEN))
 
-    def enabled_mask(self):
-        return struct.unpack('<H', bytes(self.header()[4:6]))[0]
+    def enabled_mask(self, watch=0):
+        at = WATCH_MASK_AT[watch]
+        return struct.unpack('<H', bytes(self.header()[at:at + 2]))[0]
 
-    def set_enabled(self, bank, enabled):
+    def set_enabled(self, bank, enabled, watch=0):
         h = self.header()
-        mask = struct.unpack('<H', bytes(h[4:6]))[0]
+        at = WATCH_MASK_AT[watch]
+        mask = struct.unpack('<H', bytes(h[at:at + 2]))[0]
         bit = 1 << bank
-        h[4:6] = struct.pack('<H', mask | bit if enabled else mask & ~bit)
+        h[at:at + 2] = struct.pack('<H', mask | bit if enabled else mask & ~bit)
         self.write_header(h)
 
     def selected(self):
@@ -280,13 +288,14 @@ class _BankStore(object):
         """Turns off every enabled bank that has no programmed channel. The radio refuses those
         too (turning one on from its menu is undone right away), so the image never keeps one."""
         h = self.header()
-        mask = struct.unpack('<H', bytes(h[4:6]))[0]
-        keep = mask
-        for bank in range(NUM_BANKS):
-            if keep >> bank & 1 and not self.programmed_count(bank):
-                keep &= ~(1 << bank)
-        if keep != mask:
-            h[4:6] = struct.pack('<H', keep)
+        empty = sum(1 << bank for bank in range(NUM_BANKS) if not self.programmed_count(bank))
+        changed = False
+        for at in WATCH_MASK_AT:
+            mask = struct.unpack('<H', bytes(h[at:at + 2]))[0]
+            if mask & empty:
+                h[at:at + 2] = struct.pack('<H', mask & ~empty)
+                changed = True
+        if changed:
             self.write_header(h)
 
     # ---- the whole image, the way it travels over the cable ----
@@ -1757,15 +1766,17 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
             _WatchStore(self).set_mdf_c(radtel_rt900.MDF_LIST.index(str(setting.value)))
 
     def _bank_settings(self):
-        """Settings > Banks: one block per bank (Name, Channels, Enabled).
+        """Settings > Banks: one block per bank (Name, Channels, and Enabled on A, B and C).
 
         Name and Enabled are only written when they were changed on this page (see the apply
         callbacks), so a rename done meanwhile in the Banks tab is not undone by the value this
         page read when it opened. Enabled is checked live as well: a bank with no programmed
-        channel cannot be turned on, and CHIRP puts the box back if it is ticked.
+        channel cannot be turned on, and CHIRP puts the box back if it is ticked. Since V4.4T each
+        watch (A, B and C) has its own enabled banks, as the radio's BANKS > ACTIVE sets them on the
+        watch in evidence; up to V4.3T the radio uses A's on all three.
         """
         store = _BankStore(self)
-        mask = store.enabled_mask()
+        masks = [store.enabled_mask(w) for w in range(3)]
         group = RadioSettingGroup('banks', 'Banks')
         for i in range(NUM_BANKS):
             count = store.programmed_count(i)
@@ -1784,15 +1795,17 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
                        'Add or remove channels in the Banks tab.')
             block.append(rs)
 
-            value = RadioSettingValueBoolean(bool(mask >> i & 1) and count > 0)
-            value.set_validate_callback(lambda on, i=i: bool(on) and store.programmed_count(i) > 0)
-            rs = RadioSetting('bank_%i_enabled' % (i + 1), 'Enabled', value)
-            rs.set_doc('With one or more banks enabled, up/down and scan only see the channels of '
-                       'those banks; with none enabled, the radio works as stock. A bank with no '
-                       'programmed channel cannot be enabled, and removing its last channel turns '
-                       'it off.')
-            rs.set_apply_callback(self._apply_bank_enabled, i)
-            block.append(rs)
+            for w, letter in enumerate('ABC'):
+                value = RadioSettingValueBoolean(bool(masks[w] >> i & 1) and count > 0)
+                value.set_validate_callback(lambda on, i=i: bool(on) and store.programmed_count(i) > 0)
+                rs = RadioSetting('bank_%i_enabled%s' % (i + 1, '' if not w else '_' + letter.lower()),
+                                  'Enabled on %s' % letter, value)
+                rs.set_doc('With one or more banks enabled on a watch, up/down and scan on that watch '
+                           'only see the channels of those banks; with none enabled, it sees them all. '
+                           'A bank with no programmed channel cannot be enabled, and removing its last '
+                           'channel turns it off. Each watch has its own since V4.4T.')
+                rs.set_apply_callback(self._apply_bank_enabled, i, w)
+                block.append(rs)
             group.append(block)
         return group
 
@@ -1800,9 +1813,9 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
         if setting.value.changed():
             _BankStore(self).set_name(bank, str(setting.value).strip())
 
-    def _apply_bank_enabled(self, setting, bank):
+    def _apply_bank_enabled(self, setting, bank, watch):
         if setting.value.changed():
-            _BankStore(self).set_enabled(bank, bool(setting.value))
+            _BankStore(self).set_enabled(bank, bool(setting.value), watch)
 
 
 class BJ8300VhfUhf(BJ8300):

@@ -25,14 +25,15 @@ into evidence), and up/down, the scan and the typed number on it only see their 
   space came from our own code: the DUAL and TRIPLE card and the SINGLE one became a single routine (600 B), without
   changing a pixel in the preview's 121 scenes. The interface's and the signal loop's stack stayed at the stock 740 and
   620 B.
-- Tempra Link's range and the CHIRP driver's go up to V4.4T.
+- Tempra Link (Windows and Android) got an active column per watch on the Banks page, and the CHIRP driver Enabled on A,
+  on B and on C. Both ranges go up to V4.4T.
 - **V4.4T:** under test, with v181. `BJ8300_BANK.anc` (outside `firmware/releases/`): sha256
   `eee683685002f15a3cb0831ae1889d084295a06aa23c9d5752585c27de74b662`.
 
 Tested on the PC: the build checks everything (`RESULTADO: tudo certo`, the stack at the three roots), the firmware
 tests (the APRS RX one and the remote control one with the new routines imitated), the preview (125 scenes, the 4 label
-ones new), the remote control snapshot (105 scenes equal pixel by pixel in the app), Tempra Link's tests and CHIRP's.
-On the radio, nothing yet.
+ones new), the remote control snapshot (105 scenes equal pixel by pixel in the app), Tempra Link's 182 tests, the real
+window test and CHIRP's. On the radio, nothing yet.
 
 ## Tempra Link — Nov 29 — spreadsheet-like paste, the keyboard and the channel order
 

@@ -108,7 +108,8 @@ ao vivo no PC, e **grava o próprio firmware**. É um `.exe` só, sem instalar n
 
 <p align="center"><img src="../imagens/tempralink-bancos.png" alt="A página Bancos" width="900"></p>
 
-- Os 16 bancos: o **nome** (até 12 letras), o **Ativo** (SIM ou NÃO) e quantos **canais** cada um tem.
+- Os 16 bancos: o **nome** (até 12 letras), o ativo em cada vigia (as colunas **A**, **B** e **C**, SIM ou NÃO) e
+  quantos **canais** cada um tem. Cada vigia tem os seus desde a V4.4T; até a V4.3T o rádio usa os do A nas três.
 - Com bancos ativos, o rádio mostra só os canais deles, no sobe e desce e na busca; sem nenhum, mostra todos.
 - Para pôr um canal num banco, use a coluna **Bancos** da página Canais.
 - Um banco ativo sem canal o rádio recusa: ele sai desligado na gravação.

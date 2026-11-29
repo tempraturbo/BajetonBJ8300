@@ -41,7 +41,12 @@ backup.
   apagado no lugar novo. O canal da C no WATCH (o `canal_c`, e o `canal_b` com a C no lado B) acompanha; o do A e o do B
   o rádio guarda no log da flash (`0xE000`), que o cabo não grava. Os **bancos pelas zonas** (`BancosPelasZonas`) põem as
   15 zonas de 64 canais do firmware de fábrica (oito bytes do mapa cada uma, no `bancos.c`) nos bancos 1 a 15, e
-  **trocar dois bancos** (`TrocaBancos`) troca o registro inteiro, o ligado do cabeçalho e o escolhido no menu do rádio.
+  **trocar dois bancos** (`TrocaBancos`) troca o registro inteiro, o ligado de cada vigia no cabeçalho e o escolhido no
+  menu do rádio.
+- **Os bancos ligados de cada vigia** (V4.4T): o cabeçalho tem 16 bytes - os 10 de antes (os ligados do A em 4-5, o
+  escolhido em 6 e a soma dos 8 de cima em 8-9, que o firmware de antes confere) e os do B em 10-11, os da C em 12-13 e a
+  soma dos 14 em 14-15. O de 10 bytes, com a soma do fim errada, vale com os do A nas três (o `Vista`); o `Sela` põe as
+  duas somas. A grade dos bancos tem uma coluna de ativo por vigia.
 - **As regras do driver** antes de gravar (`sync_out`): o rádio sem zonas (`0x9028` = 1), sem o TRIPLE WATCH quando o
   WATCH é SINGLE, e sem banco ligado que não tenha canal.
 - **O backup** (`.tempra`) é o mesmo formato do UV-17L, com o modelo `BJ-8300`: um recusa o do outro.

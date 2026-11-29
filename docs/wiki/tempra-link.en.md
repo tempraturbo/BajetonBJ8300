@@ -110,7 +110,9 @@ screen live on the PC, and **flashes the firmware itself**. It is a single `.exe
 
 <p align="center"><img src="../imagens/tempralink-bancos-en.png" alt="The Banks page" width="900"></p>
 
-- The 16 banks: the **name** (up to 12 letters), **Active** (YES or NO) and how many **channels** each one has.
+- The 16 banks: the **name** (up to 12 letters), active on each watch (the **A**, **B** and **C** columns, YES or NO)
+  and how many **channels** each one has. Each watch has its own since V4.4T; up to V4.3T the radio uses A's on all
+  three.
 - With active banks, the radio only shows their channels, in up and down and in the scan; with none, it shows all.
 - To put a channel in a bank, use the **Banks** column of the Channels page.
 - The radio refuses an active bank with no channel: it goes off when written.

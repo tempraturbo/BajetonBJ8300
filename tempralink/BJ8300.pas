@@ -17,8 +17,10 @@
     DTMF (bits 3-0); 13 o PTT-ID (1-0); 14 o scramble (7-4) e a potência (1-0: 0 alta, 1 média, 2 baixa); 15 o
     estreito (6), o ENCRYPT (5-4), o BCL (3), a varredura (2) e o AM (1); 16-19 o FHSS, que fica como está; 20-31 o
     nome, completado com FF. Vazio: o primeiro byte FF, ou a RX zero.
-  Os bancos (bancos.c): o cabeçalho "BNK3" (os ligados em 4-5, o escolhido em 6, a soma em 8-9) e um setor por banco,
-  "BCO1" com o nome (12 bytes, completado com 0), o mapa (120 bytes, um bit por canal) e a soma.
+  Os bancos (bancos.c): o cabeçalho "BNK3" (os ligados do A em 4-5, o escolhido em 6, a soma dos 8 de cima em 8-9 e,
+  desde a V4.4T, os ligados do B em 10-11, os da C em 12-13 e a soma dos 14 em 14-15; o de 10 bytes de antes, com a soma
+  do fim errada, vale para as três vigias) e um setor por banco, "BCO1" com o nome (12 bytes, completado com 0), o mapa
+  (120 bytes, um bit por canal) e a soma.
   As notas do ROGER CUSTOM (firmware v164, o roger_custom do bancos.c), num setor próprio, 0xDA000: "BCO1", quantas (1
   a 32), um byte 0, as 32 notas (Hz e ms, u16, byte baixo primeiro; as que sobram em 0) e a soma, 136 bytes. A soma é
   0x1234 mais as 67 palavras de 16 bits de antes dela (não a dos outros registros, que só vê os últimos bytes). }
@@ -183,8 +185,9 @@ type
     // os bancos
     function BancoNome(K: Integer): string;   // '' = o de fábrica, BANK nn
     procedure PoeBancoNome(K: Integer; const Nome: string);
-    function BancoAtivo(K: Integer): Boolean;
-    procedure PoeBancoAtivo(K: Integer; Ativo: Boolean);
+    // ligado na vigia (0 o A, 1 o B, 2 a C): desde a V4.4T cada vigia tem os seus; até a V4.3T o rádio usa os do A
+    function BancoAtivo(K: Integer; Vigia: Integer = 0): Boolean;
+    procedure PoeBancoAtivo(K: Integer; Ativo: Boolean; Vigia: Integer = 0);
     function CanaisNoBanco(K: Integer): Integer;
     function BancosPelasZonas: Integer;  // os canais de cada zona de fábrica (64) no banco do mesmo número
     procedure TrocaBancos(A, B: Integer);
@@ -269,7 +272,8 @@ uses
 const
   MAGIA: array[0..7] of Byte = (Ord('T'), Ord('E'), Ord('M'), Ord('P'), Ord('R'), Ord('A'), 0, 1);
   MODELO_RADIO = 'BJ-8300';
-  CABECALHO_TAM = 10;
+  CABECALHO_TAM = 16;
+  CABECALHO_ANTIGO = 10;    // até a V4.3T: os ligados só do A, que valiam para as três vigias
   BANCO_TAM = 4 + BANCO_NOME + 120 + 2;
   MAPA_INICIO = 4 + BANCO_NOME;
   WATCH_SINGLE = 1;
@@ -697,11 +701,12 @@ begin
 end;
 
 // A área como o rádio a lê: um registro que não confere vale zerado, com a assinatura (o VFO C, o B duas vezes) e a
-// soma, e o resto do setor apagado.
+// soma, e o resto do setor apagado. O cabeçalho de 10 bytes de antes vale com os ligados do A nas três vigias.
 function TMemoriaBJ8300.Vista(const E: TEstado; Area: Integer): TBytes;
 var
   R: TRegistroDesc;
   S: Word;
+  Antigo: TRegistroDesc;
 begin
   R := FRegistros[Area];
   if (R.Tamanho = 0) or Valido(E[Area], R) then
@@ -710,6 +715,14 @@ begin
   FillChar(Result[0], Length(Result), $FF);
   FillChar(Result[0], R.Tamanho, 0);
   Move(R.Magia[0], Result[0], Length(R.Magia));
+  Antigo := R;
+  Antigo.Tamanho := CABECALHO_ANTIGO;
+  if (Area = AREA_CABECALHO) and Valido(E[Area], Antigo) then
+  begin
+    Move(E[Area][0], Result[0], CABECALHO_ANTIGO);
+    Move(E[Area][4], Result[10], 2);
+    Move(E[Area][4], Result[12], 2);
+  end;
   if Area = AREA_VFC then
   begin
     Move(E[AREA_VFOS][$20], Result[4], $20);
@@ -735,6 +748,12 @@ begin
   N := FRegistros[Area].Tamanho;
   if N = 0 then
     Exit;
+  if Area = AREA_CABECALHO then   // a soma dos 8 de cima, que o firmware de antes da V4.4T confere
+  begin
+    S := Soma(FAtual[Area], 8);
+    FAtual[Area][8] := Byte(S);
+    FAtual[Area][9] := Byte(S shr 8);
+  end;
   S := Soma(FAtual[Area], N - 2);
   FAtual[Area][N - 2] := Byte(S);
   FAtual[Area][N - 1] := Byte(S shr 8);
@@ -1312,26 +1331,39 @@ begin
   Sela(Area);
 end;
 
-function TMemoriaBJ8300.BancoAtivo(K: Integer): Boolean;
-var
-  H: TBytes;
+// onde ficam os ligados de cada vigia no cabeçalho: o A em 4-5, o B em 10-11, a C em 12-13
+function PosLigados(Vigia: Integer): Integer;
 begin
-  H := Vista(FAtual, AREA_CABECALHO);
-  Result := (H[4] or H[5] shl 8) shr K and 1 <> 0;
+  if Vigia = 0 then
+    Result := 4
+  else
+    Result := 8 + 2 * Vigia;
 end;
 
-procedure TMemoriaBJ8300.PoeBancoAtivo(K: Integer; Ativo: Boolean);
+function TMemoriaBJ8300.BancoAtivo(K: Integer; Vigia: Integer): Boolean;
+var
+  H: TBytes;
+  P: Integer;
+begin
+  H := Vista(FAtual, AREA_CABECALHO);
+  P := PosLigados(Vigia);
+  Result := (H[P] or H[P + 1] shl 8) shr K and 1 <> 0;
+end;
+
+procedure TMemoriaBJ8300.PoeBancoAtivo(K: Integer; Ativo: Boolean; Vigia: Integer);
 var
   L: Word;
+  P: Integer;
 begin
   Garante(AREA_CABECALHO);
-  L := FAtual[AREA_CABECALHO][4] or FAtual[AREA_CABECALHO][5] shl 8;
+  P := PosLigados(Vigia);
+  L := FAtual[AREA_CABECALHO][P] or FAtual[AREA_CABECALHO][P + 1] shl 8;
   if Ativo then
     L := L or 1 shl K
   else
     L := L and not (1 shl K);
-  FAtual[AREA_CABECALHO][4] := Byte(L);
-  FAtual[AREA_CABECALHO][5] := Byte(L shr 8);
+  FAtual[AREA_CABECALHO][P] := Byte(L);
+  FAtual[AREA_CABECALHO][P + 1] := Byte(L shr 8);
   Sela(AREA_CABECALHO);
 end;
 
@@ -1380,27 +1412,35 @@ begin
   end;
 end;
 
-{ Troca dois bancos de lugar: o registro inteiro (o nome e o mapa, que não diz o número do banco), o ligado do
-  cabeçalho e o banco escolhido no menu do rádio, que segue o mesmo banco. Os canais dele vão junto, pelo mapa. }
+{ Troca dois bancos de lugar: o registro inteiro (o nome e o mapa, que não diz o número do banco), o ligado de cada
+  vigia no cabeçalho e o banco escolhido no menu do rádio, que segue o mesmo banco. Os canais dele vão junto, pelo
+  mapa. }
 procedure TMemoriaBJ8300.TrocaBancos(A, B: Integer);
 var
   T: TBytes;
   AtivoA, AtivoB: Boolean;
   E: Byte;
+  V: Integer;
+  R: TRegistroDesc;
 begin
   if A = B then
     Exit;
-  AtivoA := BancoAtivo(A);
-  AtivoB := BancoAtivo(B);
   T := FAtual[AREA_BANCO1 + A];
   FAtual[AREA_BANCO1 + A] := FAtual[AREA_BANCO1 + B];
   FAtual[AREA_BANCO1 + B] := T;
-  if AtivoA <> AtivoB then
+  for V := 0 to 2 do
   begin
-    PoeBancoAtivo(A, AtivoB);
-    PoeBancoAtivo(B, AtivoA);
+    AtivoA := BancoAtivo(A, V);
+    AtivoB := BancoAtivo(B, V);
+    if AtivoA <> AtivoB then
+    begin
+      PoeBancoAtivo(A, AtivoB, V);
+      PoeBancoAtivo(B, AtivoA, V);
+    end;
   end;
-  if Valido(FAtual[AREA_CABECALHO], FRegistros[AREA_CABECALHO]) then
+  R := FRegistros[AREA_CABECALHO];
+  R.Tamanho := CABECALHO_ANTIGO;   // o de antes ou o de agora: os dois tem a soma dos 8 de cima certa
+  if Valido(FAtual[AREA_CABECALHO], R) then
   begin
     E := FAtual[AREA_CABECALHO][6];
     if E = A then
@@ -1409,6 +1449,7 @@ begin
       E := A;
     if E <> FAtual[AREA_CABECALHO][6] then
     begin
+      Garante(AREA_CABECALHO);
       FAtual[AREA_CABECALHO][6] := E;
       Sela(AREA_CABECALHO);
     end;
@@ -1545,15 +1586,16 @@ end;
   1), sem o TRIPLE WATCH quando o WATCH é SINGLE, e sem banco ligado que não tenha canal (o rádio recusa esses). }
 procedure TMemoriaBJ8300.PreparaGravacao;
 var
-  K: Integer;
+  K, V: Integer;
 begin
   if FAtual[AREA_AJUSTES][$28] <> 1 then
     FAtual[AREA_AJUSTES][$28] := 1;
   if (Vista(FAtual, AREA_WATCH)[4] = WATCH_SINGLE) and (FAtual[AREA_AJUSTES][4] and 1 <> 0) then
     FAtual[AREA_AJUSTES][4] := FAtual[AREA_AJUSTES][4] and $FE;
   for K := 0 to BANCOS - 1 do
-    if BancoAtivo(K) and (CanaisNoBanco(K) = 0) then
-      PoeBancoAtivo(K, False);
+    for V := 0 to 2 do
+      if BancoAtivo(K, V) and (CanaisNoBanco(K) = 0) then
+        PoeBancoAtivo(K, False, V);
 end;
 
 { O que mudou, na ordem da gravação, a mesma do driver: as áreas de fábrica e depois as do TEMPRA. Uma área estendida

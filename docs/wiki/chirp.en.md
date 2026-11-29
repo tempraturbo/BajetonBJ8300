@@ -74,7 +74,7 @@ CHIRP shows the *"Experimental driver"* notice, with the module's instructions: 
   |---|---|
   | **Name** | the bank's name (up to 12 characters), editable here too |
   | **Channels** | how many programmed channels the bank has (read only, counted when the page opens) |
-  | **Enabled** | turns the bank on or off |
+  | **Enabled on A**, **on B** and **on C** | turns the bank on or off on each watch (since V4.4T; up to V4.3T the radio uses A's on all three) |
 
   A bank with no programmed channel **cannot be turned on**: if you tick it, CHIRP unticks it right
   away. And removing a bank's last channel turns it off by itself.

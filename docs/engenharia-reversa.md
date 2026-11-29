@@ -3706,7 +3706,7 @@ desliga os da vigia em evidência, e cada uma tem os seus. O que foi conferido n
 **O cabeçalho** (`0xC1000`) tem 16 bytes: os 10 de antes (`BNK3`, os ligados do A em 4-5, o escolhido em 6 e a soma
 dos 8 de cima em 8-9) e os ligados do B em 10-11, os da C em 12-13 e a soma dos 14 em 14-15. O firmware de antes lê só
 os 10 primeiros, com a soma dele certa; o de agora lê os 16 e, com a soma do fim errada, os 10, com os do A nas três
-vigias (`le_cabeca`).
+vigias (`le_cabeca`). O Tempra Link e o driver do CHIRP fazem o mesmo.
 
 **Os mapas** (`MAPA_EXISTE`, `MAPA_BUSCA`; o único leitor deles é `0x01E39FCE`, seção 7) são os da vigia em evidência:
 o `filtra` os monta com a máscara dela, e a vigia de um lado sai do `watch_tela` (3 = a C no lado B, a mesma conta da

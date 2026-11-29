@@ -3779,7 +3779,7 @@ radio:
 **The header** (`0xC1000`) has 16 bytes: the 10 from before (`BNK3`, A's enabled banks at 4-5, the selected bank at 6
 and the checksum of the 8 above at 8-9) and B's enabled banks at 10-11, C's at 12-13 and the checksum of the 14 at
 14-15. The old firmware reads only the first 10, with their checksum right; the current one reads the 16 and, with the
-last checksum wrong, the 10, with A's on all three watches (`le_cabeca`).
+last checksum wrong, the 10, with A's on all three watches (`le_cabeca`). Tempra Link and the CHIRP driver do the same.
 
 **The maps** (`MAPA_EXISTE`, `MAPA_BUSCA`; their only reader is `0x01E39FCE`, section 7) are the watch in evidence's:
 `filtra` builds them with its mask, and a side's watch comes from `watch_tela` (3 = C on side B, the same sum as the

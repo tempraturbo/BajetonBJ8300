@@ -685,20 +685,27 @@ begin
   // os bancos
   GradeBancos.Cells[0, 0] := Tr('Nº', 'No.');
   GradeBancos.Cells[1, 0] := Tr('Nome', 'Name');
-  GradeBancos.Cells[2, 0] := Tr('Ativo', 'Active');
-  GradeBancos.Cells[3, 0] := Tr('Canais', 'Channels');
-  GradeBancos.ColWidths[0] := MulDiv(44, CurrentPPI, 96);
-  GradeBancos.ColWidths[1] := MulDiv(160, CurrentPPI, 96);
-  GradeBancos.ColWidths[2] := MulDiv(70, CurrentPPI, 96);
-  GradeBancos.ColWidths[3] := MulDiv(70, CurrentPPI, 96);
+  // o ativo de cada vigia (V4.4T): cada uma tem os seus, como o BANKS > ACTIVE do rádio os liga na que está em evidência
+  GradeBancos.Cells[2, 0] := 'A';
+  GradeBancos.Cells[3, 0] := 'B';
+  GradeBancos.Cells[4, 0] := 'C';
+  GradeBancos.Cells[5, 0] := Tr('Canais', 'Channels');
+  GradeBancos.ColWidths[0] := MulDiv(40, CurrentPPI, 96);
+  GradeBancos.ColWidths[1] := MulDiv(132, CurrentPPI, 96);
+  GradeBancos.ColWidths[2] := MulDiv(46, CurrentPPI, 96);
+  GradeBancos.ColWidths[3] := MulDiv(46, CurrentPPI, 96);
+  GradeBancos.ColWidths[4] := MulDiv(46, CurrentPPI, 96);
+  GradeBancos.ColWidths[5] := MulDiv(62, CurrentPPI, 96);
   LabelBancosNota.Caption := Tr(
-    'Com bancos ativos, o rádio mostra só os canais deles; sem nenhum, mostra todos. Para pôr um canal num banco, use ' +
+    'Com bancos ativos numa vigia (as colunas A, B e C), o rádio mostra nela só os canais deles; sem nenhum, mostra ' +
+    'todos. Cada vigia tem os seus desde a V4.4T; até a V4.3T valem os do A nas três. Para pôr um canal num banco, use ' +
     'a coluna Bancos na página Canais. Sem nome, o rádio mostra BANK 01 a BANK 16. Um banco ativo sem canal o rádio ' +
     'recusa: ele sai desligado na gravação. Depois de gravar os bancos, desligue e ligue o rádio: ele monta os bancos ' +
     'na partida.',
-    'With active banks, the radio shows only their channels; with none, it shows all. To put a channel in a bank, use ' +
-    'the Banks column on the Channels page. Without a name, the radio shows BANK 01 to BANK 16. The radio refuses an ' +
-    'active bank with no channel: it is written turned off. After writing the banks, turn the radio off and on: it ' +
+    'With active banks on a watch (the A, B and C columns), the radio shows only their channels on it; with none, it ' +
+    'shows all. Each watch has its own since V4.4T; up to V4.3T, A''s apply to all three. To put a channel in a bank, ' +
+    'use the Banks column on the Channels page. Without a name, the radio shows BANK 01 to BANK 16. The radio refuses ' +
+    'an active bank with no channel: it is written turned off. After writing the banks, turn the radio off and on: it ' +
     'builds the banks at power-up.');
   // embaixo da nota: mudar o banco escolhido de lugar, e os bancos pelas zonas de fábrica
   BotaoSubirBanco := TButton.Create(Self);
@@ -1363,7 +1370,7 @@ end;
 
 procedure TFormPrincipal.PreencheBancos;
 var
-  K: Integer;
+  K, I: Integer;
 begin
   GradeBancos.RowCount := BANCOS + 1;
   for K := 0 to BANCOS - 1 do
@@ -1371,15 +1378,15 @@ begin
     GradeBancos.Cells[0, K + 1] := IntToStr(K + 1);
     if FMemoria.Vazia then
     begin
-      GradeBancos.Cells[1, K + 1] := '';
-      GradeBancos.Cells[2, K + 1] := '';
-      GradeBancos.Cells[3, K + 1] := '';
+      for I := 1 to 5 do
+        GradeBancos.Cells[I, K + 1] := '';
     end
     else
     begin
       GradeBancos.Cells[1, K + 1] := FMemoria.BancoNome(K);
-      GradeBancos.Cells[2, K + 1] := SimNao(FMemoria.BancoAtivo(K));
-      GradeBancos.Cells[3, K + 1] := IntToStr(FMemoria.CanaisNoBanco(K));
+      for I := 0 to 2 do
+        GradeBancos.Cells[2 + I, K + 1] := SimNao(FMemoria.BancoAtivo(K, I));
+      GradeBancos.Cells[5, K + 1] := IntToStr(FMemoria.CanaisNoBanco(K));
     end;
   end;
 end;
@@ -2058,7 +2065,7 @@ begin
   begin
     if Col = 1 then
       Result := tcTexto
-    else if Col = 2 then
+    else if Col in [2..4] then   // o ativo no A, no B e na C
     begin
       Result := tcLista;
       Opcoes := [SimNao(True), SimNao(False)];
@@ -2232,7 +2239,7 @@ begin
       if Col = 1 then
         FMemoria.PoeBancoNome(Lin - 1, NomeValido(UpperCase(Valor)))
       else
-        FMemoria.PoeBancoAtivo(Lin - 1, Valor = SimNao(True));
+        FMemoria.PoeBancoAtivo(Lin - 1, Valor = SimNao(True), Col - 2);
       PreencheBancos;
     end
     else if G = GradeAjustes then
