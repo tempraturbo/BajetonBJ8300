@@ -5,6 +5,22 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v183 — 29/11 — o banco nunca gravado não tem canal (a V4.4T, em teste)
+
+O dono testou a v182: um banco, vários, todos e nenhum funcionaram, mas com só os bancos que têm canais ligados a
+etiqueta continuava `BK+`, e os bancos sem canais ligavam. A conta dos bancos com canais lia o mapa de cada banco direto
+da flash, e um banco que nunca foi gravado é um setor apagado (`0xFF`), lido como um mapa com todos os canais: os bancos
+que ele nunca usou contavam como cheios. Agora o banco cujo registro não começa com o `B` da marca `BCO1` não tem canal:
+a etiqueta dá `ALL` com os bancos de verdade ligados, e o ACTIVE recusa o banco nunca gravado (`BANK EMPTY`), como já
+recusava o gravado sem canais.
+
+- O espaço: o `MARCA_DE`, que se expandia inteiro no `le_registro` e no `setor_livre`, virou uma rotina só com os
+  quatro setores depois dos bancos numa tabela (62 B a menos).
+- `BJ8300_BANK.anc` (fora de `firmware/releases/`): sha256 `7c7dace1cdc9ac3ee4fe4e61c2ff23bc81f27f5a1de6aa7dd198aedd9a194f5b`.
+
+Testado no PC: o build confere tudo (a pilha nas três raízes nos 740, 620 e 696 B da fábrica) e os testes do firmware.
+No rádio, nada ainda.
+
 ## v182 — 29/11 — a etiqueta dos bancos sempre, e azul (a V4.4T, em teste)
 
 O dono testou a v181 no rádio: os bancos de cada vigia funcionaram, mas com os 6 bancos dele ligados nas três a

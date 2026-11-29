@@ -265,9 +265,16 @@ struct __attribute__((packed)) linha { int limite, minimo, maximo; };
 #define MARCA_APRS   0x31525041u               /* "APR1" */
 /* A marca sai do proprio endereco - o cabecalho tem a sua, os 16 setores de banco tem a outra -
  * em vez de viajar como parametro em cada chamada: um argumento a menos para errar. */
-#define MARCA_DE(endereco)  ((endereco) == SETOR_CAB ? MARCA_CAB : \
-                             (endereco) == SETOR_WATCH ? MARCA_WATCH : \
-                             (endereco) == SETOR_VFC ? MARCA_VFC :                              (endereco) == SETOR_MORSE ? MARCA_MORSE :                              (endereco) == SETOR_APRS ? MARCA_APRS : MARCA_BANCO)
+/* v182b: numa rotina so, com os quatro setores seguidos depois dos bancos (o WATCH, os VFOs da C, o Morse e o APRS)
+ * numa tabela; o que nao e o cabecalho nem um deles e banco, como antes. */
+__attribute__((noinline)) static u32 marca_de(u32 endereco)
+{
+    static const u32 marcas[4] = {MARCA_WATCH, MARCA_VFC, MARCA_MORSE, MARCA_APRS};
+    u32 k = (endereco - SETOR_WATCH) >> 12;
+
+    return endereco == SETOR_CAB ? MARCA_CAB : k < 4 ? marcas[k] : MARCA_BANCO;
+}
+#define MARCA_DE(endereco)  marca_de(endereco)
 
 /* v181: os bancos ligados de cada vigia (A, B e C; o item 7 das sugestoes de 29/11). Os 10 primeiros bytes sao o
  * registro de antes, que continua valendo sozinho: com a soma deles certa e a do fim errada (o cabecalho gravado ate a
@@ -2656,7 +2663,12 @@ static unsigned marca_todos(void)
     u8 x;
 
     reconstroi_mapas();
-    for (b = 0; b < NUM_BANCOS; b++)
+    for (b = 0; b < NUM_BANCOS; b++) {
+        /* v182b: banco nunca gravado (o setor apagado, 0xFF, sem o B da marca BCO1) nao tem canal; lido como mapa, ele
+         * teria todos (o dono achou: os 6 bancos com canais ligados davam BK+, e os vazios ligavam) */
+        LE_FLASH(SETOR_BANCO(b), &x, 1);
+        if (x != (u8)MARCA_BANCO)
+            continue;
         for (i = 0; i < TAM_MAPA; i++) {
             LE_FLASH(POS_MAPA(b) + i, &x, 1);
             if (x & MAPA_EXISTE[i]) {
@@ -2664,6 +2676,7 @@ static unsigned marca_todos(void)
                 break;
             }
         }
+    }
     if (le_cabeca(&c)) {
         f = 8 | !(cheios & ~c.ativos) | !(cheios & ~c.ativos_b) << 1 | !(cheios & ~c.ativos_c) << 2;
         if (c.todos != f) {

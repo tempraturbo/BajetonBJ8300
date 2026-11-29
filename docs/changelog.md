@@ -5,6 +5,22 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v183 — Nov 29 — a bank never written has no channel (V4.4T, in test)
+
+The owner tested v182: one bank, several, all and none worked, but with only the banks that have channels on the label
+stayed `BK+`, and banks with no channels turned on. The count of banks with channels read each bank's map straight from
+flash, and a bank that was never written is an erased sector (`0xFF`), read as a map with every channel: the banks he
+never used counted as full. Now a bank whose record does not start with the `B` of the `BCO1` mark has no channel: the
+label shows `ALL` with the real banks on, and ACTIVE refuses the never-written bank (`BANK EMPTY`), as it already
+refused a written one with no channels.
+
+- The space: `MARCA_DE`, which expanded whole inside `le_registro` and `setor_livre`, became a single routine with the
+  four sectors after the banks in a table (62 B less).
+- `BJ8300_BANK.anc` (outside `firmware/releases/`): sha256 `7c7dace1cdc9ac3ee4fe4e61c2ff23bc81f27f5a1de6aa7dd198aedd9a194f5b`.
+
+Tested on the PC: the build checks everything (the stack at the three roots at the stock 740, 620 and 696 B) and the
+firmware tests. On the radio, nothing yet.
+
 ## v182 — Nov 29 — the bank label always, and blue (V4.4T, in test)
 
 The owner tested v181 on the radio: each watch's banks worked, but with his 6 banks on in all three the label did not

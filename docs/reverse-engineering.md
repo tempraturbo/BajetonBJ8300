@@ -3895,3 +3895,12 @@ the only ones in that row with `K` or `L` as the second letter. Calling `etiquet
 inlined whole into each caller), and a loop drawing the power and the bank in the same call pushed the interface's and
 the signal loop's stacks 16 B over. Result: the end of the image at 3,258 of 3,260 B, `.livre` at 38,878 of 38,884, and
 the interface, signal loop and boot stacks at the stock 740, 620 and 696 B.
+
+**The never-written bank (v183).** Each bank's map was read straight from flash, and a bank that was never written is
+an erased sector: read as a map, it holds every channel. In v182 this made the never-used banks count as full (with only
+the real banks on, the label showed `BK+`), and ACTIVE let them turn on. The count in `marca_todos` now skips a bank
+whose record does not start with the `B` of the `BCO1` mark (`0xC2000 + n * 0x1000`). The filter (`uniao_pedaco`) and
+the CHANNELS list (`banco_tem`) still read the raw map, as always: a never-written bank that was already on shows every
+channel, and its list shows them all ticked until the first OK writes the record. The space came from `MARCA_DE`, which
+expanded whole inside `le_registro` and `setor_livre` and became a routine with the four sectors after the banks in a
+table.

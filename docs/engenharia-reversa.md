@@ -3821,3 +3821,12 @@ daquela linha com `K` ou `L` na segunda letra. Chamar a `etiqueta` direto custav
 chamador), e um laço que desenhasse a potência e o banco na mesma chamada passava a pilha da interface e a do laço do
 sinal em 16 B. Ficou: o fim da imagem com 3.258 de 3.260 B, o `.livre` com 38.878 de 38.884, e a pilha da interface, do
 laço do sinal e da partida nos 740, 620 e 696 B da fábrica.
+
+**O banco nunca gravado (v183).** O mapa de cada banco se lia direto da flash, e um banco que nunca foi gravado é um
+setor apagado: lido como mapa, ele tem todos os canais. Na v182 isso fazia os bancos nunca usados contarem como cheios
+(com só os bancos de verdade ligados, a etiqueta dava `BK+`), e o ACTIVE os deixava ligar. A conta da `marca_todos`
+agora pula o banco cujo registro não começa com o `B` da marca `BCO1` (`0xC2000 + n * 0x1000`). O filtro (`uniao_pedaco`)
+e a lista do CHANNELS (`banco_tem`) continuam lendo o mapa cru, como sempre: um banco nunca gravado que já estava ligado
+mostra todos os canais, e a lista dele os mostra todos marcados até o primeiro OK gravar o registro. O espaço saiu do
+`MARCA_DE`, que se expandia inteiro no `le_registro` e no `setor_livre` e virou uma rotina com os quatro setores depois
+dos bancos numa tabela.
