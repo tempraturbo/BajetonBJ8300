@@ -5,6 +5,31 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link — Nov 28 — an opened backup restores
+
+A user changed channels and banks in Tempra Link, played with the radio and, when writing, was told the radio had
+changed since it was read. They saved a backup, read the radio again and opened the backup: everything showed up, but
+**Write to radio** stayed grayed out, and changing a channel name wrote only that channel, without the banks. `Abre` put
+the backup in as both the read memory and the current one, and writing sends what differs between the two: with a
+backup open, nothing. The old "restore" only skipped the check against the read memory.
+
+- **An opened backup restores:** **Write to radio** works as soon as it opens, even with no change, and every writable
+  piece goes; what the radio already has the same is skipped, and the rest is written over it (channels, settings,
+  banks, texts, DTMF, VFOs, radio memories and ROGER). The calibration, which belongs to each radio, is not written: it
+  is read, and the memory keeps the radio's (MIC GAIN's DEFAULT depends on it). The question before writing says it is
+  a restore.
+- **VFO C with C on side B** (TRIPLE) is checked against the WATCH the radio has right then, not the backup's or the
+  reading's, and only when VFO C really has to go.
+- **The turn-the-radio-off-and-on notice** comes from what was actually written.
+- **The Backup page text** grows with it: the new sentence, on what a restore writes, cut off the last line.
+
+The phone app got the same, and so did the UV-17L's Tempra Link. The new test follows the user's path (the changes,
+the radio changed, the conflict, the backup, the new reading and the opened backup) and checks the simulated radio byte
+by byte against the backup, the radio's calibration, and that a second restore writes nothing; with the old code, 6 of
+its 10 checks fail. In a copy of the program with the simulated radio, on screen: the button lit when the backup opens,
+the restore question, "Written and checked" and the new reading with the channel only the backup had. On the radio,
+nothing yet. It goes into the next Tempra Link.
+
 ## Tempra Link 1.2 — Nov 28 — the V4.3T release's Tempra Link
 
 At the owner's request, Tempra Link 1.2 becomes the one in the

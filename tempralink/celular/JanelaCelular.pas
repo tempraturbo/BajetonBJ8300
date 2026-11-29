@@ -652,7 +652,7 @@ begin
     Exit;
   FVolta.Visible := True;
   FChave.Visible := FAba = abRadio;
-  FGravar.Visible := (FAba <> abRadio) and FNucleo.Memoria.Mudou;
+  FGravar.Visible := (FAba <> abRadio) and FNucleo.Memoria.PodeGravar;
   if FAba = abRadio then
   begin
     FTitulo.Text := RADIO_MARCA + ' ' + RADIO_NOME;
@@ -1940,9 +1940,12 @@ begin
              Linha('Ler do rádio', IfThen(M.Vazia, 'os canais, os bancos e os ajustes', FNucleo.Origem), '', Ler)];
   if not M.Vazia then
   begin
-    L := Linha('Gravar no rádio', IfThen(M.Mudou, 'as mudanças desta memória', 'nada mudou desde a leitura'), '',
-               Gravar);
-    if M.Mudou then
+    if M.DoArquivo then
+      L := Linha('Gravar no rádio', 'restaura o backup aberto', '', Gravar)
+    else
+      L := Linha('Gravar no rádio', IfThen(M.Mudou, 'as mudanças desta memória', 'nada mudou desde a leitura'), '',
+                 Gravar);
+    if M.PodeGravar then
       L.Cor := COR_AMBAR;
     Result := Result + [L];
     if M.PodeDesfazer then
@@ -2126,7 +2129,6 @@ end;
 procedure TJanela.Gravar;
 var
   M: TMemoriaBJ8300;
-  N: Integer;
   Msg: string;
 begin
   M := FNucleo.Memoria;
@@ -2134,20 +2136,24 @@ begin
     Exit;
   M.Guarda;
   M.PreparaGravacao;
-  N := Length(M.Mudancas);
-  if N = 0 then
+  if not M.PodeGravar then
   begin
     M.Desfaz;
     Mostra('Não há o que gravar: o rádio já tem esta memória.');
     Exit;
   end;
-  Msg := Format('Gravar no rádio: %d mudanças (blocos de canais, ajustes, bancos e textos)?', [N]);
-  if FNucleo.DoArquivo then
-    Msg := Msg + sLineBreak + sLineBreak + 'É um backup aberto: o que está nele substitui o que o rádio tem nesses ' +
-           'lugares.';
-  Msg := Msg + sLineBreak + sLineBreak + 'O rádio fica mudo enquanto grava';
-  if M.MudouBancos then
-    Msg := Msg + ', e depois é preciso desligar e ligar o rádio para ele montar os bancos';
+  if M.DoArquivo then
+    Msg := 'Restaurar no rádio o backup aberto?' + sLineBreak + sLineBreak + 'Tudo o que nele é diferente do rádio ' +
+           'vai por cima: canais, ajustes, bancos, textos, DTMF, VFOs, memórias do rádio e ROGER. A calibração do ' +
+           'rádio fica como está.' + sLineBreak + sLineBreak + 'O rádio fica mudo enquanto grava, e se os bancos ' +
+           'mudarem, é preciso desligar e ligar o rádio depois para ele montá-los'
+  else
+  begin
+    Msg := Format('Gravar no rádio: %d mudanças (blocos de canais, ajustes, bancos e textos)?', [Length(M.Mudancas)]) +
+           sLineBreak + sLineBreak + 'O rádio fica mudo enquanto grava';
+    if M.MudouBancos then
+      Msg := Msg + ', e depois é preciso desligar e ligar o rádio para ele montar os bancos';
+  end;
   TDialogService.MessageDialog(Msg + '.', TMsgDlgType.mtConfirmation, [TMsgDlgBtn.mbYes, TMsgDlgBtn.mbNo], TMsgDlgBtn.mbNo, 0,
     procedure(const R: TModalResult)
     begin

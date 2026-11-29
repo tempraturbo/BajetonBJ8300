@@ -71,7 +71,9 @@ screen live on the PC, and **flashes the firmware itself**. It is a single `.exe
 5. **Write to radio.** Only what changed goes: from the stock areas, the whole 4 KB sector where something changed,
    as CHIRP writes (the radio only erases a sector when the write starts at it). First, Tempra Link checks that the radio did not change since the reading
    (if it did, nothing is written: read again); afterwards, it reads back what it wrote in the TEMPRA bank and record
-   sectors. With a backup open, it writes the backup over what is in the radio: that is how you restore.
+   sectors. With a backup open, the button works as soon as it opens, even with no change, and writes over the radio
+   everything in the backup that differs from it, except the calibration, which belongs to each radio: that is how you
+   restore.
 6. **Changed the banks?** Turn the radio off and on: it builds the banks at startup.
 
 ## 4. Channels

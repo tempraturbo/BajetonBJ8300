@@ -352,7 +352,7 @@ begin
             'gravação: com o WATCH em SINGLE, o TRIPLE WATCH desliga (a regra do driver)');
     Confere(M.MudouBancos, 'gravação: mexeu nos bancos (o rádio pede para ser desligado)');
     R.Gravados.Clear;
-    C.Sessao(T, procedure begin M.GravaNoRadio(C, False) end);
+    C.Sessao(T, procedure begin M.GravaNoRadio(C) end);
     M.Gravou;
     Confere(not M.Mudou and not R.Lixo and not R.NaSessao, 'gravação: terminou, e nada mais a gravar');
     Confere(RadioComoAMemoria(R, M), 'gravação: o rádio ficou byte a byte com o que o Tempra Link tinha (a flash ' +
@@ -444,15 +444,13 @@ begin
     R.Gravados.Clear;
     Msg := '';
     try
-      C.Sessao(T, procedure begin M.GravaNoRadio(C, False) end);
+      C.Sessao(T, procedure begin M.GravaNoRadio(C) end);
     except
       on E: EConflito do
         Msg := E.Message;
     end;
+    // (salvo e aberto como backup, grava assim mesmo: o TesteRestaura)
     Confere((Msg <> '') and (R.Gravados.Count = 0) and not R.NaSessao, 'recusa: o rádio mudou desde a leitura');
-    // o backup aberto grava assim mesmo
-    C.Sessao(T, procedure begin M.GravaNoRadio(C, True) end);
-    Confere(R.Gravados.Count = 1, 'recusa: com Restaurar, grava por cima');
   finally
     C.Free;
     M.Free;
@@ -468,7 +466,7 @@ begin
     Escolhe(M, 'MORSE', 'SPEED', '-', '30 WPM');
     Msg := '';
     try
-      C.Sessao(T, procedure begin M.GravaNoRadio(C, False) end);
+      C.Sessao(T, procedure begin M.GravaNoRadio(C) end);
     except
       on E: EFalha do
         Msg := E.Message;
@@ -490,7 +488,7 @@ begin
     M.PoeFrequencia(2, 44000000);
     Msg := '';
     try
-      C.Sessao(T, procedure begin M.GravaNoRadio(C, False) end);
+      C.Sessao(T, procedure begin M.GravaNoRadio(C) end);
     except
       on E: EConflito do
         Msg := E.Message;
@@ -521,7 +519,7 @@ begin
             'registros apagados: o Morse em 15 WPM, o APRS vazio e o VFO C igual ao B');
     M.Guarda;
     M.PoeTexto('MORSE MESSAGE', 'OK');
-    C.Sessao(T, procedure begin M.GravaNoRadio(C, False) end);
+    C.Sessao(T, procedure begin M.GravaNoRadio(C) end);
     Confere(Iguais(R.Pega($D4000, 4), TEncoding.ASCII.GetBytes('MRS1')) and
             (Soma(R.Pega($D4000, 46), 46) = R.Memoria[$D4000 + 46] or R.Memoria[$D4000 + 47] shl 8) and
             (R.Memoria[$D4000 + 4] = 2) and (R.Memoria[$D4000 + 5] = 0) and (R.Memoria[$D3000] = $FF),
@@ -997,7 +995,7 @@ begin
     M.PoeNotas(Notas);
     G := M.Mudancas;
     Confere((Length(G) = 1) and (G[0].Area = AREA_ROGER) and (G[0].Tamanho = $C0), 'roger: só a área do roger muda');
-    C.Sessao(T, procedure begin M.GravaNoRadio(C, False) end);
+    C.Sessao(T, procedure begin M.GravaNoRadio(C) end);
     M.Gravou;
     B := R.Pega($DA000, $C0);
     Confere(Iguais(Copy(B, 0, ROGER_REGISTRO), Exemplo) and (B[ROGER_REGISTRO] = $FF) and (B[$BF] = $FF),
@@ -1007,7 +1005,7 @@ begin
     // sem notas: a área apagada (o CUSTOM fica calado)
     M.Guarda;
     M.PoeNotas(nil);
-    C.Sessao(T, procedure begin M.GravaNoRadio(C, False) end);
+    C.Sessao(T, procedure begin M.GravaNoRadio(C) end);
     M.Gravou;
     B := R.Pega($DA000, $C0);
     Confere((B[0] = $FF) and (B[$BF] = $FF) and (M.Notas = nil), 'roger: sem notas, a área apagada');
@@ -1028,7 +1026,7 @@ begin
     M.PoeNotas(Notas);
     Msg := '';
     try
-      C.Sessao(T, procedure begin M.GravaNoRadio(C, False) end);
+      C.Sessao(T, procedure begin M.GravaNoRadio(C) end);
     except
       on E: EFalha do
         Msg := E.Message;
@@ -1070,6 +1068,123 @@ begin
   finally
     N.Free;
     M.Free;
+  end;
+end;
+
+{ A restauração de um backup, no caminho de quem a achou quebrada (28/11): mudanças no Tempra Link, o rádio mexido
+  depois (gravar dá conflito), o backup salvo, o rádio lido de novo e o backup aberto. Gravar vale sem mudança nenhuma
+  depois de abrir, e põe no rádio tudo o que o backup tem e o rádio não (os bancos e o ROGER também), sem tocar no que
+  já está igual e sem a calibração, que fica a do rádio, no rádio e na memória. }
+procedure TesteRestaura;
+var
+  R: TRadioBJSimulado;
+  T: ITransporte;
+  M, N: TMemoriaBJ8300;
+  C: TCaboBJ;
+  Arq, Msg: string;
+  Cal: TBytes;
+  E: Cardinal;
+  Canais1, Canais3, Banco: Boolean;
+
+  procedure AbreBackup;
+  begin
+    N.Free;
+    N := TMemoriaBJ8300.Create(Menu);
+    N.Abre(Arq);
+    N.Guarda;
+    N.PreparaGravacao;
+    R.Gravados.Clear;
+  end;
+
+begin
+  R := NovoRadio;
+  T := R;
+  M := Le(T);
+  N := nil;
+  C := TCaboBJ.Create;
+  Arq := TPath.Combine(TPath.GetTempPath, 'tl-bj-restaura' + EXTENSAO);
+  try
+    Muda(M);
+    M.PoeNotas([Nota(988, 80), Nota(1319, 120)]);
+    M.PreparaGravacao;
+    // o rádio mexido: um ajuste, um canal de outro setor, um banco e a calibração
+    R.Memoria[$9000] := R.Memoria[$9000] xor 1;
+    R.Memoria[$1000] := R.Memoria[$1000] xor $11;
+    R.Memoria[$C2010] := R.Memoria[$C2010] xor 1;
+    R.Memoria[$F210] := R.Memoria[$F210] xor 2;
+    Cal := R.Pega($F000, $280);
+    Msg := '';
+    try
+      C.Sessao(T, procedure begin M.GravaNoRadio(C) end);
+    except
+      on Ex: EConflito do
+        Msg := Ex.Message;
+    end;
+    Confere(Msg <> '', 'restaura: o rádio mexido depois da leitura, e a gravação dá conflito');
+    M.Salva(Arq);
+    M.Free;
+    M := Le(T);
+    AbreBackup;
+    Confere(N.DoArquivo and N.PodeGravar and not M.DoArquivo and not M.PodeGravar,
+            'restaura: o backup aberto pode ser gravado sem mudança nenhuma, e o rádio lido não');
+    C.Sessao(T, procedure begin N.GravaNoRadio(C) end);
+    N.Gravou;
+    Confere(RadioComoAMemoria(R, N) and not R.Lixo and not R.NaSessao, 'restaura: o rádio ficou byte a byte com o backup');
+    Confere(Iguais(R.Pega($F000, $280), Cal) and Iguais(N.Atual(AREA_CALIBRACAO), Cal),
+            'restaura: a calibração fica a do rádio, no rádio e na memória');
+    Canais1 := False;
+    Canais3 := False;
+    Banco := False;
+    for E in R.Gravados do
+    begin
+      Canais1 := Canais1 or (E = $1000);
+      Canais3 := Canais3 or (E >= $3000) and (E < $4000);
+      Banco := Banco or (E = $C2000);
+    end;
+    Confere(Canais1 and Banco and not Canais3, 'restaura: grava o que o rádio tinha diferente, e não o que era igual');
+    Confere(N.GravouBancos and not N.DoArquivo and not N.PodeGravar,
+            'restaura: gravou os bancos (o rádio pede a partida), e depois não há mais o que gravar');
+    M.Free;
+    M := Le(T);
+    Confere((M.Canal(10).Nome = 'TESTE 10') and not M.Canal(2).Existe and (M.BancoNome(4) = 'NOVO') and
+            M.BancoAtivo(4) and (M.Texto('CALLSIGN') = 'NOCALL') and (M.Frequencia(2) = 43300000) and
+            (M.GrupoDtmf(1) = '9876') and (M.MemoriaRadio(brFM, 2).Nome = 'NOVA FM') and
+            MesmasNotas(M.Notas, [Nota(988, 80), Nota(1319, 120)]), 'restaura: a releitura vê o backup');
+    // de novo: o rádio já tem o backup, e nada se grava
+    AbreBackup;
+    C.Sessao(T, procedure begin N.GravaNoRadio(C) end);
+    Confere((R.Gravados.Count = 0) and not N.GravouBancos, 'restaura: o rádio que já tem o backup não grava nada');
+    // o C no lado B do rádio (TRIPLE), pelo WATCH do rádio e não pelo do backup: o VFO C diferente para tudo; igual,
+    // não atrapalha
+    N.Gravou;
+    R.Memoria[$D2008] := 1;
+    R.Poe($D2000 + 12, [Byte(Soma(R.Pega($D2000, 12), 12)), Byte(Soma(R.Pega($D2000, 12), 12) shr 8)]);
+    R.Memoria[$D3010] := R.Memoria[$D3010] xor 1;
+    AbreBackup;
+    Msg := '';
+    try
+      C.Sessao(T, procedure begin N.GravaNoRadio(C) end);
+    except
+      on Ex: EConflito do
+        Msg := Ex.Message;
+    end;
+    Confere(Msg.Contains('TRIPLE') and (R.Gravados.Count = 0) and not R.NaSessao,
+            'restaura: o VFO C diferente com o C no lado B do rádio, e nada se grava');
+    R.Memoria[$D3010] := R.Memoria[$D3010] xor 1;
+    AbreBackup;
+    Msg := '';
+    try
+      C.Sessao(T, procedure begin N.GravaNoRadio(C) end);
+    except
+      on Ex: Exception do
+        Msg := Ex.Message;
+    end;
+    Confere((Msg = '') and (R.Memoria[$D2008] = 0), 'restaura: o VFO C igual não atrapalha, e o WATCH volta o do backup');
+    TFile.Delete(Arq);
+  finally
+    C.Free;
+    M.Free;
+    N.Free;
   end;
 end;
 
@@ -2022,6 +2137,7 @@ begin
       TesteLogo;
       TesteRemoto;
       TesteRoger;
+      TesteRestaura;
       TesteTelaApagada;
       TesteReligando;
       TesteVelocidade;

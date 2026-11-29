@@ -71,7 +71,8 @@ ao vivo no PC, e **grava o próprio firmware**. É um `.exe` só, sem instalar n
 5. **Gravar no rádio.** Só vai o que mudou: das áreas de fábrica, o setor de 4 KB inteiro em que houve mudança,
    como o CHIRP grava (o rádio só apaga o setor quando a gravação começa nele). Antes, o Tempra Link confere que o rádio não mudou desde a leitura (se
    mudou, nada se grava: leia de novo); depois, lê de volta o que gravou nos setores dos bancos e dos registros do
-   TEMPRA. Com um backup aberto, ele grava o backup por cima do que está no rádio: é assim que se restaura.
+   TEMPRA. Com um backup aberto, o botão vale logo ao abrir, mesmo sem mudança, e grava por cima tudo o que o backup
+   tem de diferente do rádio, menos a calibração, que é de cada rádio: é assim que se restaura.
 6. **Mudou os bancos?** Desligue e ligue o rádio: ele monta os bancos na partida.
 
 ## 4. Canais

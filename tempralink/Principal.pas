@@ -260,8 +260,6 @@ type
     FMostrandoNota: Boolean;    // os campos da nota escolhida sendo preenchidos: o OnChange não muda nada
     FLida: TMemoriaBJ8300;      // a que a thread está lendo
     FOrigem: string;            // de onde veio a memória: o rádio ou o arquivo
-    FDoArquivo: Boolean;        // veio de um backup: gravar é restaurar
-    FBancosGravados: Boolean;   // a gravação de agora mexe nos bancos: o rádio só os monta na partida
     FLinhas: TArray<Integer>;   // os canais de cada linha da grade
     FLinhasRadio: TArray<Integer>;  // as memórias do rádio de cada linha: banda * 15 + número - 1
     FNovo: Integer;             // um canal vazio que o Novo canal pôs na grade
@@ -792,10 +790,12 @@ begin
   LabelBackupNota.Caption := Format(Tr(
     'O backup guarda os canais, os ajustes, os bancos, os textos, o DTMF, o WATCH, o VFO C e a calibração do rádio, ' +
     'com as mudanças que ainda não foram para ele. Cada leitura do rádio guarda um sozinha, em %s. Abrir um backup e ' +
-    'gravar no rádio o restaura. O backup do UV-17L não abre aqui: é de outro rádio.',
+    'gravar no rádio o restaura: vai tudo o que nele é diferente do rádio, menos a calibração, que é de cada rádio. ' +
+    'O backup do UV-17L não abre aqui: é de outro rádio.',
     'The backup keeps the radio''s channels, settings, banks, texts, DTMF, WATCH, VFO C and calibration, with the ' +
     'changes not yet written to it. Every read from the radio saves one by itself, in %s. Opening a backup and ' +
-    'writing to the radio restores it. A UV-17L backup does not open here: it is from another radio.'),
+    'writing to the radio restores it: everything in it that differs from the radio is written, except the ' +
+    'calibration, which belongs to each radio. A UV-17L backup does not open here: it is from another radio.'),
     [PastaDosBackups]);
   DialogoBackup.Filter := Tr('Backup do Tempra Link (*.tempra)|*.tempra', 'Tempra Link backup (*.tempra)|*.tempra');
   DialogoSalvarBackup.Filter := DialogoBackup.Filter;
@@ -1075,7 +1075,6 @@ begin
     end;
   end;
   FOrigem := ExtractFileName(Caminho);
-  FDoArquivo := True;
   FNovo := 0;
   Registra(Format(Tr('Backup aberto: %s.', 'Backup opened: %s.'), [Caminho]));
   MostraMemoria;
@@ -2574,7 +2573,7 @@ begin
   ComboPorta.Enabled := Livre;
   BotaoAtualizar.Enabled := Livre;
   BotaoLer.Enabled := ComPorta;
-  BotaoGravarRadio.Enabled := ComPorta and FMemoria.Mudou;
+  BotaoGravarRadio.Enabled := ComPorta and FMemoria.PodeGravar;
   BotaoDesfazer.Enabled := Edita and FMemoria.PodeDesfazer;
   Grade.Enabled := Edita;
   GradeBancos.Enabled := Edita;
@@ -2839,25 +2838,33 @@ procedure TFormPrincipal.BotaoGravarRadioClick(Sender: TObject);
 var
   C: TCaboBJ;
   M: TMemoriaBJ8300;
-  Restaurar: Boolean;
+  Pergunta: string;
 begin
   CancelaEdicao;
   FMemoria.Guarda;
   FMemoria.PreparaGravacao;
-  FBancosGravados := FMemoria.MudouBancos;
-  Restaurar := FDoArquivo;
-  if not Confirma(Format(Tr(
-       'Gravar no rádio pela %s: %d mudanças (blocos de canais, ajustes, bancos e textos)?%s'#13#10#13#10 +
-       'O rádio fica mudo enquanto grava%s.',
-       'Write to the radio on %s: %d changes (blocks of channels, settings, banks and texts)?%s'#13#10#13#10 +
-       'The radio is muted while writing%s.'),
-       [Porta, Length(FMemoria.Mudancas),
-        IfThen(Restaurar, Tr(#13#10#13#10'É um backup aberto: o que está nele substitui o que o rádio tem nesses ' +
-                             'lugares.',
-                             #13#10#13#10'It is an opened backup: what it holds replaces what the radio has in these ' +
-                             'places.'), ''),
-        IfThen(FBancosGravados, Tr(', e depois é preciso desligar e ligar o rádio para ele montar os bancos',
-                                   ', and afterwards the radio must be turned off and on to build the banks'), '')])) then
+  if FMemoria.DoArquivo then
+    Pergunta := Format(Tr(
+      'Restaurar no rádio, pela %s, o backup aberto?'#13#10#13#10 +
+      'Tudo o que nele é diferente do rádio vai por cima: canais, ajustes, bancos, textos, DTMF, VFOs, memórias do ' +
+      'rádio e ROGER. A calibração do rádio fica como está.'#13#10#13#10 +
+      'O rádio fica mudo enquanto grava, e se os bancos mudarem, é preciso desligar e ligar o rádio depois para ele ' +
+      'montá-los.',
+      'Restore the opened backup to the radio on %s?'#13#10#13#10 +
+      'Everything in it that differs from the radio is written over it: channels, settings, banks, texts, DTMF, ' +
+      'VFOs, radio memories and ROGER. The radio''s calibration stays as it is.'#13#10#13#10 +
+      'The radio is muted while writing, and if the banks change, the radio must be turned off and on afterwards ' +
+      'to build them.'), [Porta])
+  else
+    Pergunta := Format(Tr(
+      'Gravar no rádio pela %s: %d mudanças (blocos de canais, ajustes, bancos e textos)?'#13#10#13#10 +
+      'O rádio fica mudo enquanto grava%s.',
+      'Write to the radio on %s: %d changes (blocks of channels, settings, banks and texts)?'#13#10#13#10 +
+      'The radio is muted while writing%s.'),
+      [Porta, Length(FMemoria.Mudancas),
+       IfThen(FMemoria.MudouBancos, Tr(', e depois é preciso desligar e ligar o rádio para ele montar os bancos',
+                                       ', and afterwards the radio must be turned off and on to build the banks'), '')]);
+  if not Confirma(Pergunta) then
   begin
     FMemoria.Desfaz;
     Exit;
@@ -2871,7 +2878,7 @@ begin
       C.Sessao(T,
         procedure
         begin
-          M.GravaNoRadio(C, Restaurar);
+          M.GravaNoRadio(C);
         end);
     end);
 end;
@@ -3848,7 +3855,6 @@ begin
         FMemoria := FLida;
         FLida := nil;
         FOrigem := Tr('lido do rádio', 'read from the radio');
-        FDoArquivo := False;
         FNovo := 0;
         // o backup automático: o que estava no rádio, antes de qualquer mudança
         try
@@ -3876,18 +3882,20 @@ begin
       begin
         FMemoria.Gravou;
         FOrigem := Tr('gravado no rádio', 'written to the radio');
-        FDoArquivo := False;
         MostraMemoria;
-        Registra(IfThen(FBancosGravados, Tr('Gravado e conferido. Desligue e ligue o rádio: ele monta os bancos na partida.',
-                                            'Written and checked. Turn the radio off and on: it builds the banks at ' +
-                                            'power-up.'),
+        Registra(IfThen(FMemoria.GravouBancos, Tr('Gravado e conferido. Desligue e ligue o rádio: ele monta os bancos ' +
+                                                  'na partida.',
+                                                  'Written and checked. Turn the radio off and on: it builds the banks ' +
+                                                  'at power-up.'),
                         Tr('Gravado e conferido.', 'Written and checked.')));
       end
       else if T.Fim = fIncompativel then
         Registra(T.Mensagem)
+      // o conflito de um backup aberto é só o do VFO C, e se resolve gravando de novo, sem ler o rádio
       else if T.Fim = fConflito then
-        Registra(T.Mensagem + ' ' + Tr('Para não perder as mudanças, use antes Salvar backup.',
-                                       'To keep the changes, use Save backup first.'))
+        Registra(T.Mensagem + IfThen(FMemoria.DoArquivo, '', ' ' + Tr('Para não perder as mudanças, use antes Salvar ' +
+                                                                      'backup.',
+                                                                      'To keep the changes, use Save backup first.')))
       else
         Registra(T.Mensagem + ' ' + Tr('O que já foi gravado está conferido, e o resto fica como estava. Grave de novo.',
                                        'What was already written is checked, and the rest stays as it was. Write ' +

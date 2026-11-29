@@ -29,9 +29,12 @@ backup.
   grava o registro inteiro e refaz a soma.
 - **A gravação** manda só os blocos de 64 bytes de fábrica que mudaram e os setores do TEMPRA que mudaram, inteiros (o
   primeiro bloco apaga o setor). Antes, ela lê o que o rádio tem: igual ao novo, pula; igual ao lido, grava; nem um
-  nem outro, o rádio mudou desde a leitura, e nada se grava (com um backup aberto, grava assim mesmo). Os setores do
-  TEMPRA se leem de volta depois, porque um firmware que não grava a área responde o ACK do mesmo jeito. O VFO C não se
-  grava com o C no lado B do rádio (TRIPLE): ali ele é do rádio.
+  nem outro, o rádio mudou desde a leitura, e nada se grava. Os setores do TEMPRA se leem de volta depois, porque um
+  firmware que não grava a área responde o ACK do mesmo jeito. O VFO C não se grava com o C no lado B do rádio
+  (TRIPLE, pelo WATCH que o rádio tem na hora): ali ele é do rádio.
+- **Um backup aberto se restaura:** o **Gravar no rádio** vale logo ao abrir, mesmo sem mudança, e vão todos os
+  pedaços, sem conferir contra o lido: grava tudo o que o backup tem de diferente do rádio. A calibração, que é de cada
+  rádio, não se grava; ela se lê, e a memória fica com a do rádio.
 - **As regras do driver** antes de gravar (`sync_out`): o rádio sem zonas (`0x9028` = 1), sem o TRIPLE WATCH quando o
   WATCH é SINGLE, e sem banco ligado que não tenha canal.
 - **O backup** (`.tempra`) é o mesmo formato do UV-17L, com o modelo `BJ-8300`: um recusa o do outro.

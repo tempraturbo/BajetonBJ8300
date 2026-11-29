@@ -1187,7 +1187,6 @@ object FormPrincipal: TFormPrincipal
           Top = 116
           Width = 680
           Height = 64
-          AutoSize = False
           Font.Charset = DEFAULT_CHARSET
           Font.Color = clGrayText
           Font.Height = -12

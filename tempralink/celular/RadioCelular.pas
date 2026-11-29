@@ -35,7 +35,6 @@ type
     // a leitura ou a gravação parou porque o firmware do rádio não é um com que o app trabalha (CaboBJ.FAIXA); na
     // thread da janela, antes do Fim
     OnIncompativel: TProc<TIncompativel, string>;
-    DoArquivo: Boolean;      // veio de um backup: a gravação substitui o que o rádio tem (o Restaurar)
     constructor Create;
     destructor Destroy; override;
     procedure UsaDemonstracao;
@@ -255,7 +254,6 @@ begin
       end;
       FMemoria.Free;
       FMemoria := M;
-      DoArquivo := False;
       Origem := 'lido do rádio em ' + FormatDateTime('dd/mm hh:nn', M.Lida);
       try
         SalvaBackup;
@@ -271,14 +269,11 @@ procedure TRadioCelular.Grava(const Esperar: TFunc<Boolean>; const Progresso: TP
   const Fim: TFimTarefa);
 var
   M: TMemoriaBJ8300;
-  Restaurar, Bancos: Boolean;
 begin
   if FOcupado then
     Exit;
   Anota('Gravando no rádio (' + Nome + ')...');
   M := FMemoria;
-  Restaurar := DoArquivo;
-  Bancos := M.MudouBancos;
   Tarefa(Esperar, Progresso,
     procedure(C: TCaboBJ)
     var
@@ -288,7 +283,7 @@ begin
       C.Sessao(T,
         procedure
         begin
-          M.GravaNoRadio(C, Restaurar);
+          M.GravaNoRadio(C);
         end);
     end,
     function(Ok: Boolean; Msg: string): string
@@ -296,9 +291,8 @@ begin
       if not Ok then
         Exit('A gravação parou: ' + Msg);
       M.Gravou;
-      DoArquivo := False;
       Origem := 'gravado no rádio em ' + FormatDateTime('dd/mm hh:nn', Now);
-      if Bancos then
+      if M.GravouBancos then
         Result := 'Gravado e conferido. Desligue e ligue o rádio: ele monta os bancos na partida.'
       else
         Result := 'Gravado e conferido.';
@@ -336,7 +330,6 @@ begin
   end;
   FMemoria.Free;
   FMemoria := M;
-  DoArquivo := True;
   Origem := 'backup ' + TPath.GetFileNameWithoutExtension(Arquivo);
   Anota('Backup aberto: ' + Arquivo);
 end;

@@ -133,6 +133,9 @@ type
     FOriginal, FAtual: TEstado;
     FDesfazer: TStack<TEstado>;
     FRegistros: TArray<TRegistroDesc>;  // por área: Tamanho 0 = a área não é registro
+    FDoArquivo: Boolean;
+    FCalibracao: TBytes;  // a do rádio, lida na restauração: o Gravou a põe na memória
+    FGravouBancos: Boolean;
     function Onde(Endereco: Cardinal; out Area, Desloc: Integer): Boolean;
     function Vista(const E: TEstado; Area: Integer): TBytes;
     procedure Garante(Area: Integer);
@@ -144,6 +147,7 @@ type
     function Copia(const E: TEstado): TEstado;
     function Mapa(K: Integer): TBytes;
     procedure OrdenaMicGain;
+    function Pedacos(Todos: Boolean): TArray<TGravar>;
   public
     Versao: string;    // o firmware que estava no rádio
     Lida: TDateTime;   // quando, no horário local
@@ -194,9 +198,13 @@ type
     procedure PoeNotas(const N: TArray<TNota>);
     // a gravação: as regras do rádio, o que mudou, e a gravação disso pelo cabo, conferida contra o que o rádio tem
     procedure PreparaGravacao;
-    function Mudancas: TArray<TGravar>;
+    function Mudancas: TArray<TGravar>;  // desde a leitura, ou desde que o backup foi aberto
     function MudouBancos: Boolean;
-    procedure GravaNoRadio(C: TCaboBJ; Restaurar: Boolean);
+    // um backup aberto que ainda não foi para o rádio: gravar o restaura, mesmo sem mudança depois de abrir
+    property DoArquivo: Boolean read FDoArquivo;
+    function PodeGravar: Boolean;
+    procedure GravaNoRadio(C: TCaboBJ);
+    property GravouBancos: Boolean read FGravouBancos;  // a última gravação mexeu nos bancos: o rádio pede a partida
     procedure Gravou;  // o que está no rádio agora é a atual
   end;
 
@@ -753,6 +761,7 @@ begin
   Lida := Now;
   FAtual := Copia(FOriginal);
   FDesfazer.Clear;
+  FDoArquivo := False;
   OrdenaMicGain;
 end;
 
@@ -822,6 +831,11 @@ end;
 function TMemoriaBJ8300.Mudou: Boolean;
 begin
   Result := not Vazia and (Mudancas <> nil);
+end;
+
+function TMemoriaBJ8300.PodeGravar: Boolean;
+begin
+  Result := FDoArquivo or Mudou;
 end;
 
 function TMemoriaBJ8300.Atual(Area: Integer): TBytes;
@@ -1264,8 +1278,9 @@ end;
   vai inteira. Nas de fábrica, o rádio só apaga o setor de 4 KB no bloco que começa nele (0x01E43A68) e grava os outros
   por cima, o que na flash só zera bits: um setor que mudou vai inteiro, do começo, como o driver grava. O bloco do
   rádio de AM, FM e SSB vem da RAM e não da flash: o 0xB000 e o 0xB040 vão se mudaram, e o 0xB080, que só tem 25 B e
-  manda o rádio guardar o bloco, vai depois deles sempre que algo mudou; o resto da área é o log cru e não se grava. }
-function TMemoriaBJ8300.Mudancas: TArray<TGravar>;
+  manda o rádio guardar o bloco, vai depois deles sempre que algo mudou; o resto da área é o log cru e não se grava.
+  Com Todos, vão todos os pedaços que se gravam, mudados ou não: a restauração de um backup. }
+function TMemoriaBJ8300.Pedacos(Todos: Boolean): TArray<TGravar>;
 var
   A: Integer;
   D: Cardinal;
@@ -1282,7 +1297,7 @@ begin
     begin
       G.Desloc := 0;
       G.Tamanho := AREAS[A].Tamanho;
-      if not CompareMem(@FOriginal[A][0], @FAtual[A][0], AREAS[A].Tamanho) then
+      if Todos or not CompareMem(@FOriginal[A][0], @FAtual[A][0], AREAS[A].Tamanho) then
         Result := Result + [G];
     end
     else if A = AREA_RADIO then
@@ -1292,7 +1307,7 @@ begin
       D := 0;
       while D < 2 * BLOCO do
       begin
-        if not CompareMem(@FOriginal[A][D], @FAtual[A][D], BLOCO) then
+        if Todos or not CompareMem(@FOriginal[A][D], @FAtual[A][D], BLOCO) then
         begin
           G.Desloc := D;
           Result := Result + [G];
@@ -1313,12 +1328,22 @@ begin
       begin
         G.Desloc := D;
         G.Tamanho := Min(SETOR, AREAS[A].Tamanho - D);
-        if not CompareMem(@FOriginal[A][D], @FAtual[A][D], G.Tamanho) then
+        if Todos or not CompareMem(@FOriginal[A][D], @FAtual[A][D], G.Tamanho) then
           Result := Result + [G];
         Inc(D, SETOR);
       end;
     end;
   end;
+end;
+
+function TMemoriaBJ8300.Mudancas: TArray<TGravar>;
+begin
+  Result := Pedacos(False);
+end;
+
+function EhBanco(Area: Integer): Boolean;
+begin
+  Result := (Area >= AREA_CABECALHO) and (Area < AREA_BANCO1 + BANCOS);
 end;
 
 // Quanto de um pedaço gravado se confere: do 0xB080, só os 25 B que o rádio usa (a leitura traz a sobra do buffer).
@@ -1336,55 +1361,83 @@ var
   G: TGravar;
 begin
   for G in Mudancas do
-    if (G.Area >= AREA_CABECALHO) and (G.Area < AREA_BANCO1 + BANCOS) then
+    if EhBanco(G.Area) then
       Exit(True);
   Result := False;
 end;
 
 { Cada pedaço que mudou, conferido antes contra o que o rádio tem: igual ao novo, pula; igual ao lido, grava; nem um
-  nem outro, o rádio mudou desde a leitura, e nada se grava (com Restaurar, um backup aberto, grava assim mesmo). As
-  áreas estendidas vão inteiras, a partir do primeiro bloco, que apaga o setor, e se conferem lendo de volta: um
-  firmware que não grava a área responde o ACK do mesmo jeito. O VFO C não se grava enquanto o C está no lado B do
-  rádio (TRIPLE): ali ele mora nos lugares do B, e o registro é do rádio. }
-procedure TMemoriaBJ8300.GravaNoRadio(C: TCaboBJ; Restaurar: Boolean);
+  nem outro, o rádio mudou desde a leitura, e nada se grava. Um backup aberto se restaura: vão todos os pedaços, sem
+  conferir contra o lido, e grava o que nele é diferente do rádio; a calibração, que é de cada rádio, não se grava, e
+  se lê para a memória ficar como o rádio. As áreas estendidas vão inteiras, a partir do primeiro bloco, que apaga o
+  setor, e se conferem lendo de volta: um firmware que não grava a área responde o ACK do mesmo jeito. O VFO C não se
+  grava enquanto o C está no lado B do rádio (TRIPLE, pelo WATCH que o rádio tem agora): ali ele mora nos lugares do
+  B, e o registro é do rádio. }
+procedure TMemoriaBJ8300.GravaNoRadio(C: TCaboBJ);
 var
   G: TGravar;
-  Gravar: TArray<TGravar>;
-  Conflito: string;
-  Novo, Velho, NoRadio: TBytes;
+  Lista, Gravar: TArray<TGravar>;
+  Conflito, Depois: string;
+  Novo, NoRadio: TBytes;
+  Radio: TEstado;
+  Igual: Boolean;
   D: Cardinal;
 begin
+  Lista := Pedacos(FDoArquivo);
   Gravar := nil;
   Conflito := '';
+  FCalibracao := nil;
+  FGravouBancos := False;
   C.Total := 0;
-  for G in Mudancas do
+  for G in Lista do
     Inc(C.Total, G.Tamanho div BLOCO * 3);
   C.Feito := 0;
-  for G in Mudancas do
+  if FDoArquivo then
   begin
-    if (G.Area = AREA_VFC) and (Vista(FOriginal, AREA_WATCH)[8] <> 0) then
-      raise EConflito.Create(Tr('O C está no lado B do rádio agora (TRIPLE): ali o VFO C é do rádio. Mude o C no ' +
-                                'rádio, ou aperte A/B nele para ir ao A, e leia de novo.',
-                                'C is on side B of the radio right now (TRIPLE): there, VFO C belongs to the radio. ' +
-                                'Change C on the radio, or press A/B on it to move to A, and read again.'));
+    Inc(C.Total, AREAS[AREA_CALIBRACAO].Tamanho div BLOCO);
+    FCalibracao := C.Le(AREAS[AREA_CALIBRACAO].Endereco, AREAS[AREA_CALIBRACAO].Tamanho);
+  end;
+  for G in Lista do
+  begin
     Novo := Copy(FAtual[G.Area], G.Desloc, G.Tamanho);
-    Velho := Copy(FOriginal[G.Area], G.Desloc, G.Tamanho);
     NoRadio := C.Le(AREAS[G.Area].Endereco + G.Desloc, G.Tamanho);
+    Igual := CompareMem(@NoRadio[0], @Novo[0], Util(G));
     // o 0xB080 é que manda o rádio guardar: vai sempre que um bloco do rádio vai
-    if CompareMem(@NoRadio[0], @Novo[0], Util(G)) and
-       not ((G.Area = AREA_RADIO) and (Gravar <> nil) and (Gravar[High(Gravar)].Area = AREA_RADIO)) then
+    if Igual and not ((G.Area = AREA_RADIO) and (G.Desloc = 2 * BLOCO) and (Gravar <> nil) and
+                      (Gravar[High(Gravar)].Area = AREA_RADIO)) then
       Continue;
-    if not CompareMem(@NoRadio[0], @Velho[0], Util(G)) and not Restaurar then
-      Conflito := Conflito + Format(' %.6X', [AREAS[G.Area].Endereco + G.Desloc])
+    if G.Area = AREA_VFC then
+    begin
+      Radio[AREA_WATCH] := C.Le(AREAS[AREA_WATCH].Endereco, AREAS[AREA_WATCH].Tamanho);
+      if Vista(Radio, AREA_WATCH)[8] <> 0 then
+      begin
+        if FDoArquivo then
+          Depois := Tr('grave de novo', 'write again')
+        else
+          Depois := Tr('leia de novo', 'read again');
+        raise EConflito.CreateFmt(Tr('O C está no lado B do rádio agora (TRIPLE): ali o VFO C é do rádio. Mude o C ' +
+                                     'no rádio, ou aperte A/B nele para ir ao A, e %s.',
+                                     'C is on side B of the radio right now (TRIPLE): there, VFO C belongs to the ' +
+                                     'radio. Change C on the radio, or press A/B on it to move to A, and %s.'),
+                                  [Depois]);
+      end;
+    end;
+    if Igual or FDoArquivo or CompareMem(@NoRadio[0], @FOriginal[G.Area][G.Desloc], Util(G)) then
+      Gravar := Gravar + [G]
     else
-      Gravar := Gravar + [G];
+      Conflito := Conflito + Format(' %.6X', [AREAS[G.Area].Endereco + G.Desloc]);
   end;
   if Conflito <> '' then
     raise EConflito.CreateFmt(Tr('O rádio mudou desde a leitura (em%s). Nada foi gravado: leia o rádio de novo.',
                                  'The radio changed since it was read (at%s). Nothing was written: read the radio ' +
                                  'again.'), [Conflito]);
+  // o progresso daqui em diante: gravar, e ler de volta as estendidas
+  C.Total := C.Feito;
+  for G in Gravar do
+    Inc(C.Total, G.Tamanho div BLOCO * Cardinal(IfThen(Estendido(AREAS[G.Area].Endereco), 2, 1)));
   for G in Gravar do
   begin
+    FGravouBancos := FGravouBancos or EhBanco(G.Area);
     D := 0;
     while D < G.Tamanho do
     begin
@@ -1433,7 +1486,15 @@ end;
 
 procedure TMemoriaBJ8300.Gravou;
 begin
+  // restaurou um backup: a calibração que vale é a do rádio
+  if FCalibracao <> nil then
+  begin
+    FAtual[AREA_CALIBRACAO] := FCalibracao;
+    FCalibracao := nil;
+  end;
   FOriginal := Copia(FAtual);
+  FDoArquivo := False;
+  OrdenaMicGain;
 end;
 
 { O arquivo: a marca "TEMPRA" 0 1, o modelo, a versão do firmware e a data (texto com 1 byte de tamanho), as áreas
@@ -1547,6 +1608,7 @@ begin
   FOriginal := Novos;
   FAtual := Copia(FOriginal);
   FDesfazer.Clear;
+  FDoArquivo := True;
   Versao := NovaVersao;
   Lida := ISO8601ToDate(Data, False);
   OrdenaMicGain;

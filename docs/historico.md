@@ -5,6 +5,30 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link — 28/11 — o backup aberto restaura
+
+Um usuário mudou canais e bancos no Tempra Link, mexeu no rádio e, ao gravar, ouviu do programa que o rádio tinha mudado
+desde a leitura. Salvou um backup, leu o rádio de novo e abriu o backup: tudo apareceu, mas o **Gravar no rádio** ficou
+apagado, e mudando o nome de um canal foi só aquele canal, sem os bancos. O `Abre` punha o backup como o lido e como o
+atual ao mesmo tempo, e a gravação manda o que difere entre os dois: num backup aberto, nada. O "restaurar" de antes só
+pulava a conferência contra o lido.
+
+- **Um backup aberto se restaura:** o **Gravar no rádio** vale logo ao abrir, mesmo sem mudança, e vão todos os pedaços
+  que se gravam; o que o rádio já tem igual pula, e o resto vai por cima (canais, ajustes, bancos, textos, DTMF, VFOs,
+  memórias do rádio e ROGER). A calibração, que é de cada rádio, não se grava: ela se lê, e a memória fica com a do
+  rádio (o DEFAULT do MIC GAIN depende dela). A pergunta antes de gravar diz que é uma restauração.
+- **O VFO C com o C no lado B** (TRIPLE) se confere pelo WATCH que o rádio tem na hora, e não pelo do backup ou da
+  leitura, e só quando o VFO C precisa mesmo ir.
+- **O aviso de desligar e ligar o rádio** sai do que foi gravado de verdade.
+- **O texto da página Backup** cresce com ele: a frase nova, a do que a restauração grava, cortava a última linha.
+
+O app do celular ganhou o mesmo, e o Tempra Link do UV-17L também. O teste novo segue o caminho do usuário (as
+mudanças, o rádio mexido, o conflito, o backup, a releitura e o backup aberto) e confere o rádio simulado byte a byte
+com o backup, a calibração do rádio e que uma segunda restauração não grava nada; com o código de antes, 6 das 10
+conferências reprovam. Numa cópia do programa com o rádio simulado, pela tela: o botão aceso ao abrir o backup, a
+pergunta da restauração, "Gravado e conferido" e a releitura com o canal que só o backup tinha. No rádio, nada ainda.
+Entra no próximo Tempra Link.
+
 ## Tempra Link 1.2 — 28/11 — o Tempra Link do release V4.3T
 
 A pedido do dono, o Tempra Link 1.2 passa a ser o do
