@@ -5,6 +5,32 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v182 — Nov 29 — the bank label always, and blue (V4.4T, in test)
+
+The owner tested v181 on the radio: each watch's banks worked, but with his 6 banks on in all three the label did not
+show (the watches had the same banks), and it showed on all of them as soon as one changed. He asked for the label
+always, with `ALL` also when every bank that has channels is on, and in a colour of its own.
+
+- **The label always**, right after the power, on a blue background (`#1d4f91`), outside the power colours: `BK03` with
+  one bank, `BK+` with more than one, `ALL` with no bank on or with every bank that has channels on. The remote control
+  shows it the same way.
+- **The every-bank-on mark** lives in byte 7 of the banks header (it was the reserved one, written as 0): one bit per
+  watch and bit 3 for "mark made". The radio redoes it at boot and whenever the banks change from the menu (ACTIVE,
+  CHANNELS and DELETE), reading each bank's map against the channels that exist, and only writes the header when the
+  mark changes. The old 10-byte header comes out in the new format at the first boot. The old firmware, Tempra Link and
+  CHIRP copy the byte as it is.
+- **The space** (the mark cost about 170 B, with 16 free): equal option lists became one under other names (the
+  COMPRESSOR's, the EXPANDER's and the MODEM GAIN's; the MIC AGC's, the DE-EMPHASIS's and the DECODE's), and so did the
+  texts repeated across files (the lists' `DEFAULT`, `CALLSIGN`, `SAVE`, `NAME`, `CH NAME`, `RADIO` and the radio
+  settings' names); the eight modem registers when the MESSAGES screen opens come from a table, in the same order; and
+  three small routines moved to `.livre`. The colour is picked inside the label routine, without changing the stack. Every
+  preview scene without the label row came out equal pixel by pixel.
+- `BJ8300_BANK.anc` (outside `firmware/releases/`): sha256 `96dcb98fcb5c8f0b9b94d76c0eafe33a1ec0a952bb520065f2cc5e11df8f11b7`.
+
+Tested on the PC: the build checks everything (`RESULTADO: tudo certo`, the stack at the three roots at the stock 740,
+620 and 696 B), the firmware tests, the preview (the 60 scenes with the label row changed only in it), the remote
+control snapshot, Tempra Link's tests and CHIRP's. On the radio, nothing yet.
+
 ## Diagnostic — Nov 29 — the volume knob (not released)
 
 On top of v181, the MESSAGES screen replaced with a reading of the slow ADC's channels 0 to 14 (the mean and the peak to

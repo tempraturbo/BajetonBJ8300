@@ -276,7 +276,8 @@ struct cabeca {
     u16 marca[2];                          /* "BNK3" */
     u16 ativos;                            /* um bit por banco ligado: os do A */
     u8 escolhido;                          /* banco em que os outros dois itens mexem */
-    u8 reservado;
+    u8 todos;                              /* v182: o bit w, a vigia w tem ligados todos os bancos com canais; o bit 3,
+                                            * a marca ja foi feita (era o reservado, gravado em 0) */
     u16 soma10;                            /* a soma dos 8 de cima: o registro de 10 B de antes */
     u16 ativos_b, ativos_c;                /* os do B e os da C */
     u16 soma;
@@ -429,7 +430,7 @@ NA_LIVRE_COD static int le_cabeca(struct cabeca *c)
     return 1;
 }
 
-static void grava_cabeca(struct cabeca *c)
+NA_LIVRE_COD static void grava_cabeca(struct cabeca *c)   /* v182: no .livre, que a marca coube */
 {
     c->soma10 = soma_de((const u8 *)c, 8);
     grava_registro(SETOR_CAB, c, sizeof *c);
@@ -565,7 +566,7 @@ NA_LIVRE_COD __attribute__((noinline)) static void filtra(int reconstruir, unsig
 
 /* Os mapas com os bancos da vigia em evidencia: o que a navegacao, a busca e a digitacao do numero
  * consultam (v181; ate a v180 os bancos ligados eram os mesmos nas tres vigias). */
-static void aplica_filtro(int reconstruir)
+NA_LIVRE_COD static void aplica_filtro(int reconstruir)   /* v182: no .livre */
 {
     filtra(reconstruir, MASCARA_EVIDENCIA());
 }
@@ -574,7 +575,7 @@ static void aplica_filtro(int reconstruir)
  * evidencia, o lado de fora pularia para um canal dos bancos do outro. Com mascaras diferentes, ela roda com a
  * uniao das duas (0 = todos os canais) e os mapas voltam aos da vigia em evidencia depois. Passam por aqui as
  * chamadas de fabrica que rodam fora da partida (o SAVE, a tecla VFO/MR e o nibble do modo, montar.py) e as nossas. */
-static unsigned filtra_uniao(void)
+NA_LIVRE_COD static unsigned filtra_uniao(void)   /* v182: no .livre */
 {
     unsigned a = mascara_do_lado(0), b = mascara_do_lado(1);
 
@@ -600,10 +601,13 @@ void recarrega_lados(void)
  * para o proximo que vale, e a recarga traz os dois lados (pede o redesenho pelo REVALIDA, como
  * antes). Desde a v181 cada lado contra os bancos da vigia dele. No modo por zona fica o REVALIDA
  * do lado em evidencia, como ate a v37. */
+static unsigned marca_todos(void);
+
 static void revalida_lados(void)
 {
     unsigned l;
 
+    marca_todos();                         /* v182: a marca dos bancos todos ligados */
     if (MODO_ZONA == 0) {
         aplica_filtro(1);
         REVALIDA();
@@ -653,6 +657,7 @@ void gancho_partida(void)
     aplica_agc();                          /* e do AGC dela (v113) */
     if (watch_vista() == WATCH_SINGLE)     /* no SINGLE a dupla escuta fica desligada (WATCH, abaixo) */
         TDR = 0;
+    marca_todos();                         /* v182: o que mudou pelo cabo enquanto ele estava desligado */
     aplica_filtro(0);
     /* So o lado em evidencia: a partida ja recarregou os dois lados (0x01E56A9E), e uma segunda
      * recarga aqui pediria mais redesenho por cima do logo. */
@@ -1532,7 +1537,7 @@ NA_LIVRE_COD __attribute__((noinline)) static void troca_vigia(void)
 NA_LIVRE_COD void gancho_ab(void)
 {
     troca_vigia();
-    if (!banco_etiqueta(0))
+    if (!(banco_etiqueta(0) & 0x40))
         return;
     aplica_filtro(1);
     REVALIDA();
@@ -1695,12 +1700,14 @@ NA_LIVRE_COD u16 agc_le(void)
 #define MARCA_PORTA    0xE8
 #define NIVEL_DEFAULT  1                   /* OFF, DEFAULT, LOW, MID, HIGH: a NOISE GATE e a NR (v80) */
 DADO_NA_LIVRE const char titulo_expansor[] = "EXPANDER";
-DADO_NA_LIVRE const char *const expansor_opcoes[4] = {"OFF", "LOW", "MID", "HIGH"};
+/* v182: a mesma lista do COMPRESSOR, por outro nome (e a do MODEM GAIN, mensagem.c) */
+extern const char *const expansor_opcoes[4] __attribute__((alias("compressor_opcoes")));
+extern const char *const modem_ganho_opcoes[4] __attribute__((alias("compressor_opcoes")));
 DADO_NA_LIVRE const char titulo_porta[] = "NOISE GATE";
 /* No menu, em ordem de quanto cortam (v82); o codigo gravado continua 0 OFF, 1 DEFAULT, 2 LOW, 3 MID e
  * 4 HIGH. A porta: LOW (32) < DEFAULT (64) < MID (76) < HIGH (88) - a posicao troca o DEFAULT e o LOW, nos
  * dois sentidos. */
-DADO_NA_LIVRE const char *const porta_opcoes[5] = {"OFF", "LOW", "DEFAULT", "MID", "HIGH"};
+DADO_NA_LIVRE const char *const porta_opcoes[5] = {"OFF", "LOW", mic_padrao, "MID", "HIGH"};   /* v182: o DEFAULT, um so */
 DADO_NOS_MORTOS(1) static const u8 porta_ordem[5] = {0, 2, 1, 3, 4};   /* v178: fora do .livre */
 /* O nivel e o limiar: quanto maior, mais corta (v80: o HIGH em 160 deixava o radio mudo; v81: MID 76, HIGH 88) */
 DADO_NOS_MORTOS(23) static const u8 porta_nivel[5] = {0, 64, 32, 76, 88};   /* 0: o bit 8 desligado; v178: fora do .livre */
@@ -1733,7 +1740,9 @@ NA_LIVRE_COD u16 porta_menu_le(void)                /* a posicao no menu */
  * de-enfase de fabrica desligada; o bit 9 nao muda nada que se ouca (o corte em 3 kHz que a gravacao mostra
  * fica). ON e o de fabrica; OFF deixa o audio de FM sem a de-enfase. */
 DADO_NA_LIVRE const char titulo_deenfase[] = "DE-EMPHASIS";
-DADO_NA_LIVRE const char *const deenfase_opcoes[2] = {"ON", "OFF"};
+/* v182: a mesma lista do MIC AGC, por outro nome (e a do DECODE do APRS, mensagem.c) */
+extern const char *const deenfase_opcoes[2] __attribute__((alias("agc_opcoes")));
+extern const char *const aprs_decode_opcoes[2] __attribute__((alias("agc_opcoes")));
 
 NA_LIVRE_COD u16 deenfase_le(void)                  /* 0 ON (o de fabrica), 1 OFF */
 {
@@ -1832,12 +1841,12 @@ NA_LIVRE_COD void porta_grava(void)
 const char titulo_eq_graves[] = "EQ BASS";       /* o mesmo nas pastas AUDIO e MIC: o conferir.py acha o item
                                                   * pelo titulo e pelo set */
 const char titulo_eq_agudos[] = "EQ TREBLE";
-const char *const eq_graves_rx_opcoes[8] = {"DEFAULT", "-3 dB", "-2 dB", "0 dB", "+1 dB", "+2 dB", "+3 dB",
+const char *const eq_graves_rx_opcoes[8] = {mic_padrao, "-3 dB", "-2 dB", "0 dB", "+1 dB", "+2 dB", "+3 dB",
                                             "+4 dB"};
-const char *const eq_agudos_rx_opcoes[6] = {"DEFAULT", "-1 dB", "+1 dB", "+2 dB", "+3 dB", "+4 dB"};
-const char *const eq_graves_tx_opcoes[8] = {"DEFAULT", "-3 dB", "-2 dB", "-1 dB", "+1 dB", "+2 dB", "+3 dB",
+const char *const eq_agudos_rx_opcoes[6] = {mic_padrao, "-1 dB", "+1 dB", "+2 dB", "+3 dB", "+4 dB"};
+const char *const eq_graves_tx_opcoes[8] = {mic_padrao, "-3 dB", "-2 dB", "-1 dB", "+1 dB", "+2 dB", "+3 dB",
                                             "+4 dB"};
-const char *const eq_agudos_tx_opcoes[7] = {"DEFAULT", "-1 dB", "0 dB", "+1 dB", "+2 dB", "+3 dB", "+4 dB"};
+const char *const eq_agudos_tx_opcoes[7] = {mic_padrao, "-1 dB", "0 dB", "+1 dB", "+2 dB", "+3 dB", "+4 dB"};
 static const u16 eq_graves[8][2] = {{0x935A, 0x2EFF}, {0x920B, 0x3010}, {0x91C1, 0x3040}, {0x9009, 0x31A9},
                                     {0x8F90, 0x31F3}, {0x8F46, 0x31E7}, {0x8ED8, 0x3232}, {0x8D8F, 0x3359}};
 static const u16 eq_agudos[6] = {0xFA02, 0xF50B, 0xE61C, 0xDF22, 0xD42D, 0xCC35};
@@ -1902,7 +1911,7 @@ __attribute__((noinline)) static void eq_grava(unsigned k)
 #define GANHO_MAX      0xA5
 #define GANHO_MIN      0xA4
 DADO_NA_LIVRE const char titulo_rx_ganho[] = "RX GAIN";
-DADO_NA_LIVRE const char *const rx_ganho_opcoes[3] = {"MIN", "DEFAULT", "MAX"};
+DADO_NA_LIVRE const char *const rx_ganho_opcoes[3] = {"MIN", mic_padrao, "MAX"};
 DADO_NOS_MORTOS(32) static const u16 agc_degraus[3][5] = {   /* no .vozes da v128 a v174, no mortos32 desde a v175 */
     {0x0108, 0x0109, 0x0169, 0x016B, 0x0008},   /* MIN: -79, -73, -58, -46 e -82 dB */
     {0x0318, 0x033A, 0x03DB, 0x03DF, 0x0210},   /* o 0x10 a 0x14 da partida: -57, -40, -17, -2 e -71 dB */
@@ -2076,7 +2085,7 @@ NA_LIVRE_COD unsigned busca_sinal(void)
 FIRMWARE(NR_INICIA, 0x01E245F8);    unsigned NR_INICIA(u8 *, unsigned, unsigned, unsigned);
 #define REDUCAO_RUIDO  (*(volatile u8 *)0x00014BDE)
 /* No menu, em ordem de quanto cortam (v82): LOW < MID < DEFAULT < HIGH, pela tabela do piso e da forca */
-DADO_NA_LIVRE const char *const nr_opcoes[5] = {"OFF", "LOW", "MID", "DEFAULT", "HIGH"};
+DADO_NA_LIVRE const char *const nr_opcoes[5] = {"OFF", "LOW", "MID", mic_padrao, "HIGH"};
 DADO_NOS_MORTOS(5) static const u8 nr_codigo[5] = {0, 2, 3, 1, 4};   /* a posicao no menu -> o codigo; v178: fora do .livre */
 DADO_NOS_MORTOS(28) static const u8 nr_posicao[5] = {0, 3, 1, 2, 4};   /* o codigo -> a posicao no menu; v178: fora do .livre */
 __attribute__((section(".reserva.bancos"))) static const u32 nr_piso[3] = {0x3DCCCCCD, 0x3D4CCCCD, 0x3C23D70A};    /* 0,1 0,05 0,01; v178: fora do .livre */
@@ -2634,19 +2643,35 @@ unsigned banco_tem(unsigned b, unsigned canal)
     return mapa >> (canal & 7) & 1;
 }
 
-/* Com os mapas sem filtro: algum canal que existe esta no banco? */
-static unsigned banco_tem_canal(unsigned b)
+/* v182: a marca de cada vigia que tem ligados todos os bancos com algum canal (a etiqueta mostra ALL, como sem banco
+ * nenhum). Remonta os mapas sem filtro (quem chama filtra depois) e devolve os bancos com algum canal que existe, um bit
+ * cada: o mapa de cada banco um byte por vez, ate achar um canal (sem buffer na pilha: o .text nao tinha os bytes). O cabecalho so se grava
+ * quando a marca muda; sem cabecalho, nenhum banco esta ligado. O byte era o reservado, gravado em 0: o firmware de antes
+ * e os programas o copiam como esta, e o cabecalho de 10 B de antes, sem o bit 3, sai no formato novo na primeira
+ * partida. */
+static unsigned marca_todos(void)
 {
-    u8 pedaco[TAM_PEDACO];
-    unsigned off, i;
+    struct cabeca c;
+    unsigned b, i, f, cheios = 0;
+    u8 x;
 
-    for (off = 0; off < TAM_MAPA; off += TAM_PEDACO) {
-        LE_FLASH(POS_MAPA(b) + off, pedaco, sizeof(pedaco));
-        for (i = 0; i < sizeof(pedaco); i++)
-            if (pedaco[i] & MAPA_EXISTE[off + i])
-                return 1;
+    reconstroi_mapas();
+    for (b = 0; b < NUM_BANCOS; b++)
+        for (i = 0; i < TAM_MAPA; i++) {
+            LE_FLASH(POS_MAPA(b) + i, &x, 1);
+            if (x & MAPA_EXISTE[i]) {
+                cheios |= 1u << b;
+                break;
+            }
+        }
+    if (le_cabeca(&c)) {
+        f = 8 | !(cheios & ~c.ativos) | !(cheios & ~c.ativos_b) << 1 | !(cheios & ~c.ativos_c) << 2;
+        if (c.todos != f) {
+            c.todos = (u8)f;
+            grava_cabeca(&c);
+        }
     }
-    return 0;
+    return cheios;
 }
 
 /* O OK do ACTIVE: troca o banco na vigia em evidencia; sem canais, ele nao liga, e devolve 0. */
@@ -2656,21 +2681,15 @@ unsigned banco_liga(unsigned n)
     unsigned bit = 1u << n, muda;
     u16 *m = &MASCARA(&c, vigia_do_lado(LADO_B != 0));
 
+    muda = marca_todos() & bit;            /* v182: antes de ler o cabecalho, que ela pode regravar */
     le_cabeca(&c);
-    reconstroi_mapas();
-    muda = (*m & bit) || banco_tem_canal(n);
+    muda |= *m & bit;
     if (muda) {
         *m = (u16)(*m ^ bit);
         grava_cabeca(&c);
     }
     revalida_lados();
     return muda;
-}
-
-/* Depois de apagar um canal: pode ter sido o ultimo a vista. */
-void banco_refiltra(void)
-{
-    revalida_lados();
 }
 
 /* O DELETE das listas (mensagem.c): o DELCH de fabrica revalida os dois lados contra os mapas, como a recarga, e roda
@@ -2684,24 +2703,28 @@ void banco_apaga(void)
     revalida_lados();
 }
 
-/* A etiqueta do banco na linha de informacoes (v181, tela.c), quando as vigias nao tem os mesmos bancos: 0x80 mais 0
- * com todos os canais, o banco (1 a 16) com um so, ou 17 com mais de um, os da vigia (0 A, 1 B, 2 C, a letra do
- * cartao); 0 sem etiqueta. A vigia vem de quem chama, e nao do registro do WATCH: a tela esta no caminho mais fundo
- * da pilha, e ele seria mais um quadro. */
+/* A etiqueta do banco na linha de informacoes (v181, tela.c), sempre desde a v182: 0x80 mais 0 (ALL) sem banco ligado
+ * ou com todos os bancos com canais ligados, o banco (1 a 16) com um so, ou 17 (BK+) com mais de um, os da vigia (0 A,
+ * 1 B, 2 C, a letra do cartao); mais 0x40 com bancos diferentes nas vigias (a troca de vigia so refiltra assim). A
+ * vigia vem de quem chama, e nao do registro do WATCH: a tela esta no caminho mais fundo da pilha, e ele seria mais um
+ * quadro. */
 NA_LIVRE_COD unsigned banco_etiqueta(unsigned vigia)
 {
     struct cabeca c;
-    unsigned m, n = 0;
+    unsigned m = 0, n = 0, e = 0x80;
 
     /* direto do chip, e nao pelo le_cabeca: dois quadros a menos no fundo da pilha da tela. O cabecalho de 10 B de
-     * antes (a soma do fim errada) e o das tres vigias com os mesmos bancos: 0, como o invalido. */
+     * antes, que so o firmware de antes grava, a partida ja passou ao formato novo (marca_todos). */
     LE_FLASH(SETOR_CAB, &c, sizeof c);
-    if (!marca_ok(c.marca, MARCA_CAB) || c.soma != soma_de((const u8 *)&c, sizeof c - 2)
-        || (c.ativos == c.ativos_b && c.ativos == c.ativos_c))
-        return 0;
-    for (m = MASCARA(&c, vigia); m >> n > 1; n++)
+    if (marca_ok(c.marca, MARCA_CAB) && c.soma == soma_de((const u8 *)&c, sizeof c - 2)) {
+        if (c.ativos != c.ativos_b || c.ativos != c.ativos_c)
+            e = 0xC0;
+        if (!(c.todos >> vigia & 1))
+            m = MASCARA(&c, vigia);
+    }
+    for (; m >> n > 1; n++)
         ;
-    return 0x80 | (!m ? 0 : m & (m - 1) ? 17 : n + 1);
+    return e | (!m ? 0 : m & (m - 1) ? 17 : n + 1);
 }
 
 
@@ -2713,7 +2736,7 @@ void banco_canal(unsigned k, unsigned canal)
     le_banco(k, &b);
     b.canais[canal >> 3] ^= (u8)(1u << (canal & 7));
     grava_banco(k, &b);
-    banco_refiltra();
+    revalida_lados();                      /* pode ter sido o ultimo a vista */
 }
 
 /* O nome do editor; em branco, o banco volta ao de fabrica (le_nome). Separada do set (v38): a estrutura do banco

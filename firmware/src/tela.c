@@ -103,6 +103,7 @@ FIRMWARE(ENVIA, 0x01E3ADBC);   void ENVIA(void);
 #define COR_CHIP_CANAL_B   0x08E3u   /* #0f1f18 */
 #define COR_SEG_FUNDO_B    0x21E6u   /* #223f32 */
 #define COR_BRANCO         0xFFFFu
+#define COR_CHIP_BANCO     0x1A71u   /* #1d4f91: o fundo da etiqueta dos bancos (v182), azul, fora das cores da potencia */
 
 /* Geometria: barra de cima, cartao do lado em evidencia (68 linhas) e faixa do outro (38). */
 #define ALTURA_ESTADO   16
@@ -494,9 +495,13 @@ static COLADA void medidor_texto(unsigned x, unsigned y, unsigned altura, unsign
 
 /* Uma etiqueta da linha de informacoes, se couber ate x 152; se nao couber, nenhuma depois dela cabe
  * (devolve 160). Devolve onde a proxima comeca. */
+/* v182: os bancos no fundo azul deles. BK03, BK+ e ALL sao os unicos textos daqui com K ou L na segunda letra (os outros: AM,
+ * FM, N, +, -, CT, DCS, AIR, R, T, SC, SCR e Z03). */
 static unsigned info(unsigned x, unsigned y, const char *s)
 {
-    return x + largura(s, 1) + 6 <= 152 ? etiqueta(x, y, s, COR_CHIP_CANAL, COR_TEXTO, 0) : 160;
+    unsigned b = (u8)(s[1] - 'K') <= 1;
+
+    return x + largura(s, 1) + 6 <= 152 ? etiqueta(x, y, s, b ? COR_CHIP_BANCO : COR_CHIP_CANAL, COR_TEXTO, 0) : 160;
 }
 
 /* As etiquetas da linha de informacoes do lado em evidencia, da esquerda para a direita, enquanto couberem. A da
@@ -507,9 +512,9 @@ SEPARADA static void informacoes(const struct estado *e, unsigned y, unsigned no
     /* v181: as duas fora do .livre, nas sobras do .mortos32 e do fim da imagem */
     __attribute__((section(".mortos32.tela.rodata"))) static const u16 fundos[3] = {COR_CHIP_VERMELHO, COR_CHIP_AMBAR, COR_CHIP_RX};
     __attribute__((section(".fim.tela.rodata"))) static const u16 cores[3] = {COR_SEG_VERMELHO, COR_TEXTO_AMBAR, COR_TEXTO_RX};
-    /* v181: os bancos da vigia em evidencia (a linha e so dela), quando as vigias nao tem os mesmos, desenhados logo
-     * depois da potencia, para caber sempre: BK03 com um banco, BK+ com mais de um, ALL com todos os canais. Pedidos
-     * aqui, e nao no le_estado (chamando o bancos.c, ele faria os chamadores dele guardarem mais registradores), e
+    /* v181: os bancos da vigia em evidencia (a linha e so dela), desde a v182 sempre, desenhados logo depois da
+     * potencia, para caber sempre: BK03 com um banco, BK+ com mais de um, ALL sem banco ou com todos os bancos com
+     * canais ligados. Pedidos aqui, e nao no le_estado (chamando o bancos.c, ele faria os chamadores dele guardarem mais registradores), e
      * antes de tudo, com so os argumentos vivos. */
     unsigned n = banco_etiqueta(LETRA(e, e->evidencia)), x = 8;
     const struct lado *l = &e->lado[e->evidencia];
@@ -517,10 +522,8 @@ SEPARADA static void informacoes(const struct estado *e, unsigned y, unsigned no
 
     if (l->potencia < 3)
         x = etiqueta(x, y, potencias[l->potencia], fundos[l->potencia], cores[l->potencia], 0);
-    if (n) {
-        n &= 0x7F;
-        x = info(x, y, n == 17 ? "BK+" : !n ? "ALL" : (numero(junta(zona, "BK"), n, 2), zona));
-    }
+    n &= 0x3F;                             /* sem o 0x80 e o 0x40 (bancos diferentes): ha sempre etiqueta */
+    x = info(x, y, n == 17 ? "BK+" : !n ? "ALL" : (numero(junta(zona, "BK"), n, 2), zona));
     x = info(x, y, l->am ? "AM" : "FM");
     if (l->estreito)
         x = info(x, y, "N");

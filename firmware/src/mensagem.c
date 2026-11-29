@@ -2457,13 +2457,15 @@ NA_RESERVA static void lista_titulo(const char *t)
 /* O EXIT na pergunta e no aviso de dentro da lista volta a lista, e no editor vazio (ou segurado) tambem, sem gravar
  * nada; nos canais de um banco, volta aos bancos, nele. O aviso de abertura e a lista sem banco aberto ficam para o
  * EXIT de fabrica. Quem chama redesenha: o motor aqui dentro passaria do limite da pilha da interface. */
+extern const char titulo_salva[], titulo_nome[], titulo_ch_nome[];   /* bancos.c (v182: os nomes, um so) */
+
 NA_RESERVA u32 lista_cancela(void)
 {
     if (MENU_TIPO == TIPO_EDITOR) {
         unsigned item = lista_item();
 
         editor_fecha();
-        lista_titulo(item == ITEM_SAVE ? "SAVE" : item == ITEM_NOME || NO_RADIO ? "NAME" : "CH NAME");
+        lista_titulo(item == ITEM_SAVE ? titulo_salva : item == ITEM_NOME || NO_RADIO ? titulo_nome : titulo_ch_nome);
     } else if (MENU_TIPO == TIPO_LISTA) {
         if (!BANCO_ABERTO)
             return 0;
@@ -2809,7 +2811,7 @@ typedef char confere_ack[__builtin_offsetof(struct registro_rx, para) == ACK_PAR
 #define DECODE_APRS  RAM(u8, 0x00014BEB)
 #define DECODE_OFF   0xB1
 const char titulo_aprs_decode[] = "DECODE";
-const char *const aprs_decode_opcoes[2] = {"ON", "OFF"};
+/* as opcoes (ON, OFF): as do MIC AGC, por outro nome (bancos.c, v182) */
 
 u16 aprs_decode_le(void)
 {
@@ -2829,7 +2831,7 @@ void aprs_decode_grava(void)
 #define GANHO_MODEM  RAM(u8, 0x00014BE9)
 #define GANHO_MARCA  0xA0
 const char titulo_modem_ganho[] = "MODEM GAIN";
-const char *const modem_ganho_opcoes[4] = {"OFF", "LOW", "MID", "HIGH"};   /* MID como os outros (v82) */
+/* as opcoes (OFF, LOW, MID, HIGH; MID como os outros, v82): as do COMPRESSOR, por outro nome (bancos.c, v182) */
 
 NOS_MORTOS(6) static unsigned ganho_modem(void)
 {
@@ -3165,14 +3167,19 @@ void aprs_rx_grava(void)
         TELA_APRS = TELA_MORSE;            /* o historico dele, ate sair */
         mrx_comeca(MRX, morse_wpm_le() + 5);
     } else {
-        REG_W(0x70, 0x00E0);               /* o FSK ligado, com o ganho do roger TONE1200 */
-        REG_W(0x72, 0x3065);               /* 1200 bps */
-        REG_W(0x58, MODEM_RX | ganho_modem() << 8);
-        REG_W(0x5C, 0xAA30);               /* sem o CRC do chip */
-        REG_W(0x5D, 0xFFE0);               /* 2048 bytes */
-        REG_W(0x5E, 0x0204);               /* quase cheia com 4 palavras */
-        REG_W(0x3F, 0x3002);               /* avisos: sync, quase cheia, fim */
-        REG_W(0x02, 0);
+        /* o modem, na ordem de sempre, de uma tabela (v182: o espaco); o 0x58 leva o ganho do MODEM GAIN */
+        static const u16 modem[8][2] = {
+            {0x70, 0x00E0},                /* o FSK ligado, com o ganho do roger TONE1200 */
+            {0x72, 0x3065},                /* 1200 bps */
+            {0x58, MODEM_RX},
+            {0x5C, 0xAA30},                /* sem o CRC do chip */
+            {0x5D, 0xFFE0},                /* 2048 bytes */
+            {0x5E, 0x0204},                /* quase cheia com 4 palavras */
+            {0x3F, 0x3002},                /* avisos: sync, quase cheia, fim */
+            {0x02, 0}};
+
+        for (k = 0; k < 8; k++)
+            REG_W(modem[k][0], modem[k][1] | (k == 2 ? ganho_modem() << 8 : 0));
         filtro_rx(!num[0], era3);          /* desligado, a saida dele (o canal e os menus) nao muda nada */
         fsk_rx_arma(0);
         hdlc_comeca(&h, q, sizeof q);

@@ -108,7 +108,7 @@ unsigned em_canal(void)
     return previa_canal;
 }
 
-/* v181: a etiqueta do banco, quando as vigias nao tem os mesmos bancos (bancos.c): 0 sem ela */
+/* v181: a etiqueta do banco (bancos.c); desde a v182 sempre: 0 (ou 0x80) e o ALL */
 static unsigned previa_banco;
 unsigned banco_etiqueta(unsigned vigia)
 {
@@ -202,7 +202,8 @@ int main(int argc, char **argv)
     tela_b();
     tela_b_medidor(0, 6, 0);           /* o RX desenha o degrau 2 (nivel 6) */
     grava("1-a-em-evidencia-recebendo");
-    /* v181: as vigias com bancos diferentes, a etiqueta dos da vigia em evidencia: um banco, mais de um, todos */
+    /* v181: a etiqueta dos bancos da vigia em evidencia: um banco, mais de um, e o ALL (sem banco, ou com todos os
+     * bancos com canais ligados; desde a v182 a de todas as telas) */
     previa_banco = 0x83;
     tela_b();
     tela_b_medidor(0, 6, 0);

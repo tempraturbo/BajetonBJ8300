@@ -72,6 +72,10 @@ void LE_FLASH(u32 a, void *p, unsigned n)
 
 #include "../src/tela.c"
 
+/* Os textos que o firmware tira do menu do radio (tela.c, fora da previa) e do mensagem.c (v182). */
+const char radio_nome_step[] = "STEP", radio_nome_bw[] = "BW", radio_nome_lna[] = "LNA", radio_nome_bfo[] = "BFO",
+    radio_nome_radio[] = "RADIO", titulo_aprs_ind[] = "CALLSIGN";
+
 /* Os grupos do menu (v53): a previa nao tem a tabela do firmware, e os nomes e as quantidades vem do
  * montar.py (o previa.py gera o menu_grupos.h). */
 #include "menu_grupos.h"

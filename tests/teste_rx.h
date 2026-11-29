@@ -376,6 +376,8 @@ static void RECARREGA_LADOS(void) {}
 /* v181: as de bancos.c que rodam as de fabrica com os bancos das duas vigias a vista; aqui, as de fabrica */
 static void recarrega_lados(void) { RECARREGA_LADOS(); }
 static void banco_apaga(void) { DELCH_FABRICA(); }
+/* v182: os titulos das listas, do bancos.c (um texto so) */
+const char titulo_salva[] = "SAVE", titulo_nome[] = "NAME", titulo_ch_nome[] = "CH NAME";
 static u32 MOTOR_MENU(void) { return 0; }
 static void TEMPO_MENU(void) {}
 static void AUDIO_TX(unsigned x) { (void)x; }

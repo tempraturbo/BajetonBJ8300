@@ -3854,3 +3854,44 @@ conversions, about three times a second. The path is v96's, checked again in the
 With the squelch on (radio silent) and with SQL OFF (the hiss going through the knob), from minimum to maximum, **no
 channel followed the knob**, neither the mean nor the peak to peak. The knob is in the audio path, and its position
 reaches no input the processor reads: showing its level on the screen would need a change on the board.
+
+## 48. The bank label always, and the every-bank-on mark (v182)
+
+Since v182 the label row always shows the banks of the watch in evidence (`banco_etiqueta`, in `bancos.c`): `ALL` with
+no bank on or with every bank that has channels on, `BK03` with one, `BK+` with more than one. Bits 0x80 and 0x40 of
+the value stay: 0x40 says the watches have different banks, and only then does the A/B key refilter (`gancho_ab`).
+
+**Where the mark lives.** Knowing which banks have a channel means reading each one's map (120 B) against the map of the
+channels that exist, and the label is drawn on the deepest path of the interface stack, which is at the stock 740 B:
+reading 16 maps there is out. The count is made when the banks change (`marca_todos`, called by `revalida_lados`, which
+ACTIVE's OK, CHANNELS's OK and DELETE call) and at boot, and the result stays in byte 7 of the header (`0xC1007`, the old
+reserved one): one bit per watch and bit 3 for "mark made". The label already reads the header from flash for the
+banks, and the bit comes along. The firmware's RAM has no free bytes proven for this: `0x15D8A`, between the two maps,
+is the 121st byte of the scan map's array (boot clears both 121-byte arrays together, `0x01E568C4`), and a stock loop
+going through the whole array would see channels that do not exist in it.
+
+**Edge cases.** The header is only written when the mark changes. The old 10-byte header (the checksum of the 14 wrong)
+has the byte at 0, without bit 3, so it comes out in the new format at the first boot, with A's banks on the three
+watches. Tempra Link and CHIRP copy the byte; what they change over the cable counts at the next boot, like the filter.
+
+**The space.** The mark cost about 170 B, with 16 free (6 at the end of the image and 10 in `.livre`). Out came, with
+nothing changing on screen or in the menu:
+
+- three equal option lists became one (`compressor_opcoes`, with `expansor_opcoes` and `modem_ganho_opcoes` as
+  `alias`), and three more (`agc_opcoes`, with `deenfase_opcoes` and `aprs_decode_opcoes`): `montar.py` finds each name
+  at the same address;
+- the texts repeated across files: the lists' `DEFAULT` (`mic_padrao`), `CALLSIGN`, `SAVE`, `NAME` and `CH NAME`
+  (the titles in `bancos.c`) and the radio screen's `RADIO`, `STEP`, `BW`, `LNA` and `BFO` (the radio menu's names, in
+  `.mortos31` and `.mortos33`);
+- the eight modem registers when the MESSAGES screen opens, from a table, in the same order (`0x58` carries the MODEM
+  GAIN);
+- the count of banks with channels reads the map byte by byte, with no buffer on the stack, and `banco_liga` uses the
+  same count;
+- `banco_refiltra` (it only called `revalida_lados`) went away, and `grava_cabeca`, `aplica_filtro` and `filtra_uniao`
+  moved to `.livre`.
+
+The label's colour (`#1d4f91`, the background only) is picked inside `info`, by the text: `BK03`, `BK+` and `ALL` are
+the only ones in that row with `K` or `L` as the second letter. Calling `etiqueta` directly cost about 40 B (it is
+inlined whole into each caller), and a loop drawing the power and the bank in the same call pushed the interface's and
+the signal loop's stacks 16 B over. Result: the end of the image at 3,258 of 3,260 B, `.livre` at 38,878 of 38,884, and
+the interface, signal loop and boot stacks at the stock 740, 620 and 696 B.

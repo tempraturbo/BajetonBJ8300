@@ -45,7 +45,9 @@ backup.
   menu do rádio.
 - **Os bancos ligados de cada vigia** (V4.4T): o cabeçalho tem 16 bytes - os 10 de antes (os ligados do A em 4-5, o
   escolhido em 6 e a soma dos 8 de cima em 8-9, que o firmware de antes confere) e os do B em 10-11, os da C em 12-13 e a
-  soma dos 14 em 14-15. O de 10 bytes, com a soma do fim errada, vale com os do A nas três (o `Vista`); o `Sela` põe as
+  soma dos 14 em 14-15. O byte 7 (era o reservado) é a marca do rádio (v182): o bit de cada vigia que tem ligados
+  todos os bancos com canais, que a etiqueta mostra como `ALL`, e o bit 3 de marca feita. O rádio a refaz na partida e
+  quando os bancos mudam pelo menu; o programa a copia como está. O de 10 bytes, com a soma do fim errada, vale com os do A nas três (o `Vista`); o `Sela` põe as
   duas somas. A grade dos bancos tem uma coluna de ativo por vigia.
 - **As regras do driver** antes de gravar (`sync_out`): o rádio sem zonas (`0x9028` = 1), sem o TRIPLE WATCH quando o
   WATCH é SINGLE, e sem banco ligado que não tenha canal.

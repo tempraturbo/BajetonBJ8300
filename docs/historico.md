@@ -5,6 +5,32 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v182 — 29/11 — a etiqueta dos bancos sempre, e azul (a V4.4T, em teste)
+
+O dono testou a v181 no rádio: os bancos de cada vigia funcionaram, mas com os 6 bancos dele ligados nas três a
+etiqueta não aparecia (as vigias tinham os mesmos bancos), e aparecia em todas assim que uma mudava. Ele pediu a
+etiqueta sempre, com o `ALL` também quando todos os bancos que têm canais estão ligados, e numa cor própria.
+
+- **A etiqueta sempre**, logo depois da potência, num fundo azul (`#1d4f91`), fora das cores da potência: `BK03` com um
+  banco, `BK+` com mais de um, `ALL` sem banco ligado ou com todos os bancos com canais ligados. O controle remoto a
+  mostra igual.
+- **A marca dos bancos todos ligados** mora no byte 7 do cabeçalho dos bancos (era o reservado, gravado em 0): o bit de
+  cada vigia e o bit 3 de marca feita. O rádio a refaz na partida e sempre que os bancos mudam pelo menu (o ACTIVE, o
+  CHANNELS e o DELETE), lendo o mapa de cada banco contra os canais que existem, e só grava o cabeçalho quando ela
+  muda. O cabeçalho de 10 bytes de antes sai no formato novo na primeira partida. O firmware de antes, o Tempra Link e
+  o CHIRP copiam o byte como está.
+- **O espaço** (a marca custou uns 170 B, e sobravam 16): as listas de opções iguais viraram uma só por outro nome (a
+  do COMPRESSOR, a do EXPANDER e a do MODEM GAIN; a do MIC AGC, a da DE-EMPHASIS e a do DECODE), os textos repetidos
+  entre os arquivos também (o `DEFAULT` das listas, o `CALLSIGN`, o `SAVE`, o `NAME`, o `CH NAME`, o `RADIO` e os
+  nomes dos ajustes do rádio), os oito registradores do modem na entrada da tela MESSAGES saem de uma tabela, na
+  ordem de sempre, e três rotinas pequenas foram para o `.livre`. A cor escolhe-se dentro da rotina das etiquetas, sem
+  mudar a pilha. Todas as cenas da prévia que não têm a linha de etiquetas saíram iguais pixel a pixel.
+- `BJ8300_BANK.anc` (fora de `firmware/releases/`): sha256 `96dcb98fcb5c8f0b9b94d76c0eafe33a1ec0a952bb520065f2cc5e11df8f11b7`.
+
+Testado no PC: o build confere tudo (`RESULTADO: tudo certo`, a pilha nas três raízes nos 740, 620 e 696 B da
+fábrica), os testes do firmware, a prévia (as 60 cenas com a linha de etiquetas mudaram só nela), o retrato do
+controle remoto, os testes do Tempra Link e os do CHIRP. No rádio, nada ainda.
+
 ## Diagnóstico — 29/11 — o botão do volume (não lançado)
 
 Sobre a v181, a tela MESSAGES trocada pela leitura dos canais 0 a 14 do ADC lento (a média e o pico a pico de cada um),

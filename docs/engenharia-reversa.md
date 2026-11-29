@@ -3781,3 +3781,43 @@ segundo. O caminho é o da v96, conferido de novo no desmontado de fábrica:
 Com o SQL ligado (rádio calado) e com o SQL em OFF (o chiado passando pelo botão), do mínimo ao máximo, **nenhum canal
 acompanhou o botão**, nem a média nem o pico a pico. O botão é do caminho do áudio, e a posição dele não chega a
 nenhuma entrada que o processador leia: mostrar o nível dele na tela pediria mexer na placa.
+
+## 48. A etiqueta dos bancos sempre, e a marca dos bancos todos ligados (v182)
+
+Desde a v182 a linha de etiquetas mostra sempre os bancos da vigia em evidência (`banco_etiqueta`, no `bancos.c`): `ALL`
+sem banco ligado ou com todos os bancos que têm canais ligados, `BK03` com um, `BK+` com mais de um. Os bits 0x80 e 0x40
+do valor continuam: o 0x40 diz que as vigias têm bancos diferentes, e só então a tecla A/B refiltra (`gancho_ab`).
+
+**Onde mora a marca.** Saber quais bancos têm canal pede ler o mapa de cada um (120 B) contra o mapa dos canais que
+existem, e a etiqueta é desenhada no caminho mais fundo da pilha da interface, que está nos 740 B da fábrica: não dá
+para ler 16 mapas ali. A conta se faz quando os bancos mudam (`marca_todos`, chamada pela `revalida_lados`, que o OK do
+ACTIVE, o do CHANNELS e o DELETE chamam) e na partida, e o resultado fica no byte 7 do cabeçalho (`0xC1007`, o antigo
+reservado): o bit de cada vigia e o bit 3 de marca feita. A etiqueta já lê o cabeçalho da flash para os bancos, e o bit
+vem junto. A RAM do firmware não tem bytes livres provados para isso: o `0x15D8A`, entre os dois mapas, é o 121º byte
+do vetor do mapa da busca (a partida zera os dois vetores de 121 B juntos, `0x01E568C4`), e um laço de fábrica que o
+percorra inteiro veria nele canais que não existem.
+
+**Os casos de borda.** O cabeçalho só se grava quando a marca muda. O de 10 bytes de antes (a soma dos 14 errada) tem o
+byte em 0, sem o bit 3, e por isso sai no formato novo na primeira partida, com os bancos do A nas três vigias. O
+Tempra Link e o CHIRP copiam o byte; o que eles mudam pelo cabo vale na partida seguinte, como o filtro.
+
+**O espaço.** A marca custou uns 170 B, e sobravam 16 (6 no fim da imagem e 10 no `.livre`). Saíram, sem mudar nada na
+tela nem no menu:
+
+- três listas de opções iguais viraram uma (`compressor_opcoes`, com `expansor_opcoes` e `modem_ganho_opcoes` como
+  `alias`), e outras três (`agc_opcoes`, com `deenfase_opcoes` e `aprs_decode_opcoes`): o `montar.py` acha cada nome no
+  mesmo endereço;
+- os textos repetidos entre os arquivos: o `DEFAULT` das listas (o `mic_padrao`), o `CALLSIGN`, o `SAVE`, o `NAME` e o
+  `CH NAME` (os títulos do `bancos.c`) e o `RADIO`, o `STEP`, o `BW`, o `LNA` e o `BFO` da tela do rádio (os nomes do
+  menu do rádio, no `.mortos31` e no `.mortos33`);
+- os oito registradores do modem na entrada da tela MESSAGES, de uma tabela, na mesma ordem (o `0x58` leva o ganho do
+  MODEM GAIN);
+- a conta dos bancos com canais lê o mapa byte a byte, sem buffer na pilha, e o `banco_liga` usa a mesma conta;
+- o `banco_refiltra` (só chamava a `revalida_lados`) saiu, e o `grava_cabeca`, o `aplica_filtro` e o `filtra_uniao`
+  foram para o `.livre`.
+
+A cor da etiqueta (`#1d4f91`, só o fundo) escolhe-se dentro da `info`, pelo texto: `BK03`, `BK+` e `ALL` são os únicos
+daquela linha com `K` ou `L` na segunda letra. Chamar a `etiqueta` direto custava uns 40 B (ela entra inteira em cada
+chamador), e um laço que desenhasse a potência e o banco na mesma chamada passava a pilha da interface e a do laço do
+sinal em 16 B. Ficou: o fim da imagem com 3.258 de 3.260 B, o `.livre` com 38.878 de 38.884, e a pilha da interface, do
+laço do sinal e da partida nos 740, 620 e 696 B da fábrica.

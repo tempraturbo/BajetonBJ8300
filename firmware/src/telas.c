@@ -385,6 +385,8 @@ SEPARADA static void aviso_cena(void)
 
 /* O item aberto: o titulo e as tres linhas do menu, na letra do menu, ou o editor de nome (a barra e o
  * resumo sao desenhados pela cena_telas, ao lado). */
+extern const char titulo_aprs_ind[];   /* mensagem.c: "CALLSIGN" (v182: o mesmo texto) */
+
 SEPARADA static void menu_cena(const struct menu_b *m)
 {
     unsigned r, x = 4, x1 = 154;
@@ -399,7 +401,7 @@ SEPARADA static void menu_cena(const struct menu_b *m)
             x1 = etiqueta(156, TOPO_MENU + 3, modos_editor[EDITOR_MODO - 1], COR_CHIP_AMBAR, COR_TEXTO_AMBAR, 1) - 3;
         if (CAIXA_APRS) {                  /* a caixa da tela MESSAGES (v112): o titulo dela, sem o numero */
             /* v138: sem indicativo, o # abre antes o CALLSIGN (o item 0 da pasta APRS) */
-            junta(s, TELA_APRS & 16 ? "SEND" : CAIXA_APRS != 1 ? "TO" : MENU_NUMERO ? "MESSAGE TO SEND" : "CALLSIGN");
+            junta(s, TELA_APRS & 16 ? "SEND" : CAIXA_APRS != 1 ? "TO" : MENU_NUMERO ? "MESSAGE TO SEND" : titulo_aprs_ind);
         } else {
             if (m->nivel == FORA)
                 numero(s, m->numero, 2);
@@ -760,9 +762,12 @@ SEPARADA static void radio_texto(char *s, unsigned qual)
 /* O radio, sem a barra (a cena_telas a desenha ao lado), so as partes que a janela cruza - o nome,
  * que vem do chip de dados, so e lido quando a faixa dele e desenhada. item: o ajuste em edicao,
  * 0 = a frequencia; mostra: RADIO_NORMAL, RADIO_DIGITANDO ou RADIO_BUSCANDO. */
+/* v182: os nomes dos ajustes no menu do radio (tela.c), um so */
+extern const char radio_nome_step[], radio_nome_bw[], radio_nome_lna[], radio_nome_bfo[], radio_nome_radio[];
+
 SEPARADA static void radio_cena(unsigned item, unsigned mostra)
 {
-    static const char *const rotulo[4] = {"STEP", "BW", "LNA", "BFO"};
+    static const char *const rotulo[4] = {radio_nome_step, radio_nome_bw, radio_nome_lna, radio_nome_bfo};
     char s[16];
     unsigned i, l, e3, nivel = RADIO_SINAL / 6;
 
@@ -902,11 +907,11 @@ static void confere_radio(void)
  * "Radio Initialization / Please Wait...". */
 SEPARADA static void radio_inicio_cena(void)
 {
-    static const char titulo[] = "RADIO", espera[] = "STARTING...";
+    static const char espera[] = "STARTING...";
 
     pinta(3, 44, 157, 92, COR_VERDE);
     pinta(4, 45, 156, 91, COR_CARTAO);
-    texto(80 - largura(titulo, 3) / 2, 52, titulo, 3, COR_VERDE);
+    texto(80 - largura(radio_nome_radio, 3) / 2, 52, radio_nome_radio, 3, COR_VERDE);   /* v182: o nome da pasta */
     texto(80 - largura(espera, 1) / 2, 78, espera, 1, COR_CINZA);
 }
 

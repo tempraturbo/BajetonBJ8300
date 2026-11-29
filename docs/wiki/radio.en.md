@@ -326,9 +326,9 @@ Behaviour details:
 
 - **Each watch with its own banks** (V4.4T): ACTIVE turns on and off the banks of the watch in evidence (A, B or C,
   which the A/B key brings into evidence), and up/down and the scan on it only see their channels. To turn a bank on in
-  several, turn it on in each one. When the watches do not have the same banks, the label row of the side in evidence
-  shows its own right after the power: `BK03` with one bank, `BK+` with more than one, `ALL` with every channel. A
-  header written before V4.4T applies to all three.
+  several, turn it on in each one. The label row of the side in evidence always shows its watch's banks, in a blue
+  label right after the power: `BK03` with one bank, `BK+` with more than one, `ALL` with no bank on or with every bank
+  that has channels on. A header written before V4.4T applies to all three.
 - A bank with **no stored channel** does not turn on, and deleting the last visible channel rebuilds the
   filter: with nothing to show, the radio shows them all.
 - Marking or unmarking a channel **takes effect at once**, no restart.
