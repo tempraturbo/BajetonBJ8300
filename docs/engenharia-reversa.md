@@ -3757,3 +3757,27 @@ remoto leva o valor dela num byte a mais (`RETRATO_VALORES` de 26 para 27).
 
 Ficou: o fim da imagem com 3.254 de 3.260 B, o `.livre` com 38.874 de 38.884, e a pilha da interface, do laço do sinal e
 da partida nos 740, 620 e 696 B da fábrica.
+
+## 47. O botão do volume não chega ao processador (diagnóstico de 29/11)
+
+O dono quis o nível do botão do volume na tela, e tem de ser o do botão (um volume pelas teclas não serve). O firmware
+de fábrica não o lê: o ADC lento só lê a bateria, e o áudio recebido vai do BK4819 ao amplificador sem passar pelo
+JieLi ([seção 24](#o-limite-do-modem-na-recepção-v89-a-v99)). A v96 tinha lido os 15 canais do ADC lento, mas sem girar
+o botão.
+
+Um firmware de diagnóstico sobre a v181 (não lançado, e o código não ficou no repositório) trocou a tela MESSAGES pela
+leitura dos canais 0 a 14 (o 15 é o da PMU), cada um com a média e o pico a pico de 32 conversões, umas três vezes por
+segundo. O caminho é o da v96, conferido de novo no desmontado de fábrica:
+
+- o `adc_sample` (`0x01E35EAA`) põe no CON (`0x1E3100`) `0xF06E | canal << 8` e liga os bits 4 e 6; para os canais
+  0 a 14 não faz mais nada (só o 15 mexe na PMU);
+- a interrupção (`0x01E41B12`) guarda o RES (`0x1E3104`) em `h[0x146C8]` e zera o CON;
+- a varredura da bateria (`0x01E41A30`, no timer) sai sem fazer nada com a vaga `w[0x1514C]` diferente de −1 ou com o
+  bit 4 do CON ligado; no firmware inteiro, só ela lê a vaga (os outros dois `691` são bytes de outra estrutura);
+- o diagnóstico ocupava a vaga, esperava o bit 4 apagar e convertia sem o bit 5 (o da interrupção), esperando o bit 7 e
+  redisparando pelo 6, como o `0x01E35FCA`; a primeira conversão depois da troca de canal ficava de fora. Na saída, o
+  CON como a interrupção o deixa (`0x40` e `0`) e a vaga em −1.
+
+Com o SQL ligado (rádio calado) e com o SQL em OFF (o chiado passando pelo botão), do mínimo ao máximo, **nenhum canal
+acompanhou o botão**, nem a média nem o pico a pico. O botão é do caminho do áudio, e a posição dele não chega a
+nenhuma entrada que o processador leia: mostrar o nível dele na tela pediria mexer na placa.

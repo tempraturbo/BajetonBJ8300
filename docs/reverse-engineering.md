@@ -3829,3 +3829,28 @@ The remote control's snapshot carries its value in one more byte (`RETRATO_VALOR
 
 What is left: the end of the image with 3,254 of 3,260 B, `.livre` with 38,874 of 38,884, and the interface's, the
 signal loop's and boot's stack at the stock 740, 620 and 696 B.
+
+## 47. The volume knob does not reach the processor (Nov 29 diagnostic)
+
+The owner wanted the volume knob's level on the screen, and it has to be the knob's (a volume on the keys will not do).
+The stock firmware does not read it: the slow ADC only reads the battery, and the received audio goes from the BK4819 to
+the amplifier without passing through the JieLi ([section 24](#the-modems-limit-on-receive-v89-to-v99)). v96 had read
+the 15 slow ADC channels, but without turning the knob.
+
+A diagnostic firmware on top of v181 (not released, and its code did not stay in the repository) replaced the MESSAGES
+screen with a reading of channels 0 to 14 (15 is the PMU's), each with the mean and the peak to peak of 32
+conversions, about three times a second. The path is v96's, checked again in the stock disassembly:
+
+- `adc_sample` (`0x01E35EAA`) puts `0xF06E | channel << 8` in CON (`0x1E3100`) and sets bits 4 and 6; for channels 0
+  to 14 it does nothing else (only 15 touches the PMU);
+- the interrupt (`0x01E41B12`) stores RES (`0x1E3104`) in `h[0x146C8]` and clears CON;
+- the battery scan (`0x01E41A30`, on the timer) leaves without doing anything while the slot `w[0x1514C]` is not −1 or
+  CON's bit 4 is set; in the whole firmware only it reads the slot (the other two `691`s are bytes of another
+  structure);
+- the diagnostic took the slot, waited for bit 4 to clear and converted without bit 5 (the interrupt's), waiting for
+  bit 7 and retriggering through bit 6, like `0x01E35FCA`; the first conversion after a channel change was dropped. On
+  the way out, CON as the interrupt leaves it (`0x40` then `0`) and the slot back at −1.
+
+With the squelch on (radio silent) and with SQL OFF (the hiss going through the knob), from minimum to maximum, **no
+channel followed the knob**, neither the mean nor the peak to peak. The knob is in the audio path, and its position
+reaches no input the processor reads: showing its level on the screen would need a change on the board.

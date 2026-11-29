@@ -5,6 +5,14 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Diagnóstico — 29/11 — o botão do volume (não lançado)
+
+Sobre a v181, a tela MESSAGES trocada pela leitura dos canais 0 a 14 do ADC lento (a média e o pico a pico de cada um),
+para ver se o botão do volume chega ao processador: o dono quer o nível dele na tela. Do mínimo ao máximo, com o SQL
+ligado e em OFF, nenhum canal acompanhou o botão; ele é do caminho do áudio, e o nível dele na tela pediria mexer na
+placa. `BJ8300_DIAG_ADC.anc` (fora de `firmware/releases/`, e o código fora do repositório): sha256
+`12668eee7cf095652ef523fc80c9b647b0087fb956c8983a61cc85ce4c533907`. [Seção 47](engenharia-reversa.md#47-o-botão-do-volume-não-chega-ao-processador-diagnóstico-de-2911).
+
 ## v181 — 29/11 — os bancos de cada vigia (a V4.4T, em teste)
 
 O usuário que mandou as sugestões do Tempra Link pediu o item 7 delas: ligar um banco no A não ligar no B e na C. Agora

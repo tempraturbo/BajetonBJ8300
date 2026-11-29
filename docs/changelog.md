@@ -5,6 +5,14 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Diagnostic — Nov 29 — the volume knob (not released)
+
+On top of v181, the MESSAGES screen replaced with a reading of the slow ADC's channels 0 to 14 (the mean and the peak to
+peak of each), to see whether the volume knob reaches the processor: the owner wants its level on the screen. From
+minimum to maximum, with the squelch on and at OFF, no channel followed the knob; it is in the audio path, and showing
+its level would need a change on the board. `BJ8300_DIAG_ADC.anc` (outside `firmware/releases/`, and the code outside
+the repository): sha256 `12668eee7cf095652ef523fc80c9b647b0087fb956c8983a61cc85ce4c533907`. [Section 47](reverse-engineering.md#47-the-volume-knob-does-not-reach-the-processor-nov-29-diagnostic).
+
 ## v181 — Nov 29 — each watch's banks (V4.4T, in test)
 
 The user who sent the Tempra Link suggestions asked for item 7 of them: turning a bank on in A should not turn it on in
