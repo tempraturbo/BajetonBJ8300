@@ -37,7 +37,7 @@ It takes you from the stock firmware to TEMPRA, and later it updates it: Tempra 
 downloads the right version from GitHub and checks it before flashing (by size, by GitHub's SHA-256 and by the `.anc`'s
 own CRCs and BJ-8300 hardware tag).
 
-**1. Download and open** `TempraLink-BJ8300_v1.2.exe`, from the [V4.3T release page](https://github.com/tempraturbo/BajetonBJ8300/releases/latest). It installs nothing. The
+**1. Download and open** `TempraLink-BJ8300_v1.3.exe`, from the [V4.3T release page](https://github.com/tempraturbo/BajetonBJ8300/releases/latest). It installs nothing. The
 first time, Windows may warn that it comes from an unknown publisher, because the `.exe` is not signed: **More info** →
 **Run anyway**.
 

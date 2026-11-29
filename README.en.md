@@ -33,7 +33,7 @@ radio over the cable. The "T" in the version stands for **Tempra**.
 > [!NOTE]
 > **🎉 New in V4.3T:** the cable speed chosen on the radio, in **SYSTEM > CABLE SPEED**, with the default back at the
 > stock 57600; the radio's screen in the remote control over Bluetooth too; the **BJ8300-TEMPRA** name over Bluetooth;
-> and Tempra Link 1.2, which shows the cable speed and tells you when there is a new version. From V4.2T: Tempra Link,
+> and Tempra Link 1.3, which shows the cable speed and tells you when there is a new version. From V4.2T: Tempra Link,
 > remote control from the PC, ROGER CUSTOM, a faster scan with THRESHOLD and the AM, FM and SSB radio memories. [Everything that changed](https://github.com/tempraturbo/BajetonBJ8300/wiki/Versions)
 
 ---
@@ -86,7 +86,7 @@ same the stock CPS uses). Two ways:
 
 ### 🚀 With Tempra Link: automatic
 
-1. Download and open `TempraLink-BJ8300_v1.2.exe`, from the [V4.3T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest).
+1. Download and open `TempraLink-BJ8300_v1.3.exe`, from the [V4.3T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest).
 2. With the radio on and the cable plugged into the PC, click **Read from radio**. Seeing the stock firmware, it offers
    to download and flash V4.3T: **Yes**.
 3. When it asks, turn the radio off and turn it on holding **PTT2 + the shortcut key**, until `UPDATE` shows, and

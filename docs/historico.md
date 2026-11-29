@@ -5,6 +5,15 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link 1.3 — 28/11 — o Tempra Link do release V4.3T
+
+A pedido do dono, o Tempra Link 1.3 passa a ser o do [release V4.3T](https://github.com/tempraturbo/BajetonBJ8300/releases/tag/v4.3T): o `TempraLink-BJ8300_v1.2.exe` saiu dele e
+entrou o `TempraLink-BJ8300_v1.3.exe`, que é o `TempraLink-BJ8300.exe` do commit `e8a3903` (sha256
+`aa5af3c14f947c52c8c9cb52831a88284262591a63c4162e347c4a8c97e9ece0`), e as notas do release contam a troca. A tag não muda. Quem está com o 1.1 ou o 1.2 recebe o aviso da versão
+nova no próprio programa, que acha o Tempra Link mais novo pelo nome do arquivo nos releases. O README, a página de
+gravar, a de versões e o manual do Tempra Link passam a citar o 1.3; as fotos do manual ainda mostram "versão 1.1" no
+canto. O app do celular, que também restaura o backup, segue na 1.0, sem APK no release.
+
 ## Tempra Link 1.3 — 28/11 — o backup aberto restaura
 
 Um usuário mudou canais e bancos no Tempra Link, mexeu no rádio e, ao gravar, ouviu do programa que o rádio tinha mudado

@@ -33,7 +33,7 @@ O "T" da versão é de **Tempra**.
 > [!NOTE]
 > **🎉 Novo na V4.3T:** a velocidade do cabo escolhida no rádio, em **SYSTEM > CABLE SPEED**, com o padrão de volta
 > aos 57600 de fábrica; a tela do rádio no controle remoto também pelo Bluetooth; o nome **BJ8300-TEMPRA** no Bluetooth;
-> e o Tempra Link 1.2, que mostra a velocidade do cabo e avisa quando há versão nova. Da V4.2T: o Tempra Link, o
+> e o Tempra Link 1.3, que mostra a velocidade do cabo e avisa quando há versão nova. Da V4.2T: o Tempra Link, o
 > controle remoto pelo PC, o ROGER CUSTOM, a busca mais rápida com o THRESHOLD e as memórias do rádio de AM, FM e SSB. [Tudo o que mudou](https://github.com/tempraturbo/BajetonBJ8300/wiki/Vers%C3%B5es)
 
 ---
@@ -85,7 +85,7 @@ mesmo do CPS de fábrica). Dois caminhos:
 
 ### 🚀 Pelo Tempra Link: automático
 
-1. Baixe e abra o `TempraLink-BJ8300_v1.2.exe`, do [release V4.3T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest).
+1. Baixe e abra o `TempraLink-BJ8300_v1.3.exe`, do [release V4.3T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest).
 2. Com o rádio ligado e o cabo no PC, clique em **Ler do rádio**. Vendo o firmware de fábrica, ele oferece baixar e
    gravar a V4.3T: **Sim**.
 3. Quando ele pedir, desligue o rádio e ligue-o segurando **PTT2 + atalho**, até aparecer `UPDATE`, e confirme.

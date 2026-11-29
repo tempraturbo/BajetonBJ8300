@@ -5,6 +5,15 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link 1.3 — Nov 28 — the V4.3T release's Tempra Link
+
+At the owner's request, Tempra Link 1.3 becomes the one in the [V4.3T release](https://github.com/tempraturbo/BajetonBJ8300/releases/tag/v4.3T): `TempraLink-BJ8300_v1.2.exe`
+left it and `TempraLink-BJ8300_v1.3.exe` came in, which is the `TempraLink-BJ8300.exe` of commit `e8a3903` (sha256
+`aa5af3c14f947c52c8c9cb52831a88284262591a63c4162e347c4a8c97e9ece0`), and the release notes tell of the swap. The tag does not change. Whoever has 1.1 or 1.2 gets the new-version
+notice in the program itself, which finds the newest Tempra Link by the file name in the releases. The README, the
+flashing page, the versions page and the Tempra Link manual now cite 1.3; the manual's photos still show "version 1.1"
+in the corner. The phone app, which also restores backups now, stays at 1.0, with no APK in the release.
+
 ## Tempra Link 1.3 — Nov 28 — an opened backup restores
 
 A user changed channels and banks in Tempra Link, played with the radio and, when writing, was told the radio had

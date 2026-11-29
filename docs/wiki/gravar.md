@@ -38,7 +38,7 @@ Serve para sair do firmware de fábrica e entrar no TEMPRA, e depois para atuali
 baixa do GitHub a versão certa e a confere antes de gravar (pelo tamanho, pelo SHA-256 do GitHub e pelos CRCs e a marca
 do hardware do próprio `.anc`).
 
-**1. Baixe e abra** o `TempraLink-BJ8300_v1.2.exe`, da [página do release V4.3T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest). Ele não instala nada. Na
+**1. Baixe e abra** o `TempraLink-BJ8300_v1.3.exe`, da [página do release V4.3T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest). Ele não instala nada. Na
 primeira vez, o Windows pode avisar que ele é de um editor desconhecido, porque o `.exe` não é assinado: **Mais
 informações** → **Executar assim mesmo**.
 
