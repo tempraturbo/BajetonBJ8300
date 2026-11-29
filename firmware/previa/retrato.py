@@ -38,7 +38,7 @@ TABELAS = [
 # os valores que a previa imita e o firmware calcula, na ordem em que o retrato os manda
 VALORES = [('watch_tela', 4), ('terceira', 4), ('freq_terceira', 4), ('watch_le_tudo', 4), ('menu_tabela', 4),
            ('c_no_lugar', 1), ('outro_recebendo', 1), ('nr_le', 1), ('porta_le', 1), ('em_canal', 1),
-           ('lista_item', 1)]
+           ('lista_item', 1), ('banco_etiqueta', 1)]   # v181: a etiqueta do banco
 # o que a tela le do chip de dados, na ordem do retrato: o comeco e o nome do canal da terceira, e o nome da memoria
 # do radio (remoto.c)
 FLASH = [('canal da terceira, +0', 4), ('canal da terceira, +20 (o nome)', 12), ('nome da memoria do radio', 14)]

@@ -112,6 +112,8 @@ u16 nr_le(void);
 u16 porta_le(void);
 unsigned em_canal(void);
 unsigned lista_item(void);
+unsigned banco_etiqueta(unsigned vigia); /* bancos.c (v181): a da vigia (0 A, 1 B, 2 C) */
+unsigned vigia_do_lado(unsigned lado);   /* bancos.c (v181): 0 A, 1 B, 2 a C no lado B */
 
 #define REM          RAM(u8, 0x00014BEE)
 #define CONTA        RAM(u8, 0x00014BED)
@@ -217,7 +219,8 @@ unsigned remoto_retrato(unsigned k)
     b[3] = porta_le();
     b[4] = em_canal();
     b[5] = lista_item();
-    sai(&o, b, 6);
+    b[6] = banco_etiqueta(vigia_do_lado(LADO_B != 0));
+    sai(&o, b, 7);
     c &= 0xFFFF;
     c = c == 0xFFFF ? 0 : c * 32;
     LE_FLASH(c, b, 4);

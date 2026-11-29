@@ -5,6 +5,35 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v181 — Nov 29 — each watch's banks (V4.4T, in test)
+
+The user who sent the Tempra Link suggestions asked for item 7 of them: turning a bank on in A should not turn it on in
+B and C. Now **BANKS > ACTIVE** turns on and off the banks of the watch in evidence (A, B or C, which the A/B key brings
+into evidence), and up/down, the scan and the typed number on it only see their channels.
+
+- **The label.** When the watches do not have the same banks, the label row of the side in evidence shows its own, right
+  after the power: `BK03` with one bank, `BK+` with more than one, `ALL` with every channel. The remote control shows it
+  too (the snapshot carries one more byte).
+- **The banks header** has 16 bytes: the 10 from before, which the old firmware keeps reading, and B's and C's enabled
+  banks, with a new checksum. A header from before applies to all three watches: updating does not lose the banks.
+- **The maps** are the watch in evidence's and are rebuilt when the watch changes. The stock reload of both sides (the
+  SAVE's, the VFO/MR key's and the mode nibble's) and the DELETE's DELCH run with the union of the two watches on screen,
+  so a side does not land on a channel of the other's banks; then each side is checked against its own watch's banks.
+- **The space.** The firmware had 141 B free and the item cost about 500. The reachability scan of the whole image
+  showed that the stock code with no caller had all been used already (412 B left, in pieces), and that replacing whole
+  the stock routines of the main screen would change screens that run in them (NOAA, DTMF, the cable session). The
+  space came from our own code: the DUAL and TRIPLE card and the SINGLE one became a single routine (600 B), without
+  changing a pixel in the preview's 121 scenes. The interface's and the signal loop's stack stayed at the stock 740 and
+  620 B.
+- Tempra Link's range and the CHIRP driver's go up to V4.4T.
+- **V4.4T:** under test, with v181. `BJ8300_BANK.anc` (outside `firmware/releases/`): sha256
+  `eee683685002f15a3cb0831ae1889d084295a06aa23c9d5752585c27de74b662`.
+
+Tested on the PC: the build checks everything (`RESULTADO: tudo certo`, the stack at the three roots), the firmware
+tests (the APRS RX one and the remote control one with the new routines imitated), the preview (125 scenes, the 4 label
+ones new), the remote control snapshot (105 scenes equal pixel by pixel in the app), Tempra Link's tests and CHIRP's.
+On the radio, nothing yet.
+
 ## Tempra Link — Nov 29 — spreadsheet-like paste, the keyboard and the channel order
 
 The user who found the backup bug sent suggestions for Tempra Link, after using it with the channels that came from the

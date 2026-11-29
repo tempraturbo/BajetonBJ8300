@@ -62,6 +62,7 @@ static void padrao(void)
     v_porta = 4;
     v_canal = 1;
     v_lista = 6;
+    v_etiqueta = 0x83;                    /* o BK03 */
 }
 
 int main(void)

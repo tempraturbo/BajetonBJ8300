@@ -71,7 +71,7 @@ SEPARADA static void resumo(const struct estado *e, unsigned y)
         texto_canal(s, l->canal);
         etiqueta(152, y + 4, s, COR_CHIP_CANAL, COR_TEXTO, 1);
     }
-    informacoes(l, y + 20, 1);           /* com o NO TX, como no DUAL (v82) */
+    informacoes(e, y + 20, 1);           /* com o NO TX, como no DUAL (v82) */
 }
 
 /* Texto no tamanho medio se couber na largura, senao em 1x (centrado na altura do medio). */

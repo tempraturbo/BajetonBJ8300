@@ -2093,9 +2093,9 @@ unsigned aprs_caixa_abre(void)
 #define LADO_MENU      (RAM(u8, 0x00015E04) != 0)
 #define TITULO_MENU    ((char *)&RAM(u8, 0x00015494))
 #define BANCO_ABERTO   RAM(u8, 0x00014BF3)  /* no CHANNELS, o banco aberto + 1; 0 escolhendo */
-FIRMWARE(DELCH_FABRICA, 0x01E3C516);  void DELCH_FABRICA(void);
-FIRMWARE(RECARREGA_LADOS, 0x01E3A812); void RECARREGA_LADOS(void);
-FIRMWARE(GRAVA_CANAL, 0x01E3A2BA);    void GRAVA_CANAL(unsigned, const void *, const void *);   /* 20 B + 12 B */
+void recarrega_lados(void);               /* bancos.c: a de fabrica (0x01E3A812) com os bancos das duas vigias (v181) */
+void banco_apaga(void);                   /* bancos.c: o DELCH de fabrica, idem */
+FIRMWARE(GRAVA_CANAL, 0x01E3A2BA);   void GRAVA_CANAL(unsigned, const void *, const void *);   /* 20 B + 12 B */
 FIRMWARE(MOTOR_MENU, 0x01E489E0);     u32 MOTOR_MENU(void);
 FIRMWARE(TEMPO_MENU, 0x01E484F8);     void TEMPO_MENU(void);
 int existe_no_registro(const u8 *p);
@@ -2107,7 +2107,6 @@ char *banco_texto(unsigned n, unsigned ativo);
 char *banco_resumo(void);
 unsigned banco_tem(unsigned b, unsigned canal);
 unsigned banco_liga(unsigned n);
-void banco_refiltra(void);
 void banco_canal(unsigned k, unsigned canal);
 void banco_nomeia(unsigned n);
 unsigned le_nome(unsigned n, char *destino);
@@ -2566,7 +2565,7 @@ NOS_CAMINHOS void chname_grava(void)
     else {
         LE_FLASH(n << 5, cru, 20);
         GRAVA_CANAL(n, cru, nome);
-        RECARREGA_LADOS();
+        recarrega_lados();
     }
     editor_fecha();
 }
@@ -2599,10 +2598,8 @@ NOS_MORTOS(32) void delete_grava(void)
     MENU_TIPO = TIPO_LISTA;
     if (NO_RADIO)
         radio_apaga(VALOR);
-    else {
-        DELCH_FABRICA();
-        banco_refiltra();
-    }
+    else
+        banco_apaga();                      /* o DELCH de fabrica com os bancos das duas vigias a vista (v181) */
     VALOR = (u16)lista_perto(VALOR, ITEM_DELETE);
     if (VALOR >= CANAIS) {
         VALOR = NO_RADIO ? AVISO_SEM_MEMORIA : AVISO_VAZIO;

@@ -108,6 +108,14 @@ unsigned em_canal(void)
     return previa_canal;
 }
 
+/* v181: a etiqueta do banco, quando as vigias nao tem os mesmos bancos (bancos.c): 0 sem ela */
+static unsigned previa_banco;
+unsigned banco_etiqueta(unsigned vigia)
+{
+    (void)vigia;
+    return previa_banco;
+}
+
 /* O menu no item i do grupo g (nos grupos com NOS_GRUPOS), como os ganchos do tela.c o poem. */
 #define NOS_GRUPOS 0xFFu
 static void menu_em(unsigned g, unsigned i)
@@ -194,6 +202,20 @@ int main(int argc, char **argv)
     tela_b();
     tela_b_medidor(0, 6, 0);           /* o RX desenha o degrau 2 (nivel 6) */
     grava("1-a-em-evidencia-recebendo");
+    /* v181: as vigias com bancos diferentes, a etiqueta dos da vigia em evidencia: um banco, mais de um, todos */
+    previa_banco = 0x83;
+    tela_b();
+    tela_b_medidor(0, 6, 0);
+    grava("1b-banco-da-vigia");
+    previa_banco = 0x91;
+    tela_b();
+    tela_b_medidor(0, 6, 0);
+    grava("1c-bancos-da-vigia");
+    previa_banco = 0x80;
+    tela_b();
+    tela_b_medidor(0, 6, 0);
+    grava("1d-todos-os-canais-na-vigia");
+    previa_banco = 0;
 
     limpa();
     lado(0, 44105000, 44105000, "PIGAO 3", 102, 1, 0);
@@ -282,6 +304,10 @@ int main(int argc, char **argv)
     tela_b();
     tela_b_medidor(0, 7, 0);
     grava("33-single-canal-recebendo");
+    previa_banco = 0x85;               /* v181: a etiqueta do banco no SINGLE */
+    tela_b();
+    grava("33d-single-banco-da-vigia");
+    previa_banco = 0;
     memoria[0x14BDE] = 1;
     memoria[0x14BDD] = 0;
     /* v81: um canal de aviacao em AM, sem TX (o CHIRP grava 0xFFFFFFFF, que a decodificacao da como

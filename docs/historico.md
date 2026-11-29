@@ -5,6 +5,34 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v181 — 29/11 — os bancos de cada vigia (a V4.4T, em teste)
+
+O usuário que mandou as sugestões do Tempra Link pediu o item 7 delas: ligar um banco no A não ligar no B e na C. Agora
+o **BANKS > ACTIVE** liga e desliga os bancos da vigia em evidência (o A, o B ou a C, que a tecla A/B põe em
+evidência), e o sobe/desce, a busca e o número digitado nela só veem os canais deles.
+
+- **A etiqueta.** Quando as vigias não têm os mesmos bancos, a linha de etiquetas do lado em evidência mostra os dela,
+  logo depois da potência: `BK03` com um banco, `BK+` com mais de um, `ALL` com todos os canais. O controle remoto a
+  mostra também (o retrato leva um byte a mais).
+- **O cabeçalho dos bancos** tem 16 bytes: os 10 de antes, que o firmware antigo continua lendo, e os ligados do B e da
+  C, com uma soma nova. Um cabeçalho de antes vale para as três vigias: quem atualiza não perde os bancos ligados.
+- **Os mapas** são os da vigia em evidência e se refazem na troca de vigia. A recarga dos dois lados de fábrica (a do
+  SAVE, a da tecla VFO/MR e a do nibble do modo) e o DELCH do DELETE rodam com a união das duas vigias à vista, para um
+  lado não ir parar num canal dos bancos do outro; depois, cada lado se confere contra os bancos da vigia dele.
+- **O espaço.** O firmware tinha 141 B livres e o item custou uns 500. A varredura de alcance da imagem inteira mostrou
+  que o código de fábrica sem chamador já tinha sido todo aproveitado (sobram 412 B em pedaços), e que trocar inteiras as
+  rotinas de fábrica da tela principal mudaria telas que rodam nelas (o NOAA, o DTMF, a sessão do cabo). O espaço saiu
+  do código nosso: o cartão do DUAL e do TRIPLE e o do SINGLE viraram uma rotina só (600 B), sem mudar um pixel nas 121
+  cenas da prévia. A pilha da interface e a do laço do sinal ficaram nos 740 e nos 620 B da fábrica.
+- A faixa do Tempra Link e a do driver do CHIRP vão até a V4.4T.
+- **A V4.4T:** em teste, com a v181. `BJ8300_BANK.anc` (fora de `firmware/releases/`): sha256
+  `eee683685002f15a3cb0831ae1889d084295a06aa23c9d5752585c27de74b662`.
+
+Testado no PC: o build confere tudo (`RESULTADO: tudo certo`, a pilha nas três raízes), os testes do firmware (o do
+APRS RX e o do controle remoto com as rotinas novas imitadas), a prévia (125 cenas, as 4 da etiqueta novas), o retrato
+do controle remoto (105 cenas iguais pixel a pixel no app), os testes do Tempra Link e os do CHIRP. No rádio, nada
+ainda.
+
 ## Tempra Link — 29/11 — colar como numa planilha, o teclado e a ordem dos canais
 
 O usuário que achou o defeito do backup mandou sugestões para o Tempra Link, depois de usá-lo com os canais que vieram

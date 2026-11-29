@@ -19,7 +19,8 @@ static unsigned relogio(void)
 /* As rotinas de fabrica: o que cada uma devolve e quantas vezes foi chamada. O RESPONDE junta tudo o que sai num
  * fluxo, e guarda o maior pedaco e quantos foram. */
 static unsigned magic_devolve, magic_vezes, tecla_fisica = 255;
-static unsigned medidor = 255, vista, c_lugar, v_terceira, v_freq, v_tudo, v_outro, v_nr, v_porta, v_canal, v_lista;
+static unsigned medidor = 255, vista, c_lugar, v_terceira, v_freq, v_tudo, v_outro, v_nr, v_porta, v_canal, v_lista,
+    v_etiqueta;
 static unsigned freq_pedida, flash_fora, ble_desligou;
 static unsigned char fluxo[8192], resposta[64];
 static unsigned fluxo_n, resposta_n, respostas, maior;
@@ -58,3 +59,6 @@ unsigned short nr_le(void) { return (unsigned short)v_nr; }
 unsigned short porta_le(void) { return (unsigned short)v_porta; }
 unsigned em_canal(void) { return v_canal; }
 unsigned lista_item(void) { return v_lista; }
+/* v181: a etiqueta dos bancos e a da vigia do lado em evidencia, como a pede o remoto.c (aqui, a C) */
+unsigned vigia_do_lado(unsigned l) { (void)l; return 2; }
+unsigned banco_etiqueta(unsigned vigia) { return vigia == 2 ? v_etiqueta : 0; }

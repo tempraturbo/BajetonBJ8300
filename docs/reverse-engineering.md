@@ -3769,3 +3769,63 @@ Tested on the PC: the build (`tudo certo`, the four stacks the same as stock: `g
 496 B), the firmware and driver tests (`teste_clonagem.py` with the three speeds). On the radio, not yet: still to prove
 the switch at boot (pick 115200 and 460800 and see Tempra Link talk at the chosen speed) and that UPDATE mode and the
 PWM backlight stay the same after it.
+
+## 46. Each watch's banks (v181, V4.4T)
+
+Up to v180 the enabled banks were the same on the three watches (A, B and C). Since v181 **BANKS > ACTIVE** turns on
+and off the ones of the watch in evidence, and each one has its own. What was checked in the disassembly, not on the
+radio:
+
+**The header** (`0xC1000`) has 16 bytes: the 10 from before (`BNK3`, A's enabled banks at 4-5, the selected bank at 6
+and the checksum of the 8 above at 8-9) and B's enabled banks at 10-11, C's at 12-13 and the checksum of the 14 at
+14-15. The old firmware reads only the first 10, with their checksum right; the current one reads the 16 and, with the
+last checksum wrong, the 10, with A's on all three watches (`le_cabeca`).
+
+**The maps** (`MAPA_EXISTE`, `MAPA_BUSCA`; their only reader is `0x01E39FCE`, section 7) are the watch in evidence's:
+`filtra` builds them with its mask, and a side's watch comes from `watch_tela` (3 = C on side B, the same sum as the
+card's letter). They are rebuilt when the watch changes: the A/B key (`gancho_ab`, only when the watches do not have
+the same banks) and leaving the menu in SINGLE, which goes back to A (`menu_fecha_decide`). The other stock side swaps
+(`0x01E40E52`) are the TX ones (`0x01E43F7C`, `0x01E43FB6`, and the swaps back at `0x01E411AE` and `0x01E473EE`), undone at
+its end, and the signal loop's deferred one (`0x01E4772A`), which only runs with `b[0x1537C]` at 1: nothing in the
+firmware writes that 1 (only the reads at `0x01E40F08` and `0x01E47708`, and the clear at `0x01E47724`).
+
+**The reload of both sides** (`0x01E3A812`) revalidates each side against the maps, swapping the side in evidence around
+it; with one watch's maps, the other side would go to a channel of the other watch's banks. Its three calls that run
+outside boot go through `recarrega_lados`, which, with different masks, runs it with the union of the two watches on
+screen and then goes back to the maps of the watch in evidence: the end of SAVE (`0x01E3AB2E`), a side's mode nibble
+(`0x01E3E234`) and the VFO/MR key (`0x01E4DC9E`). The boot one (`0x01E56A9E`) runs before the filter, with whole maps.
+The one inside DELCH (`0x01E3C6C4`) stays: DELCH's only caller is our DELETE (`delete_grava`, in `.mortos32`), which goes
+through `banco_apaga` with the union. After the banks change (ACTIVE, CHANNELS, DELETE), `revalida_lados` checks each
+side against its own watch's banks.
+
+**The filter in two passes.** The old `aplica_filtro` kept the union of the banks on the stack (120 B). Since the watch
+change filters from inside the interface, `filtra` goes twice over the banks' maps, in 24-byte pieces: the first only
+says whether a channel is left, the second cuts. Boot ended up with less stack (from 312 to 188 B at the hook).
+
+**The label** (`banco_etiqueta`, called by the information row of the side in evidence, with the card's letter): with
+different watches, `BK03`, `BK+` or `ALL` right after the power. It reads the header straight from the chip, checking
+the magic and the checksum right there, and not through `le_cabeca`: the information row is at the bottom of the
+screen's stack, and every frame counts. Called from `le_estado`, it made its callers save more registers (about 80 B of
+code), because the compiler knows which registers each routine of the same file clobbers, and not the outside ones.
+The remote control's snapshot carries its value in one more byte (`RETRATO_VALORES` from 26 to 27).
+
+**The space.** 141 B were left, and the item cost about 500.
+
+- The reachability scan of the built image (any 32-bit value pointing at code counts as a caller, the `tbh`/`tbb`
+  tables up to the first target, and an instruction `llvm-objdump` does not know falls through) found only 412 B of
+  stock code with no path in flash, in pieces of 26 to 110 B: `.mortos1` to `.mortos38` had already harvested the rest.
+- The thirteen stock routines of the two-VFO screen that have a detour to screen B (3.3 KB of body, plus the block
+  `0x01E3BD04` and the complement `0x01E3C06E`, 1,070 B, which only they call) did not become whole replacements like the
+  radio's in v173: `LAYOUT` (`0x01E3B1A2`) is only nonzero in screen modes 0, 3 and 5, and outside them the stock bodies
+  draw in the other modes (4, 7 for DTMF, 8 for the cable session, 11 for NOAA, 17 and 20 for the spectrum, which the
+  firmware writes in the key handlers `0x01E4B4D2`, `0x01E4CAEC`, `0x01E4CD06` and `0x01E4CDCA`, among others).
+- The space came from our own code: the DUAL and TRIPLE card and the SINGLE one became a single routine (`cartao`, from
+  848 and 872 B to 1,170), without changing a pixel in the preview's 121 scenes. For the merged card to fit the stack,
+  `unico`, `digitando` and `frequencia_grande` are recomputed at each use: kept, they crossed the big letter's call and
+  the frame went from 36 to 52 B of locals (with them recomputed, 28).
+- To close the regions: the `watch_valor` and `watch_posicao` tables went to `.mortos7` and `.mortos25`, and the
+  information row's colours to `.mortos32` and the end of the image (`.fim.tela.rodata`). `.mortos37` and `.mortos38` can
+  only hold the radio menu's tables, in place of the stock ones (`montar.py` refuses anything before them).
+
+What is left: the end of the image with 3,254 of 3,260 B, `.livre` with 38,874 of 38,884, and the interface's, the
+signal loop's and boot's stack at the stock 740, 620 and 696 B.

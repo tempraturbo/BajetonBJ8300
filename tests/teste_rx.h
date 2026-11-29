@@ -364,7 +364,6 @@ static unsigned banco_liga(unsigned n)
     ligados_teste ^= (u16)(1u << n);
     return 1;
 }
-static void banco_refiltra(void) {}
 static void banco_canal(unsigned b, unsigned canal) { bancos_teste[b][canal >> 3] ^= (u8)(1u << (canal & 7)); }
 static void banco_nomeia(unsigned n)
 {
@@ -374,6 +373,9 @@ static void banco_nomeia(unsigned n)
     nomes_teste[n][t] = 0;
 }
 static void RECARREGA_LADOS(void) {}
+/* v181: as de bancos.c que rodam as de fabrica com os bancos das duas vigias a vista; aqui, as de fabrica */
+static void recarrega_lados(void) { RECARREGA_LADOS(); }
+static void banco_apaga(void) { DELCH_FABRICA(); }
 static u32 MOTOR_MENU(void) { return 0; }
 static void TEMPO_MENU(void) {}
 static void AUDIO_TX(unsigned x) { (void)x; }

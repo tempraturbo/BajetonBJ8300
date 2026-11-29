@@ -269,11 +269,16 @@ struct __attribute__((packed)) linha { int limite, minimo, maximo; };
                              (endereco) == SETOR_WATCH ? MARCA_WATCH : \
                              (endereco) == SETOR_VFC ? MARCA_VFC :                              (endereco) == SETOR_MORSE ? MARCA_MORSE :                              (endereco) == SETOR_APRS ? MARCA_APRS : MARCA_BANCO)
 
+/* v181: os bancos ligados de cada vigia (A, B e C; o item 7 das sugestoes de 29/11). Os 10 primeiros bytes sao o
+ * registro de antes, que continua valendo sozinho: com a soma deles certa e a do fim errada (o cabecalho gravado ate a
+ * v180, ou por um programa que nao conhece a extensao), as tres vigias ficam com os mesmos bancos. */
 struct cabeca {
     u16 marca[2];                          /* "BNK3" */
-    u16 ativos;                            /* um bit por banco ligado */
+    u16 ativos;                            /* um bit por banco ligado: os do A */
     u8 escolhido;                          /* banco em que os outros dois itens mexem */
     u8 reservado;
+    u16 soma10;                            /* a soma dos 8 de cima: o registro de 10 B de antes */
+    u16 ativos_b, ativos_c;                /* os do B e os da C */
     u16 soma;
 };
 
@@ -313,7 +318,7 @@ struct banco {
 /* Travas de montagem: os acessos por campo (que leem so um pedaco da flash) tem que concordar com
  * o tamanho das estruturas. Se o compilador alinhar diferente do que esta escrito aqui, nao
  * compila. */
-typedef char confere_cabeca[sizeof(struct cabeca) == 10 ? 1 : -1];
+typedef char confere_cabeca[sizeof(struct cabeca) == 16 ? 1 : -1];
 typedef char confere_vigia[sizeof(struct vigia) == 14 ? 1 : -1];
 typedef char confere_vfc[sizeof(struct vfc) == 70 ? 1 : -1];
 typedef char confere_banco[sizeof(struct banco) == 4 + TAM_NOME + TAM_MAPA + 2 ? 1 : -1];
@@ -406,14 +411,32 @@ NOS_MORTOS(23) void grava_registro(u32 endereco, void *buf, unsigned tam)
     GRAVA_FLASH(endereco, p, tam);
 }
 
-#define le_cabeca(c)      le_registro(SETOR_CAB, (c), sizeof(struct cabeca))
-#define grava_cabeca(c)   grava_registro(SETOR_CAB, (c), sizeof(struct cabeca))
 #define le_banco(n, b)    le_registro(SETOR_BANCO(n), (b), sizeof(struct banco))
 #define le_vigia(v)       le_registro(SETOR_WATCH, (v), sizeof(struct vigia))
 #define grava_vigia(v)    grava_registro(SETOR_WATCH, (v), sizeof(struct vigia))
 #define le_vfc(f)         le_registro(SETOR_VFC, (f), sizeof(struct vfc))
 #define grava_vfc(f)      grava_registro(SETOR_VFC, (f), sizeof(struct vfc))
 #define grava_banco(n, b) grava_registro(SETOR_BANCO(n), (b), sizeof(struct banco))
+
+/* O cabecalho (v181): o de 16 B, ou o de 10 de antes com os bancos do A nas tres vigias. Gravar poe as duas somas. */
+NA_LIVRE_COD static int le_cabeca(struct cabeca *c)
+{
+    if (le_registro(SETOR_CAB, c, sizeof *c))
+        return 1;
+    if (!le_registro(SETOR_CAB, c, 10))
+        return 0;
+    c->ativos_b = c->ativos_c = c->ativos;
+    return 1;
+}
+
+static void grava_cabeca(struct cabeca *c)
+{
+    c->soma10 = soma_de((const u8 *)c, 8);
+    grava_registro(SETOR_CAB, c, sizeof *c);
+}
+
+/* A mascara da vigia w (0 o A, 1 o B, 2 a C), dentro do cabecalho: o ativos, o ativos_b ou o ativos_c. */
+#define MASCARA(c, w)     (*(u16 *)((u8 *)(c) + ((w) ? 8 + 2 * (w) : 4)))
 
 /* ---------- canais: o mesmo critério da partida ----------
  * A partida (dentro de FUN_01E56084) le 4 bytes do inicio do registro de 32 B: descarta se o
@@ -464,45 +487,68 @@ static void reconstroi_mapas(void)
     }
 }
 
-/* Deixa nos mapas a intersecao entre o que existe e os bancos ligados. Com reconstruir != 0,
- * remonta os mapas antes (obrigatorio fora da partida, onde eles podem estar filtrados).
- * Banco ligado sem canal nao deixa o radio sem canais: sem nada a vista, ele mostra tudo.
- * A uniao fica na pilha e cada mapa entra em pedacos: nada de buffer grande emprestado (o do
- * firmware e a memoria de video). Quem chama poe o radio num canal que ainda vale (revalida_lados
- * ou REVALIDA), depois desta voltar: separada, a uniao nao fica na pilha durante a recarga. */
-__attribute__((noinline)) static void aplica_filtro(int reconstruir)
+/* A vigia de um lado (v181): o A no lado 0; no lado 1, o B, ou a C quando a tecla A/B a pos la (o watch_tela da 3,
+ * como para a letra do cartao, tela.c). Na recarga de fabrica o lado em evidencia se inverte em volta da revalidacao
+ * de cada lado, e quem pergunta aqui ve o lado certo. */
+unsigned watch_tela(void);
+
+NA_LIVRE_COD unsigned vigia_do_lado(unsigned l)
 {
-    u8 uniao[TAM_MAPA], pedaco[TAM_PEDACO];
+    return !l ? 0 : (watch_tela() & 0xFF) == 3 ? 2 : 1;
+}
+
+/* Os bancos ligados da vigia de um lado. */
+NA_LIVRE_COD static unsigned mascara_do_lado(unsigned l)
+{
     struct cabeca c;
-    unsigned i, b, off, existe = 0, busca = 0, tem = 0;
+
+    le_cabeca(&c);
+    return MASCARA(&c, vigia_do_lado(l));
+}
+
+#define MASCARA_EVIDENCIA()  mascara_do_lado(LADO_B != 0)
+
+/* O pedaco off da uniao dos bancos de mascara, em u. */
+static void uniao_pedaco(unsigned mascara, unsigned off, u8 *u)
+{
+    u8 pedaco[TAM_PEDACO];
+    unsigned b, i;
+
+    zera(u, TAM_PEDACO);
+    for (b = 0; b < NUM_BANCOS; b++)
+        if (mascara >> b & 1) {
+            LE_FLASH(POS_MAPA(b) + off, pedaco, sizeof(pedaco));
+            for (i = 0; i < sizeof(pedaco); i++)
+                u[i] |= pedaco[i];
+        }
+}
+
+/* Deixa nos mapas a intersecao entre o que existe e os bancos de mascara (0: todos os canais). Com
+ * reconstruir != 0, remonta os mapas antes (obrigatorio fora da partida, onde eles podem estar filtrados).
+ * Banco ligado sem canal nao deixa o radio sem canais: sem nada a vista, ele mostra tudo.
+ * Cada mapa entra em pedacos, em duas passadas - a primeira so diz se sobra canal, a segunda corta -, para
+ * a uniao nao ocupar 120 B da pilha: desde a v181 a troca de vigia filtra de dentro da interface, que ja
+ * esta perto do limite da de fabrica. Nada de buffer grande emprestado (o do firmware e a memoria de
+ * video). Quem chama poe o radio num canal que ainda vale (revalida_lados ou REVALIDA). */
+NA_LIVRE_COD __attribute__((noinline)) static void filtra(int reconstruir, unsigned mascara)
+{
+    u8 u[TAM_PEDACO];
+    unsigned i, off, passada, existe = 0, busca = 0, tem = 0;
 
     if (reconstruir)
         reconstroi_mapas();
-    if (le_cabeca(&c) && c.ativos) {
-        zera(uniao, sizeof(uniao));
-        for (b = 0; b < NUM_BANCOS; b++) {
-            if (!(c.ativos & (1u << b)))
-                continue;
-            for (off = 0; off < TAM_MAPA; off += TAM_PEDACO) {
-                LE_FLASH(POS_MAPA(b) + off, pedaco, sizeof(pedaco));
-                for (i = 0; i < sizeof(pedaco); i++)
-                    uniao[off + i] |= pedaco[i];
-            }
+    /* o mapa da busca e subconjunto do de existencia: cruzar com a uniao da no mesmo que com a intersecao */
+    for (passada = 0; mascara && passada < 2 && (passada == 0 || tem); passada++)
+        for (off = 0; off < TAM_MAPA; off += TAM_PEDACO) {
+            uniao_pedaco(mascara, off, u);
+            for (i = 0; i < TAM_PEDACO; i++)
+                if (passada == 0)
+                    tem |= u[i] & MAPA_EXISTE[off + i];
+                else {
+                    MAPA_BUSCA[off + i] &= u[i];
+                    MAPA_EXISTE[off + i] &= u[i];
+                }
         }
-        /* uniao vira a intersecao, e a mesma passada ja diz se sobrou algum canal. So depois
-         * de saber que sobrou e que os mapas sao alterados - banco ligado sem nenhum canal
-         * existente nao pode zerar a navegacao. O mapa da busca e subconjunto do de existencia,
-         * entao cruzar com a intersecao da no mesmo que cruzar com a uniao. */
-        for (i = 0; i < TAM_MAPA; i++) {
-            uniao[i] &= MAPA_EXISTE[i];
-            tem |= uniao[i];
-        }
-        if (tem)
-            for (i = 0; i < TAM_MAPA; i++) {
-                MAPA_BUSCA[i] &= uniao[i];
-                MAPA_EXISTE[i] = uniao[i];
-            }
-    }
     /* mascaras por zona, do jeito que a partida as monta: oito bytes de mapa por zona. Em Full
      * Channel o firmware nem as consulta, mas no modo por zona elas evitam que uma zona que o
      * filtro esvaziou continue parecendo cheia. */
@@ -517,26 +563,61 @@ __attribute__((noinline)) static void aplica_filtro(int reconstruir)
     ZONAS_BUSCA = (u16)busca;
 }
 
+/* Os mapas com os bancos da vigia em evidencia: o que a navegacao, a busca e a digitacao do numero
+ * consultam (v181; ate a v180 os bancos ligados eram os mesmos nas tres vigias). */
+static void aplica_filtro(int reconstruir)
+{
+    filtra(reconstruir, MASCARA_EVIDENCIA());
+}
+
+/* A recarga dos dois lados de fabrica (0x01E3A812) revalida cada um contra os mapas: com os bancos da vigia em
+ * evidencia, o lado de fora pularia para um canal dos bancos do outro. Com mascaras diferentes, ela roda com a
+ * uniao das duas (0 = todos os canais) e os mapas voltam aos da vigia em evidencia depois. Passam por aqui as
+ * chamadas de fabrica que rodam fora da partida (o SAVE, a tecla VFO/MR e o nibble do modo, montar.py) e as nossas. */
+static unsigned filtra_uniao(void)
+{
+    unsigned a = mascara_do_lado(0), b = mascara_do_lado(1);
+
+    if (a == b)
+        return 0;
+    filtra(1, a && b ? a | b : 0);
+    return 1;
+}
+
+void recarrega_lados(void)
+{
+    unsigned diferentes = filtra_uniao();
+
+    RECARREGA_LADOS();
+    if (diferentes)
+        aplica_filtro(1);
+}
+
 /* Poe os dois lados num canal que ainda vale, depois de o filtro mudar: sem isto, o lado fora de
  * evidencia ficava parado num canal que saiu do banco (ate a v37 so o REVALIDA rodava, e ele so
  * olha o lado em evidencia). E o que o DELCH de fabrica faz depois de apagar um canal, em canal
  * cheio (0x01E3C5D6..0x01E3C6C4): com algum canal existindo, o de cada lado que saiu do mapa pula
  * para o proximo que vale, e a recarga traz os dois lados (pede o redesenho pelo REVALIDA, como
- * antes). No modo por zona fica o REVALIDA do lado em evidencia, como ate a v37. */
+ * antes). Desde a v181 cada lado contra os bancos da vigia dele. No modo por zona fica o REVALIDA
+ * do lado em evidencia, como ate a v37. */
 static void revalida_lados(void)
 {
     unsigned l;
 
     if (MODO_ZONA == 0) {
+        aplica_filtro(1);
         REVALIDA();
         return;
     }
-    if (ZONAS_EXISTE2)
-        for (l = 0; l < 2; l++)
-            if (!CANAL_VALE(CANAL_LADO(l), 0))
-                CANAL_LADO(l) = (u16)PROXIMO_CANAL(CANAL_LADO(l), 0);
-    RECARREGA_LADOS();
+    for (l = 0; l < 2; l++) {
+        filtra(1, mascara_do_lado(l));
+        if (ZONAS_EXISTE2 && !CANAL_VALE(CANAL_LADO(l), 0))
+            CANAL_LADO(l) = (u16)PROXIMO_CANAL(CANAL_LADO(l), 0);
+    }
+    recarrega_lados();                     /* termina com os mapas da vigia em evidencia */
 }
+
+unsigned banco_etiqueta(unsigned vigia);
 
 /* ---------- gancho da partida ----------
  * Entra no lugar da ultima chamada do carregamento de configuracao e canais: faz o que ela fazia
@@ -985,8 +1066,8 @@ NOS_MORTOS(21) static void roger_custom(void)
 DADO_NA_LIVRE const char titulo_watch[] = "WATCH";
 DADO_NA_LIVRE const char titulo_mdf_c[] = "SHOW C";
 DADO_NA_LIVRE const char *const watch_opcoes[3] = {"SINGLE", "DUAL", "TRIPLE"};
-DADO_NA_LIVRE static const u8 watch_valor[3] = {WATCH_SINGLE, WATCH_DUAL, WATCH_TRIPLE};   /* posicao no menu -> modo */
-DADO_NA_LIVRE static const u8 watch_posicao[3] = {1, 0, 2};                                /* modo -> posicao no menu */
+DADO_NOS_MORTOS(7) static const u8 watch_valor[3] = {WATCH_SINGLE, WATCH_DUAL, WATCH_TRIPLE};   /* posicao no menu -> modo; v181: fora do .livre */
+DADO_NOS_MORTOS(25) static const u8 watch_posicao[3] = {1, 0, 2};                          /* modo -> posicao no menu; idem */
 
 /* O registro inteiro numa palavra, para a tela B: modo | mdf_c << 8 | canal_c << 16. Sem registro
  * valido (radio que nunca mexeu no WATCH), tudo zero: DUAL. */
@@ -1332,7 +1413,7 @@ NA_LIVRE_COD static void poe_no_b(unsigned em_vfo, unsigned canal, const u8 *vfo
     SALVA_VFO(1);
     CANAL_DO_B = canal;
     MODO_LADOS = (MODO_LADOS & 0x0F) | (em_vfo ? 0 : 0x10);
-    RECARREGA_LADOS();
+    recarrega_lados();
     SALVA_AJUSTES();
 }
 
@@ -1414,7 +1495,7 @@ NA_LIVRE_COD static void c_alcancavel(struct vigia *v)
 /* A tecla A/B (0x01E4D44C, no lugar de 0x01E40E52(1)). No DUAL, a troca de sempre - e, se a C ficou no
  * lado B (o WATCH saiu do TRIPLE com ela em evidencia), o B volta. No SINGLE so o A (v78, a pedido do
  * dono): no A a tecla nao faz nada, e no B ou na C (o WATCH posto em SINGLE fora do A) volta ao A. */
-NA_LIVRE_COD void gancho_ab(void)
+NA_LIVRE_COD __attribute__((noinline)) static void troca_vigia(void)
 {
     struct vigia v;
 
@@ -1443,6 +1524,20 @@ NA_LIVRE_COD void gancho_ab(void)
     TROCA_AB(1);                             /* B -> A: fora do TRIPLE */
 }
 
+/* v181: e os mapas passam aos bancos da vigia nova, e ela vai a um canal que vale neles. Com os mesmos bancos nas tres
+ * (a etiqueta e 0), nada muda (nem a remontagem dos mapas, que le os 960 canais). As outras trocas de lado de fabrica
+ * (0x01E40E52) sao as da TX, que se desfazem no fim dela, e a adiada do laco do sinal (0x01E4772A), que so roda com
+ * b[0x1537C] em 1, e nada no firmware grava esse 1 (so a leitura em 0x01E40F08 e em 0x01E47708, e a limpeza em
+ * 0x01E47724). */
+NA_LIVRE_COD void gancho_ab(void)
+{
+    troca_vigia();
+    if (!banco_etiqueta(0))
+        return;
+    aplica_filtro(1);
+    REVALIDA();
+}
+
 /* A saida do menu (0x01E3C29C, dos 11 caminhos que fecham o menu: teclas, PTT, laco do sinal e partida),
  * depois de zerar o modo de tela e antes de redesenhar: no lugar da limpeza dos digitos (0x01E3C33A), que
  * continua. No SINGLE so o A (v78): o WATCH posto em SINGLE com o B ou a C em evidencia volta ao A ao
@@ -1466,6 +1561,7 @@ __attribute__((used)) NA_LIVRE_COD unsigned menu_fecha_decide(void)
         return 0;
     if (v.c_no_b)                            /* a C no lado B: o B volta antes, como no C -> A da tecla */
         volta_b(&v);
+    filtra(1, mascara_do_lado(0));           /* v181: os bancos do A, que a troca poe em evidencia */
     return 1;
 }
 
@@ -2503,17 +2599,16 @@ void banco_nome(unsigned n, char *s)
         banco_padrao(n, s);
 }
 
-/* A linha da lista: "01 - REPETIDORAS". No ACTIVE, o ligado leva o LIGADO no fim (telas.c), que a pinta de ambar. */
+/* A linha da lista: "01 - REPETIDORAS". No ACTIVE, o ligado leva o LIGADO no fim (telas.c), que a pinta de ambar.
+ * Desde a v181 o ACTIVE e o da vigia em evidencia: cada vigia (A, B e C) tem os seus. */
 char *banco_texto(unsigned n, unsigned ativo)
 {
-    struct cabeca c;
     char nome[TAM_NOME + 1];
 
-    le_cabeca(&c);
     banco_nome(n, nome);
     SPRINTF(TEXTO, "%d%d - ", (n + 1) / 10, (n + 1) % 10);
     acrescenta(TEXTO, nome);
-    if (ativo && (c.ativos >> n & 1))
+    if (ativo && (MASCARA_EVIDENCIA() >> n & 1))
         acrescenta(TEXTO, "\x01");
     return TEXTO;
 }
@@ -2521,11 +2616,9 @@ char *banco_texto(unsigned n, unsigned ativo)
 /* Na pasta, embaixo do ACTIVE. */
 char *banco_resumo(void)
 {
-    struct cabeca c;
     unsigned m, k = 0;
 
-    le_cabeca(&c);
-    for (m = c.ativos; m; m &= m - 1)
+    for (m = MASCARA_EVIDENCIA(); m; m &= m - 1)
         k++;
     if (!k)
         return "ALL CHANNELS";
@@ -2556,20 +2649,20 @@ static unsigned banco_tem_canal(unsigned b)
     return 0;
 }
 
-/* O OK do ACTIVE: troca o banco; sem canais, ele nao liga, e devolve 0. */
+/* O OK do ACTIVE: troca o banco na vigia em evidencia; sem canais, ele nao liga, e devolve 0. */
 unsigned banco_liga(unsigned n)
 {
     struct cabeca c;
     unsigned bit = 1u << n, muda;
+    u16 *m = &MASCARA(&c, vigia_do_lado(LADO_B != 0));
 
     le_cabeca(&c);
     reconstroi_mapas();
-    muda = (c.ativos & bit) || banco_tem_canal(n);
+    muda = (*m & bit) || banco_tem_canal(n);
     if (muda) {
-        c.ativos = (u16)(c.ativos ^ bit);
+        *m = (u16)(*m ^ bit);
         grava_cabeca(&c);
     }
-    aplica_filtro(0);
     revalida_lados();
     return muda;
 }
@@ -2577,9 +2670,40 @@ unsigned banco_liga(unsigned n)
 /* Depois de apagar um canal: pode ter sido o ultimo a vista. */
 void banco_refiltra(void)
 {
-    aplica_filtro(1);
     revalida_lados();
 }
+
+/* O DELETE das listas (mensagem.c): o DELCH de fabrica revalida os dois lados contra os mapas, como a recarga, e roda
+ * com a uniao das duas vigias a vista (v181); depois, cada lado contra os bancos da dele. */
+FIRMWARE(DELCH_FABRICA, 0x01E3C516);  void DELCH_FABRICA(void);
+
+void banco_apaga(void)
+{
+    filtra_uniao();
+    DELCH_FABRICA();
+    revalida_lados();
+}
+
+/* A etiqueta do banco na linha de informacoes (v181, tela.c), quando as vigias nao tem os mesmos bancos: 0x80 mais 0
+ * com todos os canais, o banco (1 a 16) com um so, ou 17 com mais de um, os da vigia (0 A, 1 B, 2 C, a letra do
+ * cartao); 0 sem etiqueta. A vigia vem de quem chama, e nao do registro do WATCH: a tela esta no caminho mais fundo
+ * da pilha, e ele seria mais um quadro. */
+NA_LIVRE_COD unsigned banco_etiqueta(unsigned vigia)
+{
+    struct cabeca c;
+    unsigned m, n = 0;
+
+    /* direto do chip, e nao pelo le_cabeca: dois quadros a menos no fundo da pilha da tela. O cabecalho de 10 B de
+     * antes (a soma do fim errada) e o das tres vigias com os mesmos bancos: 0, como o invalido. */
+    LE_FLASH(SETOR_CAB, &c, sizeof c);
+    if (!marca_ok(c.marca, MARCA_CAB) || c.soma != soma_de((const u8 *)&c, sizeof c - 2)
+        || (c.ativos == c.ativos_b && c.ativos == c.ativos_c))
+        return 0;
+    for (m = MASCARA(&c, vigia); m >> n > 1; n++)
+        ;
+    return 0x80 | (!m ? 0 : m & (m - 1) ? 17 : n + 1);
+}
+
 
 /* O OK na lista de um banco: poe ou tira o canal, e ele entra ou sai da navegacao na hora. */
 void banco_canal(unsigned k, unsigned canal)

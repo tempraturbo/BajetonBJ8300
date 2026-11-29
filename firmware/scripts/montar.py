@@ -911,6 +911,15 @@ BUSCA = ('busca_sinal', 'limiar_le', 'limiar_grava', 'limiar_opcoes', 'titulo_li
 NA_LIVRE += BUSCA
 PRECISA += BUSCA
 PRECISA += ('busca_sintonizou', 'noaa_avanca')   # v168: a espera por canal (no .text; a do modo 3 e o gancho_scan)
+# v181: os bancos ligados de cada vigia (A, B e C). Os mapas de canais sao os da vigia em evidencia, e a recarga dos
+# dois lados de fabrica (0x01E3A812) revalida cada lado contra eles: as tres chamadas dela que rodam fora da partida
+# passam pelo recarrega_lados (no .text), que a roda com a uniao dos bancos das duas vigias a vista - o fim do SAVE
+# (0x01E3AB2E, na gravacao do canal), o nibble do modo de um lado (0x01E3E234) e a tecla VFO/MR (0x01E4DC9E). A de
+# dentro do DELCH (0x01E3C6C4) fica: o unico chamador do DELCH e o nosso DELETE (banco_apaga), que ja poe a uniao.
+CHAMADAS_LIVRE += ((0x01E3AB2E, 0x01E3A812, 'recarrega_lados', 'bancos por vigia: a recarga do SAVE'),
+                   (0x01E3E234, 0x01E3A812, 'recarrega_lados', 'bancos por vigia: a recarga do nibble do modo'),
+                   (0x01E4DC9E, 0x01E3A812, 'recarrega_lados', 'bancos por vigia: a recarga da tecla VFO/MR'))
+PRECISA += ('recarrega_lados',)
 CABO = ('cabo_le', 'cabo_grava', 'cabo_vigia', 'cabo_opcoes', 'titulo_cabo')   # v178: o CABLE SPEED
 NA_LIVRE += CABO
 PRECISA += CABO

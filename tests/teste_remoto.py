@@ -128,7 +128,7 @@ confere('5. o retrato: ~ S, do tamanho do retrato.h, e as somas de Fletcher conf
 if rt:
     confere('5. o cabecalho: a versao e o tamanho do retrato.h', rt[0], (K['VERSAO'], TAMANHO))
     esperado = (0x80000103).to_bytes(4, 'little') + (0x0102002A).to_bytes(4, 'little') + \
-        (0x08A1B2C3).to_bytes(4, 'little') + (0x00070203).to_bytes(4, 'little') +         (0x01E2AA74).to_bytes(4, 'little') + bytes([1, 1, 3, 4, 1, 6])
+        (0x08A1B2C3).to_bytes(4, 'little') + (0x00070203).to_bytes(4, 'little') +         (0x01E2AA74).to_bytes(4, 'little') + bytes([1, 1, 3, 4, 1, 6, 0x83])
     confere('5. os valores, na ordem do RETRATO_VALORES', rt[1], esperado)
     c = 42 * 32
     confere('5. a flash: o comeco e o nome do canal 42 (o da terceira, mesmo em VFO)', rt[2][:16],

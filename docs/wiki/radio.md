@@ -313,7 +313,7 @@ No menu, a pasta **BANKS** tem três itens:
 
 | Item | O que faz |
 |---|---|
-| **ACTIVE** | A lista dos 16 bancos, como `01 - REPETIDORAS`, com os ligados em âmbar. **O OK liga e desliga** na hora, e a lista fica, para mexer em vários. Banco sem canais não liga: aparece `BANK EMPTY`. Na pasta, embaixo do item, `2 ON` ou `ALL CHANNELS` |
+| **ACTIVE** | A lista dos 16 bancos, como `01 - REPETIDORAS`, com os ligados em âmbar. **O OK liga e desliga** na hora, e a lista fica, para mexer em vários. Banco sem canais não liga: aparece `BANK EMPTY`. Na pasta, embaixo do item, `2 ON` ou `ALL CHANNELS`. Desde a V4.4T vale para a **vigia em evidência** (o A, o B ou a C): cada uma tem os seus |
 | **CHANNELS** | Primeiro se escolhe o banco; depois vêm só os canais salvos, como `102 - PIGAO 3`, a partir do que está em uso, com os do banco em âmbar. **O OK põe e tira** na hora. O EXIT volta aos bancos, e de novo à pasta. Sem nenhum canal salvo, `NO SAVED CHANNELS` |
 | **NAME** | A lista dos bancos abre o editor (12 caracteres), vazio se o banco não tem nome. O OK grava; em branco, o banco volta ao nome de fábrica, como `BANK 01`; cancelar não grava |
 
@@ -322,6 +322,11 @@ Detalhes de comportamento:
 - Banco **sem nenhum canal gravado** não liga, e apagar o último canal à vista refaz o filtro: sem nada
   à vista, o rádio mostra todos.
 - Marcar ou desmarcar canal **vale na hora**, sem reiniciar.
+- **Cada vigia com os seus bancos** (V4.4T): o ACTIVE liga e desliga os bancos da vigia em evidência (o A, o B ou a
+  C, que a tecla A/B põe em evidência), e o sobe/desce e a busca nela só veem os canais deles. Para ligar um banco em
+  várias, ligue-o em cada uma. Quando as vigias não têm os mesmos bancos, a linha de etiquetas do lado em evidência
+  mostra os dela logo depois da potência: `BK03` com um banco, `BK+` com mais de um, `ALL` com todos os canais. Um
+  cabeçalho gravado antes da V4.4T vale para as três.
 - Gravar bancos **pelo cabo** (CHIRP) exige desligar e ligar o rádio: o filtro é montado na partida.
 - O estado dos bancos fica gravado no chip de dados e **sobrevive a desligar o rádio**.
 - Regravar os canais pelo CHIRP ou pelo CPS **não apaga banco nenhum**: os bancos ficam no chip de

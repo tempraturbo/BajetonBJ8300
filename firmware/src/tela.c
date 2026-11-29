@@ -210,6 +210,8 @@ u16 nr_le(void);                    /* bancos.c (v80): a NOISE REDUCTION e a NOI
 u16 porta_le(void);                 /* 2 LOW, 3 MID e 4 HIGH */
 u32 terceira(void);                 /* bancos.c: canal | exibicao << 16 da que esta fora dos dois lados */
 u32 freq_terceira(u32 t);           /* bancos.c: a frequencia do VFO dela, em dezenas de Hz (v49) */
+unsigned banco_etiqueta(unsigned vigia);   /* bancos.c (v181): 0x80 | 0 todos, 1..16 o banco, 17 mais de um, os da
+                                            * vigia (0 A, 1 B, 2 C); 0 com os mesmos bancos nas tres */
 #define TERCEIRA_VFO   (1u << 24)   /* em terceira(): ela esta em VFO (v49) */
 
 static void le_estado(struct estado *e)
@@ -497,18 +499,28 @@ static unsigned info(unsigned x, unsigned y, const char *s)
     return x + largura(s, 1) + 6 <= 152 ? etiqueta(x, y, s, COR_CHIP_CANAL, COR_TEXTO, 0) : 160;
 }
 
-/* As etiquetas da linha de informacoes, da esquerda para a direita, enquanto couberem. A da potencia
- * vem primeiro, na cor do nivel: H vermelho, M ambar, L verde. */
-SEPARADA static void informacoes(const struct lado *l, unsigned y, unsigned no_tx)
+/* As etiquetas da linha de informacoes do lado em evidencia, da esquerda para a direita, enquanto couberem. A da
+ * potencia vem primeiro, na cor do nivel: H vermelho, M ambar, L verde. */
+SEPARADA static void informacoes(const struct estado *e, unsigned y, unsigned no_tx)
 {
     static const char *const potencias[3] = {"H", "M", "L"};
-    static const u16 fundos[3] = {COR_CHIP_VERMELHO, COR_CHIP_AMBAR, COR_CHIP_RX};
-    static const u16 cores[3] = {COR_SEG_VERMELHO, COR_TEXTO_AMBAR, COR_TEXTO_RX};
+    /* v181: as duas fora do .livre, nas sobras do .mortos32 e do fim da imagem */
+    __attribute__((section(".mortos32.tela.rodata"))) static const u16 fundos[3] = {COR_CHIP_VERMELHO, COR_CHIP_AMBAR, COR_CHIP_RX};
+    __attribute__((section(".fim.tela.rodata"))) static const u16 cores[3] = {COR_SEG_VERMELHO, COR_TEXTO_AMBAR, COR_TEXTO_RX};
+    /* v181: os bancos da vigia em evidencia (a linha e so dela), quando as vigias nao tem os mesmos, desenhados logo
+     * depois da potencia, para caber sempre: BK03 com um banco, BK+ com mais de um, ALL com todos os canais. Pedidos
+     * aqui, e nao no le_estado (chamando o bancos.c, ele faria os chamadores dele guardarem mais registradores), e
+     * antes de tudo, com so os argumentos vivos. */
+    unsigned n = banco_etiqueta(LETRA(e, e->evidencia)), x = 8;
+    const struct lado *l = &e->lado[e->evidencia];
     char zona[6];
-    unsigned x = 8;
 
     if (l->potencia < 3)
         x = etiqueta(x, y, potencias[l->potencia], fundos[l->potencia], cores[l->potencia], 0);
+    if (n) {
+        n &= 0x7F;
+        x = info(x, y, n == 17 ? "BK+" : !n ? "ALL" : (numero(junta(zona, "BK"), n, 2), zona));
+    }
     x = info(x, y, l->am ? "AM" : "FM");
     if (l->estreito)
         x = info(x, y, "N");
@@ -558,19 +570,28 @@ static char *nome_ou_sem(char *s, unsigned lado)
 /* O lado em evidencia: cartao com borda verde, selo, linha pequena e canal, linha grande (a
  * frequencia com os dois ultimos digitos pequenos, o nome ou o numero, pela exibicao do lado) e
  * medidor. No VFO a linha grande e sempre a frequencia, e a etiqueta diz VFO. Um buffer so, cada
- * texto desenhado logo que montado: e o que mais pesa na pilha. */
+ * texto desenhado logo que montado: e o que mais pesa na pilha.
+ * WATCH em SINGLE (v42): o lado em evidencia sozinho, da barra ao pe da tela. O mesmo cartao, maior:
+ * a linha grande em 3x (em 2x se nao couber), com os dois ultimos digitos em 2x; o medidor mais alto;
+ * e, com deslocamento, a frequencia de transmissao embaixo. As etiquetas vem da cena, ao lado, como
+ * no DUAL: chamadas daqui, os quadros se somavam e a pilha passava 28 B da de fabrica. Desde a v181 os dois sao uma
+ * rotina so (no SINGLE o lado e sempre o em evidencia, e a letra e a de sempre). */
 SEPARADA static void cartao(const struct estado *e, unsigned i)
 {
     const struct lado *l = &e->lado[i];
-    unsigned y = TOPO_CARTAO_V(e, i), x, digitando = e->digitos[0] && i == e->evidencia;
-    unsigned frequencia_grande = !l->canal || l->exibicao == 1;
+    unsigned y = e->vista == VISTA_SINGLE ? TOPO_UNICO : TOPO_CARTAO_V(e, i), x, g;
     char s[16];
+/* Recalculados a cada uso, e nao guardados: o que atravessa uma chamada fica na pilha, e o cartao esta no caminho
+ * mais fundo dela (a letra grande). Guardados, o quadro crescia 24 B (v181). */
+#define UNICO       (e->vista == VISTA_SINGLE)
+#define DIGITANDO   (e->digitos[0] && i == e->evidencia)
+#define F_GRANDE    (!l->canal || l->exibicao == 1)
+#define TRACO       (DIGITANDO && !l->canal)
 
-    pinta(3, y, 157, y + ALTURA_CARTAO, COR_VERDE);
-    pinta(4, y + 1, 156, y + ALTURA_CARTAO - 1, COR_CARTAO);
+    pinta(3, y, 157, y + (UNICO ? ALTURA_UNICO : ALTURA_CARTAO), COR_VERDE);
+    pinta(4, y + 1, 156, y + (UNICO ? ALTURA_UNICO : ALTURA_CARTAO) - 1, COR_CARTAO);
     pinta(8, y + 4, 19, y + 15, COR_VERDE);
     letra(11, y + 6, 'A' + LETRA(e, i), 1, COR_FUNDO);
-
     /* linha pequena: o nome em cima da frequencia, ou a frequencia inteira em cima do nome */
     if (l->canal && l->exibicao == 1)
         texto(24, y + 6, nome(s, i), 1, COR_CINZA);
@@ -581,90 +602,47 @@ SEPARADA static void cartao(const struct estado *e, unsigned i)
     /* etiqueta: VFO, o que se digita, ou o numero (menos quando ele ja e a linha grande) */
     if (!l->canal)
         etiqueta(152, y + 4, "VFO", COR_CHIP_CANAL, COR_TEXTO, 1);
-    else if (digitando || l->exibicao != 2) {
-        if (digitando)
+    else if (DIGITANDO || l->exibicao != 2) {
+        if (DIGITANDO)
             digitados(junta(s, "CH "), "---", e->digitos);
         else
             texto_canal(s, l->canal);
         etiqueta(152, y + 4, s, COR_CHIP_CANAL, COR_TEXTO, 1);
     }
-    /* linha grande, e os dois ultimos digitos da frequencia pequenos depois dela */
-    if (digitando && !l->canal)
+    /* linha grande (no SINGLE em 3x se couber), e os dois ultimos digitos da frequencia um tamanho abaixo, pelo pe
+     * (7 x g contra 7 x (g - 1)) */
+    if (TRACO)
         digitados(s, "---.---", e->digitos);
-    else if (frequencia_grande)
+    else if (F_GRANDE)
         frequencia(s, l->freq, 3);
     else if (l->exibicao == 0)
         nome_ou_sem(s, i);
     else
         texto_canal(s, l->canal);
-    x = texto(8, y + 20, s, 2, COR_BRANCO) + 1;
-    if (digitando && !l->canal)
-        texto(x, y + 27, "--", 1, COR_CINZA);
-    else if (frequencia_grande) {
-        numero(s, l->freq % 100, 2);
-        texto(x, y + 27, s, 1, COR_CINZA);
-    }
-    medidor(8, y + 54, 9, l->sinal, e->tx && i == e->evidencia, COR_SEG_FUNDO);
-    medidor_texto(8, y + 54, 9, l->sinal, e->tx && i == e->evidencia, s);
-}
-
-/* WATCH em SINGLE (v42): o lado em evidencia sozinho, da barra ao pe da tela. O mesmo cartao, maior:
- * a linha grande em 3x (em 2x se nao couber), com os dois ultimos digitos em 2x; o medidor mais alto;
- * e, com deslocamento, a frequencia de transmissao embaixo. As etiquetas vem da cena, ao lado, como
- * no DUAL: chamadas daqui, os quadros se somavam e a pilha passava 28 B da de fabrica. */
-SEPARADA static void cartao_unico(const struct estado *e, unsigned i)
-{
-    const struct lado *l = &e->lado[i];
-    unsigned y = TOPO_UNICO, x, g, digitando = e->digitos[0] != 0;
-    unsigned frequencia_grande = !l->canal || l->exibicao == 1;
-    char s[16];
-
-    pinta(3, y, 157, y + ALTURA_UNICO, COR_VERDE);
-    pinta(4, y + 1, 156, y + ALTURA_UNICO - 1, COR_CARTAO);
-    pinta(8, y + 4, 19, y + 15, COR_VERDE);
-    letra(11, y + 6, 'A' + i, 1, COR_FUNDO);
-    /* linha pequena e etiqueta, como no cartao */
-    if (l->canal && l->exibicao == 1)
-        texto(24, y + 6, nome(s, i), 1, COR_CINZA);
-    else if (l->canal && l->exibicao == 0) {
-        frequencia(s, l->freq, 5);
-        texto(24, y + 6, s, 1, COR_CINZA);
-    }
-    if (!l->canal)
-        etiqueta(152, y + 4, "VFO", COR_CHIP_CANAL, COR_TEXTO, 1);
-    else if (digitando || l->exibicao != 2) {
-        if (digitando)
-            digitados(junta(s, "CH "), "---", e->digitos);
-        else
-            texto_canal(s, l->canal);
-        etiqueta(152, y + 4, s, COR_CHIP_CANAL, COR_TEXTO, 1);
-    }
-    /* linha grande: 3x se couber, e os dois ultimos digitos um tamanho abaixo, pelo pe */
-    if (digitando && !l->canal)
-        digitados(s, "---.---", e->digitos);
-    else if (frequencia_grande)
-        frequencia(s, l->freq, 3);
-    else if (l->exibicao == 0)
-        nome_ou_sem(s, i);
-    else
-        texto_canal(s, l->canal);
-    g = largura(s, 3) <= 112 ? 3 : 2;
-    x = texto(8, y + 22, s, g, COR_BRANCO) + 2;
-    if (digitando && !l->canal)
+    g = UNICO && largura(s, 3) <= 112 ? 3 : 2;
+    x = texto(8, y + 20 + 2 * UNICO, s, g, COR_BRANCO) + 1 + UNICO;
+    if (TRACO)
         junta(s, "--");
-    else if (frequencia_grande)
+    else if (F_GRANDE)
         numero(s, l->freq % 100, 2);
-    if ((digitando && !l->canal) || frequencia_grande)
-        texto(x, y + 22 + FONTE_B_ALTURA, s, g - 1, COR_CINZA);    /* 7 x g contra 7 x (g - 1): pelo pe */
-    medidor(10, MEDIDOR_UNICO, ALTURA_MED_UNICO, l->sinal, e->tx, COR_SEG_FUNDO);
-    medidor_texto(10, MEDIDOR_UNICO, ALTURA_MED_UNICO, l->sinal, e->tx, s);
-    /* com deslocamento, a frequencia em que ele transmite */
-    if (!e->tx && (l->desloc == 1 || l->desloc == 2)) {
+    if (TRACO || F_GRANDE)
+        texto(x, y + 20 + 2 * UNICO + FONTE_B_ALTURA, s, g - 1, COR_CINZA);
+    x = e->tx && i == e->evidencia;
+    medidor(8 + 2 * UNICO, y + (UNICO ? 70 : 54), UNICO ? ALTURA_MED_UNICO : 9, l->sinal, x, COR_SEG_FUNDO);
+    medidor_texto(8 + 2 * UNICO, y + (UNICO ? 70 : 54), UNICO ? ALTURA_MED_UNICO : 9, l->sinal, x, s);
+    if (!UNICO || e->tx)
+        return;
+    /* no SINGLE, com deslocamento, a frequencia em que ele transmite */
+    if (l->desloc == 1 || l->desloc == 2) {
         frequencia(junta(s, "TX "), le32(VFO(i) + 5), 5);
         texto(10, y + 92, s, 1, COR_CINZA);
-    } else if (!e->tx && l->desloc == 3) {             /* o canal sem TX: no lugar da frequencia (v82) */
-        texto(10, y + 92, "NO TX", 1, COR_SEG_VERMELHO);
+    } else if (l->desloc == 3) {
+        texto(10, y + 92, "NO TX", 1, COR_SEG_VERMELHO);   /* o canal sem TX: no lugar da frequencia (v82) */
     }
+#undef UNICO
+#undef DIGITANDO
+#undef F_GRANDE
+#undef TRACO
 }
 
 /* WATCH em TRIPLE (v42): o lado em evidencia no cartao de sempre, e o outro lado e a C em faixas
@@ -950,20 +928,20 @@ static void cena(const struct estado *e)
         barra_estado(e);
     if (e->vista == VISTA_SINGLE) {
         if (y0 < TOPO_UNICO + ALTURA_UNICO && y1 > TOPO_UNICO) {
-            cartao_unico(e, i);
-            informacoes(&e->lado[i], TOPO_UNICO + 52, 0);
+            cartao(e, i);
+            informacoes(e, TOPO_UNICO + 52, 0);
         }
     } else if (e->vista >= VISTA_TRIPLE) {  /* as faixas conferem a janela sozinhas */
         if (y0 < TOPO_CARTAO_V(e, i) + ALTURA_CARTAO && y1 > TOPO_CARTAO_V(e, i)) {
             cartao(e, i);
-            informacoes(&e->lado[i], TOPO_CARTAO_V(e, i) + 38, 1);
+            informacoes(e, TOPO_CARTAO_V(e, i) + 38, 1);
         }
         faixa_lado(e, !i);
         faixa_terceira(e);
     } else {
         if (y0 < TOPO_CARTAO(i) + ALTURA_CARTAO && y1 > TOPO_CARTAO(i)) {
             cartao(e, i);
-            informacoes(&e->lado[i], TOPO_CARTAO(i) + 38, 1);
+            informacoes(e, TOPO_CARTAO(i) + 38, 1);
         }
         if (y0 < TOPO_COMPACTO(!i) + ALTURA_COMPACTO && y1 > TOPO_COMPACTO(!i))
             compacto(e, !i);

@@ -73,8 +73,8 @@ def retrato(d, ram=None, menu=MENU_RADIO):
     """O retrato da cena d como o remoto_retrato o monta no radio: o ponteiro do menu (b[0x14BF4]) dentro do
     menu_tabela de la, e o endereco dele nos valores (menu)."""
     grandes = struct.unpack_from('<4I', d, 0)
-    ram = bytearray(d[34:34 + 0x20000] if ram is None else ram)
-    chip = d[34 + 0x20000:34 + 0x30000]
+    ram = bytearray(d[35:35 + 0x20000] if ram is None else ram)
+    chip = d[35 + 0x20000:35 + 0x30000]
     t = struct.unpack_from('<I', ram, 0x14BF4)[0] - MENU_PREVIA
     if 0 <= t < 96 * 28:                      # o menu_tabela[96 * 28] do tela.c
         struct.pack_into('<I', ram, 0x14BF4, MENU_RADIO + t)
@@ -83,7 +83,7 @@ def retrato(d, ram=None, menu=MENU_RADIO):
     b = ram[0x12A1B]
     radio = (0xC110 if b == 1 else 0xC010 if b == 0 or b > 4 else 0xC210) + ram[0x14CB4] * 16
     corpo = (b'~S' + bytes([K['VERSAO'], TAMANHO & 255, TAMANHO >> 8]) + struct.pack('<5I', *grandes, menu)
-             + d[16:22] + chip[c:c + 4] + chip[c + 20:c + 32] + chip[radio:radio + 14]
+             + d[16:23] + chip[c:c + 4] + chip[c + 20:c + 32] + chip[radio:radio + 14]
              + b''.join(ram[a:a + n] for a, n in FAIXAS))
     s1 = s2 = 0
     for x in corpo:
@@ -131,7 +131,7 @@ static void despeja(const char *nome)
     char c[600];
     FILE *f;
     u32 v[4];
-    u8 q[6];
+    u8 q[7];
     int m[3];
 
     snprintf(c, sizeof c, "%s/%s.cena", pasta, nome);
@@ -146,11 +146,12 @@ static void despeja(const char *nome)
     q[3] = porta_le();
     q[4] = em_canal();
     q[5] = lista_item();
+    q[6] = banco_etiqueta(0);
     m[0] = med_estado;
     m[1] = med_nivel;
     m[2] = med_lado;
     fwrite(v, 4, 4, f);
-    fwrite(q, 1, 6, f);
+    fwrite(q, 1, 7, f);
     fwrite(m, 4, 3, f);
     fwrite(memoria, 1, sizeof memoria, f);
     fwrite(chip, 1, sizeof chip, f);
@@ -184,8 +185,8 @@ static void grava(const char *nome)
     primeiro = None
     for nome in nomes:
         d = open(os.path.join(cenas, nome + '.cena'), 'rb').read()
-        med = struct.unpack_from('<3i', d, 22)
-        img = d[34 + 0x30000:]
+        med = struct.unpack_from('<3i', d, 23)
+        img = d[35 + 0x30000:]
         r = retrato(d)
         primeiro = primeiro or r
         k = lib.tela_bj_desenha_com(r, len(r), med[0], med[1] if med[0] >= 0 else -1, med[2], saida)
@@ -205,13 +206,13 @@ static void grava(const char *nome)
             diferentes.append(f'{nome} ({dif} pixels, codigo {k})')
     # sem o endereco do menu_tabela do radio (como ate a v162), o menu sai pelo desenho de fabrica, sem as pastas
     no_menu = [n for n in iguais if 0 <= struct.unpack_from('<I', open(os.path.join(cenas, n + '.cena'), 'rb').read(),
-                                                             34 + 0x14BF4)[0] - MENU_PREVIA < 96 * 28]
+                                                             35 + 0x14BF4)[0] - MENU_PREVIA < 96 * 28]
     sem_endereco = []
     for nome in no_menu:
         d = open(os.path.join(cenas, nome + '.cena'), 'rb').read()
         r = retrato(d, menu=MENU_PREVIA)
         lib.tela_bj_desenha_com(r, len(r), -1, -1, 0, saida)
-        if bytes(saida) != d[34 + 0x30000:]:
+        if bytes(saida) != d[35 + 0x30000:]:
             sem_endereco.append(nome)
     confere(f'v163: as {len(no_menu)} cenas no menu principal dependem do endereco do menu_tabela do radio '
             f'(o radio em 0x{MENU_RADIO:08X})', (len(no_menu) > 10, sem_endereco == no_menu), (True, True))
@@ -229,15 +230,15 @@ static void grava(const char *nome)
     pelo_sinal, lado_outro, sem_sinal = [], [], []
     for nome in iguais:
         d = open(os.path.join(cenas, nome + '.cena'), 'rb').read()
-        med = struct.unpack_from('<3i', d, 22)
-        ram = d[34:34 + 0x20000]
+        med = struct.unpack_from('<3i', d, 23)
+        ram = d[35:35 + 0x20000]
         if med[0] < 0:
             # sem medidor: o 255 (nenhum sinal), que o radio so manda fora da TX e sem receber (o medidor_s do bancos.c)
             if ram[0x14685] == 2 or ram[0x15367] in (4, 5):
                 continue
             r = retrato(d)
             lib.tela_bj_desenha(r, len(r), 255, saida)
-            if bytes(saida) != d[34 + 0x30000:]:
+            if bytes(saida) != d[35 + 0x30000:]:
                 sem_sinal.append(nome)
             continue
         if ((ram[0x15E04] != 0) ^ (ram[0x15378] == 1)) != med[2]:
@@ -245,7 +246,7 @@ static void grava(const char *nome)
             continue
         r = retrato(d)
         lib.tela_bj_desenha(r, len(r), med[1] | (0x80 if med[0] == 1 else 0), saida)
-        if bytes(saida) != d[34 + 0x30000:]:
+        if bytes(saida) != d[35 + 0x30000:]:
             pelo_sinal.append(nome)
     print(f'  {len(lado_outro)} cenas com o medidor num lado que a RAM delas nao diz: {", ".join(lado_outro)}')
     confere('pelo byte do sinal, as cenas com o medidor saem iguais', pelo_sinal, [])
@@ -257,13 +258,13 @@ static void grava(const char *nome)
             d = open(os.path.join(cenas, nome + '.cena'), 'rb').read()
             r = retrato(d)
             k = lib.tela_bj_desenha(r, len(r), sinal, saida)
-            confere(f'a amostra {nome} (sinal {sinal}) sai igual a previa', (k, bytes(saida) == d[34 + 0x30000:]),
+            confere(f'a amostra {nome} (sinal {sinal}) sai igual a previa', (k, bytes(saida) == d[35 + 0x30000:]),
                     (0, True))
             open(os.path.join(destino, f'retrato-{nome}.bin'), 'wb').write(r)
-            open(os.path.join(destino, f'tela-{nome}.bin'), 'wb').write(d[34 + 0x30000:])
+            open(os.path.join(destino, f'tela-{nome}.bin'), 'wb').write(d[35 + 0x30000:])
     # o menu calado sem a caixa (a tela do APRS ou do Morse ficou, e a volta a pede de novo): fora do retrato (2)
     d = open(os.path.join(cenas, '9-menu-roger.cena'), 'rb').read()
-    ram = bytearray(d[34:34 + 0x20000])
+    ram = bytearray(d[35:35 + 0x20000])
     ram[0x14BF2] = 8                  # a VOLTA (mensagem.c)
     r = retrato(d, ram)
     confere('o menu calado sem a caixa: fora do retrato (2)', lib.tela_bj_desenha(r, len(r), 255, saida), 2)

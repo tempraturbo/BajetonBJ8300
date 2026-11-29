@@ -27,7 +27,7 @@ static unsigned janela_ruim;
 
 /* o que a tela pede ao bancos.c e ao mensagem.c: os valores do retrato */
 static u32 grandes[4];
-static u8 pequenos[6];
+static u8 pequenos[7];
 
 unsigned watch_tela(void) { return grandes[0]; }
 u32 terceira(void) { return grandes[1]; }
@@ -39,6 +39,7 @@ u16 nr_le(void) { return pequenos[2]; }
 u16 porta_le(void) { return pequenos[3]; }
 unsigned em_canal(void) { return pequenos[4]; }
 unsigned lista_item(void) { return pequenos[5]; }
+unsigned banco_etiqueta(unsigned vigia) { (void)vigia; return pequenos[6]; }   /* v181: a da vigia em evidencia */
 
 #define TELA_BJ_INTEIRA   0       /* desenhada como o radio a mostra */
 #define TELA_BJ_PARCIAL   1       /* o espectro: o quadro, sem as colunas; a caixa da MESSAGES, sem a tela de baixo */

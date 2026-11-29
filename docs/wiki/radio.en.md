@@ -318,12 +318,17 @@ In the menu, the **BANKS** folder has three items:
 
 | Item | What it does |
 |---|---|
-| **ACTIVE** | The list of the 16 banks, like `01 - REPEATERS`, with the ones that are on in amber. **OK turns a bank on or off** at once, and the list stays, to change several. A bank with no channels does not turn on: `BANK EMPTY` shows. In the folder, under the item, `2 ON` or `ALL CHANNELS` |
+| **ACTIVE** | The list of the 16 banks, like `01 - REPEATERS`, with the ones that are on in amber. **OK turns a bank on or off** at once, and the list stays, to change several. A bank with no channels does not turn on: `BANK EMPTY` shows. In the folder, under the item, `2 ON` or `ALL CHANNELS`. Since V4.4T it applies to the **watch in evidence** (A, B or C): each one has its own |
 | **CHANNELS** | First you pick the bank; then come only the saved channels, like `102 - PIGAO 3`, starting from the one in use, with the bank's own in amber. **OK adds and removes** at once. EXIT goes back to the banks, and again to the folder. With no saved channel, `NO SAVED CHANNELS` |
 | **NAME** | The bank list opens the editor (12 characters), empty if the bank has no name. OK saves; blank, the bank goes back to its stock name, like `BANK 01`; cancelling does not save |
 
 Behaviour details:
 
+- **Each watch with its own banks** (V4.4T): ACTIVE turns on and off the banks of the watch in evidence (A, B or C,
+  which the A/B key brings into evidence), and up/down and the scan on it only see their channels. To turn a bank on in
+  several, turn it on in each one. When the watches do not have the same banks, the label row of the side in evidence
+  shows its own right after the power: `BK03` with one bank, `BK+` with more than one, `ALL` with every channel. A
+  header written before V4.4T applies to all three.
 - A bank with **no stored channel** does not turn on, and deleting the last visible channel rebuilds the
   filter: with nothing to show, the radio shows them all.
 - Marking or unmarking a channel **takes effect at once**, no restart.

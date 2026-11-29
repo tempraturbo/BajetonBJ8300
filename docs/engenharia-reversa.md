@@ -3697,3 +3697,63 @@ Testado no PC: o build (`tudo certo`, as quatro pilhas iguais às de fábrica: o
 496 B), os testes do firmware e do driver (o `teste_clonagem.py` com as três velocidades). No rádio, ainda não: falta
 provar a troca na partida (escolher 115200 e 460800 e ver o Tempra Link conversar na velocidade escolhida) e que o
 modo UPDATE e a luz por PWM seguem iguais depois dela.
+
+## 46. Os bancos de cada vigia (v181, a V4.4T)
+
+Até a v180 os bancos ligados eram os mesmos nas três vigias (A, B e C). Desde a v181 o **BANKS > ACTIVE** liga e
+desliga os da vigia em evidência, e cada uma tem os seus. O que foi conferido no desmontado, e não no rádio:
+
+**O cabeçalho** (`0xC1000`) tem 16 bytes: os 10 de antes (`BNK3`, os ligados do A em 4-5, o escolhido em 6 e a soma
+dos 8 de cima em 8-9) e os ligados do B em 10-11, os da C em 12-13 e a soma dos 14 em 14-15. O firmware de antes lê só
+os 10 primeiros, com a soma dele certa; o de agora lê os 16 e, com a soma do fim errada, os 10, com os do A nas três
+vigias (`le_cabeca`).
+
+**Os mapas** (`MAPA_EXISTE`, `MAPA_BUSCA`; o único leitor deles é `0x01E39FCE`, seção 7) são os da vigia em evidência:
+o `filtra` os monta com a máscara dela, e a vigia de um lado sai do `watch_tela` (3 = a C no lado B, a mesma conta da
+letra do cartão). Eles se refazem na troca de vigia: a tecla A/B (`gancho_ab`, só quando as vigias não têm os mesmos
+bancos) e a saída do menu no SINGLE, que volta ao A (`menu_fecha_decide`). As outras trocas de lado de fábrica
+(`0x01E40E52`) são as da TX (`0x01E43F7C`, `0x01E43FB6`, e as destrocas em `0x01E411AE` e `0x01E473EE`), que se desfazem
+no fim dela, e a adiada do laço do sinal (`0x01E4772A`), que só roda com `b[0x1537C]` em 1: nada no firmware grava esse
+1 (só a leitura em `0x01E40F08` e em `0x01E47708`, e a limpeza em `0x01E47724`).
+
+**A recarga dos dois lados** (`0x01E3A812`) revalida cada lado contra os mapas, invertendo o lado em evidência em volta;
+com os mapas de uma vigia, o lado de fora iria para um canal dos bancos da outra. As três chamadas dela que rodam fora
+da partida passam pelo `recarrega_lados`, que, com máscaras diferentes, a roda com a união das duas vigias à vista e
+depois volta aos mapas da vigia em evidência: o fim do SAVE (`0x01E3AB2E`), o nibble do modo de um lado (`0x01E3E234`)
+e a tecla VFO/MR (`0x01E4DC9E`). A da partida (`0x01E56A9E`) roda antes do filtro, com os mapas inteiros. A de dentro do
+DELCH (`0x01E3C6C4`) fica: o único chamador do DELCH é o nosso DELETE (o `delete_grava`, no `.mortos32`), que passa
+pelo `banco_apaga` com a união. Depois de mudar os bancos (o ACTIVE, o CHANNELS, o DELETE), o `revalida_lados` confere
+cada lado contra os bancos da vigia dele.
+
+**O filtro em duas passadas.** O `aplica_filtro` de antes guardava a união dos bancos na pilha (120 B). Como a troca de
+vigia filtra de dentro da interface, o `filtra` passa duas vezes pelos mapas dos bancos, em pedaços de 24 B: a primeira
+só diz se sobra canal, a segunda corta. A partida ficou com menos pilha (de 312 para 188 B no ponto do gancho).
+
+**A etiqueta** (`banco_etiqueta`, chamada pela linha de informações do lado em evidência, com a letra do cartão): com
+as vigias diferentes, `BK03`, `BK+` ou `ALL` logo depois da potência. Ela lê o cabeçalho direto do chip, conferindo a
+marca e a soma ali mesmo, e não pelo `le_cabeca`: a linha de informações está no fundo da pilha da tela, e cada quadro
+conta. Pedida pelo `le_estado`, ela fazia os chamadores dele guardarem mais registradores (uns 80 B de código), porque
+o compilador sabe quais registradores cada rotina do mesmo arquivo estraga, e não as de fora. O retrato do controle
+remoto leva o valor dela num byte a mais (`RETRATO_VALORES` de 26 para 27).
+
+**O espaço.** Sobravam 141 B, e o item custou uns 500.
+
+- A varredura de alcance da imagem montada (todo valor de 32 bits que aponte para código conta como chamador, as
+  tabelas `tbh`/`tbb` até o primeiro destino, e a instrução que o `llvm-objdump` não conhece segue adiante) achou só
+  412 B de código de fábrica sem caminho na flash, em pedaços de 26 a 110 B: os `.mortos1` a `.mortos38` já tinham
+  colhido o resto.
+- As treze rotinas de fábrica da tela de dois VFOs que têm desvio para a tela B (3,3 KB de corpo, e mais o bloco
+  `0x01E3BD04` e o complemento `0x01E3C06E`, 1.070 B, que só elas chamam) não viraram trocas inteiras como as do rádio
+  na v173: o `LAYOUT` (`0x01E3B1A2`) só dá diferente de 0 nos modos de tela 0, 3 e 5, e fora deles os corpos de fábrica
+  desenham nos outros modos (o 4, o 7 do DTMF, o 8 da sessão do cabo, o 11 do NOAA, o 17 e o 20 do espectro, que o
+  firmware grava nos tratadores de tecla `0x01E4B4D2`, `0x01E4CAEC`, `0x01E4CD06` e `0x01E4CDCA`, entre outros).
+- O espaço saiu do código nosso: o cartão do DUAL e do TRIPLE e o do SINGLE viraram uma rotina só (o `cartao`, de 848 e
+  872 B para 1.170), sem mudar um pixel nas 121 cenas da prévia. Para o cartão junto caber na pilha, `unico`,
+  `digitando` e `frequencia_grande` se recalculam a cada uso: guardados, atravessavam a chamada da letra grande e o
+  quadro passava de 36 para 52 B de locais (com eles recalculados, 28).
+- Para fechar as regiões: as tabelas `watch_valor` e `watch_posicao` foram para o `.mortos7` e o `.mortos25`, e as cores
+  da linha de informações para o `.mortos32` e o fim da imagem (`.fim.tela.rodata`). O `.mortos37` e o `.mortos38` só
+  podem ter as tabelas do menu do rádio, no lugar das de fábrica (o `montar.py` recusa outra coisa antes delas).
+
+Ficou: o fim da imagem com 3.254 de 3.260 B, o `.livre` com 38.874 de 38.884, e a pilha da interface, do laço do sinal e
+da partida nos 740, 620 e 696 B da fábrica.
