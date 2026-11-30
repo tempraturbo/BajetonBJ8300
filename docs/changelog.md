@@ -5,6 +5,32 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## V4.4T — Nov 30 — each watch's banks, with their label, and Tempra Link 1.4
+
+v185 becomes **V4.4T**, at the owner's request. The release brings **each watch's banks** (v181: ACTIVE turns on the
+ones of the watch in evidence, and up/down and the scan on it only see their channels), the **bank label** in the info
+row (v182 to v185: `BK03`, `BK+` or `ALL`, always, in cyan, and only with the side on a channel), the never-written
+bank that does not count (v183) and the channel that came back wrong on the TRIPLE watch change (v184), with **Tempra
+Link 1.4**. The firmware is v185's, which already had the version name: `firmware/releases/BJ8300_BANK_v4.4T.anc`,
+sha256 `ef3f74020e70520a4cec6e323a1362427cab819c73c8a8f14a36475f736115b5`.
+
+- **Tempra Link 1.4:** goes out in the release as `TempraLink-BJ8300_v1.4.exe`, with a user's suggestions (channels
+  like a spreadsheet: paste into many cells, type in the lists, move, insert, remove and compact rows; moving banks up
+  and down; the banks from the stock zones; the PC keyboard on the remote), each watch's banks and what came from the
+  owner's test (the arrows on the remote, the pages paused while the remote is on and the change that counts at once).
+  The `FAIXA` already went from V3.8T to V4.4T since v181.
+- **CHIRP driver:** the module becomes `bj8300_v4.4TEMPRA.py` (model `BJ8300_v4.4TEMPRA`), with V4.3T's in
+  `MODEL_COMPAT`; the `FIRMWARES` already went up to V4.4T, and each bank's **Enabled on A/B/C** came in v181.
+- **The documentation:** the README and the wiki move to V4.4T, with what is new. The 22 documentation screens with the
+  label row were rebuilt from the preview, now with the bank label; the radio features page gets the screen of the
+  watch's banks (a preview scene that already existed); and the Tempra Link manual photos were retaken with V4.4T and
+  Tempra Link 1.4.
+
+Tested on the PC: the build ("all good", the same sha as v185), the firmware tests, the CHIRP driver's and Tempra
+Link's. On the owner's radio, v181 and v182 were tested; from v183 to v185, nothing recorded on the radio before the
+release. Published in the [V4.4T GitHub release](https://github.com/tempraturbo/BajetonBJ8300/releases/tag/v4.4T),
+with Tempra Link, the CHIRP module, the flasher and the cable driver.
+
 ## v185 — Nov 30 — the bank label in cyan, and only on a channel (V4.4T, in test)
 
 The owner found the bank label's strong blue out of place in the screen's theme and picked, from a preview with five

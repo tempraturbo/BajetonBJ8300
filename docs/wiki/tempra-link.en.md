@@ -33,14 +33,14 @@ screen live on the PC, and **flashes the firmware itself**. It is a single `.exe
 
 ## 1. Before you start
 
-- **The radio's firmware.** Tempra Link 1.3 works with TEMPRA firmware **V4.3T** (and with V4.2T and V3.8T, which only
+- **The radio's firmware.** Tempra Link 1.4 works with TEMPRA firmware **V4.4T** (and with V4.3T, V4.2T and V3.8T, which only
   existed as a test build). With the factory firmware or an older TEMPRA, it reads and writes nothing, but it flashes
   the right firmware: see [Flashing the firmware](#11-flashing-the-firmware).
 - **The cable** is the radio's USB programming cable, with the CH340 chip, the same one the factory CPS and CHIRP use. If
   Windows does not recognize it, install the driver from the release's `CH340-driver.zip` (see the
   [flashing page](gravar.en.md#-the-cable-and-the-driver)).
-- **Download** `TempraLink-BJ8300_v1.3.exe` from the
-  [V4.3T release page](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) and put it in a folder of your
+- **Download** `TempraLink-BJ8300_v1.4.exe` from the
+  [V4.4T release page](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) and put it in a folder of your
   own. It installs nothing: the backups go to the user's folder ([Backup and log](#12-backup-and-log)).
 - **The first time,** Windows may warn that the program comes from an unknown publisher (SmartScreen), because the `.exe`
   is not signed: **More info** → **Run anyway**.
@@ -175,7 +175,7 @@ radio with the rest, on **Write to radio**.
 - **Read from radio** brings the image the radio shows when it turns on (160 × 138), and **Save as PNG...** keeps it.
 - **Choose image...** opens an image from the PC. The 160 × 138 ones go as they are, and the others are fitted: filling
   the screen (cropping the excess) or whole (with black bars).
-- **Write to radio** does not work yet: the TEMPRA firmware, V4.3T included, does not write the logo over the cable.
+- **Write to radio** does not work yet: the TEMPRA firmware, V4.4T included, does not write the logo over the cable.
   Tempra Link checks by reading it back and warns.
 
 ## 10. Remote control
@@ -224,7 +224,7 @@ the same way. Channels, settings and calibration are on a separate chip, which f
 ### Step by step
 
 1. **Read the radio first** (Channels page), to have the backup of the channels and settings.
-2. **The file.** The easiest is the **Download and flash V4.3T** button: it downloads from GitHub the newest firmware this
+2. **The file.** The easiest is the **Download and flash V4.4T** button: it downloads from GitHub the newest firmware this
    Tempra Link works with, checks it by size and SHA-256 and goes on to flashing. Or **Browse...** for an `.anc` on the
    PC; a `BJ8300_BANK_v*.anc` in the program's folder opens by itself.
 3. **The port** is the cable's, at the top: the firmware does not flash over Bluetooth.
@@ -238,7 +238,7 @@ the same way. Channels, settings and calibration are on a separate chip, which f
      at this point;
    - *Flashing the firmware to the radio*: about 2 minutes;
    - *The radio finished flashing.*
-7. **Turn the radio off and on.** **SYSTEM > VERSION** shows `Firmware: V4.3T`. The **Check the radio and GitHub**
+7. **Turn the radio off and on.** **SYSTEM > VERSION** shows `Firmware: V4.4T`. The **Check the radio and GitHub**
    button, with the radio on normally, shows the version too.
 
 <p align="center"><img src="../imagens/tempralink-gravando-en.png" alt="Flashing in progress: the bottom bar in red" width="900"></p>
@@ -292,12 +292,12 @@ Since V3.8T, the radio reports its firmware version over the cable and Bluetooth
 it knows, because each version may keep things in another place of the memory. With another one, it reads and writes
 nothing and offers the right thing:
 
-| On the radio | What Tempra Link 1.3 does |
+| On the radio | What Tempra Link 1.4 does |
 |---|---|
-| TEMPRA V4.3T, V4.2T or V3.8T | everything |
-| an older TEMPRA, up to V3.7T (does not report the version) | reads and writes nothing; offers to download and flash V4.3T |
-| the factory firmware (V0.12) | reads and writes nothing; offers to download and flash V4.3T |
-| a TEMPRA newer than V4.3T | reads and writes nothing; offers the newer Tempra Link |
+| TEMPRA V4.4T, V4.3T, V4.2T or V3.8T | everything |
+| an older TEMPRA, up to V3.7T (does not report the version) | reads and writes nothing; offers to download and flash V4.4T |
+| the factory firmware (V0.12) | reads and writes nothing; offers to download and flash V4.4T |
+| a TEMPRA newer than V4.4T | reads and writes nothing; offers the newer Tempra Link |
 
 The CHIRP driver does the same: each release brings the module for its version.
 
@@ -305,7 +305,7 @@ The CHIRP driver does the same: each release brings the module for its version.
 
 With the radio's **BLUETOOTH** ON (SYSTEM folder), the last item of the port list looks for the radio over the PC's
 Bluetooth for 6 s, and the ones found join the list. Only radios named **BJ8300-TEMPRA** show up, the firmware's name
-since V4.3T: with an older one, named walkie-talkie like the stock firmware, flash V4.3T over the cable.
+since V4.3T: with an older one, named walkie-talkie like the stock firmware, flash V4.4T over the cable.
 Over Bluetooth go reading, writing the channels and the remote control, with the screen; the firmware only flashes over
 the cable. On the radio, the remote control over Bluetooth worked with the phone app and with the PC one, and on the
 PC with the screen too, which needs V4.3T; reading and writing over it have not been tested yet.
@@ -325,10 +325,10 @@ using the cable.
 - **The port does not show:** plug the cable and click **Refresh**. If it still does not show, install the CH340 driver.
 - **"The radio did not answer"** when reading or in the remote control: the radio must be on normally, not in UPDATE,
   with the cable plug well seated. Close CHIRP, the CPS and BinTalk.
-  In V4.3T, if you raised **SYSTEM > CABLE SPEED** and the PC stopped finding the radio, set it back to the
-  previous speed: the cable cannot handle the higher one. With V4.2T, which only talks at 460800, flash V4.3T with
+  Since V4.3T, if you raised **SYSTEM > CABLE SPEED** and the PC stopped finding the radio, set it back to the
+  previous speed: the cable cannot handle the higher one. With V4.2T, which only talks at 460800, flash V4.4T with
   BinTalk: it starts at 57600 ([Flashing the firmware](gravar.en.md#-if-it-goes-wrong)).
-- **"This radio runs firmware ..., too old for this Tempra Link"**, or the factory one: flash V4.3T from the Firmware page
+- **"This radio runs firmware ..., too old for this Tempra Link"**, or the factory one: flash V4.4T from the Firmware page
   ([Firmware versions](#13-firmware-versions)).
 - **"The radio changed since it was read (...). Nothing was written"**: the radio was touched after the reading. Read it again
   and redo the changes (or save a backup before reading, and write from it).

@@ -5,6 +5,32 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## V4.4T — 30/11 — os bancos de cada vigia, com a etiqueta deles, e o Tempra Link 1.4
+
+A v185 vira a **V4.4T**, a pedido do dono. Entram no release os **bancos de cada vigia** (v181: o ACTIVE liga os da
+vigia em evidência, e o sobe/desce e a busca nela só veem os canais deles), a **etiqueta dos bancos** na linha de
+informações (v182 a v185: `BK03`, `BK+` ou `ALL`, sempre, em ciano, e só com o lado em canal), o banco nunca gravado
+que não conta (v183) e o canal que voltava errado na troca de vigia do TRIPLE (v184), com o **Tempra Link 1.4**. O
+firmware é o da v185, que já tinha o nome da versão: `firmware/releases/BJ8300_BANK_v4.4T.anc`, sha256
+`ef3f74020e70520a4cec6e323a1362427cab819c73c8a8f14a36475f736115b5`.
+
+- **Tempra Link 1.4:** sai no release, como `TempraLink-BJ8300_v1.4.exe`, com as sugestões de um usuário (os canais
+  como numa planilha: colar em várias células, digitar nas listas, mover, inserir, remover e compactar linhas; subir e
+  descer banco; os bancos pelas zonas de fábrica; o teclado do PC no remoto), os bancos de cada vigia e o que veio do
+  teste do dono (as setas no remoto, as páginas paradas com o remoto ligado e a mudança que vale na hora). A `FAIXA`
+  já ia da V3.8T à V4.4T desde a v181.
+- **Driver do CHIRP:** o módulo passa a `bj8300_v4.4TEMPRA.py` (modelo `BJ8300_v4.4TEMPRA`), com o da V4.3T no
+  `MODEL_COMPAT`; os `FIRMWARES` já iam até a V4.4T, e o **Enabled on A/B/C** de cada banco veio na v181.
+- **A documentação:** o README e a wiki passam à V4.4T, com o que há de novo. As 22 telas da documentação com a linha
+  de etiquetas foram refeitas da prévia, agora com a etiqueta dos bancos; a página das funções do rádio ganha a tela
+  dos bancos da vigia (uma cena da prévia que já existia); e as fotos do manual do Tempra Link foram refeitas com a
+  V4.4T e o Tempra Link 1.4.
+
+Testado no PC: o build ("tudo certo", o mesmo sha da v185), os testes do firmware, os do driver do CHIRP e os do
+Tempra Link. No rádio do dono, a v181 e a v182 foram testadas; da v183 à v185, nada registrado no rádio até o
+lançamento. Publicada no [release V4.4T do GitHub](https://github.com/tempraturbo/BajetonBJ8300/releases/tag/v4.4T),
+com o Tempra Link, o módulo do CHIRP, o gravador e o driver do cabo.
+
 ## v185 — 30/11 — a etiqueta dos bancos em ciano, e só em canal (a V4.4T, em teste)
 
 O dono achou o azul forte da etiqueta dos bancos fora do tema da tela e escolheu, numa prévia com cinco cores, a que
