@@ -324,9 +324,10 @@ Detalhes de comportamento:
 - Marcar ou desmarcar canal **vale na hora**, sem reiniciar.
 - **Cada vigia com os seus bancos** (V4.4T): o ACTIVE liga e desliga os bancos da vigia em evidência (o A, o B ou a
   C, que a tecla A/B põe em evidência), e o sobe/desce e a busca nela só veem os canais deles. Para ligar um banco em
-  várias, ligue-o em cada uma. A linha de etiquetas do lado em evidência mostra sempre os bancos da vigia dele, numa
-  etiqueta azul logo depois da potência: `BK03` com um banco, `BK+` com mais de um, `ALL` sem banco ligado ou com
-  todos os bancos que têm canais ligados. Um cabeçalho gravado antes da V4.4T vale para as três.
+  várias, ligue-o em cada uma. A linha de etiquetas do lado em evidência, com ele em canal, mostra sempre os bancos da
+  vigia dele, numa etiqueta ciano logo depois da potência: `BK03` com um banco, `BK+` com mais de um, `ALL` sem banco
+  ligado ou com todos os bancos que têm canais ligados. No VFO, que não passa por banco, ela não aparece. Um
+  cabeçalho gravado antes da V4.4T vale para as três.
 - Gravar bancos **pelo cabo** (CHIRP) exige desligar e ligar o rádio: o filtro é montado na partida.
 - O estado dos bancos fica gravado no chip de dados e **sobrevive a desligar o rádio**.
 - Regravar os canais pelo CHIRP ou pelo CPS **não apaga banco nenhum**: os bancos ficam no chip de

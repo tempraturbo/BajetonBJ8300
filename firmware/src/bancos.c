@@ -500,7 +500,7 @@ static void reconstroi_mapas(void)
  * de cada lado, e quem pergunta aqui ve o lado certo. */
 unsigned watch_tela(void);
 
-NA_LIVRE_COD unsigned vigia_do_lado(unsigned l)
+unsigned vigia_do_lado(unsigned l)   /* v184: no fim da imagem, para o filtra_uniao caber no .livre */
 {
     return !l ? 0 : (watch_tela() & 0xFF) == 3 ? 2 : 1;
 }
@@ -578,15 +578,20 @@ NA_LIVRE_COD static void aplica_filtro(int reconstruir)   /* v182: no .livre */
     filtra(reconstruir, MASCARA_EVIDENCIA());
 }
 
+unsigned banco_etiqueta(unsigned vigia);
+
 /* A recarga dos dois lados de fabrica (0x01E3A812) revalida cada um contra os mapas: com os bancos da vigia em
- * evidencia, o lado de fora pularia para um canal dos bancos do outro. Com mascaras diferentes, ela roda com a
- * uniao das duas (0 = todos os canais) e os mapas voltam aos da vigia em evidencia depois. Passam por aqui as
- * chamadas de fabrica que rodam fora da partida (o SAVE, a tecla VFO/MR e o nibble do modo, montar.py) e as nossas. */
+ * evidencia, o lado de fora pularia para um canal dos bancos do outro. Com as vigias diferentes, ela roda com a
+ * uniao das dos dois lados (0 = todos os canais) e os mapas voltam aos da vigia em evidencia depois. Passam por aqui
+ * as chamadas de fabrica que rodam fora da partida (o SAVE, a tecla VFO/MR e o nibble do modo, montar.py) e as nossas.
+ * Os mapas so ficam quando as tres vigias tem os mesmos bancos (v184): a tecla A/B no TRIPLE troca a vigia do lado B
+ * (o c_no_b) antes da recarga, e os mapas ainda sao os de quem saiu. Com os dois lados iguais (o A e o B em ALL, a C
+ * no BK06), a v183 recarregava com os da C, e o A e o B iam ao proximo canal do BK06. */
 NA_LIVRE_COD static unsigned filtra_uniao(void)   /* v182: no .livre */
 {
     unsigned a = mascara_do_lado(0), b = mascara_do_lado(1);
 
-    if (a == b)
+    if (!(banco_etiqueta(0) & 0x40))
         return 0;
     filtra(1, a && b ? a | b : 0);
     return 1;
@@ -627,8 +632,6 @@ static void revalida_lados(void)
     }
     recarrega_lados();                     /* termina com os mapas da vigia em evidencia */
 }
-
-unsigned banco_etiqueta(unsigned vigia);
 
 /* ---------- gancho da partida ----------
  * Entra no lugar da ultima chamada do carregamento de configuracao e canais: faz o que ela fazia

@@ -3725,6 +3725,21 @@ DELCH (`0x01E3C6C4`) fica: o único chamador do DELCH é o nosso DELETE (o `dele
 pelo `banco_apaga` com a união. Depois de mudar os bancos (o ACTIVE, o CHANNELS, o DELETE), o `revalida_lados` confere
 cada lado contra os bancos da vigia dele.
 
+**A recarga na troca de vigia do TRIPLE (v184).** O B → C, o C → A e a saída do menu no SINGLE com a C em evidência
+trocam quem está no lado B (o `c_no_b` do registro do WATCH) e só depois chamam o `recarrega_lados` (no `poe_no_b`), com
+os mapas ainda da vigia que estava no lado B. Até a v183 o `filtra_uniao` só refazia os mapas com os bancos dos dois
+lados diferentes: com os dois lados iguais e a vigia que saiu diferente (o A e o B em ALL e a C no BK06, no C → A), a
+recarga revalidava o A e o B contra os bancos da C, e o `REVALIDA` (`0x01E3A700`) levava cada um ao primeiro canal do
+BK06 a partir do seu e o guardava como o canal do lado (`h[0x15E0C]`, `h[0x15E10]`, pelo `0x01E3A42A`). Desde a v184 o
+`filtra_uniao` só deixa os mapas como estão quando as três vigias têm os mesmos bancos (o bit `0x40` do
+`banco_etiqueta`); senão refaz com a união dos dois lados, iguais ou não. Com as vigias diferentes e os dois lados
+iguais, o SAVE, a tecla VFO/MR e o nibble do modo passam a remontar os mapas duas vezes (a leitura dos 960 canais), como
+o B → C já fazia. O DUAL não passa pela recarga na tecla A/B. O `tests/teste_vigias.py` roda as rotinas do `bancos.c`
+sobre uma imitação da troca de lados (`0x01E40E52`), da revalidação, da recarga, das partidas de cada lado
+(`0x01E3A486`, `0x01E3A796`), do carregador (`0x01E3A650`) e da seta (`0x01E40B9E(0, 1)`), e reproduz o defeito com o
+`bancos.c` da v183. O `vigia_do_lado` passou do `.livre` ao fim da imagem: ficou o fim com 3.244 de 3.260 B, o `.livre`
+com 38.870 de 38.884, e a pilha nos 740, 620 e 696 B da fábrica.
+
 **O filtro em duas passadas.** O `aplica_filtro` de antes guardava a união dos bancos na pilha (120 B). Como a troca de
 vigia filtra de dentro da interface, o `filtra` passa duas vezes pelos mapas dos bancos, em pedaços de 24 B: a primeira
 só diz se sobra canal, a segunda corta. A partida ficou com menos pilha (de 312 para 188 B no ponto do gancho).
@@ -3821,6 +3836,15 @@ daquela linha com `K` ou `L` na segunda letra. Chamar a `etiqueta` direto custav
 chamador), e um laço que desenhasse a potência e o banco na mesma chamada passava a pilha da interface e a do laço do
 sinal em 16 B. Ficou: o fim da imagem com 3.258 de 3.260 B, o `.livre` com 38.878 de 38.884, e a pilha da interface, do
 laço do sinal e da partida nos 740, 620 e 696 B da fábrica.
+
+**As cores da etiqueta (v185).** O dono achou o azul forte fora do tema e escolheu, numa prévia com cinco cores, a
+do desenho das etiquetas coloridas do tema (o H, o NR, o NG e o RX): fundo escuro `#0e3a44` (`0x09C8`) e texto ciano
+`#67e8f9` (`0x675F`). A `info` escolhe as duas pelo mesmo teste do texto; no desmontado, o banco carrega 2504 e 26463,
+e as outras etiquetas 4549 e 61341 (`0x11C5` e `0xEF9D`), com os mesmos registradores guardados. O texto custou 10 B (a
+`info` passou de 112 a 122 B). Na mesma rodada a etiqueta saiu do VFO, que não passa por banco: o `informacoes` lê o
+`l->canal` (`h[r13+4]`) e, com 0, pula para o FM/AM sem mudar o x (12 B, 686 para 698). Os textos da potência
+(`potencias`, 12 B) foram ao fim da imagem, no `.fim.tela.rodata`, junto das cores dela: o `.livre` ficou com 38.882 de
+38.884 B, o fim com 3.256 de 3.260, e a pilha nos 740, 620 e 696 B da fábrica.
 
 **O banco nunca gravado (v183).** O mapa de cada banco se lia direto da flash, e um banco que nunca foi gravado é um
 setor apagado: lido como mapa, ele tem todos os canais. Na v182 isso fazia os bancos nunca usados contarem como cheios

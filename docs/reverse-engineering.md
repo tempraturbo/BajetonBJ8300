@@ -3798,6 +3798,21 @@ The one inside DELCH (`0x01E3C6C4`) stays: DELCH's only caller is our DELETE (`d
 through `banco_apaga` with the union. After the banks change (ACTIVE, CHANNELS, DELETE), `revalida_lados` checks each
 side against its own watch's banks.
 
+**The reload on the TRIPLE watch change (v184).** B → C, C → A and leaving the menu in SINGLE with C in evidence change
+who is on side B (`c_no_b` in the WATCH record) and only then call `recarrega_lados` (in `poe_no_b`), with the maps
+still those of the watch that was on side B. Up to v183 `filtra_uniao` only rebuilt the maps with different banks on the
+two sides: with both sides the same and the watch that left different (A and B on ALL and C on BK06, on C → A), the
+reload revalidated A and B against C's banks, and `REVALIDA` (`0x01E3A700`) took each one to the first BK06 channel from
+its own and stored it as the side's channel (`h[0x15E0C]`, `h[0x15E10]`, through `0x01E3A42A`). Since v184
+`filtra_uniao` only leaves the maps as they are when the three watches have the same banks (bit `0x40` of
+`banco_etiqueta`); otherwise it rebuilds them with the union of the two sides, the same or not. With different watches
+and both sides the same, SAVE, the VFO/MR key and the mode nibble now rebuild the maps twice (reading the 960 channels),
+as B → C already did. DUAL does not go through the reload on the A/B key. `tests/teste_vigias.py` runs the `bancos.c`
+routines over an imitation of the side swap (`0x01E40E52`), the revalidation, the reload, each side's start
+(`0x01E3A486`, `0x01E3A796`), the loader (`0x01E3A650`) and the arrow (`0x01E40B9E(0, 1)`), and reproduces the defect
+with v183's `bancos.c`. `vigia_do_lado` moved from `.livre` to the end of the image: the end is left with 3,244 of
+3,260 B, `.livre` with 38,870 of 38,884, and the stack at the stock 740, 620 and 696 B.
+
 **The filter in two passes.** The old `aplica_filtro` kept the union of the banks on the stack (120 B). Since the watch
 change filters from inside the interface, `filtra` goes twice over the banks' maps, in 24-byte pieces: the first only
 says whether a channel is left, the second cuts. Boot ended up with less stack (from 312 to 188 B at the hook).
@@ -3895,6 +3910,16 @@ the only ones in that row with `K` or `L` as the second letter. Calling `etiquet
 inlined whole into each caller), and a loop drawing the power and the bank in the same call pushed the interface's and
 the signal loop's stacks 16 B over. Result: the end of the image at 3,258 of 3,260 B, `.livre` at 38,878 of 38,884, and
 the interface, signal loop and boot stacks at the stock 740, 620 and 696 B.
+
+**The label's colours (v185).** The owner found the strong blue out of place in the theme and picked, from a
+preview with five colours, the one that follows the theme's coloured labels (H, NR, NG and RX): a dark `#0e3a44`
+background (`0x09C8`) and cyan `#67e8f9` text (`0x675F`). `info` picks both by the same text test; in the disassembly
+the bank loads 2504 and 26463, and the other labels 4549 and 61341 (`0x11C5` and `0xEF9D`), with the same registers
+saved. The text cost 10 B (`info` went from 112 to 122 B). In the same round the label left the VFO, which goes
+through no bank: `informacoes` reads `l->canal` (`h[r13+4]`) and, at 0, jumps to FM/AM without changing x (12 B, 686
+to 698). The power texts (`potencias`, 12 B) went to the end of the image, in `.fim.tela.rodata`, next to its
+colours: `.livre` is left at 38,882 of 38,884 B, the end at 3,256 of 3,260, and the stack at the stock 740, 620 and
+696 B.
 
 **The never-written bank (v183).** Each bank's map was read straight from flash, and a bank that was never written is
 an erased sector: read as a map, it holds every channel. In v182 this made the never-used banks count as full (with only

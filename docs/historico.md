@@ -5,6 +5,50 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v185 — 30/11 — a etiqueta dos bancos em ciano, e só em canal (a V4.4T, em teste)
+
+O dono achou o azul forte da etiqueta dos bancos fora do tema da tela e escolheu, numa prévia com cinco cores, a que
+segue o desenho das etiquetas coloridas do tema (o H, o NR, o NG e o RX): fundo escuro (`#0e3a44`) e texto ciano
+(`#67e8f9`), em vez do fundo azul (`#1d4f91`) com o texto claro das outras. O controle remoto do Tempra Link a desenha
+igual (o desenho da tela dele foi recompilado), e o UV-17L ganhou a mesma cor.
+
+Na mesma rodada, o dono achou a etiqueta confusa no VFO, que não passa por canal nem por banco (as setas mudam a
+frequência, a busca varre frequências, e o SAVE grava o canal sem mexer em banco): agora ela só aparece com o lado
+em canal, e no VFO a linha começa pela potência e segue no FM/AM.
+
+- O espaço: o texto na cor própria custou 10 B na `info`, e o teste do VFO 12 B no `informacoes`; os textos da
+  potência (a tabela de 12 B) foram ao fim da imagem, onde já estavam as cores dela. Ficaram 2 B livres no `.livre` e
+  4 no fim.
+- `BJ8300_BANK.anc` (fora de `firmware/releases/`): sha256 `ef3f74020e70520a4cec6e323a1362427cab819c73c8a8f14a36475f736115b5`.
+
+Testado no PC: o build confere tudo (a pilha nas três raízes nos 740, 620 e 696 B da fábrica), o desmontado da `info`
+(as duas cores novas no banco e as de sempre nas outras etiquetas) e do `informacoes` (o `l->canal` em 0 pula a
+etiqueta sem mudar o x), a prévia (as cenas em VFO sem a etiqueta, as em canal com ela), os testes do firmware, o
+desenho da tela do Tempra Link (as 105 cenas que o retrato leva iguais à prévia, pixel a pixel, e as amostras dos
+testes refeitas) e a bateria do Tempra Link. No rádio, nada ainda.
+
+## v184 — 29/11 — o A e o B que mudavam de canal na volta da C (a V4.4T, em teste)
+
+O dono, no TRIPLE, com o A e o B em ALL e a C no BK06: o A num canal, mudado para o 100, e A → B → C → A, e o A voltava
+num canal que ele não tinha posto (no exemplo dele, o 200); o B também, e a C ficava no dela. A tecla A/B da C para o A
+devolve o B ao lado B e recarrega os dois lados pela rotina de fábrica (`0x01E3A812`), que leva cada lado ao primeiro
+canal dos mapas a partir do dele e o guarda ali. Os mapas ainda eram os da C (o BK06), porque o `filtra_uniao` só os
+refazia com os bancos dos dois lados diferentes, e o A e o B estavam iguais: os dois iam ao primeiro canal do BK06 a
+partir do seu. O mesmo valia no B → C com o A e a C iguais e o B diferente, e na saída do menu no SINGLE com a C em
+evidência. Agora os mapas só ficam como estão quando as três vigias têm os mesmos bancos; senão a recarga roda com a
+união dos bancos dos dois lados. No DUAL a tecla A/B não passa pela recarga, e o defeito não aparecia (pela leitura do
+código e pelo teste novo).
+
+- O espaço: o `vigia_do_lado` passou do `.livre` ao fim da imagem (o `.livre` estourava em 2 B).
+- `BJ8300_BANK.anc` (fora de `firmware/releases/`): sha256 `db5225e0a3249f30289c26423fa98e307bf775baf164090160e2ccc8da796e5a`.
+
+Testado no PC: o build confere tudo (a pilha nas três raízes nos 740, 620 e 696 B da fábrica), os testes do firmware e o
+novo `tests/teste_vigias.py`, que roda as rotinas da troca de vigia e do filtro do `bancos.c` sobre uma imitação das de
+fábrica (a troca de lados, a revalidação, a recarga e a seta, como o desmontado as mostra). Com o `bancos.c` da v183 ele
+reproduz o defeito (o A e o B no primeiro canal do BK06); com o da v184 os canais ficam no lugar, com quatro combinações
+de bancos no TRIPLE, a saída para o SINGLE e o DUAL, e com os mesmos bancos nas três a tecla A/B continua sem remontar os
+mapas. No rádio, nada ainda.
+
 ## Tempra Link 1.4 — 29/11 — o teclado do remoto, as páginas paradas e a mudança que vale na hora
 
 O dono testou o controle remoto e a edição das células e pediu três coisas:

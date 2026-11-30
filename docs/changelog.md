@@ -5,6 +5,51 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v185 — Nov 30 — the bank label in cyan, and only on a channel (V4.4T, in test)
+
+The owner found the bank label's strong blue out of place in the screen's theme and picked, from a preview with five
+colours, the one that follows the theme's coloured labels (H, NR, NG and RX): a dark background (`#0e3a44`) and cyan
+text (`#67e8f9`), instead of the blue background (`#1d4f91`) with the other labels' light text. Tempra Link's remote
+control draws it the same way (its screen drawing was rebuilt), and the UV-17L got the same colour.
+
+In the same round, the owner found the label confusing on the VFO, which goes through neither channels nor banks
+(the arrows change the frequency, the scan sweeps frequencies, and SAVE stores the channel without touching any
+bank): now it only shows with the side on a channel, and on the VFO the row starts with the power and goes on to
+FM/AM.
+
+- The space: the text in its own colour cost 10 B in `info`, and the VFO test 12 B in `informacoes`; the power's
+  texts (the 12 B table) went to the end of the image, where its colours already were. That leaves 2 B free in
+  `.livre` and 4 at the end.
+- `BJ8300_BANK.anc` (outside `firmware/releases/`): sha256 `ef3f74020e70520a4cec6e323a1362427cab819c73c8a8f14a36475f736115b5`.
+
+Tested on the PC: the build checks everything (the stack at the three roots at the stock 740, 620 and 696 B), the
+disassembly of `info` (the two new colours on the bank and the usual ones on the other labels) and of `informacoes`
+(`l->canal` at 0 skips the label without changing x), the preview (the VFO scenes without the label, the channel ones
+with it), the firmware tests, Tempra Link's screen drawing (the 105 scenes the snapshot carries equal to the preview,
+pixel by pixel, and the test samples rebuilt) and Tempra Link's test battery. On the radio, nothing yet.
+
+## v184 — Nov 29 — A and B changing channel on the way back from C (V4.4T, in test)
+
+The owner, in TRIPLE, with A and B on ALL and C on BK06: A on a channel, changed to 100, then A → B → C → A, and A came
+back on a channel the owner had not set (200, in the owner's example); B too, and C stayed on its own. The A/B key from
+C to A gives B back to side B and reloads both sides through the stock routine (`0x01E3A812`), which takes each side to
+the first channel of the maps from its own and stores it there. The maps were still C's (BK06), because `filtra_uniao`
+only rebuilt them with different banks on the two sides, and A and B were the same: both went to the first BK06 channel
+from theirs. The same held for B → C with A and C the same and B different, and for leaving the menu in SINGLE with C in
+evidence. Now the maps only stay as they are when the three watches have the same banks; otherwise the reload runs with
+the union of the two sides' banks. In DUAL the A/B key does not go through the reload, and the defect did not show up
+(from reading the code and from the new test).
+
+- The space: `vigia_do_lado` moved from `.livre` to the end of the image (`.livre` overflowed by 2 B).
+- `BJ8300_BANK.anc` (outside `firmware/releases/`): sha256 `db5225e0a3249f30289c26423fa98e307bf775baf164090160e2ccc8da796e5a`.
+
+Tested on the PC: the build checks everything (the stack at the three roots at the stock 740, 620 and 696 B), the
+firmware tests and the new `tests/teste_vigias.py`, which runs the watch-change and filter routines of `bancos.c` over an
+imitation of the stock ones (the side swap, the revalidation, the reload and the arrow, as the disassembly shows them).
+With v183's `bancos.c` it reproduces the defect (A and B on the first BK06 channel); with v184's the channels stay put,
+with four bank combinations in TRIPLE, the switch to SINGLE and DUAL, and with the same banks on all three the A/B key
+still does not rebuild the maps. On the radio, nothing yet.
+
 ## Tempra Link 1.4 — Nov 29 — the remote's keyboard, the paused pages and the change that counts at once
 
 The owner tested the remote control and the cell editing and asked for three things:
