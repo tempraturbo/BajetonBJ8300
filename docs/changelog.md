@@ -5,6 +5,39 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link 1.4 — Nov 29 — the remote's keyboard, the paused pages and the change that counts at once
+
+The owner tested the remote control and the cell editing and asked for three things:
+
+- **The arrows on the remote control:** with the focus on a button of the page (Connect, after clicking it), the arrows
+  moved the focus around the buttons and never reached the radio, and Enter pressed Disconnect. The VCL asks the window
+  for those keys as dialog keys before the remote's keyboard sees them. Now, with the remote control on and its page
+  open, the arrows, Enter and Esc go to the radio wherever the focus is (outside a field or a list); the sideways arrows,
+  which the radio does not have, do nothing.
+- **The other pages paused:** with the remote control on, the other pages show dimmed in the navigation, and clicking
+  one stays on the remote control, with a notice that Disconnect must be clicked. Before, one could go to them, with
+  their buttons stopped.
+- **The change counts at once:** a cell's list picked with the mouse closed showing the new value, which only counted
+  (and only lit up Write to radio) on leaving the cell; with the arrows, only on Enter. The cause: the VCL grid keeps the
+  notice (the `WM_COMMAND`) of the controls inside it that are not its own editor, and Tempra Link's cell editors went
+  without `OnChange`, `OnSelect` and `OnCloseUp`. Tempra Link's grid now hands it back to them. A pick in the list counts
+  at once, with the list still open (the picks of one go in a single Undo, and Esc goes back to the value before), and
+  text that differs from the cell's already lights up Write to radio. On writing, reading, opening a backup and closing
+  the window, the text still in the cell goes in as a change.
+
+The version goes up to 1.4 (`VERSAO_TEMPRA_LINK` and `Recursos.rc`). The UV-17L's Tempra Link got the same, without a
+new version. The phone app does not need it: the radio page turns the remote control off when leaving it, and picks and
+texts already count on the tap and on OK (from reading the code, not tested on a phone).
+
+Tested on the PC: the copy of the program connected to the simulated radio, with keys and clicks sent through the
+window's queue, reproduced the three defects before the fix (the focus moving with the arrows and Enter turning the
+remote off; the list picked with the mouse and the one changed with the arrows not counting; typed text not lighting
+the button) and, after it, the arrows, Enter and Esc reaching the simulated radio, clicks on three pages staying on the
+remote with the notice, the navigation back after disconnecting, the list counting at once, Esc going back to the value
+before, three arrows in a single Undo and the text going along when clicking Write to radio. The real-window test passes
+in full (63 checks), and the UV-17L's, with 18 new checks for 1.4, too. Tempra Link's test battery passes in both. On the
+radio, nothing yet.
+
 ## v183 — Nov 29 — a bank never written has no channel (V4.4T, in test)
 
 The owner tested v182: one bank, several, all and none worked, but with only the banks that have channels on the label
@@ -117,7 +150,7 @@ except the zones, which its stock firmware did not have.
 Tested on the PC: 15 new tests in the suite (on the simulated radio, the order byte by byte, each channel's banks without
 inheriting a deleted channel's bit, C's channel, the full table, the zones, swapping two banks and the write), and a test
 of the real window, with 61 checks (copy, paste, typing, the banks, move, insert, remove, compact, the zones and the
-remote's keys). On the radio, nothing yet. It goes into the next Tempra Link.
+remote's keys). On the radio, nothing yet. It goes into Tempra Link 1.4.
 
 ## Tempra Link 1.3 — Nov 28 — the V4.3T release's Tempra Link
 

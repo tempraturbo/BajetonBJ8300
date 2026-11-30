@@ -84,7 +84,8 @@ ao vivo no PC, e **grava o próprio firmware**. É um `.exe` só, sem instalar n
 - **Editar:** dois cliques na célula, ou Enter, F2 ou espaço; num campo de texto, é só começar a digitar. Enter confirma
   e desce para a linha de baixo, e Esc desiste. As colunas de opções abrem a lista do rádio, e começar a digitar nelas
   escolhe a opção que começa assim ("b" põe Baixa na potência; "1" e "5" em seguida, o grupo 15). Com várias linhas
-  escolhidas, a mudança vale para todas.
+  escolhidas, a mudança vale para todas. A opção escolhida na lista vale na hora (o Esc volta à de antes), e o texto
+  digitado já acende o **Gravar no rádio**, antes de sair da célula (desde o Tempra Link 1.4).
 - **Buscar** por nome, frequência ou tom; **Mostrar os vazios** mostra também os números livres.
 - **Novo canal** pega o primeiro número livre e abre a frequência de RX; **Apagar** (ou Delete) apaga os canais
   escolhidos.
@@ -176,12 +177,15 @@ no **Gravar no rádio**.
 <p align="center"><img src="../imagens/tempralink-remoto.png" alt="O controle remoto ligado pelo cabo" width="900"></p>
 
 Com o rádio ligado normalmente, **Conectar** liga o controle remoto, e o rádio continua funcionando como sempre.
+Enquanto ele está ligado, as outras páginas ficam paradas: aparecem apagadas na navegação, e para usá-las é só tocar
+em **Desconectar** (desde o Tempra Link 1.4).
 
 - **Pelo cabo,** a tela do rádio aparece no PC e muda com ela. Ela é desenhada no PC com o mesmo código da tela do
   firmware, a partir do que o rádio manda.
 - **O teclado:** cada tecla fica apertada no rádio enquanto o botão do mouse está apertado nela; segurar 1 s é o toque
   longo.
-- **O teclado do PC,** com esta página aberta: as setas são o ▲ e o ▼, o Enter é o MENU, o Backspace e o Esc são o EXIT,
+- **O teclado do PC,** com esta página aberta, onde estiver o foco (fora de um campo ou de uma lista): as setas são o
+  ▲ e o ▼, o Enter é o MENU, o Backspace e o Esc são o EXIT,
   os números, o * e o # são os do rádio, o F2 e o F3 são o PF2 e o PF3, e a barra de espaço é o PTT (que só transmite
   pelo Bluetooth). Segurar a tecla segura a do rádio, e ela se solta sozinha se a janela perder o foco.
 - **O PTT** transmite enquanto estiver apertado, e o TX TIMEOUT do rádio vale também. Se o PC parar de mandar por 1 s, o

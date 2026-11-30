@@ -85,7 +85,8 @@ screen live on the PC, and **flashes the firmware itself**. It is a single `.exe
 - **Editing:** double-click the cell, or Enter, F2 or space; in a text field, just start typing. Enter confirms and goes
   down to the next row, and Esc gives up. Option columns open the radio's list, and typing in them picks the option that
   starts like that ("l" sets Low power; "1" and "5" in a row, group 15). With several rows chosen, the change goes to all
-  of them.
+  of them. An option picked in the list counts at once (Esc goes back to the one before), and typed text already lights
+  up **Write to radio**, before leaving the cell (since Tempra Link 1.4).
 - **Search** by name, frequency or tone; **Show empty ones** also shows the free numbers.
 - **New channel** takes the first free number and opens the RX frequency; **Delete** (or the Delete key) deletes the
   chosen channels.
@@ -182,12 +183,15 @@ radio with the rest, on **Write to radio**.
 <p align="center"><img src="../imagens/tempralink-remoto-en.png" alt="The remote control connected over the cable" width="900"></p>
 
 With the radio on normally, **Connect** starts the remote control, and the radio keeps working as always.
+While it is on, the other pages wait: they show dimmed in the navigation, and to use them just click **Disconnect**
+(since Tempra Link 1.4).
 
 - **Over the cable,** the radio's screen shows on the PC and changes with it. It is drawn on the PC with the same code as
   the firmware's screen, from what the radio sends.
 - **The keypad:** each key stays pressed on the radio while the mouse button is pressed on it; holding 1 s is the long
   press.
-- **The PC keyboard,** with this page open: the arrows are ▲ and ▼, Enter is MENU, Backspace and Esc are EXIT, the
+- **The PC keyboard,** with this page open, wherever the focus is (outside a field or a list): the arrows are ▲ and
+  ▼, Enter is MENU, Backspace and Esc are EXIT, the
   digits, * and # are the radio's, F2 and F3 are PF2 and PF3, and the space bar is PTT (which only transmits over
   Bluetooth). Holding a key holds the radio's, and it releases by itself if the window loses focus.
 - **PTT** transmits while it is held, and the radio's TX TIMEOUT applies too. If the PC stops sending for 1 s, the radio

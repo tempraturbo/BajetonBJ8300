@@ -18,7 +18,7 @@ uses
   TelaBJ, EditorRoger, GravadorBJ, Atualizacao, Compatibilidade;
 
 const
-  VERSAO_TEMPRA_LINK = '1.3';  // a mesma do Recursos.rc e a do nome do .exe nos releases (TempraLink-BJ8300_v1.3.exe)
+  VERSAO_TEMPRA_LINK = '1.4';  // a mesma do Recursos.rc e a do nome do .exe nos releases (TempraLink-BJ8300_v1.4.exe)
 
 type
   TFim = (fOk, fCancelado, fFalha, fSemRadio, fConflito, fIncompativel, fErro);
@@ -35,6 +35,15 @@ type
     Tamanho: Integer; // o do texto
     K: Integer;       // o lado da frequência e do offset, o grupo DTMF
     Rotulo: string;
+  end;
+
+  { 1.4: a grade da VCL fica com o WM_COMMAND dos filhos que não são o editor dela (o TCustomGrid.WMCommand não o
+    devolve), e os editores da célula daqui, o campo e a lista, filhos da grade, ficavam sem o OnChange, o OnSelect e o
+    OnCloseUp: a lista escolhida com o mouse fechava mostrando o valor novo, que só valia ao sair da célula. Esta grade
+    devolve a eles, como faz qualquer outro controle da VCL. }
+  TStringGrid = class(Vcl.Grids.TStringGrid)
+  private
+    procedure WMCommand(var Message: TWMCommand); message WM_COMMAND;
   end;
 
   // O caminho até o rádio (a porta ou o Bluetooth) aberto numa thread, com o trabalho dado; o fim volta pelo
@@ -294,7 +303,8 @@ type
     FListaBancos: TCheckListBox;
     FEdGrade: TStringGrid;
     FEdCol, FEdLin: Integer;
-    FBancosAntes: Word;         // os bancos da célula quando o seletor abriu: o OK muda só os marcados e os desmarcados
+    FEdAplicou: Boolean;        // a lista da célula já mudou o valor: a escolha seguinte o desfaz antes (um Desfazer só)
+    FBancosAntes: Word;        // os bancos da célula quando o seletor abriu: o OK muda só os marcados e os desmarcados
     // o que se digita numa célula de lista acha a opção que começa assim, e some em 1 s
     FDigitado: string;
     FDigitadoEm: UInt64;
@@ -396,17 +406,24 @@ type
     procedure SoltaTudo;
     procedure ConfereSegurado(Sender: TObject);
     procedure WMDropFiles(var Msg: TWMDropFiles); message WM_DROPFILES;
+    procedure CMDialogKey(var Message: TCMDialogKey); message CM_DIALOGKEY;
+    function RemotoLigado: Boolean;
+    function TecladoNoRemoto: Boolean;
     // a edição na célula
     function Celula(G: TStringGrid; Col, Lin: Integer; out Opcoes: TArray<string>; out Atual: string): TTipoCelula;
     function Aplica(G: TStringGrid; Col, Lin: Integer; const Valor: string): Boolean;
     procedure AplicaCanal(Col, N: Integer; const Valor: string);
     procedure AplicaRadio(Col, K: Integer; const Valor: string);
     procedure IniciaEdicao(G: TStringGrid; Col, Lin: Integer; const Primeira: string = '');
+    function FechaEdicao: Boolean;
     procedure ConfirmaEdicao(Sender: TObject);
     procedure CancelaEdicao;
+    function EdicaoPendente: Boolean;
     procedure EditorKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure EditorKeyPress(Sender: TObject; var Key: Char);
+    procedure EditorMudou(Sender: TObject);
     procedure ListaCloseUp(Sender: TObject);
+    procedure ListaEscolheu(Sender: TObject);
     procedure BancosOkClick(Sender: TObject);
     procedure LinhasEscolhidas(out Primeira, Ultima: Integer);
     procedure Mudou;
@@ -472,6 +489,17 @@ const
   PTT_IDS: array[0..3] of string = ('OFF', 'BOT', 'EOT', 'BOTH');
   // o último item da lista das portas: procura o rádio pelo Bluetooth LE
   PROCURA_BLE = -1;
+
+procedure TStringGrid.WMCommand(var Message: TWMCommand);
+var
+  C: TWinControl;
+begin
+  C := FindControl(Message.Ctl);
+  if (C <> nil) and (C <> InplaceEditor) then
+    Message.Result := C.Perform(CN_COMMAND, TMessage(Message).WParam, TMessage(Message).LParam)
+  else
+    inherited;
+end;
 
 function Potencia(P: TPotencia): string;
 begin
@@ -905,6 +933,7 @@ begin
   FEditor.Visible := False;
   FEditor.OnKeyDown := EditorKeyDown;
   FEditor.OnKeyPress := EditorKeyPress;
+  FEditor.OnChange := EditorMudou;
   FEditor.OnExit := ConfirmaEdicao;
   FLista := TComboBox.Create(Self);
   FLista.Visible := False;
@@ -912,6 +941,7 @@ begin
   FLista.DropDownCount := 20;
   FLista.OnKeyDown := EditorKeyDown;
   FLista.OnCloseUp := ListaCloseUp;
+  FLista.OnSelect := ListaEscolheu;
   FLista.OnExit := ConfirmaEdicao;
   FPainelBancos := TPanel.Create(Self);
   FPainelBancos.Visible := False;
@@ -1117,6 +1147,16 @@ end;
 
 procedure TFormPrincipal.Mostra(Cartao: Integer);
 begin
+  // 1.4: com o controle remoto ligado, as outras páginas ficam paradas (os botões delas dependem do rádio livre): fica a
+  // dele, e o aviso diz como sair
+  if RemotoLigado and (Cartao <> CARTAO_CONTROLE) then
+  begin
+    ListaNav.ItemIndex := CARTAO_CONTROLE;
+    Alerta(Tr('O controle remoto está ligado, e as outras páginas ficam paradas enquanto ele estiver. Para usá-las, ' +
+              'toque em Desconectar.',
+              'The remote control is on, and the other pages wait while it is. To use them, click Disconnect.'));
+    Exit;
+  end;
   CancelaEdicao;
   SoltaDoTeclado;
   if Cartao <> CARTAO_CANAIS then
@@ -1145,10 +1185,35 @@ begin
     Mostra(ListaNav.ItemIndex);
 end;
 
-// a navegação nas cores do rádio: o escolhido com a faixa verde à esquerda
+// a navegação nas cores do rádio: o escolhido com a faixa verde à esquerda; com o controle remoto ligado, as outras
+// páginas apagadas
 procedure TFormPrincipal.ListaNavDrawItem(Control: TWinControl; Index: Integer; Rect: TRect; State: TOwnerDrawState);
 begin
-  ItemDeLista(ListaNav, Index, Rect, Index = ListaNav.ItemIndex, State, COR_NAV, COR_TEXTO_FRACO, 14);
+  ItemDeLista(ListaNav, Index, Rect, Index = ListaNav.ItemIndex, State, COR_NAV,
+              IfThen(RemotoLigado and (Index <> CARTAO_CONTROLE), COR_TEXTO_APAGADO, COR_TEXTO_FRACO), 14);
+end;
+
+function TFormPrincipal.RemotoLigado: Boolean;
+begin
+  Result := (FTarefa <> nil) and (FAcao = acRemoto);
+end;
+
+// o teclado do PC vai ao rádio: o controle remoto ligado, a página dele aberta e nenhum campo ou lista com o foco
+function TFormPrincipal.TecladoNoRemoto: Boolean;
+begin
+  Result := (FRemoto <> nil) and (ListaNav.ItemIndex = CARTAO_CONTROLE) and PainelTeclado.Enabled and
+            not (ActiveControl is TCustomEdit) and not (ActiveControl is TCustomComboBox);
+end;
+
+{ 1.4: com o foco num botão, a VCL pede as setas, o Enter e o Esc à janela como teclas de diálogo (o foco andava pelos
+  botões e o Enter apertava o Desconectar) antes de o FormKeyDown vê-las. Com o teclado no rádio, elas seguem o caminho
+  das outras teclas e vão ao remoto; as setas para os lados, que o rádio não tem, não fazem nada. }
+procedure TFormPrincipal.CMDialogKey(var Message: TCMDialogKey);
+begin
+  if TecladoNoRemoto and (Message.CharCode in [VK_RETURN, VK_ESCAPE, VK_LEFT, VK_UP, VK_RIGHT, VK_DOWN]) then
+    Message.Result := 0
+  else
+    inherited;
 end;
 
 { O Ctrl+Z, e o teclado do PC no controle remoto, com a página dele aberta e ligado: a tecla do rádio fica apertada
@@ -1164,8 +1229,7 @@ begin
     Key := 0;
     Exit;
   end;
-  if (FRemoto = nil) or (ListaNav.ItemIndex <> CARTAO_CONTROLE) or not PainelTeclado.Enabled or
-     ((ssCtrl in Shift) <> (ssAlt in Shift)) or (ActiveControl is TCustomEdit) or (ActiveControl is TCustomComboBox) then
+  if not TecladoNoRemoto or ((ssCtrl in Shift) <> (ssAlt in Shift)) then
     Exit;
   if Key = FTeclaVk then
   begin
@@ -2353,11 +2417,13 @@ begin
   end;
 end;
 
-procedure TFormPrincipal.ConfirmaEdicao(Sender: TObject);
+// O valor do editor na célula, e o editor fechado; False quando o valor não serve (o aviso aparece e nada muda).
+function TFormPrincipal.FechaEdicao: Boolean;
 var
   G: TStringGrid;
   Valor: string;
 begin
+  Result := True;
   if (FEdGrade = nil) or not (FEditor.Visible or FLista.Visible) then
     Exit;
   G := FEdGrade;
@@ -2371,14 +2437,20 @@ begin
   FEditor.Visible := False;
   FLista.Visible := False;
   if Valor <> G.Cells[FEdCol, FEdLin] then
-    Aplica(G, FEdCol, FEdLin, Valor);
+    Result := Aplica(G, FEdCol, FEdLin, Valor);
   if G.CanFocus then
     G.SetFocus;
+end;
+
+procedure TFormPrincipal.ConfirmaEdicao(Sender: TObject);
+begin
+  FechaEdicao;
 end;
 
 procedure TFormPrincipal.CancelaEdicao;
 begin
   FEdGrade := nil;
+  FEdAplicou := False;
   if FEditor <> nil then
   begin
     FEditor.Visible := False;
@@ -2404,12 +2476,45 @@ begin
     VK_ESCAPE:
       begin
         G := FEdGrade;
-        CancelaEdicao;
+        // a lista que já mudou o valor volta ao de antes de abrir; o texto não mudou nada ainda
+        if FEdAplicou and FLista.Visible then
+          BotaoDesfazerClick(nil)
+        else
+        begin
+          CancelaEdicao;
+          Habilita;
+        end;
         if (G <> nil) and G.CanFocus then
           G.SetFocus;
         Key := 0;
       end;
   end;
+end;
+
+// 1.4: o texto diferente do da célula já é uma mudança, e o Gravar no rádio acende sem precisar sair da célula
+function TFormPrincipal.EdicaoPendente: Boolean;
+begin
+  Result := (FEdGrade <> nil) and FEditor.Visible and (FEditor.Text <> FEdGrade.Cells[FEdCol, FEdLin]);
+end;
+
+procedure TFormPrincipal.EditorMudou(Sender: TObject);
+begin
+  Habilita;
+end;
+
+{ 1.4: a escolha na lista vale na hora, com ela ainda aberta (as setas, a roda do mouse, uma letra), e o Gravar no rádio
+  acende sem precisar sair da célula. As escolhas de uma vez ficam num Desfazer só, como as letras do DigitaNaLista. }
+procedure TFormPrincipal.ListaEscolheu(Sender: TObject);
+var
+  G: TStringGrid;
+begin
+  G := FEdGrade;
+  if (G = nil) or not FLista.Visible or (FLista.ItemIndex < 0) or
+     (FLista.Items[FLista.ItemIndex] = G.Cells[FEdCol, FEdLin]) then
+    Exit;
+  if FEdAplicou then
+    FMemoria.Desfaz;
+  FEdAplicou := Aplica(G, FEdCol, FEdLin, FLista.Items[FLista.ItemIndex]);
 end;
 
 // o Enter e o Esc já fizeram o que tinham de fazer no KeyDown: sem o bipe do campo de uma linha
@@ -3318,13 +3423,14 @@ var
   Livre, ComPorta, Ajusta, Edita, Remoto, PeloCabo: Boolean;
 begin
   Livre := FTarefa = nil;
-  Remoto := (FTarefa <> nil) and (FAcao = acRemoto);
+  Remoto := RemotoLigado;
   ComPorta := Livre and (Escolhida >= 0);
   Edita := Livre and not FMemoria.Vazia;
+  ListaNav.Invalidate;   // as páginas apagadas com o controle remoto ligado
   ComboPorta.Enabled := Livre;
   BotaoAtualizar.Enabled := Livre;
   BotaoLer.Enabled := ComPorta;
-  BotaoGravarRadio.Enabled := ComPorta and FMemoria.PodeGravar;
+  BotaoGravarRadio.Enabled := ComPorta and (FMemoria.PodeGravar or EdicaoPendente);
   BotaoDesfazer.Enabled := Edita and FMemoria.PodeDesfazer;
   Grade.Enabled := Edita;
   GradeBancos.Enabled := Edita;
@@ -3507,6 +3613,7 @@ end;
 // Antes de trocar a memória (ler o rádio, abrir um backup, sair): as mudanças que não foram para o rádio se perdem.
 function TFormPrincipal.DescartaMudancas: Boolean;
 begin
+  FechaEdicao;   // o texto que ainda está na célula também é uma mudança (fechar a janela não tira o foco dele)
   Result := not FMemoria.Mudou or Confirma(Tr(
     'As mudanças que ainda não foram para o rádio se perdem. Para guardá-las, responda Não e use Salvar backup.' +
     #13#10#13#10'Continuar assim mesmo?',
@@ -3594,7 +3701,9 @@ var
   M: TMemoriaBJ8300;
   Pergunta: string;
 begin
-  CancelaEdicao;
+  // o texto que ainda está na célula vai junto (1.4: ele já acende o botão); o que não serve para tudo
+  if not FechaEdicao or not FMemoria.PodeGravar then
+    Exit;
   FMemoria.Guarda;
   FMemoria.PreparaGravacao;
   if FMemoria.DoArquivo then

@@ -23,6 +23,7 @@ const
   COR_MUDOU = $00102E3A;           // #3A2E10, o que mudou e ainda não foi para o rádio
   COR_TEXTO = $00ECF2E8;           // #E8F2EC
   COR_TEXTO_FRACO = $009AA88D;     // #8DA89A
+  COR_TEXTO_APAGADO = $00454E3F;   // #3F4E45, o que não se pode usar agora (as páginas com o controle remoto ligado)
   COR_VERDE = $0099D334;           // #34D399
   COR_AMBAR = $0024BFFB;           // #FBBF24
   COR_VERMELHO = $007171F8;        // #F87171

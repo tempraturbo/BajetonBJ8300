@@ -5,6 +5,38 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link 1.4 — 29/11 — o teclado do remoto, as páginas paradas e a mudança que vale na hora
+
+O dono testou o controle remoto e a edição das células e pediu três coisas:
+
+- **As setas no controle remoto:** com o foco num botão da página (o Conectar, depois do clique nele), as setas andavam
+  com o foco pelos botões e não chegavam ao rádio, e o Enter apertava o Desconectar. A VCL pede essas teclas à janela
+  como teclas de diálogo antes de o teclado do remoto vê-las. Agora, com o controle remoto ligado e a página dele
+  aberta, as setas, o Enter e o Esc vão ao rádio onde estiver o foco (fora de um campo ou de uma lista); as setas para
+  os lados, que o rádio não tem, não fazem nada.
+- **As outras páginas paradas:** com o controle remoto ligado, as outras páginas aparecem apagadas na navegação, e o
+  clique numa delas fica no controle remoto, com um aviso de que é preciso tocar em Desconectar. Antes dava para ir até
+  elas, com os botões parados.
+- **A mudança vale na hora:** a lista da célula escolhida com o mouse fechava mostrando o valor novo, que só valia (e só
+  acendia o Gravar no rádio) ao sair da célula; com as setas, só no Enter. A causa: a grade da VCL fica com o aviso
+  (o `WM_COMMAND`) dos controles de dentro dela que não são o editor dela, e os editores da célula do Tempra Link ficavam
+  sem o `OnChange`, o `OnSelect` e o `OnCloseUp`. A grade do Tempra Link agora os devolve. A escolha na lista vale na
+  hora, com ela ainda aberta (as escolhas de uma vez num Desfazer só, e o Esc volta ao valor de antes), e o texto
+  diferente do da célula já acende o Gravar no rádio. Ao gravar, ao ler, ao abrir um backup e ao fechar a janela, o
+  texto que ainda está na célula entra como mudança.
+
+A versão sobe para 1.4 (o `VERSAO_TEMPRA_LINK` e o `Recursos.rc`). O Tempra Link do UV-17L ganhou o mesmo, sem mudar de
+versão. O app do celular não precisa: a página do rádio desliga o controle remoto ao sair dela, e as escolhas e os
+textos já valem no toque e no OK (pela leitura do código, sem teste no celular).
+
+Testado no PC: a cópia do programa ligada ao rádio simulado, com as teclas e os cliques mandados pela fila da janela,
+reproduziu antes da correção os três defeitos (o foco andando com as setas e o Enter desligando o remoto; a lista
+escolhida com o mouse e a mudada pelas setas sem valer; o texto digitado sem acender o botão) e, depois dela, as setas,
+o Enter e o Esc chegando ao rádio simulado, o clique em três páginas ficando no remoto com o aviso, a navegação de volta
+ao desconectar, a lista valendo na hora, o Esc voltando ao valor de antes, três setas num Desfazer só e o texto indo
+junto ao clicar no Gravar no rádio. O teste da janela de verdade passa inteiro (63 conferências), e o do UV-17L, com 18
+conferências novas da 1.4, também. A bateria do Tempra Link passa nos dois. No rádio, nada ainda.
+
 ## v183 — 29/11 — o banco nunca gravado não tem canal (a V4.4T, em teste)
 
 O dono testou a v182: um banco, vários, todos e nenhum funcionaram, mas com só os bancos que têm canais ligados a
@@ -116,7 +148,7 @@ menos as zonas, que o firmware de fábrica dele não tinha.
 Testado no PC: 15 testes novos na bateria (no rádio simulado, a ordem byte a byte, os bancos de cada canal sem herdar o
 bit de um canal apagado, o canal da C, a tabela cheia, as zonas, a troca de dois bancos e a gravação), e um teste da
 janela de verdade, com 61 conferências (copiar, colar, digitar, os bancos, mover, inserir, remover, compactar, as zonas e
-as teclas do remoto). No rádio, nada ainda. Entra no próximo Tempra Link.
+as teclas do remoto). No rádio, nada ainda. Entra no Tempra Link 1.4.
 
 ## Tempra Link 1.3 — 28/11 — o Tempra Link do release V4.3T
 
