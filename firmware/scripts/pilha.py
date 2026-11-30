@@ -75,7 +75,9 @@ for l in open(nosso_dis, encoding='utf-8', errors='replace').read().splitlines()
 por_ini = {a: f for f, a in ini.items()}
 
 DESVIOS = {e: d for e, _, d, _, _ in montar.TELA_DESVIOS}
-TROCADAS = {e: nova for e, _, nova, _ in getattr(montar, 'ESPECTRO_FUNCOES', ()) + getattr(montar, 'ESPECTRO_B_FUNCOES', ())}
+# v186: com as do RADIO_B_FUNCOES (o radio desde a v173 e o tom do scan QT), que ate aqui valiam a de fabrica
+TROCADAS = {e: nova for e, _, nova, _ in getattr(montar, 'ESPECTRO_FUNCOES', ()) + getattr(montar, 'ESPECTRO_B_FUNCOES', ())
+            + montar.RADIO_B_FUNCOES}
 SITIOS = []                              # (sitio, gancho)
 SITIOS.append((montar.GANCHO_EM, 'gancho_partida'))
 SITIOS += [(s, 'gancho_cabo') for s, _ in montar.CABO_SITIOS]

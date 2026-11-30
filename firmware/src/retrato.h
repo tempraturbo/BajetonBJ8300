@@ -3,7 +3,7 @@
    O que o controle remoto manda ao PC para ele desenhar a tela com o mesmo codigo (src/tela.c e telas.c; o formato
    no alto do remoto.c): os valores que a tela pede ao bancos.c e ao mensagem.c (a previa os imita) e, desde a v163,
    onde o menu_tabela esta, na ordem de RETRATO_VALORES, cada um com o byte de baixo primeiro; o que ela le do chip de dados (RETRATO_FLASH); e os bytes
-   das faixas da RAM, na ordem da tabela. As faixas sao as que 125 cenas da previa leram, as que o codigo cita
+   das faixas da RAM, na ordem da tabela. As faixas sao as que 127 cenas da previa leram, as que o codigo cita
    com endereco constante, as tabelas lidas com indice, inteiras, e o que o PC usa para escolher o desenho; juntas a
    ate 8 bytes uma da outra. O PC confere a RETRATO_VERSAO, que muda com a tabela e com as do menu. */
 #ifndef RETRATO_H

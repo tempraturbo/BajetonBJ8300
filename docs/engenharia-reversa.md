@@ -3854,3 +3854,64 @@ e a lista do CHANNELS (`banco_tem`) continuam lendo o mapa cru, como sempre: um 
 mostra todos os canais, e a lista dele os mostra todos marcados até o primeiro OK gravar o registro. O espaço saiu do
 `MARCA_DE`, que se expandia inteiro no `le_registro` e no `setor_livre` e virou uma rotina com os quatro setores depois
 dos bancos numa tabela.
+
+## 49. O tom achado do scan QT no cartão do estado (v186)
+
+Um usuário mandou a foto (issue #4): achado o tom (136.5), a tela do scan QT mostrava o tom e, logo embaixo, a metade de
+baixo do `SCANNING`. A tela B desenha o título e o estado do scan QT pelo desvio da `0x01E45A82` (`b_scanqt`, desde a
+v37), mas o tom achado vinha de outra rotina de fábrica, que tinha ficado como era: `0x01E45BD2(tipo, tom, do_codigo)`.
+
+**A rotina de fábrica.** Ela abre a janela `(0, 160, 95, 111)` cheia de preto (`0x01E45BF6`), monta o texto com o
+`sprintf` de fábrica (`0x01E19DCC`) num buffer de 14 espaços na pilha e o escreve com o `escreve()` na fonte de 16, em
+branco, em y 95 e x 32 (`0x01E45CAE`), e manda (`0x01E45CB2`). Era a linha do estado da tela de fábrica, onde o tom
+tomava o lugar do `Scanning`. Na tela B o cartão do estado ocupa as linhas 100 a 119 (`TOPO_ESTADO_QT` + 4 a + 24), e
+a janela dela só limpa até a 110: sobravam as linhas 111 a 119 do `SCANNING`. Os textos, de `0x01E5FB60`:
+
+| `tipo`, `do_codigo` | o texto |
+|---|---|
+| 0 | `"   NONE "` (+763) |
+| 1 | `"   %3d.%0.1d"` (+1308) com `tom / 10` e `tom % 10`: o CTCSS em décimos de Hz |
+| 2 ou mais, 1 | `"   D"` (+321), os três octais do tom (`tom >> 6`, `(tom >> 3) & 7`, `tom & 7`) e `N` |
+| 2 ou mais, outro | `"   %6X"` (+571): a palavra crua, em hexadecimal |
+
+**Os chamadores.** São três, todos da busca de tom, dentro do laço do sinal (`0x01E4622A`), e nenhum lê o que ela
+devolve:
+
+- `0x01E47050`, com `(1, tom, 0)`: o CTCSS achado; depois vai ao `0x01E47E82`, que põe o estado (`[0x14680 + 592]`,
+  o `0x148D0`) em 3;
+- `0x01E479D8`, com `(0, 0, 0)`: o `NONE`, quando a medida fica abaixo do limite de `0x01E4703C`;
+- `0x01E47E7E`, com `(2, tom, do_codigo)`: o DCS. Do `0x01E474D0` vem com `do_codigo` = 1 e o código que a
+  `0x01E474A2` achou na tabela; do `0x01E474B8` (código fora da tabela) vem com 0 e a palavra crua (`[0x14680 + 596]`).
+  Depois o estado vai a 3.
+
+Depois da volta, o `0x01E47054` recarrega o r0, o `0x01E479DC` grava o r4 e o `0x01E47E82` põe 3 no r0. O corpo só
+escreve na pilha e na memória de vídeo.
+
+**A troca.** A rotina passa a ser trocada inteira por um `goto` na entrada, como as do rádio na v173 (`RADIO_B_FUNCOES`
+no `montar.py`, conferida pelo `conferir.py` na 4h), e o corpo, de `0x01E45BD6` a `0x01E45CBA` (228 B, até a rotina
+seguinte), vira o `.mortos39`, com a mesma prova de que nada desvia nem aponta para dentro dele. O `b_scanqt_tom` (no
+`telas.c`, para a prévia poder chamá-lo) só desenha no modo 17: abre a faixa do estado (y 96 a 127) com o fundo,
+desenha o cartão em âmbar, como o do UV-17L, com o texto do `tom_qt`, e manda. O `tom_qt` monta os mesmos textos da
+fábrica, sem os espaços: `136.5`, `D023N`, a palavra crua em hexadecimal e `NONE`. A variante dele é `2 + tipo +
+do_codigo`, exata para os três chamadores: 2 `NONE`, 3 CTCSS, 4 DCS cru e 5 DCS do código.
+
+**Por que o tom não vai pela RAM.** O `item` da `struct telas` é de 8 bits, e o tom do CTCSS (até 2541) e a palavra
+crua (23 bits) não cabem nele. O `0x148D4` guarda o tom nos três casos achados, mas nada na RAM diz se ele é CTCSS, DCS
+do código ou palavra crua. Além disso, ler o `0x148D4` no código da tela juntaria a faixa dele à do estado (o `0x148D0`,
+4 B antes) no `retrato.h`, o que mudaria o retrato e a versão dele, e o Tempra Link 1.4 deixaria de desenhar o
+controle remoto. Por isso a faixa do estado é redesenhada direto, sem passar pela `struct telas`. O retrato fica igual
+(versão 195), e o PC mostra o `STOP` com o estado em 3.
+
+**O espaço e a pilha.** No `.mortos39` (222 de 228 B) ficam o `digitos`, o `tom_qt`, o `desenha_resumo` (que saiu do
+`.livre`) e os dois textos fixos da tela (`SCAN QT` e `CTCSS / DCS`). O `.livre` ficou com 38.870 de 38.884 B, e o fim
+da imagem com 3.256 de 3.260. O `pilha.py` não contava as rotinas trocadas inteiras do `RADIO_B_FUNCOES`, só as do
+espectro, e media a de fábrica no lugar delas. Agora conta, e as três raízes continuam nos 740, 620 e 696 B da fábrica:
+
+- as do rádio (desde a v173) chegam a 404 B, contra 200 a 320 B das de fábrica;
+- a do tom chega a 140 B (com o texto num buffer de 16 B, como o da fábrica), contra 268 B da de fábrica.
+
+**Os dois defeitos que a prévia pegou antes do rádio.** O laço do `digitos` com o contador sem sinal não parava: o
+`--n` passava de 0 a 0xFFFFFFFF. E a primeira versão passava o tom pelo `item` da `struct telas`, de 8 bits, e o 136.5
+saía 8.5 (1365 é 0x555). Por isso as cenas novas da prévia (`13b-scanqt-ctcss` e `13c-scanqt-dcs`) chamam o próprio
+`b_scanqt_tom` por cima da tela do `SCANNING`, como o rádio faz, e o `tests/teste_scanqt.py` confere o `tom_qt` nos
+quatro casos e nas pontas.

@@ -5,6 +5,40 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v186 — Nov 30 — the QT scan's found tone in the state card (in test)
+
+A user sent a photo (issue #4): in the QT scan, with a tone found, the screen showed 136.5 and, right below it, the
+bottom half of `SCANNING`. The found tone still came from the stock routine (`0x01E45BD2`), which wrote it in white on
+the old screen's state row and only cleared down to the middle of the new card. That routine is now replaced whole,
+and the tone goes in the state card itself, in amber, like on the UV-17L: `136.5` for CTCSS, `D023N` for DCS, the raw
+word in hexadecimal for a DCS not in the table, and `NONE` when there is no tone. The title and the `CTCSS / DCS` row
+stay as they were.
+
+- The space: the stock routine's body (228 B) becomes `.mortos39` and takes the new code and `desenha_resumo`, moved
+  out of `.livre`. That leaves 14 B free in `.livre` (it was 2), 4 at the end and 6 in `.mortos39`.
+- The stack: `pilha.py` now counts the radio routines replaced whole (since v173) and the tone one; it used to measure
+  the stock routine in their place.
+- Tempra Link's remote control: the snapshot does not change (version 195), and Tempra Link 1.4 keeps drawing the
+  screen. With a tone found, the PC shows `STOP`: the tone only comes from the routine's parameter, and RAM does not say
+  whether it is CTCSS or DCS.
+- The `VERSION` item stays `V4.4T`: nothing changed in what the firmware stores or answers.
+- `BJ8300_BANK.anc` (outside `firmware/releases/`): sha256 `bcca82e98ff5d23c85755559f011a7f5f977da34f920be8f31daf0dd0d2249ac`.
+
+Tested on the PC:
+- the build checks everything, with the routine replacement (4h) and the stack at the three roots at the stock 740,
+  620 and 696 B;
+- the disassembly shows the entry `0x01E45BD2` as a `goto` to `b_scanqt_tom`;
+- the preview: the new scenes `13b-scanqt-ctcss` and `13c-scanqt-dcs`, through the same routine the radio calls, on top
+  of the `SCANNING` screen;
+- `tests/teste_scanqt.py` (new) checks the four texts and the edges;
+- the firmware tests, the CHIRP driver's test and Tempra Link's screen drawing: the 105 scenes the snapshot carries are
+  still equal.
+
+The preview caught two bugs before the radio: an endless loop in `digitos` and the tone cut to 8 bits (136.5 came out
+as 8.5); both are in
+[section 49 of the reverse engineering](reverse-engineering.md#49-the-qt-scans-found-tone-in-the-state-card-v186). On
+the radio, nothing yet.
+
 ## V4.4T — Nov 30 — each watch's banks, with their label, and Tempra Link 1.4
 
 v185 becomes **V4.4T**, at the owner's request. The release brings **each watch's banks** (v181: ACTIVE turns on the

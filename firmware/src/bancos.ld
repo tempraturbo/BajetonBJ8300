@@ -102,6 +102,8 @@ MEMORY
     mortos36 (rx) : ORIGIN = 0x01E3D1DA, LENGTH = 170
     mortos37 (rx) : ORIGIN = 0x01E61168, LENGTH = 140
     mortos38 (rx) : ORIGIN = 0x01E6137C, LENGTH = 168
+    /* v186: o corpo da 0x01E45BD2, o tom achado do scan QT, trocada inteira (RADIO_B_FUNCOES) */
+    mortos39 (rx) : ORIGIN = 0x01E45BD6, LENGTH = 228
 }
 
 SECTIONS
@@ -171,6 +173,7 @@ SECTIONS
     .mortos36 : { *(.mortos36.*) } > mortos36
     .mortos37 : { *(.mortos37.*) } > mortos37
     .mortos38 : { *(.mortos38.*) } > mortos38
+    .mortos39 : { *(.mortos39.*) } > mortos39
 
     /DISCARD/ : { *(.comment) *(.note*) *(.debug*) }
 }

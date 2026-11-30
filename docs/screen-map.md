@@ -438,6 +438,7 @@ hook runs it whole and silences its `envia()`, instead of repeating the logic.
 | `0x01E4D3F8`, "SEEK..." | `envia()` replaced | `gancho_radio_seek` | "SEEK..." in amber in place of the frequency |
 | `0x01E4A7D4` (entering the radio), `0x01E3DEBE` and `0x01E3DEEA` (modulation change) | `envia()` replaced | `gancho_radio_inicio` | the wait screen, full screen; the change's "Please Wait..." (`0x01E3DF10`) becomes a nop |
 | `0x01E45A82(running)`, the QT scan | detour | `b_scanqt` | the title and the state |
+| `0x01E45BD2(tipo, tom, do_codigo)`, the QT scan's found tone (v186) | routine replaced whole | `b_scanqt_tom` | the tone in the state card, in amber ([reverse engineering, section 49](reverse-engineering.md#49-the-qt-scans-found-tone-in-the-state-card-v186)) |
 | `0x01E4DA88`, `0x01E4A93C` (DTMF) | `envia()` replaced | `gancho_dtmf` | the DTMF box, in place of the card of the side in use |
 | `0x01E55F40` (power-on) | `envia()` replaced | `gancho_tensao` | the voltage card |
 | `0x01E4CF1C`, the voltage box with 0 held (v52) | `envia()` replaced | `gancho_tensao_tecla` | the same card, over the screen |

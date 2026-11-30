@@ -168,6 +168,8 @@ MORTOS += ((0x01E449C0, 0x01E44B28), (0x01E44B2C, 0x01E44C68), (0x01E44FB4, 0x01
 # apontavam para eles; o set 0x01E3D462 fica, as listas o chamam) e as duas tabelas velhas (so o 0x01E49026 e o 0x01E49A3C
 # apontavam para elas, e o montar os troca); o item zerado depois de cada uma fica.
 MORTOS += ((0x01E3D1DA, 0x01E3D284), (0x01E61168, 0x01E611F4), (0x01E6137C, 0x01E61424))
+# v186: o corpo da 0x01E45BD2, o tom achado do scan QT (RADIO_B_FUNCOES), da instrucao depois do goto a rotina seguinte.
+MORTOS += ((0x01E45BD6, 0x01E45CBA),)
 CAMINHOS_SHA256 = '8080d5e5e38c725b194295fa99e78806369f0dbda4ed50024e4568bba5fc3934'
 CAMINHOS_REMENDOS = ((0x01E60B58, bytes.fromhex('25ace501'), bytes.fromhex('f8b6e501'),
                       'editor 123: o "*" da tecla * no caminho do B0, fora da faixa'),)
@@ -229,9 +231,14 @@ RADIO_B_FUNCOES = (
     (0x01E44B28, bytes.fromhex('7504e295'), 'b_radio_nome', 'o nome da memoria do radio'),
     (0x01E45198, bytes.fromhex('7b04e29c'), 'b_radio_sinal', 'o medidor S do radio'),
     (0x01E49078, bytes.fromhex('7704e29b'), 'b_radio_digita', 'a frequencia digitada no radio'),
+    # v186: o tom que o scan QT achou (modo 17), que a de fabrica escrevia no lugar do estado da tela antiga, por cima
+    # do cartao do SCANNING. Os tres chamadores (0x01E47050, 0x01E479D8 e 0x01E47E7E) sao da busca de tom e nao leem o
+    # que ela devolve; o corpo so escreve na pilha (o texto, pelo sprintf 0x01E19DCC) e na memoria de video (janela(),
+    # escreve() e envia()) - docs/engenharia-reversa.md, secao 49.
+    (0x01E45BD2, bytes.fromhex('7704e29a'), 'b_scanqt_tom', 'o tom achado do scan QT'),
 )
 RADIO_B_FIM = {0x01E44FB0: 0x01E4508C, 0x01E449BA: 0x01E44B28, 0x01E44B28: 0x01E44C68, 0x01E45198: 0x01E4526C,
-               0x01E49078: 0x01E49184}
+               0x01E49078: 0x01E49184, 0x01E45BD2: 0x01E45CBA}
 # Os ajustes do radio (0x01E44C68) gravam o valor alem de desenhar: o gancho chama a de fabrica
 # inteira por aqui (os bytes que o desvio cobre e a volta) e depois desenha.
 AJUSTES_FABRICA = ('radio_ajustes_fabrica', 0x01E44C68)

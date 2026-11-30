@@ -8,7 +8,8 @@
  *    gravado, dois espacos nas outras opcoes, nada no nome, no "NONE" e no tipo 8), cursor na linha
  *    b[0x14C10], editando em b[0x14BF9], tipo em b[0x14C00] (7 editando = o editor de nome, que fica
  *    o de fabrica);
- *  - scan QT (modo 17), 0x01E45A82(rodando): o titulo e STOP ou RUNNING;
+ *  - scan QT (modo 17), 0x01E45A82(rodando): o titulo e STOP ou SCANNING; e 0x01E45BD2(tipo, tom, do_codigo), desde a
+ *    v186, o tom achado, que vem so do parametro (a RAM nao diz se e CTCSS ou DCS);
  *  - radio (modo 2): os enderecos dos RADIO_* abaixo.
  */
 #define MENU_TITULO      0x00015494u
@@ -626,18 +627,80 @@ SEPARADA static void pasta_cena(const struct menu_b *m)
 
 /* ---------- scan QT ---------- */
 
-#define TOPO_ESTADO_QT (TOPO_MENU + 40)    /* a faixa do estado: so o gancho da 0x01E45A82 a desenha */
+#define TOPO_ESTADO_QT (TOPO_MENU + 40)    /* a faixa do estado: so os ganchos da 0x01E45A82 e da 0x01E45BD2 a desenham */
+#define MORTO39 __attribute__((section(".mortos39.tela.text"), noinline))   /* v186: no corpo da 0x01E45BD2 */
+
+/* Os algarismos de v na base, de tras para a frente a partir de p, pelo menos n. */
+MORTO39 static char *digitos(char *p, u32 v, unsigned base, int n)
+{
+    do {
+        unsigned c = v % base;
+
+        *--p = c + (c > 9 ? 'A' - 10 : '0');
+        v /= base;
+    } while (--n > 0 || v);
+    return p;
+}
+
+/* O tom que o scan QT achou (v186), como a rotina de fabrica 0x01E45BD2 o escrevia, sem os espacos dela: a variante 2
+ * e nenhum ("NONE"), a 3 o CTCSS (em decimos de Hz), a 4 o DCS fora da tabela (a palavra crua, em hexadecimal) e a 5
+ * o DCS do codigo (em octal, "D023N"). Montado de tras para a frente, do fim de s (16 B, como o buffer da de fabrica:
+ * cabe qualquer u32, ate em octal com o D e o N). */
+MORTO39 static const char *tom_qt(char *s, unsigned variante, u32 tom)
+{
+    char *p = s + 15;
+
+    *p = 0;
+    if (variante == 2)
+        return "NONE";
+    if (variante == 3) {
+        p = digitos(p, tom % 10, 10, 1);
+        *--p = '.';
+        return digitos(p, tom / 10, 10, 1);
+    }
+    if (variante == 4)
+        return digitos(p, tom, 16, 1);
+    *--p = 'N';
+    p = digitos(p, tom, 8, 3);
+    *--p = 'D';
+    return p;
+}
+
+/* O cartao do estado, centrado: em verde (rx, o SCANNING) ou em ambar (o STOP e, desde a v186, o tom achado, como no
+ * UV-17L). */
+SEPARADA static void scanqt_estado(const char *estado, unsigned rx)
+{
+    unsigned l = largura(estado, 2) + 16;
+
+    pinta(80 - l / 2, TOPO_ESTADO_QT + 4, 80 + l / 2, TOPO_ESTADO_QT + 24, rx ? COR_CHIP_RX : COR_CHIP_AMBAR);
+    texto(80 - l / 2 + 8, TOPO_ESTADO_QT + 7, estado, 2, rx ? COR_TEXTO_RX : COR_TEXTO_AMBAR);
+}
 
 SEPARADA static void scanqt_cena(unsigned rodando)
 {
-    static const char titulo[] = "SCAN QT", busca[] = "CTCSS / DCS";
-    const char *estado = rodando ? "SCANNING" : "STOP";
-    unsigned l = largura(estado, 2) + 16;
+    __attribute__((section(".mortos39.tela.rodata"))) static const char titulo[] = "SCAN QT", busca[] = "CTCSS / DCS";
 
     texto(80 - largura(titulo, 2) / 2, TOPO_MENU + 12, titulo, 2, COR_VERDE);
     texto(80 - largura(busca, 1) / 2, TOPO_MENU + 30, busca, 1, COR_CINZA);
-    pinta(80 - l / 2, TOPO_ESTADO_QT + 4, 80 + l / 2, TOPO_ESTADO_QT + 24, rodando ? COR_CHIP_RX : COR_CHIP_AMBAR);
-    texto(80 - l / 2 + 8, TOPO_ESTADO_QT + 7, estado, 2, rodando ? COR_TEXTO_RX : COR_TEXTO_AMBAR);
+    scanqt_estado(rodando ? "SCANNING" : "STOP", rodando);
+}
+
+/* 0x01E45BD2(tipo, tom, do_codigo), o tom que o scan QT achou: tipo 0 nenhum, 1 CTCSS e 2 DCS, este do codigo com
+ * do_codigo == 1 e senao a palavra crua. Trocada inteira na v186 (montar.py, RADIO_B_FUNCOES): a de fabrica limpava e
+ * escrevia em branco a linha do estado da tela antiga (y 95 a 110), por cima do cartao do SCANNING, que sobrava pela
+ * metade. Agora o tom vai no cartao do estado, so na faixa dele. Como ela, so desenha e nao devolve nada
+ * (docs/engenharia-reversa.md, secao 49). Os tres chamadores passam (0, x, 0), (1, tom, 0) e (2, tom, 0 ou 1), e a
+ * soma da a variante do tom_qt. O tom vem so do parametro (o 0x148D4 o guarda, mas a RAM nao diz se e CTCSS ou DCS),
+ * entao o retrato do controle remoto nao o leva: o PC mostra o STOP. Aqui, e nao no tela.c, para a previa a chamar. */
+void b_scanqt_tom(u32 tipo, u32 tom, u32 do_codigo)
+{
+    char s[16];
+
+    if (MODO_TELA != 17)
+        return;
+    janela_b(0, 160, TOPO_ESTADO_QT, 128, COR_FUNDO);
+    scanqt_estado(tom_qt(s, 2 + tipo + do_codigo, tom), 0);
+    ENVIA();
 }
 
 /* ---------- radio (receptor de FM, AM e SSB) ---------- */
@@ -978,8 +1041,8 @@ static void desenha_telas(const struct telas *t, unsigned y0, unsigned y1)
 
 #ifndef PREVIA
 /* So o resumo do lado em evidencia (menu e scan QT), sem a estrutura das telas: e o que o gancho do
- * lado desenha, raso, porque o motor de menus o chama no fim de cada redesenho. */
-SEPARADA static void desenha_resumo(void)
+ * lado desenha, raso, porque o motor de menus o chama no fim de cada redesenho. Fora do .livre desde a v186. */
+MORTO39 static void desenha_resumo(void)
 {
     struct estado e;
     unsigned y;

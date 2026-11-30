@@ -5,6 +5,37 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v186 — 30/11 — o tom achado do scan QT no cartão do estado (em teste)
+
+Um usuário mandou a foto (issue #4): no scan QT, achado o tom, a tela mostrava o 136.5 e, logo embaixo, a metade de
+baixo do `SCANNING`. O tom achado ainda vinha da rotina de fábrica (`0x01E45BD2`), que o escrevia em branco na linha
+do estado da tela antiga e só limpava até a metade do cartão novo. Agora essa rotina é trocada inteira, e o tom vai no
+próprio cartão do estado, em âmbar, como no UV-17L: `136.5` no CTCSS, `D023N` no DCS, a palavra crua em hexadecimal
+no DCS fora da tabela e `NONE` quando não há tom. O título e a linha `CTCSS / DCS` ficam como estão.
+
+- O espaço: o corpo da rotina de fábrica (228 B) vira o `.mortos39` e recebe o código novo e o `desenha_resumo`, que
+  saiu do `.livre`. Ficaram 14 B livres no `.livre` (eram 2), 4 no fim e 6 no `.mortos39`.
+- A pilha: o `pilha.py` passa a contar as rotinas trocadas inteiras do rádio (desde a v173) e a do tom; antes media a
+  de fábrica no lugar delas.
+- O controle remoto do Tempra Link: o retrato não muda (versão 195), e o Tempra Link 1.4 segue desenhando a tela. Com
+  o tom achado, o PC mostra o `STOP`: o tom vem só do parâmetro da rotina, e a RAM não diz se é CTCSS ou DCS.
+- O item `VERSION` continua `V4.4T`: nada mudou no que o firmware guarda ou responde.
+- `BJ8300_BANK.anc` (fora de `firmware/releases/`): sha256 `bcca82e98ff5d23c85755559f011a7f5f977da34f920be8f31daf0dd0d2249ac`.
+
+Testado no PC:
+- o build confere tudo, com a troca da rotina (4h) e a pilha nas três raízes nos 740, 620 e 696 B da fábrica;
+- o desmontado mostra a entrada `0x01E45BD2` como `goto` para o `b_scanqt_tom`;
+- a prévia: as cenas novas `13b-scanqt-ctcss` e `13c-scanqt-dcs`, pela mesma rotina que o rádio chama, por cima da
+  tela do `SCANNING`;
+- o `tests/teste_scanqt.py` (novo) confere os quatro textos e as pontas;
+- os testes do firmware, o do driver do CHIRP e o desenho da tela do Tempra Link: as 105 cenas que o retrato leva
+  continuam iguais.
+
+A prévia pegou dois defeitos antes do rádio: um laço sem fim no `digitos` e o tom cortado em 8 bits (136.5 saía 8.5);
+os dois estão na
+[seção 49 da engenharia reversa](engenharia-reversa.md#49-o-tom-achado-do-scan-qt-no-cartão-do-estado-v186). No rádio,
+nada ainda.
+
 ## V4.4T — 30/11 — os bancos de cada vigia, com a etiqueta deles, e o Tempra Link 1.4
 
 A v185 vira a **V4.4T**, a pedido do dono. Entram no release os **bancos de cada vigia** (v181: o ACTIVE liga os da

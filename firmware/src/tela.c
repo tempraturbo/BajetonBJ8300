@@ -1475,7 +1475,8 @@ static unsigned ativa(void)
  *    (0x01E44B28), do medidor S (0x01E45198), dos ajustes (0x01E44C68) e, na v38, da frequencia
  *    digitada (0x01E49078); as duas chamadas do envia() dos ajustes (0x01E44CA8, 0x01E44FA8), caladas
  *    no modo 2, e a do "SEEK..." da interface (0x01E4D3F8);
- *  - scan QT: o desvio do redesenho dele (0x01E45A82);
+ *  - scan QT: o desvio do redesenho dele (0x01E45A82) e, na v186, a rotina do tom achado (0x01E45BD2), trocada
+ *    inteira;
  *  - a espera do radio: a chamada do envia() da partida dele (0x01E4A7D4) e as da troca de modulacao
  *    (0x01E3DEBE e 0x01E3DEEA; a terceira, 0x01E3DF10, vira nop no montar.py);
  *  - o editor de nome do menu (tipo 7 editando, v38): os desvios do indicador do modo (0x01E48720),

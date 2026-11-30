@@ -35,6 +35,8 @@ FORA = {
     '31-espectro-digitando-am': 'as colunas do espectro vem das rotinas dele',
     '32-espectro-pelos-ganchos': 'as colunas do espectro vem das rotinas dele',
     '8-fonte': 'a fonte inteira, so da previa (nao e tela do radio)',
+    '13b-scanqt-ctcss': 'o tom achado do scan QT vem do parametro da rotina de fabrica (a RAM nao diz CTCSS ou DCS)',
+    '13c-scanqt-dcs': 'o tom achado do scan QT vem do parametro da rotina de fabrica (a RAM nao diz CTCSS ou DCS)',
 }
 PREFIXOS_FORA = {
     '62': 'o APRS e o Morse: o laco deles desenha o historico, da flash, e nem deixa o retrato sair (o app avisa)',

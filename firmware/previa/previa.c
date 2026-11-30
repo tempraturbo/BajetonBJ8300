@@ -1153,6 +1153,18 @@ int main(int argc, char **argv)
         memoria[0x148D0] = 1;
         telas_b(17, 0);
         grava("13-scanqt-parado");
+        /* v186: o tom achado, como no radio - a tela do SCANNING e, por cima, a rotina do tom (0x01E45BD2) com os
+         * argumentos dos chamadores de fabrica; depois o firmware deixa o estado em 3 (0x01E47E84) */
+        memoria[0x148D0] = 2;
+        telas_b(17, 1);
+        b_scanqt_tom(1, 1365, 0);
+        memoria[0x148D0] = 3;
+        grava("13b-scanqt-ctcss");
+        memoria[0x148D0] = 2;
+        telas_b(17, 1);
+        b_scanqt_tom(2, 023, 1);
+        memoria[0x148D0] = 3;
+        grava("13c-scanqt-dcs");
 
         BASE_TELAS();
         memoria[0x1533D] = 2;

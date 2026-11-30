@@ -434,6 +434,7 @@ cala o `envia()` dela, em vez de repetir a lógica.
 | `0x01E4D3F8`, o "SEEK..." | `envia()` trocado | `gancho_radio_seek` | "SEEK..." em âmbar no lugar da frequência |
 | `0x01E4A7D4` (entrada no rádio), `0x01E3DEBE` e `0x01E3DEEA` (troca de modulação) | `envia()` trocado | `gancho_radio_inicio` | a espera, na tela inteira; o "Please Wait..." da troca (`0x01E3DF10`) vira nop |
 | `0x01E45A82(rodando)`, o scan QT | desvio | `b_scanqt` | o título e o estado |
+| `0x01E45BD2(tipo, tom, do_codigo)`, o tom achado do scan QT (v186) | rotina trocada inteira | `b_scanqt_tom` | o tom no cartão do estado, em âmbar ([engenharia reversa, seção 49](engenharia-reversa.md#49-o-tom-achado-do-scan-qt-no-cartão-do-estado-v186)) |
 | `0x01E4DA88`, `0x01E4A93C` (DTMF) | `envia()` trocado | `gancho_dtmf` | a caixa do DTMF, no lugar do cartão do lado em uso |
 | `0x01E55F40` (partida) | `envia()` trocado | `gancho_tensao` | o cartão da tensão |
 | `0x01E4CF1C`, a caixa da tensão com o 0 segurado (v52) | `envia()` trocado | `gancho_tensao_tecla` | o mesmo cartão, por cima da tela |

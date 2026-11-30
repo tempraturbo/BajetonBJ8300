@@ -3929,3 +3929,68 @@ the CHANNELS list (`banco_tem`) still read the raw map, as always: a never-writt
 channel, and its list shows them all ticked until the first OK writes the record. The space came from `MARCA_DE`, which
 expanded whole inside `le_registro` and `setor_livre` and became a routine with the four sectors after the banks in a
 table.
+
+## 49. The QT scan's found tone in the state card (v186)
+
+A user sent a photo (issue #4): with a tone found (136.5), the QT scan screen showed the tone and, right below it, the
+bottom half of `SCANNING`. Screen B draws the QT scan's title and state through the detour at `0x01E45A82`
+(`b_scanqt`, since v37), but the found tone came from another stock routine, which had been left as it was:
+`0x01E45BD2(tipo, tom, do_codigo)`.
+
+**The stock routine.** It opens the window `(0, 160, 95, 111)` filled with black (`0x01E45BF6`), builds the text with
+the stock `sprintf` (`0x01E19DCC`) in a 14-space buffer on the stack, writes it with `escreve()` in the 16 font, white,
+at y 95 and x 32 (`0x01E45CAE`), and sends it (`0x01E45CB2`). It was the state row of the stock screen, where the tone
+took the place of `Scanning`. On screen B the state card takes rows 100 to 119 (`TOPO_ESTADO_QT` + 4 to + 24), and the
+routine's window only clears down to row 110: rows 111 to 119 of `SCANNING` were left behind. The texts, from
+`0x01E5FB60`:
+
+| `tipo`, `do_codigo` | the text |
+|---|---|
+| 0 | `"   NONE "` (+763) |
+| 1 | `"   %3d.%0.1d"` (+1308) with `tom / 10` and `tom % 10`: the CTCSS in tenths of a Hz |
+| 2 or more, 1 | `"   D"` (+321), the tone's three octal digits (`tom >> 6`, `(tom >> 3) & 7`, `tom & 7`) and `N` |
+| 2 or more, other | `"   %6X"` (+571): the raw word, in hexadecimal |
+
+**The callers.** There are three, all from the tone search, inside the signal loop (`0x01E4622A`), and none reads what
+it returns:
+
+- `0x01E47050`, with `(1, tom, 0)`: the CTCSS found; it then goes to `0x01E47E82`, which sets the state
+  (`[0x14680 + 592]`, `0x148D0`) to 3;
+- `0x01E479D8`, with `(0, 0, 0)`: `NONE`, when the reading stays below the limit at `0x01E4703C`;
+- `0x01E47E7E`, with `(2, tom, do_codigo)`: the DCS. From `0x01E474D0` it comes with `do_codigo` = 1 and the code that
+  `0x01E474A2` found in the table; from `0x01E474B8` (a code not in the table) it comes with 0 and the raw word
+  (`[0x14680 + 596]`). The state then goes to 3.
+
+After the return, `0x01E47054` reloads r0, `0x01E479DC` writes r4 and `0x01E47E82` puts 3 in r0. The body only writes
+to the stack and to video memory.
+
+**The replacement.** The routine is now replaced whole by a `goto` at its entry, like the radio ones in v173
+(`RADIO_B_FUNCOES` in `montar.py`, checked by `conferir.py` at 4h), and its body, from `0x01E45BD6` to `0x01E45CBA`
+(228 B, up to the next routine), becomes `.mortos39`, with the same proof that nothing branches or points into it.
+`b_scanqt_tom` (in `telas.c`, so the preview can call it) only draws in mode 17: it opens the state band (y 96 to 127)
+with the background, draws the card in amber, like the UV-17L's, with the text from `tom_qt`, and sends it. `tom_qt`
+builds the same texts as the stock routine, without the spaces: `136.5`, `D023N`, the raw word in hexadecimal and
+`NONE`. Its variant is `2 + tipo + do_codigo`, exact for the three callers: 2 `NONE`, 3 CTCSS, 4 raw DCS and 5 coded
+DCS.
+
+**Why the tone does not go through RAM.** The `item` of `struct telas` is 8 bits wide, and neither the CTCSS tone (up
+to 2541) nor the raw word (23 bits) fits in it. `0x148D4` holds the tone in all three found cases, but nothing in RAM
+says whether it is a CTCSS, a coded DCS or a raw word. Besides, reading `0x148D4` in the screen code would merge its
+range with the state's (`0x148D0`, 4 B before) in `retrato.h`, which would change the snapshot and its version, and
+Tempra Link 1.4 would stop drawing the remote control. So the state band is redrawn directly, without going through
+`struct telas`. The snapshot stays the same (version 195), and the PC shows `STOP` with the state at 3.
+
+**Space and stack.** `.mortos39` (222 of 228 B) holds `digitos`, `tom_qt`, `desenha_resumo` (moved out of `.livre`)
+and the screen's two fixed texts (`SCAN QT` and `CTCSS / DCS`). `.livre` is left at 38,870 of 38,884 B, and the end of
+the image at 3,256 of 3,260. `pilha.py` did not count the routines replaced whole in `RADIO_B_FUNCOES`, only the
+spectrum ones, and measured the stock routine in their place. It counts them now, and the three roots stay at the stock
+740, 620 and 696 B:
+
+- the radio ones (since v173) reach 404 B, against 200 to 320 B for the stock ones;
+- the tone one reaches 140 B (with the text in a 16 B buffer, like the stock one), against 268 B for the stock one.
+
+**The two bugs the preview caught before the radio.** The `digitos` loop, with an unsigned counter, never stopped:
+`--n` went from 0 to 0xFFFFFFFF. And the first version passed the tone through the 8-bit `item` of `struct telas`, so
+136.5 came out as 8.5 (1365 is 0x555). That is why the new preview scenes (`13b-scanqt-ctcss` and `13c-scanqt-dcs`)
+call `b_scanqt_tom` itself on top of the `SCANNING` screen, as the radio does, and `tests/teste_scanqt.py` checks
+`tom_qt` in all four cases and at the edges.
