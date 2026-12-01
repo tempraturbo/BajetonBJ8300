@@ -18,7 +18,7 @@ uses
   TelaBJ, EditorRoger, GravadorBJ, Atualizacao, Compatibilidade;
 
 const
-  VERSAO_TEMPRA_LINK = '1.4';  // a mesma do Recursos.rc e a do nome do .exe nos releases (TempraLink-BJ8300_v1.4.exe)
+  VERSAO_TEMPRA_LINK = '1.5';  // a mesma do Recursos.rc e a do nome do .exe nos releases (TempraLink-BJ8300_v1.5.exe)
 
 type
   TFim = (fOk, fCancelado, fFalha, fSemRadio, fConflito, fIncompativel, fErro);
@@ -187,6 +187,9 @@ type
     ItemColar: TMenuItem;
     ItemApagar: TMenuItem;
     procedure FormCreate(Sender: TObject);
+    procedure FormShow(Sender: TObject);
+    procedure FormResize(Sender: TObject);
+    procedure FormAfterMonitorDpiChanged(Sender: TObject; OldDPI, NewDPI: Integer);
     procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -243,6 +246,7 @@ type
     procedure BotaoConectarClick(Sender: TObject);
     procedure PaintVisorPaint(Sender: TObject);
   private
+    FArrumado: Boolean;             // o FormCreate acabou: daqui em diante as telas se arrumam (ArrumaTudo)
     FMenu: TMenu;
     FPortas: TArray<TPorta>;
     FRadiosBle: TArray<TRadioBLE>;  // os achados pela última procura, que vêm na lista depois das portas
@@ -347,6 +351,13 @@ type
     procedure SoltaDoTeclado;
     procedure AppDesativou(Sender: TObject);
     procedure Mostra(Cartao: Integer);
+    procedure CabeNaTela;
+    procedure ArrumaTudo;
+    procedure ArrumaTopo;
+    procedure ArrumaBancos;
+    procedure ArrumaFirmware;
+    procedure ArrumaRoger;
+    procedure ArrumaFaixas;
     procedure AbreFirmware(const Caminho: string);
     procedure GravaFirmware;
     procedure BaixaFirmware(const Url, Sha256: string; Tamanho: Int64; const Nome: string);
@@ -642,6 +653,12 @@ const
   TECLA_VAO = 8;
   TECLADO_LARGURA = 4 * TECLA_LARGURA + 3 * TECLA_VAO;
   DIGITO_LARGURA = (TECLADO_LARGURA - 2 * TECLA_VAO) div 3;
+  // em 96 dpi (1.5): o conteúdo, que numa janela menor rola em vez de encolher (o ClientWidth e o ClientHeight do
+  // .dfm), e o menor tamanho da janela, se a tela tiver espaço para ele (o Constraints do .dfm)
+  CONTEUDO_LARGURA = 1180;
+  CONTEUDO_ALTURA = 720;
+  JANELA_MIN_LARGURA = 1080;
+  JANELA_MIN_ALTURA = 640;
 
 procedure TFormPrincipal.FormCreate(Sender: TObject);
 const
@@ -735,23 +752,17 @@ begin
     'use the Banks column on the Channels page. Without a name, the radio shows BANK 01 to BANK 16. The radio refuses ' +
     'an active bank with no channel: it is written turned off. After writing the banks, turn the radio off and on: it ' +
     'builds the banks at power-up.');
-  // embaixo da nota: mudar o banco escolhido de lugar, e os bancos pelas zonas de fábrica
+  // embaixo da nota: mudar o banco escolhido de lugar, e os bancos pelas zonas de fábrica (o lugar: ArrumaBancos)
   BotaoSubirBanco := TButton.Create(Self);
   BotaoSubirBanco.Parent := CartaoBancos;
-  BotaoSubirBanco.SetBounds(LabelBancosNota.Left, LabelBancosNota.Top + LabelBancosNota.Height + MulDiv(12, CurrentPPI, 96),
-                            MulDiv(150, CurrentPPI, 96), MulDiv(33, CurrentPPI, 96));
   BotaoSubirBanco.Caption := Tr('▲  Subir o banco', '▲  Move bank up');
   BotaoSubirBanco.OnClick := BotaoSubirBancoClick;
   BotaoDescerBanco := TButton.Create(Self);
   BotaoDescerBanco.Parent := CartaoBancos;
-  BotaoDescerBanco.SetBounds(BotaoSubirBanco.Left + BotaoSubirBanco.Width + MulDiv(8, CurrentPPI, 96), BotaoSubirBanco.Top,
-                             BotaoSubirBanco.Width, BotaoSubirBanco.Height);
   BotaoDescerBanco.Caption := Tr('▼  Descer o banco', '▼  Move bank down');
   BotaoDescerBanco.OnClick := BotaoDescerBancoClick;
   BotaoZonas := TButton.Create(Self);
   BotaoZonas.Parent := CartaoBancos;
-  BotaoZonas.SetBounds(BotaoSubirBanco.Left, BotaoSubirBanco.Top + BotaoSubirBanco.Height + MulDiv(24, CurrentPPI, 96),
-                       MulDiv(240, CurrentPPI, 96), BotaoSubirBanco.Height);
   BotaoZonas.Caption := Tr('Bancos pelas zonas de fábrica...', 'Banks from the stock zones...');
   BotaoZonas.OnClick := BotaoZonasClick;
   LabelZonas := TLabel.Create(Self);
@@ -760,8 +771,6 @@ begin
   LabelZonas.WordWrap := True;
   LabelZonas.Font := LabelBancosNota.Font;
   LabelZonas.StyleElements := LabelBancosNota.StyleElements;
-  LabelZonas.SetBounds(BotaoZonas.Left, BotaoZonas.Top + BotaoZonas.Height + MulDiv(8, CurrentPPI, 96),
-                       LabelBancosNota.Width, MulDiv(96, CurrentPPI, 96));
   LabelZonas.Caption := Tr(
     'Subir e descer levam o banco escolhido na grade para o lugar do vizinho, com o nome, os canais e o ligado. As ' +
     'zonas: o firmware de fábrica guardava os canais em 15 zonas de 64 (1 a 64, 65 a 128...), e o TEMPRA não as usa. ' +
@@ -820,10 +829,10 @@ begin
   BotaoPausa.Caption := Tr('+ Pausa', '+ Pause');
   BotaoApagarNota.Caption := Tr('Apagar', 'Delete');
   LabelNotaEscolhida.Caption := Tr('Nota escolhida', 'Selected note');
+  // a linha do tempo e o piano (o lugar: ArrumaRoger; até a 1.4 eram números de 96 dpi, e a 125% a linha caía em cima
+  // dos botões)
   FLinhaRoger := TLinhaDoTempo.Create(Self);
   FLinhaRoger.Parent := PainelRoger;
-  FLinhaRoger.SetBounds(16, 98, PainelRoger.ClientWidth - 32, 150);
-  FLinhaRoger.Anchors := [akLeft, akTop, akRight];
   FLinhaRoger.DuracaoNova := 100;
   FLinhaRoger.OnAntes := RogerAntes;
   FLinhaRoger.OnMudou := RogerMudou;
@@ -837,8 +846,6 @@ begin
     end;
   FTeclado := TTeclado.Create(Self);
   FTeclado.Parent := PainelRoger;
-  FTeclado.SetBounds(16, 256, PainelRoger.ClientWidth - 32, 66);
-  FTeclado.Anchors := [akLeft, akTop, akRight];
   FTeclado.OnToca :=
     procedure(Nota: Integer)
     begin
@@ -1088,9 +1095,156 @@ begin
                               FaixaProgramaClick);
   MostraMemoria;
   MostraVersoes;
+  // 1.5: as telas em qualquer escala (ArrumaTudo). Os textos que podem não caber numa linha cortam com reticências e
+  // aparecem inteiros na dica do mouse; o conteúdo rola numa janela menor que o do projeto (CabeNaTela).
+  AutoScroll := False;
+  LabelEstado.ShowHint := True;
+  for var L in [LabelTitulo, LabelRoger, LabelRogerInfo] do
+  begin
+    L.AutoSize := False;
+    L.EllipsisPosition := epEndEllipsis;
+  end;
+  LabelRogerInfo.Alignment := taLeftJustify;
+  FArrumado := True;
+  ArrumaTudo;
   JanelaViva := True;
   ApagaAntigo(ParamStr(0));   // o que a atualização do Tempra Link deixou
   ProcuraRelease;
+end;
+
+procedure TFormPrincipal.FormShow(Sender: TObject);
+begin
+  CabeNaTela;
+end;
+
+procedure TFormPrincipal.FormResize(Sender: TObject);
+begin
+  ArrumaTudo;
+end;
+
+procedure TFormPrincipal.FormAfterMonitorDpiChanged(Sender: TObject; OldDPI, NewDPI: Integer);
+begin
+  CabeNaTela;
+  ArrumaTudo;
+end;
+
+// A janela na tela em que está (1.5): o conteúdo nunca fica menor que o do projeto (numa janela menor, ele rola), o
+// mínimo da janela não passa da área útil do monitor, e a janela fica inteira dentro dela.
+procedure TFormPrincipal.CabeNaTela;
+var
+  Area: TRect;
+begin
+  Area := Monitor.WorkareaRect;
+  HorzScrollBar.Range := Escala(Self, CONTEUDO_LARGURA);
+  VertScrollBar.Range := Escala(Self, CONTEUDO_ALTURA);
+  Constraints.MinWidth := Min(Escala(Self, JANELA_MIN_LARGURA), Area.Width);
+  Constraints.MinHeight := Min(Escala(Self, JANELA_MIN_ALTURA), Area.Height);
+  if WindowState = wsNormal then
+    BoundsRect := NaTela(BoundsRect, Area);
+end;
+
+// As telas que mudam com a escala e com o texto (1.5): cada uma parte das medidas do .dfm, na escala da janela, e
+// cresce onde o texto pedir. Roda depois do FormCreate, a cada mudança de tamanho ou de escala, ao trocar de página e
+// quando muda um texto que pode pedir outra linha.
+procedure TFormPrincipal.ArrumaTudo;
+begin
+  if not FArrumado then
+    Exit;
+  LabelModelo.Top := LabelMarca.Top + LabelMarca.Height + Escala(Self, 1);
+  ArrumaTopo;
+  ArrumaBancos;
+  AjustaAltura(LabelRadioNota, 32);
+  ArrumaFirmware;
+  ArrumaRoger;
+  ArrumaFaixas;
+end;
+
+// o título da página até a escolha da porta; o que não couber sai com reticências, e inteiro na dica do mouse
+procedure TFormPrincipal.ArrumaTopo;
+var
+  W: Integer;
+begin
+  W := LarguraDoTexto(LabelTitulo);
+  LabelTitulo.Width := Max(0, Min(W, ComboPorta.Left - Escala(Self, 12) - LabelTitulo.Left));
+  LabelTitulo.Hint := LabelTitulo.Caption;
+  LabelTitulo.ShowHint := LabelTitulo.Width < W;
+end;
+
+// a nota, os dois botões de mover, o das zonas e a nota dele, um embaixo do outro
+procedure TFormPrincipal.ArrumaBancos;
+var
+  X, Y, W, A: Integer;
+begin
+  X := LabelBancosNota.Left;
+  Y := AjustaAltura(LabelBancosNota, 96) + Escala(Self, 12);
+  W := Max(Escala(Self, 150), Max(LarguraDoTexto(BotaoSubirBanco), LarguraDoTexto(BotaoDescerBanco)));
+  A := Escala(Self, 33);
+  BotaoSubirBanco.SetBounds(X, Y, W, A);
+  BotaoDescerBanco.SetBounds(X + W + Escala(Self, 8), Y, W, A);
+  Y := Y + A + Escala(Self, 24);
+  BotaoZonas.SetBounds(X, Y, Max(Escala(Self, 240), LarguraDoTexto(BotaoZonas)), A);
+  LabelZonas.SetBounds(X, Y + A + Escala(Self, 8), LabelBancosNota.Width, LabelZonas.Height);
+  AjustaAltura(LabelZonas, 96);
+end;
+
+// o firmware de cima para baixo: a escolha do arquivo fica, e o resto desce o que os textos pedirem
+procedure TFormPrincipal.ArrumaFirmware;
+var
+  Y: Integer;
+begin
+  if not FArrumado then
+    Exit;
+  LabelPassos.Top := AjustaAltura(LabelInfo, 48) + Escala(Self, 8);
+  BotaoGravar.Top := AjustaAltura(LabelPassos, 150) + Escala(Self, 10);
+  BotaoGravar.Width := Max(Escala(Self, 130), LarguraDoTexto(BotaoGravar));
+  LabelVersoes.Top := BotaoGravar.Top + BotaoGravar.Height + Escala(Self, 21);
+  Y := AjustaAltura(LabelVersoes, 48) + Escala(Self, 8);
+  Y := Enfileira(LabelVersoes.Left, Y, LabelVersoes.Left + LabelVersoes.Width, 33, 8,
+                 [Peca(BotaoVerificar, 0, 200), Peca(BotaoBaixar, 10, 230), Peca(BotaoFabrica, 10, 230)]);
+  LabelPrograma.Top := Y + Escala(Self, 23);
+  BotaoPrograma.SetBounds(LabelPrograma.Left, AjustaAltura(LabelPrograma, 18) + Escala(Self, 6),
+                          Max(Escala(Self, 300), LarguraDoTexto(BotaoPrograma)), BotaoPrograma.Height);
+end;
+
+// O ROGER CUSTOM de cima para baixo, nas medidas do .dfm: o título e o resumo das notas (numa linha só dele se os dois
+// não couberem lado a lado), a dica, os botões, a linha do tempo, o piano e as duas linhas de baixo. O painel fica da
+// altura do que tem.
+procedure TFormPrincipal.ArrumaRoger;
+var
+  M, Direita, T, I, Y: Integer;
+begin
+  if not FArrumado then
+    Exit;
+  M := Escala(Self, 16);
+  Direita := PainelRoger.ClientWidth - M;
+  T := LarguraDoTexto(LabelRoger);
+  I := LarguraDoTexto(LabelRogerInfo);
+  LabelRoger.SetBounds(M, Escala(Self, 6), Min(T, Direita - M), LabelRoger.Height);
+  if M + T + Escala(Self, 16) + I <= Direita then
+    LabelRogerInfo.SetBounds(Direita - I, LabelRoger.Top, I, LabelRogerInfo.Height)
+  else
+    LabelRogerInfo.SetBounds(M, LabelRoger.Top + LabelRoger.Height + Escala(Self, 3), Min(I, Direita - M),
+                             LabelRogerInfo.Height);
+  for var L in [LabelRoger, LabelRogerInfo] do
+  begin
+    L.Hint := L.Caption;
+    L.ShowHint := L.Width < LarguraDoTexto(L);
+  end;
+  LabelRogerDica.SetBounds(M, Max(LabelRoger.BoundsRect.Bottom, LabelRogerInfo.BoundsRect.Bottom) + Escala(Self, 3),
+                           Direita - M, LabelRogerDica.Height);
+  Y := AjustaAltura(LabelRogerDica, 30) + Escala(Self, 6);
+  Y := Enfileira(M, Y, Direita, 30, 6,
+                 [Peca(BotaoOuvir, 0, 100), Peca(BotaoTocarDaqui, 6, 124), Peca(LabelDuracaoNova, 16, 74, 7),
+                  Peca(ComboDuracaoNova, 2, 84, 3, True), Peca(BotaoPausa, 10, 84), Peca(BotaoApagarNota, 6, 84)]);
+  FLinhaRoger.SetBounds(M, Y + Escala(Self, 6), Direita - M, Escala(Self, 150));
+  FTeclado.SetBounds(M, FLinhaRoger.Top + FLinhaRoger.Height + Escala(Self, 8), Direita - M, Escala(Self, 66));
+  Y := Enfileira(M, FTeclado.Top + FTeclado.Height + Escala(Self, 8), Direita, 23, 6,
+                 [Peca(LabelNotaEscolhida, 0, 96, 4), Peca(EditHz, 2, 60, 0, True), Peca(LabelHz, 4, 22, 4, True),
+                  Peca(EditMs, 4, 56, 0, True), Peca(LabelMs, 4, 22, 4, True), Peca(LabelNomeNota, 6, 120, 4)]);
+  Y := Enfileira(M, Y + Escala(Self, 9), Direita, 30, 6,
+                 [Peca(BotaoImportarSom, 0, 180), Peca(LabelInicio, 12, 92, 7), Peca(EditInicio, 2, 50, 3, True),
+                  Peca(LabelDuracao, 12, 74, 7), Peca(EditDuracao, 2, 50, 3, True), Peca(ComboModelos, 14, 150, 3)]);
+  PainelRoger.Height := Y + Escala(Self, 8);
 end;
 
 procedure TFormPrincipal.FormDestroy(Sender: TObject);
@@ -1164,6 +1318,7 @@ begin
   ListaNav.ItemIndex := Cartao;
   Cartoes.ActiveCardIndex := Cartao;
   LabelTitulo.Caption := ListaNav.Items[Cartao];
+  ArrumaTudo;   // a página que aparece tem o tamanho de agora só depois de aparecer
   ListaNav.Invalidate;
 end;
 
@@ -1688,6 +1843,7 @@ begin
   end;
   PainelRoger.Visible := (Busca_ = '') and (ListaPastas.ItemIndex >= 0) and
                          (ListaPastas.Items[ListaPastas.ItemIndex] = 'TX');
+  ArrumaRoger;
 end;
 
 procedure TFormPrincipal.PreencheNotas;
@@ -1711,6 +1867,7 @@ begin
     LabelRogerInfo.Font.Color := COR_VERMELHO
   else
     LabelRogerInfo.Font.Color := COR_TEXTO_FRACO;
+  ArrumaRoger;
   MostraNotaEscolhida;
 end;
 
@@ -3488,6 +3645,7 @@ procedure TFormPrincipal.Registra(const Msg: string);
 begin
   MemoRegistro.Lines.Add(FormatDateTime('hh:nn:ss  ', Now) + Msg);
   LabelEstado.Caption := Msg;
+  LabelEstado.Hint := Msg;   // a linha corta com reticências; a mensagem inteira fica na dica e no Registro
   if FDestaque then
     LabelEstado.Font.Color := COR_TEXTO
   else
@@ -4197,6 +4355,7 @@ begin
     LabelInfo.Font.Color := COR_VERMELHO;
     LabelInfo.Caption := Erro;
   end;
+  ArrumaFirmware;
   Habilita;
 end;
 
@@ -4386,6 +4545,7 @@ begin
     BotaoPrograma.Caption := Format(Tr('Atualizar o Tempra Link para a %s', 'Update Tempra Link to %s'), [FPrograma.Versao])
   else
     BotaoPrograma.Caption := Tr('Atualizar o Tempra Link', 'Update Tempra Link');
+  ArrumaFirmware;
 end;
 
 // O rádio está com um firmware com que este Tempra Link não trabalha: oferece o certo. Para o mais novo que ele, o
@@ -4543,7 +4703,6 @@ begin
       'The cable talked to the radio at %d. To go faster, set SYSTEM > CABLE SPEED on the radio to %s and connect ' +
       'again. If Tempra Link stops finding the radio, set CABLE SPEED back to the last speed that worked: it is the ' +
       'fastest your cable can handle.'), [FVelocidadeRadio, Mais]);
-    FFaixaVelocidade.Height := MulDiv(64, CurrentPPI, 96);
   end;
   // todas escondidas, e as que valem aparecem de baixo para cima no alto (Top 0, a que aparece ganha o empate com o
   // topo da página): a do Tempra Link em cima, a do firmware, a da velocidade, e o topo da página embaixo delas
@@ -4571,6 +4730,26 @@ begin
     FFaixaPrograma.Top := 0;
     FFaixaPrograma.Visible := True;
   end;
+  ArrumaFaixas;
+end;
+
+// as faixas que aparecem, cada uma da altura do texto (o da velocidade tem três linhas a 100%), no mínimo a do projeto
+procedure TFormPrincipal.ArrumaFaixas;
+const
+  ALTURAS: array[0..3] of Integer = (48, 64, 48, 48);
+var
+  I: Integer;
+  Faixas: TArray<TPanel>;
+  Textos: TArray<TLabel>;
+begin
+  if not FArrumado then
+    Exit;
+  Faixas := [FFaixaCanais, FFaixaVelocidade, FFaixaFirmware, FFaixaPrograma];
+  Textos := [FTextoCanais, FTextoVelocidade, FTextoFirmware, FTextoPrograma];
+  for I := 0 to High(Faixas) do
+    if Faixas[I].Visible then
+      Faixas[I].Height := Max(Escala(Self, ALTURAS[I]),
+                              TamanhoDoTexto(Textos[I].Font, Textos[I].Caption, Textos[I].Width).cy + Escala(Self, 16));
 end;
 
 procedure TFormPrincipal.FaixaProgramaClick(Sender: TObject);

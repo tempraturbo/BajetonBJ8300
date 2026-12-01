@@ -175,7 +175,13 @@ CHIRP instalados, os testes conferem também contra o driver do CHIRP:
   segurada); as três velocidades do cabo e o firmware que o cabo mostra; e a gravação do firmware, contra um rádio
   simulado no modo UPDATE (`testes\SimuladorUpdate.pas`), com os pacotes do próprio BinTalk, a conferência dos dois
   `.anc` (o de fábrica e o da release) e a leitura do release do GitHub (`testes\github-release.json`);
-- o `testes\fixtures.py confere` lê o `gravado.bin` pelo driver e confere as mudanças.
+- o `testes\fixtures.py confere` lê o `gravado.bin` pelo driver e confere as mudanças;
+- o `testes\TesteLayout.dpr` (1.5) abre a janela de verdade nas escalas da tela de 100% a 200%, com o Windows
+  respondendo a escala pedida (o `GetDpiForMonitor` e o `GetDpiForWindow` desviados dentro dele), e passa por todas as
+  páginas e pastas dos Ajustes no tamanho normal, no mínimo e numa janela pequena, e com as faixas do alto: nada se
+  sobrepõe ao vizinho, nada sai do painel, os textos cabem (ou cortam com reticências e ficam inteiros na dica), e a
+  janela menor que o conteúdo rola. A janela aparece por uns segundos em cada escala; com uma pasta no segundo
+  argumento (`TesteLayout.exe 120 <pasta>`), ele grava a foto de cada página.
 
 Sem o CHIRP, os testes usam o `radio.bin` e o `esperado.txt` que já estão no repositório.
 

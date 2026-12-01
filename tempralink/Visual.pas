@@ -32,6 +32,16 @@ const
 type
   TTipoBotao = (tbComum, tbPrincipal, tbPerigo);
 
+  // Uma peça de uma fila (Enfileira): o controle, o vão antes dele, a largura dele e a distância do alto da linha até
+  // ele, em pixels do projeto (a 100%). A largura é o mínimo: um botão, uma caixa de marcar e um rótulo de uma linha
+  // crescem com o texto. Junto prende a peça à anterior, e as duas não vão para linhas diferentes (um rótulo e o campo
+  // dele).
+  TPeca = record
+    Controle: TControl;
+    Vao, Largura, Desce: Integer;
+    Junto: Boolean;
+  end;
+
   // O desenho dos botões, no lugar do do estilo; o clique, o foco e o teclado continuam os do TButton.
   TBotaoEstilo = class(TButtonStyleHook)
   strict protected
@@ -120,11 +130,33 @@ procedure DesenhaMarca(G: TGPGraphics; X, Y, S: Single);
 procedure ItemDeLista(L: TCustomListBox; Index: Integer; const R: TRect; Escolhido: Boolean;
   State: TOwnerDrawState; Fundo, Texto: TColor; Margem: Integer);
 
+{ O layout em qualquer escala da tela (Tempra Link 1.5): as telas partem das medidas do projeto (a 100%), levadas à
+  escala da janela, e só crescem onde o texto pedir, empurrando o que vem depois. Assim a 100% ficam como foram
+  desenhadas, e a 125%, a 150% ou com outra fonte nada se sobrepõe nem corta. }
+
+// Pixels do projeto (a 100%) na escala do controle.
+function Escala(C: TControl; X: Integer): Integer;
+// O tamanho de um texto na fonte dada: numa linha ou, com Largura, quebrado nela, como num rótulo com WordWrap.
+function TamanhoDoTexto(Fonte: TFont; const Texto: string; Largura: Integer = 0): TSize;
+// A largura que o texto de um controle pede: num botão, o texto e a borda; numa caixa de marcar, o texto e a caixa;
+// num rótulo de uma linha, o texto; nos outros, 0.
+function LarguraDoTexto(C: TControl): Integer;
+// Um rótulo de várias linhas com a altura do texto na largura dele, ou a do projeto (Altura, a 100%) se ela já bastar.
+// Devolve a base dele.
+function AjustaAltura(L: TLabel; Altura: Integer): Integer;
+function Peca(C: TControl; Vao, Largura: Integer; Desce: Integer = 0; Junto: Boolean = False): TPeca;
+// As peças lado a lado a partir de (X, Y), cada uma no vão dela da anterior e com a largura que o texto pedir. Um grupo
+// (as peças presas pelo Junto) que passaria da Direita vai inteiro para a linha de baixo, VaoLinha abaixo. X, Y e
+// Direita são pixels da janela; AlturaLinha e VaoLinha, do projeto. Devolve a base da última linha.
+function Enfileira(X, Y, Direita, AlturaLinha, VaoLinha: Integer; const Pecas: array of TPeca): Integer;
+// A janela dentro da área útil do monitor: no máximo do tamanho dela, e inteira nela.
+function NaTela(const Janela, Area: TRect): TRect;
+
 implementation
 
 uses
   System.Generics.Collections, System.Math, Vcl.Styles, Vcl.Grids, Vcl.WinXPanels, Vcl.ComCtrls, Vcl.CheckLst, Vcl.WinXCtrls,
-  Winapi.GDIPAPI;
+  Vcl.Menus, Winapi.GDIPAPI;
 
 type
   TControleCor = class(TControl);  // o Color e o Font, que são protegidos
@@ -198,6 +230,117 @@ end;
 function Escala(C: TControl; X: Integer): Integer;
 begin
   Result := MulDiv(X, C.CurrentPPI, 96);
+end;
+
+var
+  Medidor: TBitmap;   // a tela em que se medem os textos, criada na primeira medida
+
+function TamanhoDoTexto(Fonte: TFont; const Texto: string; Largura: Integer): TSize;
+var
+  R: TRect;
+  Bandeiras: UINT;
+begin
+  if Medidor = nil then
+    Medidor := TBitmap.Create;
+  Medidor.Canvas.Font := Fonte;
+  R := Rect(0, 0, Max(Largura, 1), 0);
+  Bandeiras := DT_CALCRECT or DT_NOPREFIX;
+  if Largura > 0 then
+    Bandeiras := Bandeiras or DT_WORDBREAK
+  else
+    Bandeiras := Bandeiras or DT_SINGLELINE;
+  DrawText(Medidor.Canvas.Handle, PChar(Texto), Length(Texto), R, Bandeiras);
+  Result := TSize.Create(R.Width, R.Height);
+end;
+
+function LarguraDoTexto(C: TControl): Integer;
+var
+  T: string;
+begin
+  T := TControleCor(C).Caption;
+  if (C is TButton) or (C is TCheckBox) or (C is TRadioButton) then
+    Result := TamanhoDoTexto(TControleCor(C).Font, StripHotKey(T)).cx + Escala(C, 24)
+  else if (C is TLabel) and not TLabel(C).WordWrap then
+    Result := TamanhoDoTexto(TControleCor(C).Font, T).cx
+  else
+    Result := 0;
+end;
+
+function AjustaAltura(L: TLabel; Altura: Integer): Integer;
+begin
+  L.Height := Max(Escala(L, Altura), TamanhoDoTexto(L.Font, L.Caption, L.Width).cy);
+  Result := L.Top + L.Height;
+end;
+
+function Peca(C: TControl; Vao, Largura, Desce: Integer; Junto: Boolean): TPeca;
+begin
+  Result.Controle := C;
+  Result.Vao := Vao;
+  Result.Largura := Largura;
+  Result.Desce := Desce;
+  Result.Junto := Junto;
+end;
+
+function Enfileira(X, Y, Direita, AlturaLinha, VaoLinha: Integer; const Pecas: array of TPeca): Integer;
+var
+  I, J, K, Cur, Larg: Integer;
+  Largs: TArray<Integer>;
+  C: TControl;
+begin
+  Result := Y;
+  if Length(Pecas) = 0 then
+    Exit;
+  C := Pecas[0].Controle;
+  SetLength(Largs, Length(Pecas));
+  Cur := X;
+  I := 0;
+  while I <= High(Pecas) do
+  begin
+    // o grupo: a peça I e as presas a ela, com a largura de cada uma e a do grupo inteiro
+    J := I;
+    while (J < High(Pecas)) and Pecas[J + 1].Junto do
+      Inc(J);
+    Larg := 0;
+    for K := I to J do
+    begin
+      Largs[K] := Max(Escala(C, Pecas[K].Largura), LarguraDoTexto(Pecas[K].Controle));
+      if K > I then
+        Inc(Larg, Escala(C, Pecas[K].Vao));
+      Inc(Larg, Largs[K]);
+    end;
+    if Cur > X then
+      if Cur + Escala(C, Pecas[I].Vao) + Larg > Direita then
+      begin
+        Inc(Y, Escala(C, AlturaLinha + VaoLinha));
+        Cur := X;
+      end
+      else
+        Inc(Cur, Escala(C, Pecas[I].Vao));
+    for K := I to J do
+    begin
+      if K > I then
+        Inc(Cur, Escala(C, Pecas[K].Vao));
+      Pecas[K].Controle.SetBounds(Cur, Y + Escala(C, Pecas[K].Desce), Largs[K], Pecas[K].Controle.Height);
+      Inc(Cur, Largs[K]);
+    end;
+    I := J + 1;
+  end;
+  Result := Y + Escala(C, AlturaLinha);
+end;
+
+function NaTela(const Janela, Area: TRect): TRect;
+begin
+  Result := Janela;
+  Result.Width := Min(Result.Width, Area.Width);
+  Result.Height := Min(Result.Height, Area.Height);
+  if Result.Right > Area.Right then
+    Result.Offset(Area.Right - Result.Right, 0);
+  if Result.Bottom > Area.Bottom then
+    Result.Offset(0, Area.Bottom - Result.Bottom);
+  if Result.Left < Area.Left then
+    Result.Offset(Area.Left - Result.Left, 0);
+  if Result.Top < Area.Top then
+    Result.Offset(0, Area.Top - Result.Top);
 end;
 
 { TChave }
@@ -691,5 +834,6 @@ initialization
 
 finalization
   Tipos.Free;
+  Medidor.Free;
 
 end.

@@ -26,6 +26,10 @@ if defined ZIG python -I ..\firmware\previa\tela_pc.py win32 >nul || goto erro
 "%BDS%\bin\dcc32.exe" -B -Q -NUdcu -Edcu -Utestes testes\TesteTempraLink.dpr || goto erro
 dcu\TesteTempraLink.exe . || goto erro
 if defined CHIRP python -I testes\fixtures.py confere || goto erro
+rem a janela nas escalas da tela de 100% a 200% (1.5): nada sobreposto, cortado ou fora do lugar; ela abre por uns
+rem segundos em cada uma
+"%BDS%\bin\dcc32.exe" -B -Q -NUdcu -Edcu -Utestes testes\TesteLayout.dpr || goto erro
+for %%d in (96 120 144 168 192) do dcu\TesteLayout.exe %%d || goto erro
 "%BDS%\bin\dcc32.exe" -B -Q -NUdcu -Edcu TempraLink.dpr || goto erro
 copy /y dcu\TempraLink.exe ..\TempraLink-BJ8300.exe >nul || goto erro
 echo.

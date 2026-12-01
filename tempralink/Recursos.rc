@@ -13,8 +13,8 @@ MENU_BJ8300 RCDATA "menu-bj8300.txt"
 ESTILO VCLSTYLE "estilo.vsf"
 
 1 VERSIONINFO
-FILEVERSION 1,4,0,0
-PRODUCTVERSION 1,4,0,0
+FILEVERSION 1,5,0,0
+PRODUCTVERSION 1,5,0,0
 FILEOS 0x4
 FILETYPE 0x1
 BEGIN
@@ -23,12 +23,12 @@ BEGIN
     BLOCK "041604B0"
     BEGIN
       VALUE "FileDescription", "Tempra Link: programa o BJ-8300\0"
-      VALUE "FileVersion", "1.4\0"
+      VALUE "FileVersion", "1.5\0"
       VALUE "InternalName", "TempraLink\0"
       VALUE "LegalCopyright", "0BSD, (C) 2026 tempraturbo\0"
       VALUE "OriginalFilename", "TempraLink-BJ8300.exe\0"
       VALUE "ProductName", "Tempra Link\0"
-      VALUE "ProductVersion", "1.4\0"
+      VALUE "ProductVersion", "1.5\0"
     END
   END
   BLOCK "VarFileInfo"

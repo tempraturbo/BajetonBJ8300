@@ -5,6 +5,41 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link 1.5 — Nov 30 — the window at any screen scale
+
+A user sent a photo (issue #4): in ROGER CUSTOM, with the Windows screen at 125% (1920 × 1080), the timeline covered
+the Play, From selected, New notes, + Pause and Delete buttons. The timeline and the piano were created with 96 dpi
+numbers, while the rest of the page, which comes from the `.dfm`, was already scaled. A new test, which opens the real
+window faking the scale, reproduced the photo and found more spots that broke outside 100%:
+
+- the whole of ROGER: the timeline over the buttons, the hint cut on its last line and, at 175% and 200%, the title
+  over the notes summary and the presets outside the panel;
+- the notes on the banks, radio and firmware pages, which at 150% and 175% needed more lines than fitted;
+- the brand over the model, at the top of the navigation, at 150%;
+- at the window's minimum size, which let it shrink below what the pages need (even at 100%): the page title over the
+  port choice, the Tempra Link button below the firmware page and the remote control notes below the page.
+
+What changed:
+
+- The screens start from the design measures (at 100%), in the window's scale, and grow where the text needs it: a
+  multi-line label gets the text's height, a button the text's width, and whatever comes after moves by the same
+  amount; a row of buttons that does not fit wraps to the next line (`AjustaAltura` and `Enfileira`, in `Visual.pas`).
+  At 100%, the pages stay as they were, pixel for pixel.
+- The content never gets smaller than the design (1180 × 720 at 100%): in a smaller window, it scrolls instead of
+  shrinking. The window opens inside the monitor's work area, and its minimum does not go past that area: on a
+  1366 × 768, or a 1920 × 1080 at 175%, it fits the screen and scrolls.
+- The status line, at the bottom, is cut with an ellipsis as before, and now the whole message shows in the mouse hint;
+  so do the page title and the ROGER one.
+- The top bands take the text's height.
+- `compilar.bat` runs the new test (`tempralink/testes/TesteLayout.dpr`) at 100%, 125%, 150%, 175% and 200%.
+- Tempra Link moves to 1.5 (the exe at the root); the V4.4T release keeps 1.4.
+
+Tested on the PC: the new test at the five scales, with the window at its normal size, at its minimum and in a small
+window, and with the four bands (1,924 controls per scale); before the fix, it fails at 125% on ROGER, as in the photo.
+Tempra Link's tests and the check through the CHIRP driver. At 100%, the photos of every page, before and after, are
+equal, except for the time in the Log and 1 pixel in the ROGER notes summary. The same goes for the UV-17L's Tempra
+Link. On the user's PC, nothing yet.
+
 ## v186 — Nov 30 — the QT scan's found tone in the state card (in test)
 
 A user sent a photo (issue #4): in the QT scan, with a tone found, the screen showed 136.5 and, right below it, the

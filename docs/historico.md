@@ -5,6 +5,42 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link 1.5 — 30/11 — a janela em qualquer escala da tela
+
+Um usuário mandou a foto (issue #4): no ROGER CUSTOM, com a tela do Windows a 125% (1920 × 1080), a linha do tempo
+cobria os botões Tocar, Da escolhida, Notas novas, + Pausa e Apagar. A linha do tempo e o piano eram criados com
+números de 96 dpi, e o resto da página, que vem do `.dfm`, já estava na escala. Um teste novo, que abre a janela de
+verdade fingindo a escala, reproduziu a foto e achou mais pontos que quebravam fora dos 100%:
+
+- o ROGER inteiro: a linha do tempo sobre os botões, a dica cortada na última linha e, a 175% e a 200%, o título sobre
+  o resumo das notas e os modelos fora do painel;
+- as notas dos bancos, do rádio e do firmware, que a 150% e a 175% pediam mais linhas do que cabiam;
+- a marca sobre o modelo, no alto da navegação, a 150%;
+- no tamanho mínimo da janela, que deixava encolher abaixo do que as páginas pedem (até a 100%): o título da página
+  sobre a escolha da porta, o botão do Tempra Link abaixo da página do firmware e as notas do controle remoto abaixo da
+  página.
+
+O que mudou:
+
+- As telas partem das medidas do projeto (a 100%), na escala da janela, e crescem onde o texto pedir: um rótulo de
+  várias linhas fica com a altura do texto, um botão com a largura do texto, e o que vem depois anda o mesmo tanto; uma
+  fila de botões que não cabe quebra para a linha de baixo (`AjustaAltura` e `Enfileira`, no `Visual.pas`). A 100%, as
+  páginas ficam iguais às de antes, pixel a pixel.
+- O conteúdo nunca fica menor que o do projeto (1180 × 720 a 100%): numa janela menor, ele rola em vez de encolher. A
+  janela abre dentro da área útil do monitor, e o mínimo dela não passa dessa área: num 1366 × 768, ou num
+  1920 × 1080 a 175%, ela cabe na tela e rola.
+- A linha de estado, embaixo, corta com reticências como antes, e agora a mensagem inteira aparece na dica do mouse; o
+  título da página e o do ROGER também.
+- As faixas do alto ficam da altura do texto.
+- O `compilar.bat` roda o teste novo (`tempralink/testes/TesteLayout.dpr`) a 100%, 125%, 150%, 175% e 200%.
+- O Tempra Link passa à 1.5 (o exe da raiz); o release V4.4T segue com o 1.4.
+
+Testado no PC: o teste novo nas cinco escalas, com a janela no tamanho normal, no mínimo e numa janela pequena, e com as
+quatro faixas (1.924 controles por escala); antes da correção, ele reprova a 125% no ROGER, como na foto. Os testes do
+Tempra Link e a conferência pelo driver do CHIRP. A 100%, as fotos de todas as páginas, antes e depois, são iguais,
+fora a hora no Registro e 1 pixel no resumo das notas do ROGER. O mesmo vale para o Tempra Link do UV-17L. No PC do
+usuário, nada ainda.
+
 ## v186 — 30/11 — o tom achado do scan QT no cartão do estado (em teste)
 
 Um usuário mandou a foto (issue #4): no scan QT, achado o tom, a tela mostrava o 136.5 e, logo embaixo, a metade de
