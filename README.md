@@ -1,4 +1,4 @@
-# Bajeton BJ-8300 — firmware TEMPRA V4.4T
+# Bajeton BJ-8300 — firmware TEMPRA V4.5T
 
 <p align="center">
   <a href="README.en.md"><img src="docs/imagens/botao-english.svg" alt="English version" height="56"></a>
@@ -10,7 +10,7 @@ Firmware novo para o rádio **Baojie/Bajeton BJ-8300**, feito por engenharia rev
 O "T" da versão é de **Tempra**.
 
 <p align="center">
-  <a href="https://github.com/tempraturbo/BajetonBJ8300/releases/latest"><img src="https://img.shields.io/badge/Baixar%20a%20V4.4T-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Baixar a V4.4T"></a>
+  <a href="https://github.com/tempraturbo/BajetonBJ8300/releases/latest"><img src="https://img.shields.io/badge/Baixar%20a%20V4.5T-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Baixar a V4.5T"></a>
   <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki"><img src="https://img.shields.io/badge/Documenta%C3%A7%C3%A3o%20completa-0969da?style=for-the-badge&logo=bookstack&logoColor=white" alt="Documentação completa"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=2VPWYBMKBSJX6"><img src="https://img.shields.io/badge/Doar%20com-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Doar com PayPal"></a>
 </p>
@@ -31,12 +31,11 @@ O "T" da versão é de **Tempra**.
 - [📜 Créditos e licença](#créditos-e-licença)
 
 > [!NOTE]
-> **🎉 Novo na V4.4T:** **cada vigia (A, B e C) com os seus bancos**: o ACTIVE liga os bancos da vigia em evidência,
-> e a linha de etiquetas mostra os dela (`BK03`, `BK+` ou `ALL`, em ciano); e o **Tempra Link 1.4**, com os canais como
-> numa planilha (colar em várias células, digitar nas listas, mover, inserir e remover linhas), os bancos de cada
-> vigia, subir e descer banco, os bancos pelas zonas de fábrica e o teclado do PC no controle remoto. Da V4.3T: a
-> velocidade do cabo no menu (**SYSTEM > CABLE SPEED**), a tela do rádio no controle remoto pelo Bluetooth e o nome
-> **BJ8300-TEMPRA**. [Tudo o que mudou](https://github.com/tempraturbo/BajetonBJ8300/wiki/Vers%C3%B5es)
+> **🎉 Novo na V4.5T:** o **tom achado no SCAN QT** aparece no cartão do estado, em âmbar (`136.5`, `D023N`), sem a
+> sobra do SCANNING; e o **Tempra Link 1.5**, com a janela em **qualquer escala e resolução da tela** (125%, 150%,
+> 200%: nada sobreposto, e numa tela pequena a página rola). Da V4.4T: **cada vigia (A, B e C) com os seus bancos**,
+> com a etiqueta deles (`BK03`, `BK+` ou `ALL`), e no Tempra Link os canais como numa planilha, subir e descer banco e
+> o teclado do PC no controle remoto. [Tudo o que mudou](https://github.com/tempraturbo/BajetonBJ8300/wiki/Vers%C3%B5es)
 
 ---
 
@@ -89,21 +88,21 @@ mesmo do CPS de fábrica). Dois caminhos:
 
 ### 🚀 Pelo Tempra Link: automático
 
-1. Baixe e abra o `TempraLink-BJ8300_v1.4.exe`, do [release V4.4T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest).
+1. Baixe e abra o `TempraLink-BJ8300_v1.5.exe`, do [release V4.5T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest).
 2. Com o rádio ligado e o cabo no PC, clique em **Ler do rádio**. Vendo o firmware de fábrica, ele oferece baixar e
-   gravar a V4.4T: **Sim**.
+   gravar a V4.5T: **Sim**.
 3. Quando ele pedir, desligue o rádio e ligue-o segurando **PTT2 + atalho**, até aparecer `UPDATE`, e confirme.
 4. Aguarde a gravação terminar, que dura em média uns 3 minutos, e então desligue e ligue o rádio: `SYSTEM > VERSION`
-   mostra `Firmware: V4.4T`.
+   mostra `Firmware: V4.5T`.
 
 | | |
 |:---:|:---:|
-| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Gravar-o-firmware#-op%C3%A7%C3%A3o-1-pelo-tempra-link-autom%C3%A1tico"><img src="docs/imagens/tempralink-fabrica.png" alt="Com o firmware de fábrica, ele oferece a V4.4T" width="430"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Manual-do-Tempra-Link#11-gravar-o-firmware"><img src="docs/imagens/tempralink-gravando.png" alt="A gravação em andamento" width="430"></a> |
-| [Ele vê o firmware de fábrica e oferece a V4.4T](https://github.com/tempraturbo/BajetonBJ8300/wiki/Gravar-o-firmware#-op%C3%A7%C3%A3o-1-pelo-tempra-link-autom%C3%A1tico) | [A gravação: a barra vermelha até o fim](https://github.com/tempraturbo/BajetonBJ8300/wiki/Manual-do-Tempra-Link#11-gravar-o-firmware) |
+| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Gravar-o-firmware#-op%C3%A7%C3%A3o-1-pelo-tempra-link-autom%C3%A1tico"><img src="docs/imagens/tempralink-fabrica.png" alt="Com o firmware de fábrica, ele oferece a V4.5T" width="430"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Manual-do-Tempra-Link#11-gravar-o-firmware"><img src="docs/imagens/tempralink-gravando.png" alt="A gravação em andamento" width="430"></a> |
+| [Ele vê o firmware de fábrica e oferece a V4.5T](https://github.com/tempraturbo/BajetonBJ8300/wiki/Gravar-o-firmware#-op%C3%A7%C3%A3o-1-pelo-tempra-link-autom%C3%A1tico) | [A gravação: a barra vermelha até o fim](https://github.com/tempraturbo/BajetonBJ8300/wiki/Manual-do-Tempra-Link#11-gravar-o-firmware) |
 
 ### 🔧 Pelo BinTalk: o gravador de fábrica
 
-1. Baixe do [release V4.4T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) o `BJ8300_BANK_v4.4T.anc` e o
+1. Baixe do [release V4.5T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) o `BJ8300_BANK_v4.5T.anc` e o
    `BinTalk-V1.1.zip`, e abra o `BinTe ANC Bootloader.exe`.
 2. Escolha o `.anc`, a COM do cabo e **115200**.
 3. Desligue o rádio e ligue-o segurando **PTT2 + atalho**, até aparecer `UPDATE`, e clique em **Update**.
@@ -117,8 +116,8 @@ volta ao de fábrica →](https://github.com/tempraturbo/BajetonBJ8300/wiki/Grav
 
 ## 🔌 Como usar o CHIRP com este firmware
 
-Carregue no CHIRP o módulo `bj8300_v4.4TEMPRA.py` do [release V4.4T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)
-(**File → Load Module**, com o modo desenvolvedor ligado) e escolha **Bajeton → BJ8300_v4.4TEMPRA**. Os modelos de
+Carregue no CHIRP o módulo `bj8300_v4.5TEMPRA.py` do [release V4.5T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)
+(**File → Load Module**, com o modo desenvolvedor ligado) e escolha **Bajeton → BJ8300_v4.5TEMPRA**. Os modelos de
 fábrica do CHIRP (Bajeton BJ7800 e Radtel RT-920) não servem para este firmware.
 **[O passo a passo →](https://github.com/tempraturbo/BajetonBJ8300/wiki/Usando-o-CHIRP)**
 

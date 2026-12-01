@@ -5,6 +5,28 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## V4.5T — 01/12 — o tom achado do scan QT e o Tempra Link em qualquer escala da tela
+
+A v186 vira a **V4.5T**, a pedido do dono: o mesmo código, com o nome da versão (o `VERSION` e o cabo respondem
+`V4.5T`). Entram no release o **tom achado do scan QT** no cartão do estado, em âmbar, sem a sobra do `SCANNING` (v186),
+e o **Tempra Link 1.5**, com a janela em qualquer escala e resolução da tela. O firmware:
+`firmware/releases/BJ8300_BANK_v4.5T.anc`, sha256 `7daf19e5588edaf36866be0b6b16a414f79cbfe3c9d2be38f77c1f447baa5f7a`.
+
+- **Tempra Link 1.5:** sai no release como `TempraLink-BJ8300_v1.5.exe`, com a `FAIXA` da V3.8T à V4.5T; sha256
+  `ec0f341ab92a7de47c9a900769387dec021b806ad25c7fce5ac580dce442d828`.
+- **Driver do CHIRP:** o módulo passa a `bj8300_v4.5TEMPRA.py` (modelo `BJ8300_v4.5TEMPRA`), com o da V4.4T no
+  `MODEL_COMPAT`, e os `FIRMWARES` vão até a V4.5T.
+- **A documentação:** o README e a wiki passam à V4.5T e ao Tempra Link 1.5, com o que há de novo; a página das
+  funções do rádio descreve o tom achado no scan QT, com a tela dele (`tela-scanqt-tom.png`, da cena 13b da
+  prévia), e o espaço na página do desenvolvimento ganha o `.mortos39`; as fotos do manual do Tempra Link foram
+  refeitas com a V4.5T e o Tempra Link 1.5, e a do firmware de fábrica volta a mostrar a pergunta que oferece a
+  versão (a da V4.4T foi tirada no meio da leitura).
+
+Testado no PC: o build ("tudo certo"), os testes do firmware, os do driver do CHIRP e os do Tempra Link, com o de
+layout nas cinco escalas. No rádio, a v186 não foi testada até o lançamento. Publicada no
+[release V4.5T do GitHub](https://github.com/tempraturbo/BajetonBJ8300/releases/tag/v4.5T), com o Tempra Link, o
+módulo do CHIRP, o gravador e o driver do cabo.
+
 ## Tempra Link 1.5 — 30/11 — a janela em qualquer escala da tela
 
 Um usuário mandou a foto (issue #4): no ROGER CUSTOM, com a tela do Windows a 125% (1920 × 1080), a linha do tempo

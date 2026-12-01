@@ -5,6 +5,28 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## V4.5T — Dec 1 — the QT scan's found tone and Tempra Link at any screen scale
+
+v186 becomes **V4.5T**, at the owner's request: the same code, with the version name (`VERSION` and the cable answer
+`V4.5T`). The release brings the **tone found by QT scan** in the state card, in amber, with no leftover of `SCANNING`
+(v186), and **Tempra Link 1.5**, with the window at any screen scale and resolution. The firmware:
+`firmware/releases/BJ8300_BANK_v4.5T.anc`, sha256 `7daf19e5588edaf36866be0b6b16a414f79cbfe3c9d2be38f77c1f447baa5f7a`.
+
+- **Tempra Link 1.5:** goes out in the release as `TempraLink-BJ8300_v1.5.exe`, with the `FAIXA` from V3.8T to
+  V4.5T; sha256 `ec0f341ab92a7de47c9a900769387dec021b806ad25c7fce5ac580dce442d828`.
+- **CHIRP driver:** the module becomes `bj8300_v4.5TEMPRA.py` (model `BJ8300_v4.5TEMPRA`), with V4.4T's in
+  `MODEL_COMPAT`, and the `FIRMWARES` go up to V4.5T.
+- **The documentation:** the README and the wiki move to V4.5T and Tempra Link 1.5, with what is new; the radio
+  features page describes the QT scan's found tone, with its screen (`tela-scanqt-tom.png`, from preview scene 13b),
+  and the space on the development page gets `.mortos39`; the Tempra Link manual photos were retaken with V4.5T and
+  Tempra Link 1.5, and the stock-firmware one shows again the question that offers the version (V4.4T's was taken
+  in the middle of the reading).
+
+Tested on the PC: the build ("all good"), the firmware tests, the CHIRP driver's and Tempra Link's, with the layout one
+at the five scales. On the radio, v186 was not tested before the release. Published in the
+[V4.5T GitHub release](https://github.com/tempraturbo/BajetonBJ8300/releases/tag/v4.5T), with Tempra Link, the CHIRP
+module, the flasher and the cable driver.
+
 ## Tempra Link 1.5 — Nov 30 — the window at any screen scale
 
 A user sent a photo (issue #4): in ROGER CUSTOM, with the Windows screen at 125% (1920 × 1080), the timeline covered

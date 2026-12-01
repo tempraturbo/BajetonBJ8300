@@ -28,7 +28,7 @@ num PC com Windows.
 
 Ligue o cabo no PC e abra o **Gerenciador de Dispositivos**. Se em **Portas (COM e LPT)** aparece
 `USB-SERIAL CH340 (COMx)`, está pronto: anote o número da COM. Se não aparece, baixe o `CH340-driver.zip` do
-[release V4.4T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest), clique com o botão direito no `ch341ser.inf` dele → **Instalar** (ou, num PowerShell **como
+[release V4.5T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest), clique com o botão direito no `ch341ser.inf` dele → **Instalar** (ou, num PowerShell **como
 administrador**, `pnputil /add-driver ch341ser.inf /install`) e desconecte e conecte o cabo. Antes de gravar, feche o
 CHIRP, o CPS e qualquer outro programa que use a porta.
 
@@ -38,15 +38,15 @@ Serve para sair do firmware de fábrica e entrar no TEMPRA, e depois para atuali
 baixa do GitHub a versão certa e a confere antes de gravar (pelo tamanho, pelo SHA-256 do GitHub e pelos CRCs e a marca
 do hardware do próprio `.anc`).
 
-**1. Baixe e abra** o `TempraLink-BJ8300_v1.4.exe`, da [página do release V4.4T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest). Ele não instala nada. Na
+**1. Baixe e abra** o `TempraLink-BJ8300_v1.5.exe`, da [página do release V4.5T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest). Ele não instala nada. Na
 primeira vez, o Windows pode avisar que ele é de um editor desconhecido, porque o `.exe` não é assinado: **Mais
 informações** → **Executar assim mesmo**.
 
 **2. Ligue o rádio normalmente**, com o cabo nele e no PC, escolha no alto a porta do cabo e clique em **Ler do rádio**.
-Com o firmware de fábrica (ou um TEMPRA de antes), o Tempra Link avisa e pergunta se baixa do GitHub a V4.4T e a grava:
+Com o firmware de fábrica (ou um TEMPRA de antes), o Tempra Link avisa e pergunta se baixa do GitHub a V4.5T e a grava:
 responda **Sim**.
 
-<p align="center"><img src="../imagens/tempralink-fabrica.png" alt="Com o firmware de fábrica, o Tempra Link oferece a V4.4T" width="800"></p>
+<p align="center"><img src="../imagens/tempralink-fabrica.png" alt="Com o firmware de fábrica, o Tempra Link oferece a V4.5T" width="800"></p>
 
 **3. Ponha o rádio no modo UPDATE**, quando o Tempra Link pedir: desligue o rádio e ligue-o segurando **PTT2 + o botão
 de atalho**, até aparecer `UPDATE` na tela. Então clique em **Sim**.
@@ -58,7 +58,7 @@ ela mostra *O rádio terminou a gravação.*
 
 <p align="center"><img src="../imagens/tempralink-gravando.png" alt="A gravação em andamento: a barra de baixo em vermelho" width="800"></p>
 
-**5. Desligue e ligue o rádio.** O menu abre nas pastas, e em `SYSTEM` → `VERSION` aparece `Firmware: V4.4T`. Pronto:
+**5. Desligue e ligue o rádio.** O menu abre nas pastas, e em `SYSTEM` → `VERSION` aparece `Firmware: V4.5T`. Pronto:
 o Tempra Link já lê e grava o rádio.
 
 Com o rádio já no TEMPRA, a página **Firmware** faz o mesmo: **Baixar e gravar** a versão nova, ou **Escolher...** um
@@ -70,14 +70,14 @@ O gravador do fabricante (BinTe ANC Bootloader). Os arquivos estão no release e
 [firmware/releases/](../../firmware/releases/), [tools/anc-bootloader/](../../tools/anc-bootloader/) e
 [tools/ch340-driver/](../../tools/ch340-driver/).
 
-**1. Baixe os arquivos.** Na [página do release V4.4T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest), baixe o `BJ8300_BANK_v4.4T.anc` e o `BinTalk-V1.1.zip`,
+**1. Baixe os arquivos.** Na [página do release V4.5T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest), baixe o `BJ8300_BANK_v4.5T.anc` e o `BinTalk-V1.1.zip`,
 e descompacte o zip.
 
 **2. Abra o gravador.** Rode o `BinTe ANC Bootloader.exe` (a janela se chama **BinTalk V1.1**).
 
 <p align="center"><img src="../imagens/gravador.png" alt="Janela do gravador BinTalk V1.1" width="300"></p>
 
-- No campo de cima, clique em **`...`** e escolha o `BJ8300_BANK_v4.4T.anc`.
+- No campo de cima, clique em **`...`** e escolha o `BJ8300_BANK_v4.5T.anc`.
 - **Port:** a COM do cabo (a do Gerenciador de Dispositivos).
 - **Baudrate:** **115200** (já vem assim).
 
@@ -88,7 +88,7 @@ PTT2 + o botão de atalho**, até aparecer `UPDATE` na tela.
 `Jump To Loader` → `Progress 100%` → `Finish`. Não desconecte nada no meio.
 
 **5. Confira.** Desligue e ligue o rádio. O menu abre nas pastas, e em `SYSTEM` → `VERSION` deve aparecer
-`Firmware: V4.4T`.
+`Firmware: V4.5T`.
 
 ## ↩️ Voltar ao de fábrica
 
@@ -106,5 +106,5 @@ os canais se editam pelo CHIRP, nos modelos de fábrica.
   o mesmo caminho é a primeira coisa a tentar.
 - **Com a V4.2T, nem o Tempra Link nem o CHIRP conversam com o rádio pelo cabo, mas a gravação funciona** (as
   [issues #1 e #3](https://github.com/tempraturbo/BajetonBJ8300/issues/1)): a V4.2T fala a 460800, e o seu cabo talvez
-  não aguente essa velocidade. Grave a V4.4T pelo BinTalk, como acima (o modo UPDATE fala a 115200, que funcionou para
+  não aguente essa velocidade. Grave a V4.5T pelo BinTalk, como acima (o modo UPDATE fala a 115200, que funcionou para
   eles): ela parte a 57600, a velocidade de fábrica, e só sobe se você escolher outra em **SYSTEM > CABLE SPEED**.

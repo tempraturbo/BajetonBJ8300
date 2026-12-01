@@ -8,7 +8,7 @@
 
 ## 📁 A new menu: everything in folders
 
-The stock menu is a queue of more than 50 items. Since V2.7T they sit in folders by topic (**17 in V4.4T**), in
+The stock menu is a queue of more than 50 items. Since V2.7T they sit in folders by topic (**17 in V4.5T**), in
 alphabetical order, in a window that shows what is inside each one before you open it.
 
 | | | |
@@ -195,7 +195,7 @@ this before.
 The images come from the PC preview ([firmware/previa/](../../firmware/previa/)), which runs the same
 drawing code that goes into the radio.
 
-## ✨ What changed from the stock V0.12 to V4.4T
+## ✨ What changed from the stock V0.12 to V4.5T
 
 ### 🆕 New features
 
@@ -235,6 +235,7 @@ drawing code that goes into the radio.
 | 🔔 **Roger BEEP 2 and COIN**<ul><li>`ROGER` gets two options: OFF, BEEP 1 (the stock one), **BEEP 2**, **COIN** and TONE1200.</li><li>**BEEP 2**: four tones (1125, 1857, 1359 and 931 Hz), ~0.4 s in all.</li><li>**COIN**: the coin.</li></ul> | <img src="../imagens/tela-roger.png" alt="ROGER" width="300"> |
 | <a id="roger-custom"></a>🎵 **ROGER CUSTOM**<ul><li>`ROGER` gets **CUSTOM**: up to 32 notes, 300 to 3000 Hz, up to 3 s, composed in the Tempra Link (the piano, the timeline and MIDI and sound import).</li><li>The notes go to the radio through Tempra Link; CHIRP only picks CUSTOM.</li><li>Like the Baofeng UV-17L's.</li></ul> | <img src="../imagens/tela-roger-custom.png" alt="ROGER CUSTOM" width="300"> |
 | 🔎 **Faster scan and THRESHOLD**<ul><li>The scan (SCAN, on channels and on the VFO) goes from 3 to 5 channels a second to **one channel every 60 ms**, like the Baofeng UV-17L's, and stops on the signal with the same stock confirmations.</li><li>While scanning channels, the number follows the visited channel, and short `*` also stops the scan, like short `#`.</li><li>**THRESHOLD** in the SCAN folder, **S1 to S9**: while scanning, a channel that opens the squelch below the chosen S is skipped. S1 is as stock.</li></ul> | <img src="../imagens/tela-threshold.png" alt="THRESHOLD" width="300"> |
+| 🔎 **The tone found by QT scan** (since V4.5T)<ul><li>Once the tone is found, QT scan (EXIT held) shows it in the state card, in amber, in the new screen's style: `136.5` for CTCSS, `D023N` for DCS.</li><li>A DCS not in the table shows in hexadecimal, and `NONE` when there is no tone.</li><li>Up to V4.4T, the tone came out in white where the old screen's state was, and the bottom half of `SCANNING` was left behind.</li></ul> | <img src="../imagens/tela-scanqt-tom.png" alt="The tone 136.5 found by QT scan" width="300"> |
 | 🕹️ **Remote control**<ul><li>Over the cable, Tempra Link shows the radio's screen live, drawn on the PC with the same code as the firmware's screen, and sends the keys, with the long press, and PTT.</li><li>Over Bluetooth, the same, with a slower screen, paused while PTT is held. The screen over Bluetooth came in V4.3T: up to V4.2T, the radio lost the end of each one.</li><li>The radio's screen can stay off with the remote on, to save the battery; a key on the radio turns it on.</li><li>If the PC stops sending for 1 s, the radio releases the key and PTT by itself ([the manual](tempra-link.en.md#10-remote-control)).</li></ul> | <img src="../imagens/tempralink-remoto-en.png" alt="The remote control in Tempra Link" width="300"> |
 | 💻 **Tempra Link**<ul><li>This firmware's Windows program, with nothing to install.</li><li>It reads, edits and writes the 960 channels, the 16 banks, the AM/FM/SSB radio memories, the menu settings, the texts, DTMF and ROGER CUSTOM, and keeps a backup of every reading.</li><li>It flashes the firmware over the cable, checking the file first, and downloads the right version from GitHub by itself.</li><li>[The manual, with the screens](tempra-link.en.md).</li></ul> | <img src="../imagens/tempralink-canais-en.png" alt="Tempra Link" width="300"> |
 | <a id="spectrum"></a>📊 **Spectrum**<ul><li>**320 and 640 points** on top of the stock 160, and a **10 kHz step**.</li><li>**Peak hold**: the bar goes up at once and comes down slowly.</li><li>The measured column in white, the running frequency at the top and each sweep's peak frequency in green, with the dBm.</li><li>The light stays on while it is on screen.</li></ul> | <img src="../imagens/tela-espectro.png" alt="Spectrum" width="300"> |
@@ -263,7 +264,7 @@ a font of its own:
 | **Banks** (ACTIVE and CHANNELS, in the BANKS folder) | The banks that are on, and the open bank's channels, in **amber**, with the bank's name in the title |
 | **FM/AM/SSB radio** | A 9-step S meter, the band in a label, the **big frequency** with its unit, a card with the memory's number and name (with no name, `NO NAME`, instead of `Unknow`) or, in frequency mode, the `VFO` label and `FREQUENCY MODE`, and **STEP, BW, LNA and BFO in four cards**, the one being changed in amber. `SEEK...` and the start-up wait (`RADIO STARTING...`) are in the new theme too, and its menu is in two folders, in the menu window |
 | **Spectrum** | The running frequency in large type, points and step in labels, the **sweep peak in green** with the dBm, the graph in a gridded panel, the measured column in white, the **dashed amber threshold line** and the window's edges below |
-| **QT scan** (EXIT held) | The title, what it looks for (CTCSS / DCS) and the state, RUNNING in a green card or STOP in amber |
+| **QT scan** (EXIT held) | The title, what it looks for (CTCSS / DCS) and the state: SCANNING in a green card, STOP in amber and, since V4.5T, the tone found in the same card, in amber (`136.5` for CTCSS, `D023N` for DCS) |
 | **Voltage** | At power-up (with the power-on message set to voltage) and holding `0` on the main screen, the voltage shows in a card, in volts |
 
 ### ⚡ Improvements
@@ -275,7 +276,7 @@ a font of its own:
 | 🟩 **The side in focus stands out** | The active side sits in a green-bordered card, with the big frequency and the S-meter; the other one is compact |
 | 📻 **FM/AM/SSB radio** | Switching modulation became ~2.5 s faster, and the saved settings (step, bandwidth, LNA, BFO and the memories) are checked on entry and on each switch: a value outside the menu limits goes back to the default |
 | ↕️ **Menu arrows swapped** | The up arrow now moves up the list, instead of stepping the value |
-| 🔤 **English texts revised** | 25 strings fixed and made consistent (e.g. `VOICEPRI` → `ENCRYPT`), `TDR` became `TRIPLE WATCH`, because with TRIPLE the watch is triple, and `TX-A/B` became `TX SIDE`. The `VERSION` menu shows `Firmware: V4.4T` |
+| 🔤 **English texts revised** | 25 strings fixed and made consistent (e.g. `VOICEPRI` → `ENCRYPT`), `TDR` became `TRIPLE WATCH`, because with TRIPLE the watch is triple, and `TX-A/B` became `TX SIDE`. The `VERSION` menu shows `Firmware: V4.5T` |
 | 🏷️ **Clear menu names** | The short stock names became names that say what the item does, the same as the Baofeng UV-17L's: `SQL` is `SQUELCH`, `STE` is `TAIL CUT`, `BCL` is `BUSY LOCK`, `TXP` is `TX POWER`, `W/N` is `BANDWIDTH`, `TOT` is `TX TIMEOUT` and `MDF-A` is `SHOW A`, among others. The [folder table](#-a-new-menu-everything-in-folders) has them all, and [section 35](../reverse-engineering.md#35-the-menu-names-since-v141) lists each old name |
 | 📶 **Bluetooth during TX** | The stock firmware turns Bluetooth off on every PTT, and the phone lost the remote control. With a link open, it now stays on; with no link, it is as stock |
 | 📶 **Bluetooth name** | The radio shows up as **BJ8300-TEMPRA**, in place of the stock walkie-talkie, and Tempra Link on the PC and on the phone look only for that name (since V4.3T) |
@@ -283,7 +284,7 @@ a font of its own:
 
 ### 🐞 Fixes
 
-| V0.12 problem | In V4.4T |
+| V0.12 problem | In V4.5T |
 |---|---|
 | Menu settings only reached the chip when the menu closed: switched off with it open, whatever had changed was lost | Every OK saves right away |
 | The signal meter had 5 steps and was already full on a weak signal (between −117 and −96 dBm) | The S-meter, from the hiss (S1) to S9+60 |
