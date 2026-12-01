@@ -79,29 +79,34 @@ checks the sha256 of the compiler's five files; to use another copy of the compi
   an address, with the arguments), `fluxo.py` (the paths inside a routine) and `escritas.py` (who
   reads or writes a RAM address).
 
-**Space budget:** the new code lives in eleven places, all at the same address in the 6 images:
+**Space budget:** since v187 the new code lives mainly in the **TEMPRA file**, which the assembler puts in the app
+area's file chain (section 51 of [reverse engineering](../reverse-engineering.md)). It has the fewest 4 KB sectors the
+code fits in, up to 53 (212 KB), and starts at the same address in the 6 images, `0x01E95C28`. v187 uses 2 sectors,
+with 8132 bytes, counting the menu table, which has 128 slots.
 
-- **the free area at the end of the image**, from `0x01E96124`, with 3260 bytes (V4.5T uses 3256);
-- **the space that was the voices'**, with the spectrum, but only inside the files C0 and C1
-  (1066 bytes, of which V4.5T uses 1054), because the radio's loader refuses an image that changes
-  more voice files;
-- **the place of the G.729 and MP3 decoders**, inside `app.bin`, with the B screens, WATCH, TRIPLE,
-  the folder menu, APRS and the menu table (38884 bytes, of which V4.5T uses 38870);
-- **the voice paths**, in `app.bin`, only with what our code calls (2944 bytes, of which V4.5T uses 2944);
-- **the stock menu table**, dead since v43, in `app.bin` (1512 bytes, of which V4.5T uses 1510);
-- **the dead part of the path table** (`.sons`), in `app.bin` (472 bytes, of which V4.5T uses 468);
-- **stock item names with no pointers** (`.mortos1` to `.mortos10`), in `app.bin`, in 10 pieces (422 bytes, of which V4.5T uses 412);
-- **dead stock code** (`.mortos11` to `.mortos20`), which takes the Morse and APRS routines moved there in v156, so the remote control fits (1004 bytes, of which V4.5T uses 990);
-- **the stock routines of the items that left the menu** (`.mortos21` to `.mortos30`), with no caller since v43 (782 bytes, of which V4.5T uses 771);
+The rest stays where it was, inside `app.bin`:
+
+- **the place of the G.729 and MP3 decoders**, with the B screens, WATCH, TRIPLE, the folder menu and APRS (38884
+  bytes, of which v187 uses 36136);
+- **the voice paths**, only with what our code calls (2944 bytes, of which v187 uses 2944);
+- **the stock menu table**, dead since v43 (1512 bytes, of which v187 uses 1510);
+- **the dead part of the path table** (`.sons`; 472 bytes, of which v187 uses 468);
+- **stock item names with no pointers** (`.mortos1` to `.mortos10`), in 10 pieces (422 bytes, of which v187 uses 412);
+- **dead stock code** (`.mortos11` to `.mortos20`), with the Morse and APRS routines moved there in v156 (1004 bytes,
+  of which v187 uses 990);
+- **the stock routines of the items that left the menu** (`.mortos21` to `.mortos30`), with no caller since v43 (782
+  bytes, of which v187 uses 771);
 - **the stock routines that drew the radio and its memory item, and the radio menu tables** (`.mortos31` to
-  `.mortos38`), replaced by the new screen and the radio's CH MEMORY since v173 (1842 bytes, of which V4.5T uses
-  1778);
-- **the stock routine of the QT scan's found tone** (`.mortos39`), replaced by the new screen in V4.5T (228 bytes,
-  of which V4.5T uses 222).
+  `.mortos38`), replaced by the new screen and the radio's CH MEMORY since v173 (1842 bytes, of which v187 uses 1778);
+- **the stock routine of the QT scan's found tone** (`.mortos39`), replaced by the new screen in V4.5T (228 bytes, of
+  which v187 uses 222).
 
-The menu table has lived in the place of G.729 and MP3 since v43, in a 98-slot array (V4.5T uses all 98: the 17
-folders and the 80 items); the original, with 54, became code space in v140. [docs/reverse-engineering.md](../reverse-engineering.md)
-explains how to measure it, where space was already saved and why these places are safe.
+Until v186 the code also sat at the end of the image (3260 bytes, after `eq_cfg_hw.bin`), and the spectrum's in the
+voice files C0 and C1 (1066 bytes). Both moved to TEMPRA, and the voices are back to the stock ones. The menu table
+lived in the place of G.729 and MP3 from v43 to v186, in a 98-slot array, all taken. Since v187 it is in TEMPRA, with
+128, and v187 uses 99: the 17 folders and the 82 items. SYSTEM > MEMORY shows on the radio how much code room is left.
+[docs/reverse-engineering.md](../reverse-engineering.md) explains how to measure it, where space was already saved and
+why these places are safe.
 
 **Screen B preview on the PC:** `python -I previa/previa.py <folder>`, from inside `firmware/`,
 writes every screen scenario as PNG. It needs zig (`pip install ziglang`), which serves as the C

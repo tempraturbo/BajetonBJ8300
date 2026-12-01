@@ -175,8 +175,9 @@ radio with the rest, on **Write to radio**.
 - **Read from radio** brings the image the radio shows when it turns on (160 × 138), and **Save as PNG...** keeps it.
 - **Choose image...** opens an image from the PC. The 160 × 138 ones go as they are, and the others are fitted: filling
   the screen (cropping the excess) or whole (with black bars).
-- **Write to radio** does not work yet: the TEMPRA firmware, V4.5T included, does not write the logo over the cable.
-  Tempra Link checks by reading it back and warns.
+- **Write to radio** writes the logo from V4.6T on (after V4.5T, not released yet). V4.5T and earlier do not write the
+  logo over the cable: Tempra Link checks by reading it back and warns. On them, writing the logo the radio already has
+  goes through, because the read-back matches with nothing written.
 
 ## 10. Remote control
 

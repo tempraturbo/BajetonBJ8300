@@ -140,7 +140,7 @@ ACK = b'\x06'
 # map here is theirs. From v170 (V3.8T) on, the extended read of 0x3F0000 answers b'TEMPRA ' and the version; the
 # firmwares before it answer what the chip has there, without that prefix, and are refused like any other one outside
 # the range: the radio could keep something else where this driver writes.
-FIRMWARES = ('V3.8T', 'V4.5T')
+FIRMWARES = ('V3.8T', 'V4.6T')
 VERSION_ADDRESS = 0x3F0000
 
 

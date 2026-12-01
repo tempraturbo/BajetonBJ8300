@@ -169,8 +169,9 @@ no **Gravar no rádio**.
 - **Ler do rádio** traz a imagem que o rádio mostra ao ligar (160 × 138), e **Salvar como PNG...** a guarda.
 - **Escolher imagem...** abre uma imagem do PC. As de 160 × 138 vão como estão, e as outras se ajustam: preenchendo a tela
   (corta as sobras) ou inteiras (com faixas pretas).
-- **Gravar no rádio** ainda não serve: o firmware TEMPRA, a V4.5T inclusive, não grava o logo pelo cabo. O Tempra Link
-  confere lendo de volta e avisa.
+- **Gravar no rádio** grava o logo a partir da V4.6T (depois da V4.5T, ainda sem release). A V4.5T e as de antes não
+  gravam o logo pelo cabo: o Tempra Link confere lendo de volta e avisa. Gravar nelas o logo que o rádio já tem passa,
+  porque a leitura de volta bate sem nada ter sido gravado.
 
 ## 10. Controle remoto
 

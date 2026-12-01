@@ -14,7 +14,7 @@ O que faz:
   3. troca as chamadas (e a instrucao do espectro) em que os ganchos entram: partida, scan, cabo,
      realce, limpeza e teclas do espectro; desvia a entrada das treze rotinas da tela principal para
      a tela B (TELA_DESVIOS); inverte as setas do menu e revisa os textos;
-  4. grava o espectro no espaco das vozes (so no C0 e no C1) e a tela B no lugar dos decodificadores
+  4. grava o codigo novo no arquivo TEMPRA (v187; o espectro morava no espaco das vozes) e a tela B no lugar dos decodificadores
      G.729 e MP3, dentro do app.bin, zerando o tipo dos dois no registro dos decodificadores;
   5. recalcula todos os CRCs e escreve o .anc.
 
@@ -49,10 +49,26 @@ PROTEGIDAS = [
     (0x01E3CFD2, 0x01E3CFD5, 'parte do modo UPDATE'),
 ]
 
-# Onde o codigo novo roda (igual nas 6 imagens; ver bancos.ld). Tem de ser o endereco para onde o
-# linker ligou o .text - conferido no ELF por codigo_ligado(), porque na v20 o linker alinhou a
+# Onde o codigo novo roda (igual nas 6 imagens; ver bancos.ld): desde a v187, no arquivo TEMPRA. Tem de ser o
+# endereco para onde o linker ligou o .text - conferido no ELF por codigo_ligado(), porque na v20 o linker alinhou a
 # secao 2 bytes adiante e o radio entrou em bootloop.
-ENDERECO_CODIGO = 0x01E96124
+ENDERECO_CODIGO = 0x01E95C28
+# O arquivo TEMPRA (v187, jlfw.insere_tempra): o cabecalho onde a corrente de fabrica tinha o eq_cfg_hw.bin, os dados
+# logo depois (3 bytes ate o codigo, o .text e o resto apagado), num numero inteiro de setores de 4 KB, o menor que
+# cabe. Com 53 a imagem de 4 KB termina onde a VM comeca (0xCF000 na flash.bin; docs/engenharia-reversa.md, secao 50).
+TEMPRA_CAB = 0x01E95C05
+TEMPRA_SETOR = 0x1000
+TEMPRA_SETORES_MAX = 53
+
+
+def monta_tempra(texto):
+    """(dados do TEMPRA, tamanho dele com o cabecalho, que e tambem o quanto as imagens crescem)."""
+    antes = ENDERECO_CODIGO - TEMPRA_CAB - 32
+    setores = -(-(32 + antes + len(texto)) // TEMPRA_SETOR)
+    if setores > TEMPRA_SETORES_MAX:
+        raise SystemExit(f'o codigo ({len(texto)} B) passa dos {TEMPRA_SETORES_MAX} setores do TEMPRA')
+    tamanho = setores * TEMPRA_SETOR
+    return bytes(antes) + texto + b'\xff' * (tamanho - 32 - antes - len(texto)), tamanho
 
 # Vozes fora (v30, a pedido do dono). Os sons moram no diretorio "tone" logo depois do app.bin:
 # index.idx, as vozes C0..C49 (chines) e E0..E67 (ingles) e os bipes B0..B7. Toda voz toca por um de
@@ -71,18 +87,9 @@ VOZES_REMENDOS = (
     (0x01E55ABE, bytes.fromhex('0153'), bytes.fromhex('0493'), 'C16 do main: sempre sem voz'),
     (0x01E555D6, bytes.fromhex('0350'), bytes.fromhex('0490'), 'vozes dos eventos: sempre volta sem tocar'),
 )
-# O espaco dos arquivos de voz, do C0 (0x01E7979C, alinhado a 4) ate o fim do E67. Mesmo endereco nas
-# 6 imagens (o diretorio "tone" vem logo depois do app.bin, que tem o mesmo tamanho em todas).
-VOZES, VOZES_FIM = 0x01E797A0, 0x01E956F0
-# As rotinas que o firmware chama e que moram ali desde a v33: as do espectro, porque todo caminho
-# ate os sitios delas exige o modo de tela 20 (docs/engenharia-reversa.md, secao 15). O conferir.py
-# exige que estas, e so estas, estejam no .vozes, e que so os sitios do espectro desviem para la.
-# O carregador de atualizacao recusa a imagem inteira se os arquivos de voz C0..C11 mudam (v35); com
-# so o C0 e o C1 mudando (o espectro cabe neles) ele grava (v33, v34).
-NAS_VOZES = ('gancho_tecla_espectro', 'gancho_espectro', 'gancho_registra', 'gancho_avanca',
-             'gancho_janela', 'gancho_coluna', 'mostra_pico', 'espectro_pontos', 'espectro_passo',
-             'espectro_rotulos')
-VOZES_ACEITAS_FIM = 0x01E79BCA          # o fim do C1: o .vozes nao passa dele
+# Da v33 a v186 o codigo do espectro morava nos dados do C0 e do C1 (o espaco das vozes, 0x01E797A0..0x01E956F0;
+# o carregador recusa a imagem que muda mais arquivos de voz, v35). Desde a v187 ele esta no TEMPRA, e o diretorio
+# "tone" volta a ser o de fabrica (a 2g do conferir.py confere).
 
 # Os decodificadores G.729 e MP3 (v36 e v37). O G.729 e o das vozes .wtg, que nao tocam mais; o MP3
 # nao tem arquivo nenhum para tocar. Codigo e tabelas dos dois ocupam, colados, LIVRE..LIVRE_FIM,
@@ -401,9 +408,9 @@ PONTEIRO_ANTES = bytes.fromhex('40e03834651c')     # r0 = 13368 ; r5 = r6 + r0
 # devolve a tabela e, se o menu foi fechado de dentro de um grupo, poe o grupo em [+6], que a entrada
 # le logo depois (0x01E4CBCA). Na chamada, r1..r3 estao mortos (escritos antes de lidos depois dela)
 # e o r4 (0, lido em 0x01E4CBC6) a chamada preserva.
-MENU_VAGAS = 98                                    # v65: 87 com as pastas MORSE e APRS; v108: 97 com o EQ; v112: 95; v113: 96; v144: 95; v167: 97; v178: 98
+MENU_VAGAS = 128                                   # v187: 128, no TEMPRA; v65: 87 com as pastas MORSE e APRS; v108: 97 com o EQ; v112: 95; v113: 96; v144: 95; v167: 97; v178: 98
 TABELA_SIMBOLO = 'menu_tabela'
-TEXTOS_SIMBOLO, TEXTOS_VAGAS = 'menu_textos', 548   # v111: o que o menu usa (era 640); v144: 532; v143: 536; v140: 528; v112: 520; v113: 524; v178: 548; item novo pede mais
+TEXTOS_SIMBOLO, TEXTOS_VAGAS = 'menu_textos', 560   # v187: 560, o MEMORY; v111: o que o menu usa (era 640); v144: 532; v143: 536; v140: 528; v112: 520; v113: 524; v178: 548; item novo pede mais
 R5_R0 = bytes.fromhex('0516')
 
 # v53: os grupos do menu (src/telas.c), um nivel acima dos itens, a pedido do dono. Cada item fica em
@@ -424,7 +431,7 @@ GRUPOS = {
             'EQ BASS TX', 'EQ TREBLE TX'),                             # v108
     'REPEATER': ('OFFSET', 'RPT TAIL CUT', 'RPT TAIL DELAY', 'TONE BURST', 'TX SHIFT'),
     'SCAN': ('SCAN ADD', 'SCAN RESUME', 'THRESHOLD'),                  # v167: o THRESHOLD
-    'SYSTEM': ('ALARM MODE', 'BATTERY SAVE', 'BLUETOOTH', 'CABLE SPEED', 'RESET', 'VERSION'),   # v178: o CABLE SPEED
+    'SYSTEM': ('ALARM MODE', 'BATTERY SAVE', 'BLUETOOTH', 'CABLE SPEED', 'MEMORY', 'RESET', 'VERSION'),   # v178: o CABLE SPEED; v187: o MEMORY
     'TONES': ('RX CTCSS', 'RX DCS', 'TX CTCSS', 'TX DCS'),
     'TX': ('ROGER', 'TX TIMEOUT', 'VOX', 'VOX DELAY'),
     'WATCH': ('TRIPLE WATCH', 'TX SIDE', 'WATCH'),
@@ -489,6 +496,7 @@ SCRAMBLE_ITEM = 47
 # O TDR (indice 7, a dupla escuta) ganha o set nosso (v42): no WATCH em SINGLE ele fica em 0. O de
 # fabrica (0x01E3957C) so grava o byte. O MDF-A (indice 42) e o molde do MDF-C.
 TDR_ITEM = 7
+VERSION_ITEM = 52     # v187: o molde do MEMORY (flags 0x88, so leitura, exibicao por linha em 0x01E3D006)
 MDF_A_ITEM = 42
 # O TX-A/B (indice 44: OFF, A e B) vira TX-A/B/C (v50): quatro opcoes, com o C, e o titulo novo. O get
 # e o set de fabrica (0x01E3CA30 / 0x01E3CA40) so copiam o byte b[0x14B7F] e ficam; o C so vale no
@@ -539,6 +547,9 @@ ITENS = [
     # v178: a velocidade da serial do cabo (bancos.c), uma lista no molde do TDR; o set grava e reinicia o radio
     dict(nome='CABLE SPEED', molde=TDR_ITEM, flags=0, maximo=3, get='cabo_le', set='cabo_grava',
          titulo='titulo_cabo', exibe='cabo_opcoes', opcoes_cn='cabo_opcoes'),
+    # v187: o estado das memorias (bancos.c, memoria_exibe), tres linhas so de leitura no molde do VERSION
+    dict(nome='MEMORY', molde=VERSION_ITEM, flags=None, maximo=3, get=None, set=None,
+         titulo='titulo_memoria', exibe='memoria_exibe'),
 ]
 
 # Itens nossos logo depois de um de fabrica (indice original -> itens): o MDF-C na sequencia do MDF-A e
@@ -888,7 +899,6 @@ ESPECTRO_B = (tuple(sorted({g for _, _, g, _ in ESPECTRO_B_CHAMADAS}))
               + tuple(n for _, _, n, _ in ESPECTRO_B_FUNCOES))
 NA_LIVRE += ESPECTRO_B
 NA_LIVRE += tuple(n for _, _, n, _ in RADIO_B_FUNCOES)
-NA_LIVRE += (TABELA_SIMBOLO,)              # v43: a tabela do menu, dado no .livre
 NA_LIVRE += (TEXTOS_SIMBOLO,) + MENU_SIMBOLOS  # v52 e v53: o editor de nome e os grupos do menu
 PRECISA += MENU_SIMBOLOS
 # v44: o WATCH e o TRIPLE do bancos.c tambem moram no .livre (a area do fim da imagem nao os cabia)
@@ -1501,21 +1511,24 @@ def remenda_radio(app):
           f'em {S["radio_ajustes"]:#x} e {S["radio_ajustes_ssb"]:#x}; contagem 2 na entrada, 1/4/5 nos ajustes')
 
 
-def livre_com_menu(tela, tabela, textos):
-    """O .livre com a tabela do menu no vetor menu_tabela (v43) e os textos dos grupos no menu_textos
-    (v53), como o montar grava e o conferir espera. Os vetores saem do compilador com 0xFF no primeiro
-    byte e zero no resto (o 0xFF os mantem no .rodata): qualquer outra coisa ali e recusada."""
-    tela = bytearray(tela)
+def com_menu(texto, tela, tabela, textos):
+    """O .text com a tabela do menu no vetor menu_tabela (v43; desde a v187 no TEMPRA) e o .livre com os textos dos
+    grupos no menu_textos (v53), como o montar grava e o conferir espera. Os vetores saem do compilador com 0xFF no
+    primeiro byte e zero no resto (o 0xFF os mantem no .rodata): qualquer outra coisa ali e recusada."""
+    blocos = {'.text': (ENDERECO_CODIGO, bytearray(texto)), '.livre': (LIVRE, bytearray(tela))}
     for simbolo, vagas, dados in ((TABELA_SIMBOLO, MENU_VAGAS * TAM_ITEM, tabela),
                                   (TEXTOS_SIMBOLO, TEXTOS_VAGAS, textos)):
-        o = S[simbolo] - LIVRE
+        base, b = next((v for v in blocos.values() if v[0] <= S[simbolo] < v[0] + len(v[1])), (None, None))
+        if b is None:
+            raise SystemExit(f'{simbolo} ({S[simbolo]:#x}) nao esta no .text nem no .livre')
+        o = S[simbolo] - base
         vazio = b'\xff' + bytes(vagas - 1)
-        if bytes(tela[o:o + len(vazio)]) != vazio:
+        if bytes(b[o:o + len(vazio)]) != vazio:
             raise SystemExit(f'{simbolo} ({S[simbolo]:#x}) nao e o vetor vazio')
         if len(dados) > vagas:
             raise SystemExit(f'{simbolo}: {len(dados)} bytes, e o vetor so tem {vagas}')
-        tela[o:o + len(dados)] = dados
-    return bytes(tela)
+        b[o:o + len(dados)] = dados
+    return bytes(blocos['.text'][1]), bytes(blocos['.livre'][1])
 
 
 def monta_ponteiro():
@@ -1549,8 +1562,7 @@ def main():
     print(f'  .text ligado para {confere_ligacao(codigo, blob):#x} = onde o codigo e gravado: ok')
     tela = secao_ligada(codigo, '.livre', LIVRE, LIVRE_FIM)
     tabela, textos = monta_menu(app, blob, tela)
-    tela = livre_com_menu(tela, tabela, textos)
-    vozes = secao_ligada(codigo, '.vozes', VOZES, VOZES_ACEITAS_FIM)
+    blob, tela = com_menu(blob, tela, tabela, textos)
     caminhos = secao_ligada(codigo, '.caminhos', CAMINHOS, CAMINHOS_FIM)
     reserva = secao_ligada(codigo, '.reserva', RESERVA, RESERVA_FIM)
     sons = secao_ligada(codigo, '.sons', SONS, SONS_FIM)
@@ -1730,7 +1742,7 @@ def main():
         raise SystemExit(f'{PONTEIRO_EM:#x} nao e o calculo esperado do endereco da tabela')
     app[o:o + len(PONTEIRO_ANTES)] = monta_ponteiro()
     remenda_radio(app)
-    print(f'  tabela de menus em {S[TABELA_SIMBOLO]:#x}, na faixa livre ({itens} de {MENU_VAGAS} vagas: '
+    print(f'  tabela de menus em {S[TABELA_SIMBOLO]:#x}, no TEMPRA ({itens} de {MENU_VAGAS} vagas: '
           f'{len(GRUPOS)} grupos, os {ITENS_ORIGINAIS - len(ITENS_FORA)} itens de fabrica que ficam e os '
           f'{sum(isinstance(q, dict) for q in ordem_da_copia())} nossos); '
           f'{PONTEIRO_EM:#x} chama menu_abre {S["menu_abre"]:#x}')
@@ -1866,12 +1878,11 @@ def main():
     print(f'  textos revisados: {len(TEXTOS)} cadeias, nenhum byte a mais')
 
     # 6. codigo novo e CRCs (a tabela ja esta dentro do app.bin)
-    print(f'codigo novo: {len(blob)} B em {ENDERECO_CODIGO:#x} (ultimo byte '
-          f'{ENDERECO_CODIGO + len(blob) - 1:#x})')
-    print(f'regiao das vozes: {len(vozes)} B em {VOZES:#x} (cabem {VOZES_ACEITAS_FIM - VOZES} B ate o '
-          'fim do C1, o que o carregador aceita)')
-    jlfw.repack(origem, bytes(app), destino, blob=[(ENDERECO_CODIGO, blob), (VOZES, vozes)],
-                overwrite=[(VOZES, VOZES_FIM)])
+    dados, tamanho = monta_tempra(blob)
+    print(f'codigo novo: {len(blob)} B em {ENDERECO_CODIGO:#x} (ultimo byte {ENDERECO_CODIGO + len(blob) - 1:#x}), '
+          f'no arquivo TEMPRA de {tamanho // TEMPRA_SETOR} setores ({tamanho:#x} B, cabecalho em {TEMPRA_CAB:#x}); '
+          f'as imagens crescem {tamanho:#x} B')
+    jlfw.repack(origem, bytes(app), destino, tempra=(dados, tamanho))
     print(f'gerado: {destino}')
 
 

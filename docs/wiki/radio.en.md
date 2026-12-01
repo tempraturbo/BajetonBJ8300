@@ -23,7 +23,8 @@ alphabetical order, in a window that shows what is inside each one before you op
 - **Typing a number** jumps straight there: `3` picks folder 3 and, inside it, `2` goes to item `3-2`.
 - **ACTIVE** and **CHANNELS**, in the BANKS folder, are multi-select: each OK saves at once and the list
   stays, and EXIT goes back.
-- **VERSION** opens read-only, and EXIT leaves it.
+- **VERSION** opens read-only, and EXIT leaves it, like **MEMORY** (after V4.5T, not released yet), which shows the
+  size of the flash and the code room left, the data chip and the RAM.
 - **The menu lettering** is a little bigger and more spaced out, and the menu reopens on the last folder
   used.
 
@@ -42,7 +43,7 @@ alphabetical order, in a window that shows what is inside each one before you op
 | 11 MORSE | MESSAGES, SPEED, TONE |
 | 12 REPEATER | OFFSET, RPT TAIL CUT, RPT TAIL DELAY, TONE BURST, TX SHIFT |
 | 13 SCAN | SCAN ADD, SCAN RESUME, THRESHOLD |
-| 14 SYSTEM | ALARM MODE, BATTERY SAVE, BLUETOOTH, CABLE SPEED, RESET, VERSION |
+| 14 SYSTEM | ALARM MODE, BATTERY SAVE, BLUETOOTH, CABLE SPEED, MEMORY (after V4.5T, not released yet), RESET, VERSION |
 | 15 TONES | RX CTCSS, RX DCS, TX CTCSS, TX DCS |
 | 16 TX | ROGER, TX TIMEOUT, VOX, VOX DELAY |
 | 17 WATCH | TRIPLE WATCH, TX SIDE, WATCH |

@@ -5,6 +5,34 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v187 — 01/12 — o espaço da flash aberto, o logo pelo cabo e o SYSTEM > MEMORY (a V4.6T, em teste)
+
+O código novo passa a morar no arquivo TEMPRA, que o montador põe na corrente de arquivos da área do app, entre o
+`cfg_tool.bin` e o `eq_cfg_hw.bin`, o jeito que o diagnóstico de 01/12 provou no rádio. O firmware tinha 141 B livres
+e agora tem espaço para crescer até 212 KB. O TEMPRA tem o menor número de setores de 4 KB em que o código cabe (2,
+nesta versão), e as 6 imagens crescem esse tanto.
+
+- **O que foi para o TEMPRA:** o código do fim da imagem (3260 B), o do espectro, que morava nos arquivos de voz C0 e
+  C1 (as vozes voltam a ser as de fábrica), e a tabela do menu, com 128 vagas (eram 98, todas ocupadas).
+- **O logo pelo cabo:** até a v186 o rádio respondia o ACK sem gravar o logo, e o Tempra Link avisava na leitura de
+  volta. Gravar o logo que o rádio já tinha passava, porque a leitura de volta batia, e foi isso que confundiu um teste
+  do dono: o PNG salvo do rádio passava, e outra imagem não. Agora o cabo grava os 11 setores do logo.
+- **SYSTEM > MEMORY:** três linhas, como as do VERSION.
+  - `FLASH 1MB FREE 204K`: o tamanho da flash lido do chip na partida e o espaço de código que sobra.
+  - `DATA 1MB FREE 312K`: o tamanho do chip de dados, pelo espelho, e o livre do mapa.
+  - `RAM 208K USED 125K`.
+- **O build:** o `carimbo_fim` saiu, porque o CRC do TEMPRA já faz o carregador regravá-lo. Entram três conferências:
+  a corrente com o TEMPRA (2f), o diretório `tone` igual ao de fábrica (2g) e a gravação simulada pela regra do
+  carregador, vinda da V0.12 e da V4.5T (2k, `scripts/carregador.py`). Montado sem o TEMPRA, o build dá a V4.5T byte a
+  byte.
+- **A V4.6T:** a versão já leva o nome (o VERSION e o cabo respondem `V4.6T`), com a faixa do Tempra Link e os
+  `FIRMWARES` do driver do CHIRP até ela. O módulo do CHIRP segue com o nome publicado. `BJ8300_BANK.anc` (fora de
+  `firmware/releases/`), 4.112.992 B, sha256 `b27113959823b1a849c398d4c19cb1d9af6806fba1f5b51415aa5476ecc6e779`.
+
+Testado no PC: o build ("tudo certo", a pilha nas três raízes), os testes do firmware, os do driver do CHIRP, os do
+Tempra Link e a prévia, com a cena nova do MEMORY. No rádio, a v187 ainda não foi testada.
+[Seção 51](engenharia-reversa.md#51-o-arquivo-tempra-o-logo-pelo-cabo-e-o-system--memory-v187-a-v46t-em-teste).
+
 ## Diagnóstico — 01/12 — o espaço da flash até a VM (não lançado)
 
 O dono pediu para descobrir o tamanho da flash do firmware e se dava para abrir espaço nela, que estava cheia (141 B

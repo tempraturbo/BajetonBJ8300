@@ -4009,3 +4009,74 @@ sido lida errado, o rádio ficaria com a corrente antiga e mostraria `EXT 0K`.
 
 **No rádio (01/12): `EXT 211K 1MB`.** Os 212 KB foram gravados e lidos certos, o código rodou de lá, e a flash do
 firmware é de **1 MB**.
+
+## 51. O arquivo TEMPRA, o logo pelo cabo e o SYSTEM > MEMORY (v187, a V4.6T em teste)
+
+O diagnóstico da seção 50 virou o jeito de montar o firmware. O código novo sai dos 141 B que sobravam e passa a
+morar num arquivo da corrente, o `TEMPRA`, com espaço para crescer até 212 KB.
+
+**O arquivo.** O `jlfw.insere_tempra` o põe entre o `cfg_tool.bin` e o `eq_cfg_hw.bin`:
+
+- o cabeçalho JLFS fica em `0x01E95C05`, onde a corrente de fábrica tinha o `eq_cfg_hw.bin`;
+- os dados começam logo depois, e o código em `0x01E95C28`, o primeiro múltiplo de 4;
+- o nome não tem ponto, porque a busca do programa separa os arquivos pela extensão;
+- o `eq_cfg_hw.bin` vai para depois dele com os mesmos bytes (cifrados no lugar novo), e continua o último.
+
+O `TEMPRA` tem um número inteiro de setores de 4 KB, o menor em que o código cabe (`montar.monta_tempra`), até 53. As 6
+imagens crescem esse tanto, e o fim de cada uma fica onde o programa o calcula da corrente (seção 50). O resto do
+arquivo vai apagado.
+
+**Por que o carregador o grava.** Vindo de qualquer versão sem ele, na posição em que o rádio tem o `eq_cfg_hw.bin` a
+imagem nova tem o `TEMPRA`, de outro tamanho: o carregador regrava dali até o fim da imagem. Entre versões que têm o
+`TEMPRA`, o código novo muda o CRC dele, e o carregador regrava o arquivo inteiro. Por isso o `carimbo_fim` (v47), que
+levava o CRC do código do fim para dentro do `app.bin`, saiu, e o build liga uma vez só.
+
+**O que mora nele:**
+
+- o código que ficava no fim da imagem (`0x01E96124`, 3260 B) até a v186;
+- o código do espectro, que da v33 à v186 morava nos dados do C0 e do C1. As vozes voltam a ser as de fábrica (num
+  rádio que tinha o espectro ali, o carregador regrava o C0 e o C1);
+- a tabela do menu principal, que sai do `.livre` com 128 vagas (eram 98, todas ocupadas);
+- o SYSTEM > MEMORY.
+
+**O que o build confere de novo:**
+
+- **2f:** a corrente com o `TEMPRA`, o `eq_cfg_hw.bin` com os bytes de fábrica, os dados do `TEMPRA` como montados, o
+  fim de cada imagem pela regra do programa e antes da VM, e o uboot e a tabela de partições como os de fábrica;
+- **2g:** o diretório `tone` igual ao de fábrica nas 6 imagens;
+- **2k:** a gravação simulada pelo `scripts/carregador.py` (a regra da seção 50, que acertou a atualização real V4.4T →
+  V4.5T), vinda do firmware de fábrica e da release de `firmware/releases/`: a flash tem de ficar igual à imagem nova
+  nas 6 imagens. É o que pega um `TEMPRA` com o mesmo CRC de cabeçalho do anterior, que o carregador pularia (o CRC é
+  de 16 bits; o do `app.bin` tem o mesmo risco desde sempre).
+
+A 2k aceita uma diferença só, nas imagens de 256 B. Quando um diretório muda, o carregador regrava a unidade do
+cabeçalho dele (`0x0000C3B2`) e os dados dos arquivos que mudaram, mas não os cabeçalhos desses arquivos que caem fora
+daquela unidade. Nas imagens de 256 B, os do C0 e do C1 ficam com o CRC velho. Isso não tem efeito, porque as vozes não
+tocam e nada abre esses arquivos. Nas imagens de 4 KB, como a do rádio do dono, nada fica para trás.
+
+**Sem crescimento, o `.anc` sai igual.** O `repack` remonta o UFW com as entradas uma atrás da outra, como a ferramenta
+da JieLi as põe. As entradas que vão cifradas pela posição no arquivo se cifram de novo no lugar novo. O enchimento até
+o alinhamento de 32 B vai como veio: não é zero nem segue uma regra conhecida, e nada o lê. Montado sem o `TEMPRA`, o
+build dá o `.anc` da V4.5T byte a byte (`7daf19e5…`).
+
+**O logo pelo cabo.** Até a v186 o `gancho_cabo` só gravava de `0xC1000` a `0xDAFFF`. Uma gravação no logo
+(`0x10000`) era ignorada, e o rádio respondia o ACK do mesmo jeito. O Tempra Link conferia lendo de volta e avisava que
+o firmware não grava o logo. Gravar o logo que já estava no rádio passava, porque a leitura de volta batia sem nada ter
+sido gravado, e foi isso que confundiu um teste do dono (o PNG salvo do rádio passava, outra imagem não). Desde a v187
+o cabo grava também os 11 setores do logo (`0x10000..0x1AFFF`), apagando cada setor no bloco que o abre, como nos
+bancos. O Tempra Link continua conferindo lendo de volta.
+
+**O SYSTEM > MEMORY.** É uma cópia do VERSION de fábrica (o item 52: flags `0x88`, só leitura, sem get nem set), com
+três linhas. O motor chama o `memoria_exibe` uma vez por linha, com o número dela em `h[0x14BFC]` (a do VERSION lê dali,
+`0x01E3D016`):
+
+| Linha | O que mostra | De onde vem |
+|---|---|---|
+| `FLASH 1MB FREE …K` | o tamanho da flash do firmware e o espaço de código que sobra no `TEMPRA` | o tamanho que o firmware calcula do JEDEC na partida (`[0x14D2C]`); o que sobra, do fim do `.text` (`fim_tempra`, no `bancos.ld`) ao máximo dos 53 setores |
+| `DATA 1MB FREE 312K` | o tamanho do chip de dados e o que o mapa da seção 3 deixa livre | o tamanho pelo espelho: num chip de 1 MB, `0x10F000` devolve o mesmo que `0xF000`, a calibração de fábrica, que nunca está apagada; o livre é o do mapa, e não uma leitura |
+| `RAM 208K USED 125K` | a RAM do processador e o que o firmware usa | os 208 KB da família BR23 (kagaimiq) e os 125 KB da seção 1, fixos |
+
+**Tempra Link e CHIRP.** A faixa dos dois vai até a V4.6T.
+
+Testado no PC: o build e as conferências, a pilha nas três raízes, os testes do firmware, os do driver do CHIRP e os do
+Tempra Link. No rádio, a v187 ainda não foi testada.

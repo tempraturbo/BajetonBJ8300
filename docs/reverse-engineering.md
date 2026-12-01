@@ -4086,3 +4086,74 @@ rule been read wrong, the radio would keep the old chain and show `EXT 0K`.
 
 **On the radio (Dec 1): `EXT 211K 1MB`.** The 212 KB were written and read back right, code ran from there, and the
 firmware flash is **1 MB**.
+
+## 51. The TEMPRA file, the logo over the cable and SYSTEM > MEMORY (v187, V4.6T in testing)
+
+Section 50's diagnostic became the way the firmware is built. The new code leaves the 141 B that were left and moves
+into a file of the chain, `TEMPRA`, with room to grow up to 212 KB.
+
+**The file.** `jlfw.insere_tempra` puts it between `cfg_tool.bin` and `eq_cfg_hw.bin`:
+
+- the JLFS header sits at `0x01E95C05`, where the stock chain had `eq_cfg_hw.bin`;
+- the data starts right after it, and the code at `0x01E95C28`, the first multiple of 4;
+- the name has no dot, because the program's search sorts files by extension;
+- `eq_cfg_hw.bin` moves after it with the same bytes (encrypted at the new place), and stays the last one.
+
+`TEMPRA` has a whole number of 4 KB sectors, the fewest the code fits in (`montar.monta_tempra`), up to 53. The 6
+images grow by that much, and each one ends where the program works it out from the chain (section 50). The rest of the
+file is left erased.
+
+**Why the loader writes it.** Coming from any version without it, at the position where the radio has `eq_cfg_hw.bin`
+the new image has `TEMPRA`, of another size: the loader rewrites from there to the end of the image. Between versions
+that have `TEMPRA`, new code changes its CRC, and the loader rewrites the whole file. That is why `carimbo_fim` (v47),
+which carried the end code's CRC into `app.bin`, is gone, and the build links only once.
+
+**What lives in it:**
+
+- the code that sat at the end of the image (`0x01E96124`, 3260 B) until v186;
+- the spectrum code, which from v33 to v186 lived in the data of C0 and C1. The voices are back to the stock ones (on a
+  radio that had the spectrum there, the loader rewrites C0 and C1);
+- the main menu table, which leaves `.livre` with 128 slots (it had 98, all taken);
+- SYSTEM > MEMORY.
+
+**What the build checks now:**
+
+- **2f:** the chain with `TEMPRA`, `eq_cfg_hw.bin` with the stock bytes, `TEMPRA`'s data as built, each image's end by
+  the program's rule and before the VM, and the uboot and the partition table as the stock ones;
+- **2g:** the `tone` directory equal to the stock one in the 6 images;
+- **2k:** the flashing simulated by `scripts/carregador.py` (section 50's rule, which got the real V4.4T → V4.5T update
+  right), coming from the stock firmware and from the release in `firmware/releases/`: the flash must end up equal to
+  the new image in the 6 images. That is what catches a `TEMPRA` with the same header CRC as the previous one, which
+  the loader would skip (the CRC is 16 bits; `app.bin`'s has always had the same risk).
+
+2k accepts a single difference, in the 256 B images. When a directory changes, the loader rewrites the unit of its
+header (`0x0000C3B2`) and the data of the files that changed, but not those files' headers that fall outside that
+unit. In the 256 B images, C0's and C1's keep the old CRC. That has no effect, because the voices do not play and
+nothing opens those files. In the 4 KB images, like the one on the owner's radio, nothing is left behind.
+
+**Without growth, the `.anc` comes out the same.** `repack` rebuilds the UFW with the entries one after the other, as
+JieLi's tool lays them out. The entries encrypted by their position in the file are encrypted again at the new place.
+The padding up to the 32 B alignment goes as it came: it is not zero, follows no known rule, and nothing reads it.
+Built without `TEMPRA`, the build gives V4.5T's `.anc` byte for byte (`7daf19e5…`).
+
+**The logo over the cable.** Until v186 `gancho_cabo` only wrote from `0xC1000` to `0xDAFFF`. A write to the logo
+(`0x10000`) was ignored, and the radio answered the ACK all the same. Tempra Link checked by reading back and warned
+that the firmware does not write the logo. Writing the logo already on the radio went through, because the read-back
+matched with nothing written, and that is what confused one of the owner's tests (the PNG saved from the radio went
+through, another image did not). Since v187 the cable also writes the logo's 11 sectors (`0x10000..0x1AFFF`), erasing
+each sector at the block that opens it, as with the banks. Tempra Link still checks by reading back.
+
+**SYSTEM > MEMORY.** It is a copy of the stock VERSION (item 52: flags `0x88`, read-only, no get or set), with three
+lines. The engine calls `memoria_exibe` once per line, with its number in `h[0x14BFC]` (VERSION's reads it from there,
+`0x01E3D016`):
+
+| Line | What it shows | Where it comes from |
+|---|---|---|
+| `FLASH 1MB FREE …K` | the size of the firmware flash and the code room left in `TEMPRA` | the size the firmware works out from the JEDEC ID at boot (`[0x14D2C]`); what is left, from the end of `.text` (`fim_tempra`, in `bancos.ld`) to the maximum of 53 sectors |
+| `DATA 1MB FREE 312K` | the size of the data chip and what section 3's map leaves free | the size by mirroring: on a 1 MB chip, `0x10F000` returns the same as `0xF000`, the factory calibration, which is never erased; the free room is the map's, not a reading |
+| `RAM 208K USED 125K` | the processor's RAM and what the firmware uses | the 208 KB of the BR23 family (kagaimiq) and section 1's 125 KB, fixed |
+
+**Tempra Link and CHIRP.** Both ranges go up to V4.6T.
+
+Tested on the PC: the build and its checks, the stack in the three roots, the firmware tests, the CHIRP driver's and
+Tempra Link's. On the radio, v187 has not been tested yet.

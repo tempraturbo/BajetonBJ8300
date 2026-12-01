@@ -711,12 +711,11 @@ void gancho_scan(void)
  * os seus 2 ou 4 sub-pontos no passo de verdade e fica com o maior. Qual sub-ponto esta sintonizado
  * sai da propria frequencia, entao nao precisa de memoria nova.
  *
- * Desde a v33 o codigo do espectro mora no espaco que era das vozes (ver bancos.ld), e a area do fim
- * da imagem fica para o resto; as tabelas dele, desde a v175, no mortos32, que so o nosso codigo le
- * (o .vozes nao tinha espaco para a seta segurada). Nada daqui roda sem o modo de tela 20: todo caminho
- * do firmware ate estes ganchos passa pelo caso 20 do tratador de modos, pela entrada do espectro
- * (que grava o 20) ou pelo "se o modo nao for 20, pula" do laco principal, e nada do .text chama
- * para ca (secao 15 de docs/engenharia-reversa.md; o conferir.py confere as chamadas, 2b e 4g). */
+ * Da v33 a v186 o codigo do espectro morava no espaco que era das vozes, e por isso nada do resto o chamava; desde a
+ * v187 as secoes .vozes vao no .text, no arquivo TEMPRA (bancos.ld), e o nome so diz de onde vieram. As tabelas dele,
+ * desde a v175, ficam no mortos32, que so o nosso codigo le. Nada daqui roda sem o modo de tela 20: todo caminho do
+ * firmware ate estes ganchos passa pelo caso 20 do tratador de modos, pela entrada do espectro (que grava o 20) ou pelo
+ * "se o modo nao for 20, pula" do laco principal (secao 15 de docs/engenharia-reversa.md). */
 #define NAS_VOZES       __attribute__((section(".vozes.text")))
 #define DADO_NAS_VOZES  __attribute__((section(".vozes.rodata")))
 /* As pecas da tela B do espectro moram no tela.o (telas.c, v41): os ganchos daqui so as chamam. */
@@ -2443,8 +2442,10 @@ void gancho_roger_tons(void)
  *
  * Gravacao estendida **so na area dos bancos, no WATCH, nos VFOs da C, nos registros do Morse e do APRS, nos
  * historicos e no ROGER CUSTOM** (0xC1000..0xDAFFF; ate a v45, 0xD1FFF; da v46 a v48, 0xD2FFF; da v49 a v109,
- * 0xD3FFF; da v110 a v163, 0xD5FFF, sem os historicos, que o Tempra Link nao grava: a faixa so vai ate o roger),
- * apagando o setor quando o bloco comeca nele; qualquer outro endereco e ignorado sem escrever nada.
+ * 0xD3FFF; da v110 a v163, 0xD5FFF, sem os historicos, que o Tempra Link nao grava: a faixa so vai ate o roger) **e,
+ * desde a v187, no logo de abertura** (0x10000..0x1AFFF, os 11 setores da imagem de 160 x 138, que a partida desenha;
+ * ate a v186 o Tempra Link gravava, o radio respondia o ACK sem escrever, e so a leitura de volta mostrava), apagando o
+ * setor quando o bloco comeca nele; qualquer outro endereco e ignorado sem escrever nada.
  * Quem grava banco pelo cabo tem que desligar e ligar o radio depois: o filtro e montado na
  * partida.
  *
@@ -2456,6 +2457,8 @@ void gancho_roger_tons(void)
  * quase 4 MB, longe do chip de dados de 1 MB: os firmwares de antes leem ali o chip (o endereco da a volta), sem o
  * "TEMPRA " no comeco, e o bit 22 do diagnostico fica em zero. */
 #define VERSAO_CABO 0x3F
+#define LOGO_INICIO  0x00010000u   /* a imagem de abertura: 160 x 138 em RGB565, 44160 B (docs/engenharia-reversa.md, secao 3) */
+#define LOGO_SETORES 11u
 DADO_NOS_MORTOS(23) static const char versao_cabo[] = "TEMPRA " VERSAO;
 
 void gancho_cabo(unsigned grava)
@@ -2478,7 +2481,8 @@ void gancho_cabo(unsigned grava)
          * 2026-10-24 mostra que nada mais mora ali, e o chip de 1 MB nao espelha nesse endereco.
          * Quem grava por aqui e o PC mandando registro de banco; o caminho do menu continua com a
          * trava do setor_livre. */
-        else if (setor - (SETOR_CAB >> 12) < NUM_BANCOS + 10u) {  /* o cabecalho, os bancos, o WATCH, os VFOs da C, o Morse, o APRS, os historicos e o roger */
+        else if (setor - (SETOR_CAB >> 12) < NUM_BANCOS + 10u    /* o cabecalho, os bancos, o WATCH, os VFOs da C, o Morse, o APRS, os historicos e o roger */
+                 || setor - (LOGO_INICIO >> 12) < LOGO_SETORES) {  /* v187: o logo de abertura */
             if (endereco == (u32)setor << 12)   /* bloco que abre o setor: apaga antes */
                 APAGA_SETOR(endereco);
             GRAVA_FLASH(endereco, (void *)(p + 4), 0x40);
@@ -2771,14 +2775,40 @@ __attribute__((noinline)) void banco_nomeia(unsigned n)
     grava_banco(n, &b);
 }
 
-/* ---------- o carimbo do fim da imagem (v47) ----------
- * O CRC16 do .text (o codigo no fim da imagem, 0x01E96124 em diante), que o build.sh calcula numa
- * primeira ligacao e passa aqui na segunda. O carregador de atualizacao so regrava o que tem CRC novo
- * (v30, e a v34 gravada por cima dela mesma parava nos 5%), e nenhum CRC de dentro da imagem cobre o
- * fim: o do app_area_head vai so ate o fim do app.bin. A v46 mudou 1 byte so ali, e o radio com a v45
- * a recusou. O carimbo mora no .livre, dentro do app.bin (o bancos.ld o poe por ultimo, *(.carimbo)):
- * mudar o fim muda o app.bin, e o carregador grava. O conferir.py confere (2i). */
-#ifndef CARIMBO_FIM
-#define CARIMBO_FIM 0
-#endif
-__attribute__((section(".carimbo"), used)) const u16 carimbo_fim = CARIMBO_FIM;
+/* ---------- SYSTEM > MEMORY (v187) ----------
+ * O estado das tres memorias, em tres linhas, como o VERSION mostra as dele: o item e uma copia do VERSION de fabrica
+ * (o 52: flags 0x88, so leitura, sem get nem set), e o motor chama a exibicao uma vez por linha, com o numero dela no
+ * valor em edicao (h[0x14BFC], que a do VERSION le em 0x01E3D016), e mostra o texto que ela devolve.
+ *  - FLASH: o tamanho que o firmware calcula na partida do identificador JEDEC do chip ([0x14D2C], 0x01E6B47E) e o
+ *    espaco de codigo que sobra no TEMPRA, do fim do .text (fim_tempra, bancos.ld) ao maximo dos 53 setores;
+ *  - DATA: o tamanho do chip de dados, pelo espelho (com 1 MB, 0x10F000 devolve o mesmo que 0xF000, a calibracao de
+ *    fabrica, que nunca esta apagada), e o que o mapa da secao 3 deixa livre (312 KB, mais 1 MB por MB a mais);
+ *  - RAM: os 208 KB da familia BR23 (kagaimiq) e os 125 KB que o firmware usa (a partida zera ate 0x1EE74, e as
+ *    estruturas vao ate 0x1F2E8: secao 1).
+ * docs/engenharia-reversa.md, secao 51. */
+#define LINHA_EXIBE       (*(volatile u16 *)0x00014BFC)
+#define FLASH_BYTES       (*(volatile u32 *)0x00014D2C)
+#define TEMPRA_MAXIMO     0x01ECAC04u      /* o fim dos dados do TEMPRA com 53 setores (montar.TEMPRA_SETORES_MAX) */
+#define DADOS_LIVRES_K    312u
+#define RAM_TOTAL_K       208u
+#define RAM_USADA_K       125u
+extern const char fim_tempra[];
+const char titulo_memoria[] = "MEMORY";
+
+char *memoria_exibe(void)
+{
+    u32 a[4], b[4];
+    unsigned mb;
+
+    if (LINHA_EXIBE == 0) {
+        SPRINTF(TEXTO, "FLASH %dMB FREE %dK", FLASH_BYTES >> 20, (TEMPRA_MAXIMO - (u32)fim_tempra) >> 10);
+    } else if (LINHA_EXIBE == 1) {
+        LE_FLASH(0x00F000, a, sizeof a);
+        LE_FLASH(0x10F000, b, sizeof b);
+        mb = a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3] ? 1 : 2;
+        SPRINTF(TEXTO, "DATA %dMB FREE %dK", mb, DADOS_LIVRES_K + (mb - 1) * 1024);
+    } else {
+        SPRINTF(TEXTO, "RAM %dK USED %dK", RAM_TOTAL_K, RAM_USADA_K);
+    }
+    return TEXTO;
+}

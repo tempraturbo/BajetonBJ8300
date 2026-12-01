@@ -80,29 +80,36 @@ variável `JL_TOOLCHAIN` para ela.
   chama um endereço, com os argumentos), `fluxo.py` (os caminhos dentro de uma rotina) e
   `escritas.py` (quem lê ou grava um endereço de RAM).
 
-**Orçamento de espaço:** o código novo mora em onze lugares, todos no mesmo endereço nas 6 imagens:
+**Orçamento de espaço:** desde a v187 o código novo mora principalmente no **arquivo TEMPRA**, que o montador põe na
+corrente de arquivos da área do app (a seção 51 da [engenharia reversa](../engenharia-reversa.md)). Ele tem o menor
+número de setores de 4 KB em que o código cabe, até 53 (212 KB), e começa no mesmo endereço nas 6 imagens,
+`0x01E95C28`. A v187 usa 2 setores, com 8132 bytes, contando a tabela do menu, que tem 128 vagas.
 
-- **a área livre do fim da imagem**, a partir de `0x01E96124`, com 3260 bytes (a V4.5T usa 3256);
-- **o espaço que era das vozes**, com o espectro, mas só dentro dos arquivos C0 e C1 (1066 bytes,
-  dos quais a V4.5T usa 1054), porque o carregador do rádio recusa a imagem que muda mais arquivos de
-  voz;
-- **o lugar dos decodificadores G.729 e MP3**, dentro do `app.bin`, com as telas B, o WATCH, o
-  TRIPLE, o menu em pastas, o APRS e a tabela de menus (38884 bytes, dos quais a V4.5T usa 38870);
-- **os caminhos das vozes**, no `app.bin`, só com o que o nosso código chama (2944 bytes, dos quais a V4.5T usa 2944);
-- **a tabela de menu de fábrica**, morta desde a v43, no `app.bin` (1512 bytes, dos quais a V4.5T usa 1510);
-- **a parte morta da tabela de caminhos** (`.sons`), no `app.bin` (472 bytes, dos quais a V4.5T usa 468);
-- **os nomes de item de fábrica sem ponteiro** (`.mortos1` a `.mortos10`), no `app.bin`, em 10 pedaços (422 bytes, dos quais a V4.5T usa 412);
-- **trechos de fábrica mortos** (`.mortos11` a `.mortos20`), que recebem as rotinas do Morse e do APRS levadas para lá na v156, para o controle remoto caber (1004 bytes, dos quais a V4.5T usa 990);
-- **as rotinas de fábrica dos itens que saíram do menu** (`.mortos21` a `.mortos30`), sem chamador desde a v43 (782 bytes, dos quais a V4.5T usa 771);
+O resto continua onde estava, dentro do `app.bin`:
+
+- **o lugar dos decodificadores G.729 e MP3**, com as telas B, o WATCH, o TRIPLE, o menu em pastas e o APRS (38884
+  bytes, dos quais a v187 usa 36136);
+- **os caminhos das vozes**, só com o que o nosso código chama (2944 bytes, dos quais a v187 usa 2944);
+- **a tabela de menu de fábrica**, morta desde a v43 (1512 bytes, dos quais a v187 usa 1510);
+- **a parte morta da tabela de caminhos** (`.sons`; 472 bytes, dos quais a v187 usa 468);
+- **os nomes de item de fábrica sem ponteiro** (`.mortos1` a `.mortos10`), em 10 pedaços (422 bytes, dos quais a v187
+  usa 412);
+- **trechos de fábrica mortos** (`.mortos11` a `.mortos20`), com as rotinas do Morse e do APRS levadas para lá na v156
+  (1004 bytes, dos quais a v187 usa 990);
+- **as rotinas de fábrica dos itens que saíram do menu** (`.mortos21` a `.mortos30`), sem chamador desde a v43 (782
+  bytes, dos quais a v187 usa 771);
 - **as rotinas de fábrica do desenho do rádio e do item de memória dele, e as tabelas do menu do rádio**
   (`.mortos31` a `.mortos38`), trocadas pela tela nova e pelo CH MEMORY do rádio desde a v173 (1842 bytes, dos quais
-  a V4.5T usa 1778);
+  a v187 usa 1778);
 - **a rotina de fábrica do tom achado do scan QT** (`.mortos39`), trocada pela tela nova na V4.5T (228 bytes, dos
-  quais a V4.5T usa 222).
+  quais a v187 usa 222).
 
-A tabela de menus fica no lugar do G.729 e do MP3 desde a v43, num vetor de 98 vagas (a V4.5T usa as 98: as 17
-pastas e os 81 itens); a original, de 54, virou espaço de código na v140. [docs/engenharia-reversa.md](../engenharia-reversa.md)
-explica como medir, onde já foi economizado e por que esses lugares são seguros.
+Até a v186 o código ficava também no fim da imagem (3260 bytes, depois do `eq_cfg_hw.bin`), e o do espectro nos
+arquivos de voz C0 e C1 (1066 bytes). Os dois foram para o TEMPRA, e as vozes voltaram a ser as de fábrica. A tabela
+do menu morou no lugar do G.729 e do MP3 da v43 à v186, num vetor de 98 vagas, todas ocupadas. Desde a v187 ela está
+no TEMPRA, com 128, e a v187 usa 99: as 17 pastas e os 82 itens. O SYSTEM > MEMORY mostra no rádio quanto espaço de
+código sobra. [docs/engenharia-reversa.md](../engenharia-reversa.md) explica como medir, onde já foi economizado e
+por que esses lugares são seguros.
 
 **Prévia da tela B no PC:** `python -I previa/previa.py <pasta>`, de dentro de `firmware/`, grava
 cada cenário da tela em PNG. Precisa do zig (`pip install ziglang`), que faz o papel de compilador

@@ -5,6 +5,35 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v187 — Dec 1 — the flash room opened, the logo over the cable and SYSTEM > MEMORY (V4.6T, in testing)
+
+The new code now lives in the TEMPRA file, which the assembler puts in the app area's file chain, between
+`cfg_tool.bin` and `eq_cfg_hw.bin`, the way the Dec 1 diagnostic proved on the radio. The firmware had 141 B free and
+now has room to grow up to 212 KB. TEMPRA has the fewest 4 KB sectors the code fits in (2, in this version), and the 6
+images grow by that much.
+
+- **What moved to TEMPRA:** the code at the end of the image (3260 B), the spectrum's, which lived in the voice files C0
+  and C1 (the voices are back to the stock ones), and the menu table, with 128 slots (it had 98, all taken).
+- **The logo over the cable:** until v186 the radio answered the ACK without writing the logo, and Tempra Link warned
+  on the read-back. Writing the logo the radio already had went through, because the read-back matched, and that is
+  what confused one of the owner's tests: the PNG saved from the radio went through, and another image did not. Now
+  the cable writes the logo's 11 sectors.
+- **SYSTEM > MEMORY:** three lines, like VERSION's.
+  - `FLASH 1MB FREE 204K`: the flash size read from the chip at boot and the code room left.
+  - `DATA 1MB FREE 312K`: the data chip's size, by mirroring, and the map's free room.
+  - `RAM 208K USED 125K`.
+- **The build:** `carimbo_fim` is gone, because TEMPRA's CRC already makes the loader rewrite it. Three checks come in:
+  the chain with TEMPRA (2f), the `tone` directory equal to the stock one (2g) and the flashing simulated by the
+  loader's rule, coming from V0.12 and V4.5T (2k, `scripts/carregador.py`). Built without TEMPRA, the build gives V4.5T
+  byte for byte.
+- **V4.6T:** the version already carries the name (VERSION and the cable answer `V4.6T`), with Tempra Link's range and
+  the CHIRP driver's `FIRMWARES` up to it. The CHIRP module keeps its published name. `BJ8300_BANK.anc` (outside
+  `firmware/releases/`), 4,112,992 B, sha256 `b27113959823b1a849c398d4c19cb1d9af6806fba1f5b51415aa5476ecc6e779`.
+
+Tested on the PC: the build ("tudo certo", the stack in the three roots), the firmware tests, the CHIRP driver's,
+Tempra Link's and the preview, with the new MEMORY scene. On the radio, v187 has not been tested yet.
+[Section 51](reverse-engineering.md#51-the-tempra-file-the-logo-over-the-cable-and-system--memory-v187-v46t-in-testing).
+
 ## Diagnostic — Dec 1 — the flash room up to the VM (not released)
 
 The owner asked to find out the size of the firmware flash and whether room could be opened in it, as it was full

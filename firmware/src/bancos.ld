@@ -1,37 +1,22 @@
-/* Coloca o codigo dos bancos no espaco livre do fim da imagem de flash.
+/* O codigo novo mora no arquivo TEMPRA (v187), que o montar.py poe na corrente de arquivos da area do app, entre o
+ * cfg_tool.bin e o eq_cfg_hw.bin (jlfw.insere_tempra). O cabecalho dele fica em 0x01E95C05, onde a corrente de fabrica
+ * tinha o eq_cfg_hw.bin, e os dados comecam logo depois; o codigo, no primeiro endereco multiplo de 4, 0x01E95C28 (o
+ * montar.py e o conferir.py leem o endereco do .text no ELF e recusam montar fora dele: na v20 o linker alinhou a
+ * secao 2 bytes adiante e o radio entrou em bootloop). O TEMPRA tem um numero inteiro de setores de 4 KB, o menor que
+ * cabe, e as 6 imagens crescem esse tanto; com 53 setores a imagem de 4 KB termina onde a VM comeca (0xCF000), entao o
+ * codigo vai no maximo ate 0x01ECAC04. O carregador regrava o arquivo inteiro quando o CRC dele muda, e tudo dali ao
+ * fim da imagem quando o tamanho muda (inclusive vindo de uma versao sem ele): docs/engenharia-reversa.md, secoes 50
+ * e 51. O diagnostico de 01/12 gravou e conferiu os 53 setores no radio, com codigo rodando de la.
  *
- * Esse espaco existe nas 6 variantes de imagem e, em todas, comeca no mesmo endereco de execucao
- * (0x01E96121), porque o deslocamento do app compensa a diferenca de tamanho entre elas. A menor
- * das imagens vai ate 0x01E96DFF. Ate a v18 a tabela de menus (1512 B) tambem morava aqui; desde a
- * v19 ela e gravada no lugar da original, dentro do app.bin (ver TABELA no montar.py).
- *
- * O codigo comeca no primeiro endereco MULTIPLO DE 4, 0x01E96124, e vai ate o fim: 3292 bytes.
- * PAGO CARO (v20, bootloop): ate a v19 ele comecava em 0x01E96122, o primeiro par, mas o linker
- * alinha a secao pelo maior alinhamento que encontra dentro dela - e a v20 trouxe tabelas de
- * ponteiros (alinhamento 4), que empurraram o .text para 0x01E96124 enquanto o montador gravava em
- * 0x01E96122. Tudo ficou 2 bytes fora do lugar e o primeiro gancho da partida pulava para o meio
- * de uma instrucao. Agora o montar.py e o conferir.py leem o endereco do .text no ELF e recusam
- * montar se ele nao for o ENDERECO_CODIGO.
- *
- * E para ANTES dos ultimos 32 bytes da menor imagem (0x01E96DE0 = 0x01E96E00 - 32): 3260 bytes. Ali
- * o uboot guarda o marcador BOOT_START_FIRST (32 bytes antes do fim da imagem, documentado para a
- * familia anterior por kagaimiq.github.io/jielie). Nas imagens flash2/4/6 a v26 e a v27 terminavam
- * dentro deles; nada aconteceu no radio do dono, mas o espaco nao e nosso.
- *
- * O tamanho da imagem NAO cresce: a v28 cresceu as 6 imagens 8 KB (sem mexer na particao PRCT, que
- * a ferramenta da JieLi sempre grava com o tamanho da imagem) e o radio entrou em bootloop logo
- * depois do logo, recuperado pelo PTT2 + atalho. Causa nao provada; ver docs/engenharia-reversa.md.
+ * Ate a v186 o codigo ficava no fim da imagem (0x01E96124, 3260 B), depois do eq_cfg_hw.bin: so funcionava por estar
+ * no ultimo setor, que o carregador regrava em toda versao. A v28 cresceu a imagem sem arquivo novo, o setor deixou de
+ * ser o ultimo e o codigo novo nao foi gravado (o bootloop).
  */
 /* As vozes (v30): os dados dos arquivos de voz C0..C49 e E0..E67, no diretorio "tone" logo depois
- * do app.bin, deixaram de ser tocados (tres remendos, ver VOZES_REMENDOS no montar.py) e o espaco
- * e nosso: do C0, alinhado a 4, ate o fim do E67. Mesmo endereco nas 6 imagens; o tamanho delas e
- * a tabela de particoes nao mudam. Desde a v33 o codigo e as tabelas do espectro moram aqui
- * (.vozes.text e .vozes.rodata, no bancos.c).
- *
- * PAGO CARO (v35, recusada pelo carregador): o carregador de atualizacao NAO grava uma imagem que
- * mude os arquivos de voz C0..C11 - desiste antes de escrever qualquer byte, provado lendo o radio
- * pelo cabo. Mudar so o C0 e o C1 (o espectro, v33 e v34) passa, e mudar o app.bin sempre passou.
- * Por isso o .vozes fica so com o espectro, dentro do C0 e do C1.
+ * do app.bin, deixaram de ser tocados (tres remendos, ver VOZES_REMENDOS no montar.py). Da v33 a v186 o
+ * codigo e as tabelas do espectro (.vozes.text e .vozes.rodata, no bancos.c e no tela.c) moravam nos dados do C0 e
+ * do C1 - o carregador recusa a imagem que muda mais arquivos de voz (v35) -; desde a v187 eles vao no .text, no
+ * TEMPRA, e o diretorio volta a ser o de fabrica.
  *
  * Os decodificadores G.729 e MP3 (v36 e v37): o das vozes .wtg e o de MP3, colados, 0x01E257E0..
  * 0x01E2EFC4 (38884 B, dentro do app.bin). Nunca rodam: o tocador de sons so os escolhe para um
@@ -49,9 +34,8 @@
  * docs/engenharia-reversa.md, secao 29; o conferir.py a refaz (2j). */
 MEMORY
 {
-    novo (rx) : ORIGIN = 0x01E96124, LENGTH = 3260
+    tempra (rx) : ORIGIN = 0x01E95C28, LENGTH = 0x34FDC   /* v187: o arquivo TEMPRA, ate 53 setores */
     livre (rx) : ORIGIN = 0x01E257E0, LENGTH = 38884
-    vozes (rx) : ORIGIN = 0x01E797A0, LENGTH = 0x1BF50
     caminhos (rx) : ORIGIN = 0x01E5AB60, LENGTH = 2944
     reserva (rx) : ORIGIN = 0x01E62F98, LENGTH = 1512   /* a tabela de menu de fabrica, morta desde a v43 (v140) */
     sons (rx) : ORIGIN = 0x01E5E8FC, LENGTH = 472      /* as entradas 0..117 da tabela de caminhos, mortas (v144) */
@@ -110,21 +94,19 @@ SECTIONS
 {
     .text : {
         *(.fim*)
+        *(.vozes*)      /* v187: o espectro, que da v33 a v186 morava no espaco das vozes */
         *(EXCLUDE_FILE(*tela.o *mensagem.o *remoto.o) .text*)
         *(EXCLUDE_FILE(*tela.o *mensagem.o *remoto.o) .rodata*)
-    } > novo
+        fim_tempra = .;     /* v187: o SYSTEM > MEMORY conta o que sobra daqui ao maximo do TEMPRA (bancos.c) */
+    } > tempra
 
     .livre : {
         *tela.o(.text* .rodata*)
         *mensagem.o(.text* .rodata*)
         *remoto.o(.text* .rodata*)      /* v156: o controle remoto */
         *(.livre.*)
-        *(.carimbo)     /* v47: o CRC16 do .text, por ultimo, para nada mudar de lugar com ele */
     } > livre
 
-    .vozes : {
-        *(.vozes*)
-    } > vozes
 
     .caminhos : {
         *(.caminhos*)

@@ -136,7 +136,8 @@ FIRMWARE(ENVIA, 0x01E3ADBC);   void ENVIA(void);
  * os chama, para nao somarem dois quadros no fim do caminho. */
 #define SEPARADA  __attribute__((noinline))
 #define COLADA    inline __attribute__((always_inline))
-/* O que so o espectro chama mora com ele no .vozes (secao 15; v112, para o .livre caber a tela MESSAGES). */
+/* O que so o espectro chama mora com ele no .vozes (secao 15; v112, para o .livre caber a tela MESSAGES), que desde a
+ * v187 vai no .text, no TEMPRA. */
 #ifdef PREVIA
 #define NAS_VOZES
 #define DADO_NAS_VOZES
@@ -1140,16 +1141,16 @@ void gancho_limite(unsigned x0, unsigned x1, unsigned y0, unsigned y1)
 }
 
 #ifndef PREVIA
-/* A tabela do menu principal (v43): o montar.py a preenche aqui, na faixa livre, e a entrada do menu
- * (0x01E4CBB2) a poe no firmware. A original tinha 54 vagas, e o WATCH, o CH-C e o MDF-C nao cabiam;
+/* A tabela do menu principal (v43): o montar.py a preenche aqui e a entrada do menu (0x01E4CBB2) a poe no firmware.
+ * Desde a v187 ela mora no TEMPRA (.fim, no .text), com 128 vagas; ate a v186, na faixa livre, com 98. A original tinha 54 vagas, e o WATCH, o CH-C e o MDF-C nao cabiam;
  * desde a v53 ela traz os grupos e depois os itens de cada um (os grupos do menu, no telas.c). E o que
  * os grupos precisam alem dela vai em menu_textos: a quantidade de grupos no byte 0, e as listas com
  * os nomes dos itens de cada um (as opcoes do item do grupo) e os nomes dos grupos - e, desde a v55,
  * a quantidade de posicoes da tabela no byte 1 e uma marca por posicao a partir do byte 4. Os dois saem do
  * compilador com 0xFF no primeiro byte - para ficar no .rodata, nao no .bss - e zero no resto, e o
  * montar so escreve neles se achar exatamente isso. */
-const unsigned char menu_tabela[98 * 28] __attribute__((aligned(4))) = {0xFF};   /* v144: sem o MESSAGE e o SEND do Morse; v112: sem o MESSAGE e o SEND do APRS; v113: o RX GAIN; v167: o THRESHOLD; v178: o CABLE SPEED */
-const unsigned char menu_textos[548] __attribute__((aligned(4))) = {0xFF};   /* o que o menu usa (v144; v178: 548, o CABLE SPEED) */
+__attribute__((section(".fim.tela.menu"), aligned(4))) const unsigned char menu_tabela[128 * 28] = {0xFF};   /* v144: sem o MESSAGE e o SEND do Morse; v112: sem o MESSAGE e o SEND do APRS; v113: o RX GAIN; v167: o THRESHOLD; v178: o CABLE SPEED */
+const unsigned char menu_textos[560] __attribute__((aligned(4))) = {0xFF};   /* o que o menu usa (v144; v178: 548, o CABLE SPEED; v187: 560, o MEMORY) */
 /* v176: o menu do radio em duas pastas, como o principal: a dos ajustes da banda e a CH MEMORY. O montar.py preenche as
  * tabelas dos itens de fabrica (RADIO_TABELAS): as duas pastas, que a entrada do menu do radio poe (0x01E49026); a CH
  * MEMORY (NAME, DELETE e SAVE, listas no molde do MEMCH); e os ajustes de FM e AM (o FM mostra so o MODE, o AM os 4) e os

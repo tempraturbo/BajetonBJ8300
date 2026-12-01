@@ -935,6 +935,20 @@ int main(int argc, char **argv)
         telas_b(1, 0);
         grava("48-menu-version-aberto");
 
+        /* v187: o MEMORY aberto, no molde do VERSION: as tres linhas como o memoria_exibe as monta */
+        BASE_TELAS();
+        memoria[0x1533D] = 1;
+        strcpy((char *)&memoria[0x15494], "MEMORY");
+        menu_no("SYSTEM", "MEMORY");
+        memoria[0x14C00] = 8;
+        memoria[0x14BF9] = 1;
+        LINHA(0, 0, "FLASH 1MB FREE 204K");
+        LINHA(1, 0, "DATA 1MB FREE 312K");
+        LINHA(2, 0, "RAM 208K USED 125K");
+        memoria[0x14C10] = 1;
+        telas_b(1, 0);
+        grava("48b-menu-memory-aberto");
+
         /* v59: a pasta CALIBRATION nos grupos, o COMPRESSOR na pasta MIC e o CRYSTAL FINE, na pasta e
          * aberto (as linhas como o cristal_exibe as monta) */
         BASE_TELAS();

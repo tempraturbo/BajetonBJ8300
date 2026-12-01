@@ -140,8 +140,8 @@ def nosso(f, pilha=frozenset()):
     for alvo, tipo in cn.get(f, ()):
         if alvo in por_ini:
             v = nosso(por_ini[alvo], pilha)
-        elif (montar.LIVRE <= alvo < montar.LIVRE_FIM or montar.ENDERECO_CODIGO <= alvo < 0x01E96E00
-              or montar.VOZES <= alvo < montar.VOZES_FIM):
+        elif (montar.LIVRE <= alvo < montar.LIVRE_FIM
+              or montar.ENDERECO_CODIGO <= alvo < montar.TEMPRA_CAB + montar.TEMPRA_SETOR * montar.TEMPRA_SETORES_MAX):
             continue                       # dentro das nossas faixas: desvio interno, nao rotina de fabrica
         elif alvo == 0x01E44C6C:           # o goto do radio_ajustes_fabrica: o resto da de fabrica
             v = fab(0x01E44C68, mexido=False)

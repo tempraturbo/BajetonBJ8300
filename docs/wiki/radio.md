@@ -22,7 +22,8 @@ em ordem alfabética, numa janela que mostra o que tem dentro de cada uma antes 
 - **O número digitado** vai direto: `3` escolhe a pasta 3 e, dentro dela, `2` vai ao item `3-2`.
 - **ACTIVE** e **CHANNELS**, na pasta BANKS, são de marcar vários: cada OK grava na hora e a lista
   fica, e o EXIT volta.
-- **VERSION** abre só para leitura, e sai pelo EXIT.
+- **VERSION** abre só para leitura, e sai pelo EXIT, como o **MEMORY** (depois da V4.5T, ainda sem release), que
+  mostra o tamanho da flash e o espaço de código que sobra, o chip de dados e a RAM.
 - **A letra do menu** ficou um pouco maior e mais espaçada, e o menu reabre na última pasta usada.
 
 | Pasta | Itens |
@@ -40,7 +41,7 @@ em ordem alfabética, numa janela que mostra o que tem dentro de cada uma antes 
 | 11 MORSE | MESSAGES, SPEED, TONE |
 | 12 REPEATER | OFFSET, RPT TAIL CUT, RPT TAIL DELAY, TONE BURST, TX SHIFT |
 | 13 SCAN | SCAN ADD, SCAN RESUME, THRESHOLD |
-| 14 SYSTEM | ALARM MODE, BATTERY SAVE, BLUETOOTH, CABLE SPEED, RESET, VERSION |
+| 14 SYSTEM | ALARM MODE, BATTERY SAVE, BLUETOOTH, CABLE SPEED, MEMORY (depois da V4.5T, ainda sem release), RESET, VERSION |
 | 15 TONES | RX CTCSS, RX DCS, TX CTCSS, TX DCS |
 | 16 TX | ROGER, TX TIMEOUT, VOX, VOX DELAY |
 | 17 WATCH | TRIPLE WATCH, TX SIDE, WATCH |

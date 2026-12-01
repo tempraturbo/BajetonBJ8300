@@ -9,8 +9,8 @@ Verifica, sem precisar do radio:
   - que o app.bin decifrado e o mesmo nas 6 imagens, de modo que os remendos conferidos na
     primeira valem para todas;
   - que os simbolos que o menu aponta caem dentro do codigo novo;
-  - que nas vozes so mudam o C0 e o C1 (o carregador recusa mais que isso) e que a tela B esta no
-    lugar do decodificador G.729, fora do registro dos decodificadores e sem porta nova para la;
+  - que o diretorio das vozes esta como o de fabrica (desde a v187 o codigo nao mora mais nele) e que a tela B
+    esta no lugar do decodificador G.729, fora do registro dos decodificadores e sem porta nova para la;
   - que a tabela nova, no vetor menu_tabela do .livre (v43), tem os itens de fabrica que ficam
     (saem os de montar.ITENS_FORA) e os nossos certos, cada um uma vez num grupo (v53), e que o
     firmware vai contar exatamente os grupos;
@@ -95,13 +95,13 @@ livre_em, tela = montar.codigo_ligado(elf, '.livre')
 tabela_esperada, textos_esperados = montar.monta_menu(app_velho, blob, tela)
 # v43: a tabela do menu mora no vetor menu_tabela do .livre, e desde a v53 os textos dos grupos no
 # menu_textos - o que vai a flash e o .livre com os dois
-tela_gravada = montar.livre_com_menu(tela, tabela_esperada, textos_esperados)
+blob_gravado, tela_gravada = montar.com_menu(blob, tela, tabela_esperada, textos_esperados)   # v187: a tabela no .text
 reserva_em, reserva = montar.codigo_ligado(elf, '.reserva')     # v140: na tabela de menu de fabrica, morta
 caminhos_em, caminhos = montar.codigo_ligado(elf, '.caminhos')   # v138: no lugar dos caminhos das vozes
 sons_em, sons = montar.codigo_ligado(elf, '.sons')               # v144: nas entradas mortas da tabela de caminhos
 mortos = [montar.codigo_ligado(elf, f'.mortos{i + 1}', de) for i, (de, _) in enumerate(montar.MORTOS)]   # v152: nos nomes de item mortos; v164: a vazia vale vazia
 mortos = list(zip([e for e, _ in mortos], montar.mortos_com_radio(app_velho, [b for _, b in mortos])))   # v174: as tabelas do radio
-blocos = [('codigo', montar.ENDERECO_CODIGO, blob), ('tela B', livre_em, tela_gravada),
+blocos = [('codigo', montar.ENDERECO_CODIGO, blob_gravado), ('tela B', livre_em, tela_gravada),
           ('caminhos', caminhos_em, caminhos),
           ('reserva', reserva_em, reserva),
           ('sons', sons_em, sons),
@@ -125,44 +125,38 @@ for nome, endereco, esperado in blocos:
             erros.append(f"{nome} ausente ou diferente em {e['name']}")
     print(f'2. {nome} ({len(esperado)} B) em {endereco:#x}, decifrado: {copias}/6 imagens')
 
-# 2b. os simbolos caem todos dentro do codigo novo: o .text no fim da imagem, o .vozes no espaco que
-# era das vozes (v33) ou o .livre no lugar dos decodificadores G.729 e MP3 (v36, v37). Das rotinas que
-# o firmware chama, no .vozes so as do espectro (montar.NAS_VOZES), no .livre so as da tela B
-# (montar.NA_LIVRE), e
-# as outras - a partida, o cabo, os menus - no .text. O .vozes nao passa do fim do C1: o carregador
-# recusa a imagem inteira se mais arquivos de voz mudam (v35).
+# 2b. os simbolos caem todos dentro do codigo novo: o .text no arquivo TEMPRA (v187; ate a v186, no fim da imagem e,
+# o espectro, no espaco das vozes) ou o .livre no lugar dos decodificadores G.729 e MP3 (v36, v37). Das rotinas que o
+# firmware chama, no .livre so as da tela B (montar.NA_LIVRE), e as outras - a partida, o cabo, os menus, o espectro -
+# no .text.
 fim_codigo = montar.ENDERECO_CODIGO + len(blob)
-vozes_em, vozes = montar.codigo_ligado(elf, '.vozes')
-fim_vozes = vozes_em + len(vozes)
 fim_livre = livre_em + len(tela)
 no_texto = lambda a: montar.ENDERECO_CODIGO <= a < fim_codigo
-nas_vozes = lambda a: vozes_em <= a < fim_vozes
 na_livre = lambda a: livre_em <= a < fim_livre
 # v138: no .caminhos so o que o nosso codigo chama ou le - nenhuma das rotinas que o firmware chama (PRECISA)
 nos_caminhos = lambda a: (caminhos_em <= a < caminhos_em + len(caminhos) or reserva_em <= a < reserva_em + len(reserva)
                           or sons_em <= a < sons_em + len(sons) or any(e <= a < e + len(b) for e, b in mortos))
 fora = {n: a for n, a in montar.S.items()
-        if not no_texto(a) and not nas_vozes(a) and not na_livre(a) and not nos_caminhos(a)}
-trocados = sorted(n for n in montar.PRECISA if nas_vozes(montar.S[n]) != (n in montar.NAS_VOZES)
-                  or na_livre(montar.S[n]) != (n in montar.NA_LIVRE) or nos_caminhos(montar.S[n]))
-lugares = (vozes_em == montar.VOZES and fim_vozes <= montar.VOZES_ACEITAS_FIM
-           and livre_em == montar.LIVRE and fim_livre <= montar.LIVRE_FIM
+        if not no_texto(a) and not na_livre(a) and not nos_caminhos(a)
+        and n != 'fim_tempra'}      # v187: o fim do .text, que o MEMORY usa (bancos.ld)
+trocados = sorted(n for n in montar.PRECISA
+                  if na_livre(montar.S[n]) != (n in montar.NA_LIVRE) or nos_caminhos(montar.S[n]))
+lugares = (livre_em == montar.LIVRE and fim_livre <= montar.LIVRE_FIM
            and caminhos_em == montar.CAMINHOS and caminhos_em + len(caminhos) <= montar.CAMINHOS_FIM
            and reserva_em == montar.RESERVA and reserva_em + len(reserva) <= montar.RESERVA_FIM
            and sons_em == montar.SONS and sons_em + len(sons) <= montar.SONS_FIM
            and all(e == de and e + len(b) <= ate for (e, b), (de, ate) in zip(mortos, montar.MORTOS)))
-print(f'2b. simbolos dentro de {montar.ENDERECO_CODIGO:#x}..{fim_codigo:#x}, {vozes_em:#x}..{fim_vozes:#x} '
-      f'(ate o fim do C1, {montar.VOZES_ACEITAS_FIM:#x}) ou {livre_em:#x}..{fim_livre:#x} (a faixa do G.729 '
-      f'e do MP3 vai ate {montar.LIVRE_FIM:#x}); nas vozes so os {len(montar.NAS_VOZES)} do espectro, na '
-      f'faixa livre so os {len(montar.NA_LIVRE)} da tela B: '
+print(f'2b. simbolos dentro de {montar.ENDERECO_CODIGO:#x}..{fim_codigo:#x} (o TEMPRA) ou {livre_em:#x}..'
+      f'{fim_livre:#x} (a faixa do G.729 e do MP3 vai ate {montar.LIVRE_FIM:#x}); na faixa livre so os '
+      f'{len(montar.NA_LIVRE)} da tela B: '
       + ('ok' if not fora and not trocados and lugares else 'FALHOU ' + str({n: hex(a) for n, a in fora.items()})
          + (f' fora do lugar: {trocados}' if trocados else '')))
 if fora:
     erros.append('simbolo fora do codigo novo: ' + ', '.join(fora))
 if trocados:
-    erros.append('rotina no lugar errado (.text x .vozes x .livre x .caminhos): ' + ', '.join(trocados))
+    erros.append('rotina no lugar errado (.text x .livre x .caminhos): ' + ', '.join(trocados))
 if not lugares:
-    erros.append('.vozes, .livre ou .caminhos fora do lugar aceito')
+    erros.append('.livre ou .caminhos fora do lugar aceito')
 
 # 2c. o codigo foi gravado exatamente onde o linker o ligou. Na v20 o .text saiu ligado para
 # 0x01E96124 (o linker alinhou a secao a 4 por causa de uma tabela de ponteiros) e foi gravado em
@@ -177,9 +171,8 @@ if not ok:
 
 # 2d. de ponta a ponta: todo call/goto do app.bin remendado que vai para o codigo novo tem de cair
 # no inicio de uma funcao nossa, e os bytes que estao LA na flash, decifrados, nas 6 imagens, tem de
-# ser os do ELF. E a conferencia que teria pego a v20 sozinha. Para o .vozes, so dos sitios que o
-# montar.py poe la: os do espectro. Para o .livre, os do envio e da limpeza da tela principal e as
-# entradas das treze rotinas da tela B.
+# ser os do ELF. E a conferencia que teria pego a v20 sozinha. Para o .livre, so dos sitios que o montar.py poe
+# la: os do envio e da limpeza da tela principal e as entradas das treze rotinas da tela B.
 # Contam os desvios que nos gravamos (bytes diferentes dos de fabrica), fora do proprio .livre - as
 # chamadas de dentro do codigo novo sao a 4g. Os 4 bytes lidos em cada
 # deslocamento par tambem casam com o fim de uma instrucao e o comeco da seguinte - 0x01E16A12, o
@@ -216,12 +209,11 @@ for o in range(0, len(app) - 3, 2):
     destino = montar.BASE_APP + o + 4 + 2 * (d22 - 0x400000 if d22 & 0x200000 else d22)
     if no_texto(destino):
         secao, inicio = conteudo, ligado
-    elif nas_vozes(destino) or na_livre(destino):
-        secao, inicio, sitios, nome_secao = ((vozes, vozes_em, sitios_vozes, '.vozes') if nas_vozes(destino)
-                                             else (tela, livre_em, sitios_livre, '.livre'))
-        if montar.BASE_APP + o not in sitios:
-            ruins.append(f'{montar.BASE_APP + o:#x} -> {destino:#x} (vai para o {nome_secao} de um sitio que o '
-                         'montar nao poe la)')
+    elif na_livre(destino):
+        secao, inicio = tela, livre_em
+        if montar.BASE_APP + o not in sitios_livre:
+            ruins.append(f'{montar.BASE_APP + o:#x} -> {destino:#x} (vai para o .livre de um sitio que o montar nao '
+                         'poe la)')
     elif nos_caminhos(destino):
         ruins.append(f'{montar.BASE_APP + o:#x} -> {destino:#x} (o firmware nao chama o .caminhos, v138)')
         continue
@@ -236,7 +228,7 @@ for o in range(0, len(app) - 3, 2):
         if jlfw.sfc(img[pos:pos + 16], chave, pos - base) != secao[destino - inicio:destino - inicio + 16]:
             ruins.append(f'{montar.BASE_APP + o:#x} -> {funcoes[destino]}: bytes diferentes em {nome_img}')
 print(f'2d. {desvios_novos} desvios do firmware para o codigo novo, destino conferido na flash das '
-      f'{len(imagens)} imagens, os que vao para o .vozes e o .livre so dos sitios previstos: '
+      f'{len(imagens)} imagens, os que vao para o .livre so dos sitios previstos: '
       + ('ok' if not ruins else 'FALHOU'))
 for r in ruins:
     print('    ' + r)
@@ -258,21 +250,25 @@ print(f'2e. app.bin decifrado igual nas {len(imagens)} imagens: '
 if diferentes:
     erros.append('app.bin diferente em ' + ', '.join(diferentes))
 
-# 2f. cada imagem do tamanho de fabrica, com o uboot (tudo antes do diretorio do app) e a tabela de
-# particoes iguais aos de fabrica (menos os CRCs do app.bin, que mudam com ele), e os ultimos 32 bytes
-# apagados: ali o uboot guarda o marcador BOOT_START_FIRST. A v28 cresceu as imagens e entrou em
-# bootloop (ver o bancos.ld): o tamanho e a tabela de particoes ficam como a ferramenta da JieLi fez.
+# 2f. o arquivo TEMPRA (v187). Cada imagem com o tamanho de fabrica + o do TEMPRA, o uboot e a tabela de particoes
+# iguais aos de fabrica e os ultimos 32 bytes apagados (ali o uboot guarda o marcador BOOT_START_FIRST); a corrente da
+# area do app com o TEMPRA entre o cfg_tool.bin e o eq_cfg_hw.bin, o eq_cfg_hw.bin com os mesmos bytes de fabrica e os
+# dados do TEMPRA como o montar.monta_tempra os faz; o fim da imagem onde o programa o calcula da corrente (0x01E13138:
+# o fim dela + a unidade + 31, arredondado para baixo; so nas imagens de 4 KB, porque as de 256 B ja nao seguem a regra
+# na fabrica); e a imagem terminando antes da VM (endereco absoluto, mais o deslocamento que o carregador tira do CRC
+# do app_dir_head). docs/engenharia-reversa.md, secoes 50 e 51.
 problemas = []
+dados_tempra, tamanho_tempra = montar.monta_tempra(blob_gravado)
 for e in entradas:
     if e['type'] not in jlfw.FLASH_TYPES:
         continue
     v = next(x for x in entradas_velhas if x['name'] == e['name'])
     img = dados[e['offset']:e['offset'] + e['size']]
     velha = dados_velhos[v['offset']:v['offset'] + v['size']]
-    if len(img) != len(velha):
-        problemas.append(f"{e['name']}: {len(img):#x} B, a de fabrica tem {len(velha):#x}")
+    if len(img) != len(velha) + tamanho_tempra:
+        problemas.append(f"{e['name']}: {len(img):#x} B, esperado {len(velha) + tamanho_tempra:#x}")
         continue
-    _, base, sub = jlfw.app_dir(img, chave)
+    topo, base, sub = jlfw.app_dir(img, chave)
     _, base_velha, sub_velha = jlfw.app_dir(velha, chave)
     if base != base_velha or img[:base] != velha[:base]:
         problemas.append(f"{e['name']}: uboot ou cabecalho diferente")
@@ -282,16 +278,78 @@ for e in entradas:
         problemas.append(f"{e['name']}: tabela de particoes diferente")
     if any(b != 0xFF for b in img[-32:]):
         problemas.append(f"{e['name']}: os ultimos 32 bytes nao estao apagados")
-print(f'2f. {len(imagens)} imagens do tamanho de fabrica, uboot e particoes intactos, ultimos 32 B '
-      'apagados: ' + ('ok' if not problemas else 'FALHOU'))
+    _, arqs = jlfw.corrente(img, chave)
+    _, arqs_velhos = jlfw.corrente(velha, chave)
+    if [a['name'] for a in arqs] != ['app_area_head', 'tone', 'cfg_tool.bin', 'TEMPRA', 'eq_cfg_hw.bin']:
+        problemas.append(f"{e['name']}: corrente {[a['name'] for a in arqs]}")
+        continue
+    tempra, eq, eq_velho = arqs[3], arqs[4], arqs_velhos[3]
+    if montar.BASE_APP - 0x100 + tempra['pos'] != montar.TEMPRA_CAB or tempra['ultimo'] or not eq['ultimo']:
+        problemas.append(f"{e['name']}: TEMPRA em {tempra['pos']:#x} ou a marca de fim fora do lugar")
+    if (jlfw.dados_de(img, chave, base, tempra) != dados_tempra or jlfw.crc16(dados_tempra) != tempra['crc']
+            or tempra['size'] != tamanho_tempra):
+        problemas.append(f"{e['name']}: dados do TEMPRA diferentes do montado, CRC ou tamanho errado")
+    if (jlfw.sfc(img[base + eq['pos']:base + eq['pos'] + eq['size']], chave, eq['pos'])
+            != jlfw.sfc(velha[base + eq_velho['pos']:base + eq_velho['pos'] + eq_velho['size']], chave, eq_velho['pos'])):
+        problemas.append(f"{e['name']}: eq_cfg_hw.bin diferente do de fabrica")
+    unidade = 0x1000 if jlfw.enc(img[:32], 0xFFFF)[0xD] == 0x10 else 0x100
+    fim_corrente = base + eq['pos'] + eq['size']
+    if unidade == 0x1000 and (fim_corrente + unidade + 31) & ~(unidade - 1) != len(img):
+        problemas.append(f"{e['name']}: o fim da imagem ({len(img):#x}) nao e o que o programa calcula da corrente")
+    cab_dir = next(t for t in topo if t['name'] == 'app_dir_head')
+    deslocamento = ((((cab_dir['crc'] >> 8) + 1) & 0xFF) + ((cab_dir['crc'] * 0x10 + 0x10) & 0xFF0)) << 12
+    vm = next(s for s in sub if s['name'] == 'VM')
+    if deslocamento + len(img) > vm['offset']:
+        problemas.append(f"{e['name']}: a imagem passa do inicio da VM ({vm['offset']:#x})")
+print(f'2f. {len(imagens)} imagens com o TEMPRA ({tamanho_tempra // montar.TEMPRA_SETOR} setores), uboot e particoes '
+      'intactos, ultimos 32 B apagados, eq_cfg_hw.bin intacto, fim pela regra do programa e antes da VM: '
+      + ('ok' if not problemas else 'FALHOU'))
 for p_ in problemas:
     print('    ' + p_)
     erros.append(p_)
 
-# 2g. vozes fora: os tres remendos (de fabrica e novos), a tabela de caminhos lida num lugar so (o
-# remendado), e em cada imagem a regiao das vozes dentro dos arquivos C0..E67 do proprio diretorio
-# "tone", com o bloco .vozes gravado e decifrado certo, e o resto do diretorio (index.idx, bipes,
-# entradas) igual ao de fabrica.
+# 2k. a gravacao simulada (scripts/carregador.py, a regra do carregador da secao 50): de cada .anc que pode estar no
+# radio e que o repositorio tem (o de fabrica e o de firmware/releases/), nas 6 imagens, a flash tem de ficar igual a
+# imagem nova. E o que pega, por exemplo, um TEMPRA novo com o mesmo CRC de cabecalho do de antes (que o carregador
+# pularia) ou um codigo fora de uma faixa que ele regrava. A unica diferenca aceita: nas imagens de 256 B, os
+# cabecalhos dos arquivos de dentro do diretorio tone que caem fora da unidade do cabecalho dele, que o carregador nao
+# regrava (0x0000C3B2 so poe a unidade do diretorio; os arquivos que mudaram entram so com os dados). Ali so mudam os
+# do C0 e do C1, e so no CRC: as vozes nao tocam (secao 15), e nada abre esses arquivos.
+import glob
+import carregador
+anteriores = [original] + sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'releases',
+                                                        '*.anc')))
+problemas = []
+for anterior in anteriores:
+    for e in entradas:
+        if e['type'] not in jlfw.FLASH_TYPES:
+            continue
+        velha, _ = carregador.imagem(anterior, e['name'])
+        nova = dados[e['offset']:e['offset'] + e['size']]
+        _, _, diferentes = carregador.grava(velha, nova, chave)
+        if jlfw.enc(nova[:32], 0xFFFF)[0xD] != 0x10:
+            base_n, arqs_n = jlfw.corrente(nova, chave)
+            tone = next(a for a in arqs_n if a['name'] == 'tone')
+            lista = base_n + tone['pos'] + 0x20
+            lista_fim = lista + 0x20 * len(carregador._entradas(nova, chave, base_n, tone['pos'], 'tone'))
+            aceitos = [i for i in diferentes if lista <= i < lista_fim]
+            diferentes = [i for i in diferentes if not lista <= i < lista_fim]
+            if aceitos:
+                print(f"    de {os.path.basename(anterior)}, {e['name']}: {len(aceitos)} B nos cabecalhos de dentro do "
+                      'tone, que o carregador nao regrava (aceitos)')
+        if diferentes:
+            problemas.append(f"de {os.path.basename(anterior)}, {e['name']}: {len(diferentes)} B ficariam diferentes, "
+                             f"o primeiro em {diferentes[0]:#x}")
+print(f'2k. gravacao simulada pela regra do carregador, de {", ".join(os.path.basename(a) for a in anteriores)}, nas '
+      '6 imagens: a flash fica igual a imagem nova: ' + ('ok' if not problemas else 'FALHOU'))
+for p_ in problemas:
+    print('    ' + p_)
+    erros.append(p_)
+
+# 2g. vozes fora: os tres remendos (de fabrica e novos), a tabela de caminhos lida num lugar so (o remendado), e o
+# diretorio "tone" igual ao de fabrica nas 6 imagens. Da v33 a v186 o codigo do espectro morava nos dados do C0 e do C1
+# (o carregador recusa a imagem que muda mais arquivos de voz, v35); desde a v187 ele esta no TEMPRA, e as vozes voltam
+# a ser as de fabrica (num radio que tinha o espectro ali, o carregador regrava o C0 e o C1 com os dados de fabrica).
 problemas = []
 for sitio, antes, depois, oque in montar.VOZES_REMENDOS:
     o = sitio - montar.BASE_APP
@@ -309,53 +367,15 @@ for e in entradas:
     v = next(x for x in entradas_velhas if x['name'] == e['name'])
     img = dados[e['offset']:e['offset'] + e['size']]
     velha = dados_velhos[v['offset']:v['offset'] + v['size']]
-    _, base, sub = jlfw.app_dir(img, chave)
-    a = next(s for s in sub if s['name'] == 'app.bin')
-    tone = base + a['offset'] + a['size']                       # o diretorio vem logo depois do app.bin
-    cab = jlfw.jlfs_entry(jlfw.sfc(img[tone:tone + 32], chave, tone - base))
-    arquivos = []
-    p = tone + 32
-    while True:
-        x = jlfw.jlfs_entry(jlfw.sfc(img[p:p + 32], chave, p - base))
-        if not x['ok']:
-            break
-        arquivos.append(x)
-        p += 32
-    vozes_arq = [x for x in arquivos if x['name'][:1] in 'CE' and x['name'][1:2].isdigit()]
-    ini = tone + min(x['offset'] for x in vozes_arq)
-    fim = tone + max(x['offset'] + x['size'] for x in vozes_arq)
-    em_ini = montar.VOZES - montar.BASE_APP + base + 0x100
-    em_fim = montar.VOZES_FIM - montar.BASE_APP + base + 0x100
-    if cab['name'] != 'tone' or len(vozes_arq) != 118 or not (ini <= em_ini and em_fim <= fim):
-        problemas.append(f"{e['name']}: regiao {em_ini:#x}..{em_fim:#x} fora das vozes {ini:#x}..{fim:#x}")
-    if jlfw.sfc(img[em_ini:em_ini + len(vozes)], chave, em_ini - base) != vozes:
-        problemas.append(f"{e['name']}: bloco .vozes ausente ou diferente")
-    # os dados dos arquivos fora do bloco .vozes iguais aos de fabrica; nas entradas, tudo menos os
-    # CRCs (offset, tamanho, atributo, nome); e todo CRC do diretorio conferindo com o conteudo, para
-    # a atualizacao regravar o que mudou
-    _, cab_v, arq_v = jlfw.tone_dir(velha, chave)
-    _, cab_n, arq_n = jlfw.tone_dir(img, chave)
-    fim_dir = tone + cab['size']
-    fim_ent = tone + 32 + 32 * len(arq_n)
-    if (img[fim_ent:em_ini] != velha[fim_ent:em_ini]
-            or img[em_ini + len(vozes):fim_dir] != velha[em_ini + len(vozes):fim_dir]):
-        problemas.append(f"{e['name']}: dados do diretorio tone mudaram fora do bloco .vozes")
-    chaves = ('offset', 'size', 'attr', 'name')
-    if ([tuple(x[k] for k in chaves) for x in arq_n] != [tuple(x[k] for k in chaves) for x in arq_v]
-            or tuple(cab_n[k] for k in chaves) != tuple(cab_v[k] for k in chaves)):
-        problemas.append(f"{e['name']}: entradas do diretorio tone mudaram alem dos CRCs")
-    ruins = [x['name'] for x in arq_n
-             if jlfw.crc16(jlfw.sfc(img[tone + x['offset']:tone + x['offset'] + x['size']], chave,
-                                    tone + x['offset'] - base)) != x['crc']]
-    if ruins or jlfw.crc16(jlfw.sfc(img[tone + 32:fim_dir], chave, tone + 32 - base)) != cab_n['crc']:
-        problemas.append(f"{e['name']}: CRC que nao confere no diretorio tone: {ruins or 'o do diretorio'}")
-    mudaram = [x['name'] for x, y in zip(arq_n, arq_v) if x['crc'] != y['crc']]
-if not set(mudaram) <= {'C0.wtg', 'C1.wtg'}:
-    problemas.append(f'mudam arquivos de voz alem do C0 e do C1 ({", ".join(mudaram)}): o carregador recusa')
-print(f'2g. vozes fora: {len(montar.VOZES_REMENDOS)} remendos, tabela lida so no remendado, bloco .vozes '
-      f'({len(vozes)} B) dentro das vozes nas {len(imagens)} imagens, CRCs do diretorio tone conferindo, '
-      f'mudando so o C0 e o C1 (mudaram: {", ".join(mudaram)} e o do diretorio): '
-      + ('ok' if not problemas else 'FALHOU'))
+    base_n, arqs_n = jlfw.corrente(img, chave)
+    base_v, arqs_v = jlfw.corrente(velha, chave)
+    tn = next(a for a in arqs_n if a['name'] == 'tone')
+    tv = next(a for a in arqs_v if a['name'] == 'tone')
+    if (tn['pos'] != tv['pos'] or img[base_n + tn['pos']:base_n + tn['pos'] + tn['size']]
+            != velha[base_v + tv['pos']:base_v + tv['pos'] + tv['size']]):
+        problemas.append(f"{e['name']}: o diretorio tone nao e o de fabrica")
+print(f'2g. vozes fora: {len(montar.VOZES_REMENDOS)} remendos, tabela lida so no remendado, diretorio tone igual ao '
+      f'de fabrica nas {len(imagens)} imagens: ' + ('ok' if not problemas else 'FALHOU'))
 for p_ in problemas:
     print('    ' + p_)
     erros.append(p_)
@@ -503,20 +523,6 @@ for p_ in problemas[:20]:
     print('    ' + p_)
 erros += problemas
 
-# 2i. o carimbo do fim (v47): o carimbo_fim tem o CRC16 do .text gravado no fim da imagem e mora dentro
-# do app.bin, que o CRC do app_area_head cobre. O carregador de atualizacao so regrava o que tem CRC
-# novo, e nenhum CRC de dentro da imagem cobre o fim: sem o carimbo, a versao que so muda o fim e
-# recusada (a v46, por cima da v45, parou nos 5% como a v34 gravada por cima dela mesma).
-simbolos = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'build', 'simbolos.txt')
-carimbo = next((int(p[0], 16) for p in map(str.split, open(simbolos)) if p[-1:] == ['carimbo_fim']), None)
-o = None if carimbo is None else carimbo - montar.BASE_APP
-ok = (o is not None and carimbo % 2 == 0 and montar.LIVRE <= carimbo < montar.LIVRE_FIM
-      and 0 <= o and o + 2 <= len(app) and struct.unpack_from('<H', app, o)[0] == jlfw.crc16(blob))
-print(f'2i. carimbo do fim em {carimbo or 0:#x}, dentro do app.bin ({len(app)} B): '
-      f'crc16 do .text = {jlfw.crc16(blob):#06x}: ' + ('ok' if ok else 'FALHOU'))
-if not ok:
-    erros.append('carimbo do fim ausente, fora do app.bin ou diferente do CRC16 do .text')
-
 # 3. a copia da tabela: nenhum item de fabrica perdido e os dos bancos no lugar certo
 T = montar.TAM_ITEM
 velha = app_velho[montar.TABELA - montar.BASE_APP:]
@@ -558,14 +564,16 @@ posicao = {(struct.unpack_from('<I', tabela_esperada, o + montar.CAMPO['nome'])[
 for quem in montar.ordem_da_copia():
     if isinstance(quem, int):
         continue
-    pos = posicao.get((montar.S[quem['titulo']], montar.S[quem['set']]), 0)
+    molde = velha[quem['molde'] * T:(quem['molde'] + 1) * T]
+    # get e set nulos (v187, o MEMORY no molde do VERSION, que nao tem): os do molde
+    rotina = lambda c: montar.S[quem[c]] if quem[c] else struct.unpack_from('<I', molde, montar.CAMPO[c])[0]
+    pos = posicao.get((montar.S[quem['titulo']], rotina('set')), 0)
     o = pos * T
     flags = tabela_esperada[o]
     maximo = struct.unpack_from('<H', tabela_esperada, o + 1)[0]
-    molde = velha[quem['molde'] * T:(quem['molde'] + 1) * T]
     nomes = ('get', 'set', 'nome', 'nome_cn', 'exibe', 'opcoes_cn')
     campos = {c: struct.unpack_from('<I', tabela_esperada, o + montar.CAMPO[c])[0] for c in nomes}
-    esperado = {'get': montar.S[quem['get']], 'set': montar.S[quem['set']],
+    esperado = {'get': rotina('get'), 'set': rotina('set'),
                 'nome': montar.S[quem['titulo']], 'nome_cn': montar.S[quem['titulo']]}
     # exibir e opcoes em chines: as nossas, ou as do molde (o MDF-C usa as do MDF-A)
     for c in ('exibe', 'opcoes_cn'):
@@ -584,8 +592,10 @@ for quem in montar.ordem_da_copia():
 # item de fabrica que fica e cada um dos nossos aparece uma vez so, dentro de um grupo; grupos e itens
 # em ordem alfabetica; o grupo e uma lista sem get nem set cujas opcoes sao os nomes dos itens dele.
 def gravado(endereco, n):
-    o = endereco - montar.BASE_APP
-    return bytes(app[o:o + n])
+    """O que a flash.bin montada tem no endereco de execucao, decifrado: o app.bin ou, desde a v187, o TEMPRA."""
+    _, img, base = imagens[0]
+    pos = endereco - montar.BASE_APP + base + 0x100
+    return jlfw.sfc(img[pos:pos + n], chave, pos - base)
 
 
 tab = gravado(montar.S[montar.TABELA_SIMBOLO], montar.MENU_VAGAS * T)
@@ -640,7 +650,10 @@ if nomes_grupos != sorted(nomes_grupos):
 certos = [com_mudancas(i) for i in esperados] + [tabela_esperada[o_ * T:(o_ + 1) * T]
                                                   for q in montar.ordem_da_copia() if isinstance(q, dict)
                                                   for o_ in [posicao.get((montar.S[q['titulo']],
-                                                                          montar.S[q['set']]), 0)]]
+                                                                          montar.S[q['set']] if q['set'] else
+                                                                          struct.unpack_from('<I', velha,
+                                                                              q['molde'] * T + montar.CAMPO['set'])[0]),
+                                                                         0)]]
 if sorted(vistos) != sorted(certos):
     problemas.append('os itens dos grupos nao sao, uma vez cada, os de fabrica que ficam e os nossos')
 if any(tab[p * T:]):
@@ -889,10 +902,7 @@ for linha in desmontado:
         estranhas.append(f'{onde:#x} {m.group(3)} {alvo} (por registrador)')
         continue
     destino = onde + tam + int(alvo)
-    if not nas_vozes(onde) and nas_vozes(destino):
-        estranhas.append(f'{onde:#x} {m.group(3)} -> {destino:#x} (de fora do .vozes para o .vozes)')
-        continue
-    if (no_texto(destino) or nas_vozes(destino) or na_livre(destino) or nos_caminhos(destino)
+    if (no_texto(destino) or na_livre(destino) or nos_caminhos(destino)
             or (na_livre(onde) and destino in voltas)):
         continue
     if destino in declaradas:
@@ -900,7 +910,7 @@ for linha in desmontado:
     else:
         estranhas.append(f'{onde:#x} {m.group(3)} -> {destino:#x} (fora do codigo e nao declarado)')
 print(f'4g. chamadas ao firmware: {sum(usadas.values())}, todas para enderecos declarados '
-      f'({len(usadas)} rotinas), nenhuma de fora do .vozes para ele: ' + ('ok' if not estranhas else 'FALHOU'))
+      f'({len(usadas)} rotinas): ' + ('ok' if not estranhas else 'FALHOU'))
 for e in estranhas:
     print('    ' + e)
     erros.append('chamada com destino nao conferido: ' + e)

@@ -201,7 +201,67 @@ def refaz_crcs_tone(img, chipkey):
     return mudou
 
 
-def repack(src, new_app, dst, blob=None, overwrite=()):
+def corrente(img, chipkey):
+    """A corrente de arquivos da area do app, como o carregador (0x0000C136) e o sdfile do programa (0x01E1352E) a
+    andam: o cabecalho JLFS em app_dir + pos, o proximo em pos + tamanho, ate o que tem os bytes 14-15 diferentes de
+    zero (a marca de fim). Devolve (base do app_dir, [arquivos com 'pos' e 'ultimo'])."""
+    _, base, _ = app_dir(img, chipkey)
+    pos, arquivos = 0, []
+    while True:
+        raw = sfc(img[base + pos:base + pos + 32], chipkey, pos)
+        x = jlfs_entry(raw)
+        if not x['ok']:
+            raise SystemExit(f'corrente: cabecalho invalido em app_dir + {pos:#x}')
+        arquivos.append(dict(x, pos=pos, ultimo=struct.unpack_from('<H', raw, 14)[0]))
+        if arquivos[-1]['ultimo']:
+            return base, arquivos
+        pos += x['size']
+
+
+def dados_de(img, chipkey, base, arq):
+    """Os dados de um arquivo da corrente, decifrados (depois do cabecalho, a partir do campo offset)."""
+    ini = arq['pos'] + arq['offset']
+    return sfc(img[base + ini:base + arq['pos'] + arq['size']], chipkey, ini)
+
+
+TEMPRA = b'TEMPRA'
+
+
+def insere_tempra(img, chipkey, dados, cresce):
+    """O arquivo TEMPRA (v187) na corrente, entre o cfg_tool.bin e o eq_cfg_hw.bin, que vai para depois dele com os
+    mesmos bytes (cifrados no lugar novo); a imagem cresce `cresce` bytes e o resto fica apagado. O carregador regrava
+    o arquivo inteiro quando o CRC dele muda, e tudo dali ao fim da imagem quando o tamanho muda (de uma imagem sem
+    ele: no lugar do eq_cfg_hw.bin passa a haver outro tamanho). docs/engenharia-reversa.md, secoes 50 e 51."""
+    base, arqs = corrente(img, chipkey)
+    if [a['name'] for a in arqs] != ['app_area_head', 'tone', 'cfg_tool.bin', 'eq_cfg_hw.bin']:
+        raise SystemExit(f"corrente inesperada: {[a['name'] for a in arqs]}")
+    for a in arqs[2:]:      # a regra do CRC dos dados, conferida nos dois arquivos de fabrica antes de usar
+        if a['offset'] != 0x20 or crc16(dados_de(img, chipkey, base, a)) != a['crc']:
+            raise SystemExit(f"{a['name']}: o CRC dos dados nao segue a regra")
+    eq = arqs[-1]
+    p = eq['pos']
+    fim_eq = base + p + eq['size']
+    if any(b != 0xFF for b in img[fim_eq:]):
+        raise SystemExit('ha dados depois do eq_cfg_hw.bin na imagem de origem')
+    cab = bytearray(32)
+    struct.pack_into('<HIIB', cab, 2, crc16(dados), 0x20, 32 + len(dados), 0x82)
+    cab[13] = 0xFF          # como no cfg_tool.bin e no eq_cfg_hw.bin; 14-15 em zero: nao e o ultimo
+    cab[16:16 + len(TEMPRA)] = TEMPRA     # sem ponto: a busca do programa separa os arquivos pela extensao
+    struct.pack_into('<H', cab, 0, crc16(cab[2:32]))
+    s = 32 + len(dados)
+    eq_claro = sfc(img[base + p:fim_eq], chipkey, p)
+    novo = bytearray(img[:base + p]) + sfc(bytes(cab) + dados, chipkey, p) + sfc(eq_claro, chipkey, p + s)
+    total = len(img) + cresce
+    if len(novo) > total - 32:
+        raise SystemExit(f'o TEMPRA nao cabe: {len(novo):#x} > {total - 32:#x}')
+    return novo + b'\xff' * (total - len(novo))
+
+
+def alinhado32(n):
+    return (n + 31) & ~31
+
+
+def repack(src, new_app, dst, blob=None, overwrite=(), tempra=None):
     """Troca o app.bin em todas as imagens de flash e recalcula todos os CRCs.
 
     blob = (endereco, bytes) ou uma lista desses pares: grava tambem blocos no espaco livre do fim
@@ -223,6 +283,8 @@ def repack(src, new_app, dst, blob=None, overwrite=()):
         if e['type'] not in FLASH_TYPES:
             continue
         img = bytearray(data[e['offset']:e['offset'] + e['size']])
+        if tempra is not None:
+            img = insere_tempra(img, chipkey, *tempra)
         _, base, sub = app_dir(img, chipkey)
         head = next(s for s in sub if s['name'] == 'app_area_head')
         app = next(s for s in sub if s['name'] == 'app.bin')
@@ -262,12 +324,40 @@ def repack(src, new_app, dst, blob=None, overwrite=()):
         if overwrite:
             refaz_crcs_tone(img, chipkey)
 
-        data[e['offset']:e['offset'] + e['size']] = img
+        e['novo'] = bytes(img)
         struct.pack_into('<H', e['plain'], 4, crc16(img))
 
+    # O UFW de novo, com as entradas uma atras da outra como a ferramenta da JieLi as poe (cada uma no deslocamento
+    # da anterior + o tamanho dela alinhado a 32, conferido no de origem), porque as imagens podem ter crescido (v187).
+    # As entradas fora das imagens que vao cifradas pelo SFC (isd_config.ini, script.ver, blimit.bin) se cifram de
+    # novo no deslocamento novo; o enchimento ate o alinhamento vai como veio (nao e zero nem segue regra conhecida,
+    # e nada o le). Sem crescimento, o arquivo sai byte a byte o de antes.
+    pos = 0x40 + len(entries) * 0x50
+    for e in entries:
+        if e['offset'] != pos or struct.unpack_from('<I', e['plain'], 16)[0] != alinhado32(e['size']):
+            raise SystemExit(f"{e['name']}: deslocamento ou tamanho alinhado fora da regra")
+        pos += alinhado32(e['size'])
+    corpo = bytearray()
+    novo_off = 0x40 + len(entries) * 0x50
+    for e in entries:
+        velho = data[e['offset']:e['offset'] + e['size']]
+        if e['type'] in FLASH_TYPES:
+            b = e['novo']
+        elif e['size'] == 0 or crc16(velho) == e['crc']:
+            b = velho
+        else:
+            b = sfc(sfc(velho, chipkey, e['offset']), chipkey, novo_off)
+        enchimento = data[e['offset'] + e['size']:e['offset'] + alinhado32(e['size'])]
+        if alinhado32(len(b)) - len(b) != len(enchimento):
+            raise SystemExit(f"{e['name']}: o enchimento mudaria de tamanho")
+        struct.pack_into('<III', e['plain'], 8, novo_off, len(b), alinhado32(len(b)))
+        corpo += b + enchimento
+        novo_off += alinhado32(len(b))
+    data = bytearray(0x40 + len(entries) * 0x50) + corpo
     for e in entries:
         data[0x40 + e['index'] * 0x50:0x40 + (e['index'] + 1) * 0x50] = enc(bytes(e['plain']), 0xFFFF)
     hdr = bytearray(hdr)
+    struct.pack_into('<I', hdr, 4, len(data))      # o tamanho do arquivo inteiro
     struct.pack_into('<H', hdr, 2, crc16(data[0x40:0x40 + len(entries) * 0x50]))
     struct.pack_into('<H', hdr, 0, crc16(hdr[2:0x40]))
     data[:0x40] = enc(bytes(hdr), 0xFFFF)
