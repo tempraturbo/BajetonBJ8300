@@ -5,6 +5,17 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link 1.6 — 01/12 — o .anc maior da V4.6T e o logo
+
+O `.anc` da V4.6T é maior que os 4.063.840 B de antes, porque traz o arquivo TEMPRA, e o Tempra Link 1.5 o recusaria.
+O 1.6 aceita o tamanho de fábrica ou maior, em passos de 6 x 4 KB (as 6 imagens crescem juntas), até 53 setores. O
+resto da conferência fica como era. A faixa vai até a V4.6T. Na página do logo, o texto diz que a V4.6T grava o logo
+pelo cabo, e o aviso de quando o rádio não guardou o logo diz que só a V4.6T ou mais nova grava. O exe:
+`TempraLink-BJ8300.exe`, sha256 `8c34ddcc4d41beed4e722837139251a10d6c5008b2ddb90711fe902c08ef6f2d`.
+
+Testado no PC: os testes do Tempra Link (os novos do tamanho do `.anc` e o do `.anc` do build, que confere com 4.112.992
+B), a conferência pelo driver do CHIRP e o layout nas cinco escalas. Não testado no rádio.
+
 ## v187 — 01/12 — o espaço da flash aberto, o logo pelo cabo e o SYSTEM > MEMORY (a V4.6T, em teste)
 
 O código novo passa a morar no arquivo TEMPRA, que o montador põe na corrente de arquivos da área do app, entre o

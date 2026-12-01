@@ -222,7 +222,7 @@ type
 
 function BlocosDaLeitura: Integer;
 // O logo de abertura (Logo.pas): a leitura e a gravação, conferida lendo de volta (o firmware que não grava o logo pelo
-// cabo responde o ACK do mesmo jeito).
+// cabo, o de antes da V4.6T, responde o ACK do mesmo jeito; gravar o logo que já está nele passa sem gravar nada).
 function LeLogo(C: TCaboBJ): TBytes;
 procedure GravaLogo(C: TCaboBJ; const Dados: TBytes);
 function Soma(const B: TBytes; N: Integer): Word;
@@ -388,9 +388,9 @@ begin
   end;
   Lido := C.Le(LOGO_ENDERECO, LOGO_TAMANHO);
   if not CompareMem(@Lido[0], @Dados[0], LOGO_TAMANHO) then
-    raise EFalha.Create(Tr('O rádio não guardou o logo: este firmware ainda não grava o logo pelo cabo.',
-                           'The radio did not keep the logo: this firmware does not write the logo over the cable ' +
-                           'yet.'));
+    raise EFalha.Create(Tr('O rádio não guardou o logo: este firmware não grava o logo pelo cabo (só a V4.6T ou ' +
+                           'mais nova grava).', 'The radio did not keep the logo: this firmware does not write the ' +
+                           'logo over the cable (only V4.6T or newer does).'));
 end;
 
 // a soma dos registros (soma_de, bancos.c): começa em 0x1234 e anda um bit a cada byte

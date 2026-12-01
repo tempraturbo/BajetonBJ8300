@@ -5,6 +5,17 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link 1.6 — Dec 1 — V4.6T's larger .anc and the logo
+
+V4.6T's `.anc` is larger than the 4,063,840 B of before, because it carries the TEMPRA file, and Tempra Link 1.5 would
+refuse it. 1.6 takes the stock size or larger, in steps of 6 x 4 KB (the 6 images grow together), up to 53 sectors. The
+rest of the check stays as it was. The range goes up to V4.6T. On the logo page, the text says V4.6T writes the logo
+over the cable, and the warning for when the radio did not keep the logo says only V4.6T or newer writes it. The exe:
+`TempraLink-BJ8300.exe`, sha256 `8c34ddcc4d41beed4e722837139251a10d6c5008b2ddb90711fe902c08ef6f2d`.
+
+Tested on the PC: Tempra Link's tests (the new ones for the `.anc` size and the one for the build's `.anc`, which checks
+out at 4,112,992 B), the check through the CHIRP driver and the layout at the five scales. Not tested on the radio.
+
 ## v187 — Dec 1 — the flash room opened, the logo over the cable and SYSTEM > MEMORY (V4.6T, in testing)
 
 The new code now lives in the TEMPRA file, which the assembler puts in the app area's file chain, between

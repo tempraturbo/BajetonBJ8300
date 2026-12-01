@@ -4153,7 +4153,10 @@ lines. The engine calls `memoria_exibe` once per line, with its number in `h[0x1
 | `DATA 1MB FREE 312K` | the size of the data chip and what section 3's map leaves free | the size by mirroring: on a 1 MB chip, `0x10F000` returns the same as `0xF000`, the factory calibration, which is never erased; the free room is the map's, not a reading |
 | `RAM 208K USED 125K` | the processor's RAM and what the firmware uses | the 208 KB of the BR23 family (kagaimiq) and section 1's 125 KB, fixed |
 
-**Tempra Link and CHIRP.** Both ranges go up to V4.6T.
+**Tempra Link 1.6.** V4.6T's `.anc` is larger than the 4,063,840 B of before, and 1.5 would refuse it. `ConfereAnc` now
+takes the stock size or larger, in steps of 6 × 4 KB (the 6 images grow together), up to 53 sectors
+(`TamanhoAncValido`). The rest of the check (the KDH layer, the CRCs, the 6 images, the BJ-8300 mark and the version)
+stays as it was. The range goes up to V4.6T, and the CHIRP driver's too.
 
 Tested on the PC: the build and its checks, the stack in the three roots, the firmware tests, the CHIRP driver's and
 Tempra Link's. On the radio, v187 has not been tested yet.

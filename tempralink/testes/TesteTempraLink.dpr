@@ -2273,6 +2273,19 @@ begin
   end;
   Confere(ConfereAnc(Copy(Rel, 0, Length(Rel) - 1), X) <> '', 'gravador: um byte a menos é recusado');
   Confere(ConfereAnc(nil, X) <> '', 'gravador: o arquivo vazio é recusado');
+  // V4.6T: o .anc cresce de 6 x 4 KB em 6 x 4 KB (o arquivo TEMPRA), até 53 setores
+  Confere(TamanhoAncValido(TAMANHO_ANC) and TamanhoAncValido(TAMANHO_ANC + PASSO_ANC) and
+          TamanhoAncValido(TAMANHO_ANC + SETORES_TEMPRA * PASSO_ANC),
+          'gravador: o tamanho de fábrica e os maiores em passos de 6 x 4 KB, até 53 setores, valem');
+  Confere(not TamanhoAncValido(TAMANHO_ANC - 1) and not TamanhoAncValido(TAMANHO_ANC + 1) and
+          not TamanhoAncValido(TAMANHO_ANC + 4096) and not TamanhoAncValido(TAMANHO_ANC + (SETORES_TEMPRA + 1) * PASSO_ANC),
+          'gravador: o menor, o de passo errado e o de mais de 53 setores são recusados');
+  if FileExists(TPath.Combine(Pasta, '..\firmware\build\BJ8300_BANK.anc')) then
+  begin
+    B := TFile.ReadAllBytes(TPath.Combine(Pasta, '..\firmware\build\BJ8300_BANK.anc'));
+    Confere((ConfereAnc(B, X) = '') and (Length(B) > TAMANHO_ANC) and (X.Versao = FAIXA.Maxima),
+            Format('gravador: o .anc do build (%s, %d bytes, com o TEMPRA) confere', [X.Versao, Length(B)]));
+  end;
 
   Confere(Grava(nil, False, R, Porta) = '', 'gravador: a gravação inteira termina');
   Confere(R.Erros.Count = 0, 'gravador: o rádio não viu nada fora do protocolo ' + R.Erros.CommaText);

@@ -24,7 +24,8 @@
   arquivo, que é a conta do andamento do BinTalk). Sem um pacote certo em 2 s, o último pacote vai de novo, até 5
   vezes; depois disso, a gravação falhou, e o rádio volta a esperar no modo UPDATE.
 
-  Antes de gravar, o ConfereAnc confere o arquivo inteiro, como o jlfw.py do repositório: o tamanho do .anc do BJ-8300,
+  Antes de gravar, o ConfereAnc confere o arquivo inteiro, como o jlfw.py do repositório: o tamanho do .anc do BJ-8300
+  (o de fábrica, ou, desde a V4.6T, maior em passos de 6 x 4 KB: as 6 imagens crescem o arquivo TEMPRA, de 4 KB em 4 KB),
   a camada KDH, o cabeçalho UFW e a tabela de entradas com os CRCs deles, o CRC de cada entrada (as 6 imagens de flash
   em claro, as outras em SFC com a chave do chip), e no app.bin a marca do hardware do BJ-8300 (V01T32) e a versão. O
   de fábrica (V0.12) passa igual. }
@@ -35,7 +36,9 @@ uses
   System.SysUtils, Winapi.Windows, Transporte;
 
 const
-  TAMANHO_ANC = 4063840;      // o .anc do BJ-8300, o de fábrica e os deste projeto (o build exige o tamanho de fábrica)
+  TAMANHO_ANC = 4063840;      // o .anc do BJ-8300, o de fábrica e os deste projeto até a V4.5T
+  PASSO_ANC = 6 * 4096;       // desde a V4.6T as 6 imagens crescem o arquivo TEMPRA, de 4 KB em 4 KB
+  SETORES_TEMPRA = 53;        // o máximo: a imagem termina onde a VM começa (docs/engenharia-reversa.md, seção 50)
   VELOCIDADE_INICIO = 9600;
   VELOCIDADE_TROCA = 10000;
   VELOCIDADE_TRABALHO = 115200;
@@ -91,6 +94,8 @@ function Crc16(const B: TBytes; Inicio, N: Integer): Word;
 function Empacota(const Carga: TBytes): TBytes;
 // A camada KDH do .anc: tira e põe (é a mesma conta, BootHelper.Decrypt).
 procedure Kdh(var B: TBytes);
+// O tamanho de um .anc do BJ-8300 (o de fábrica, ou maior em passos de PASSO_ANC, V4.6T).
+function TamanhoAncValido(N: Int64): Boolean;
 // '' quando o arquivo é um .anc do BJ-8300 inteiro; senão, o que está errado.
 function ConfereAnc(const Dados: TBytes; out A: TAnc): string;
 
@@ -336,6 +341,12 @@ begin
   Result := False;
 end;
 
+// O tamanho de um .anc do BJ-8300: o de fábrica, ou maior em passos de PASSO_ANC até SETORES_TEMPRA deles (V4.6T).
+function TamanhoAncValido(N: Int64): Boolean;
+begin
+  Result := (N >= TAMANHO_ANC) and (N <= TAMANHO_ANC + SETORES_TEMPRA * PASSO_ANC) and ((N - TAMANHO_ANC) mod PASSO_ANC = 0);
+end;
+
 function ConfereAnc(const Dados: TBytes; out A: TAnc): string;
 const
   IMAGENS = [$00, $20, $21, $22, $23, $24];  // as 6 imagens de flash, em claro dentro do UFW
@@ -350,10 +361,11 @@ var
   TemChave: Boolean;
 begin
   A := Default(TAnc);
-  if Length(Dados) <> TAMANHO_ANC then
-    Exit(Format(Tr('Não é um firmware do BJ-8300: o arquivo tem %d bytes, e o .anc do BJ-8300 tem %d.',
-                   'Not a BJ-8300 firmware: the file has %d bytes, and the BJ-8300 .anc has %d.'),
-                [Length(Dados), TAMANHO_ANC]));
+  if not TamanhoAncValido(Length(Dados)) then
+    Exit(Format(Tr('Não é um firmware do BJ-8300: o arquivo tem %d bytes, e o .anc do BJ-8300 tem %d, ou mais, em ' +
+                   'passos de %d até %d.', 'Not a BJ-8300 firmware: the file has %d bytes, and the BJ-8300 .anc has %d, or more, in ' +
+                   'steps of %d up to %d.'),
+                [Length(Dados), TAMANHO_ANC, PASSO_ANC, TAMANHO_ANC + SETORES_TEMPRA * PASSO_ANC]));
   A.Claro := Copy(Dados);
   Kdh(A.Claro);
 

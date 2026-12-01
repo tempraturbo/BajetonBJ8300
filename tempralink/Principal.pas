@@ -18,7 +18,7 @@ uses
   TelaBJ, EditorRoger, GravadorBJ, Atualizacao, Compatibilidade;
 
 const
-  VERSAO_TEMPRA_LINK = '1.5';  // a mesma do Recursos.rc e a do nome do .exe nos releases (TempraLink-BJ8300_v1.5.exe)
+  VERSAO_TEMPRA_LINK = '1.6';  // a mesma do Recursos.rc e a do nome do .exe nos releases (TempraLink-BJ8300_v1.6.exe)
 
 type
   TFim = (fOk, fCancelado, fFalha, fSemRadio, fConflito, fIncompativel, fErro);
@@ -908,11 +908,11 @@ begin
   LabelLogoInfo.Caption := Tr('Escolha uma imagem, ou leia o logo que está no rádio.',
                               'Choose an image, or read the logo that is on the radio.');
   LabelLogoPassos.Caption := Tr(
-    'Ler do rádio traz o logo que está nele (160 x 138), para ver ou salvar em PNG. O firmware TEMPRA ainda não grava ' +
-    'o logo pelo cabo: o Tempra Link confere lendo de volta e avisa. Imagens de 160 x 138 vão como estão; as outras se ' +
+    'Ler do rádio traz o logo que está nele (160 x 138), para ver ou salvar em PNG. O firmware TEMPRA grava o logo ' +
+    'pelo cabo desde a V4.6T, e o Tempra Link confere lendo de volta. Imagens de 160 x 138 vão como estão; as outras se ' +
     'ajustam.',
-    'Read from radio brings the logo it has (160 x 138), to view or save as PNG. The TEMPRA firmware does not write ' +
-    'the logo over the cable yet: Tempra Link checks by reading back and says so. 160 x 138 images go as they are; ' +
+    'Read from radio brings the logo it has (160 x 138), to view or save as PNG. The TEMPRA firmware writes the logo ' +
+    'over the cable since V4.6T, and Tempra Link checks by reading back. 160 x 138 images go as they are; ' +
     'others are fitted.');
   DialogoImagem.Filter := Tr('Imagens|*.png;*.jpg;*.jpeg;*.bmp;*.gif|Todos os arquivos (*.*)|*.*',
                              'Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif|All files (*.*)|*.*');
@@ -4324,10 +4324,11 @@ begin
   Dados := nil;
   try
     // o que não tem o tamanho do .anc nem se lê
-    if TFile.GetSize(Caminho) <> TAMANHO_ANC then
-      Erro := Format(Tr('Não é um firmware do BJ-8300: o arquivo tem %d bytes, e o .anc do BJ-8300 tem %d.',
-                        'Not a BJ-8300 firmware: the file has %d bytes, and the BJ-8300 .anc has %d.'),
-                     [TFile.GetSize(Caminho), TAMANHO_ANC])
+    if not TamanhoAncValido(TFile.GetSize(Caminho)) then
+      Erro := Format(Tr('Não é um firmware do BJ-8300: o arquivo tem %d bytes, e o .anc do BJ-8300 tem %d, ou mais, ' +
+                        'em passos de %d até %d.', 'Not a BJ-8300 firmware: the file has %d bytes, and the BJ-8300 .anc has %d, ' +
+                        'or more, in steps of %d up to %d.'),
+                     [TFile.GetSize(Caminho), TAMANHO_ANC, PASSO_ANC, TAMANHO_ANC + SETORES_TEMPRA * PASSO_ANC])
     else
     begin
       Dados := TFile.ReadAllBytes(Caminho);

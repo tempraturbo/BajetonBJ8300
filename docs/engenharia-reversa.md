@@ -4076,7 +4076,10 @@ três linhas. O motor chama o `memoria_exibe` uma vez por linha, com o número d
 | `DATA 1MB FREE 312K` | o tamanho do chip de dados e o que o mapa da seção 3 deixa livre | o tamanho pelo espelho: num chip de 1 MB, `0x10F000` devolve o mesmo que `0xF000`, a calibração de fábrica, que nunca está apagada; o livre é o do mapa, e não uma leitura |
 | `RAM 208K USED 125K` | a RAM do processador e o que o firmware usa | os 208 KB da família BR23 (kagaimiq) e os 125 KB da seção 1, fixos |
 
-**Tempra Link e CHIRP.** A faixa dos dois vai até a V4.6T.
+**Tempra Link 1.6.** O `.anc` da V4.6T é maior que os 4.063.840 B de antes, e o 1.5 o recusaria. O `ConfereAnc` passa
+a aceitar o tamanho de fábrica ou maior, em passos de 6 × 4 KB (as 6 imagens crescem juntas), até 53 setores
+(`TamanhoAncValido`). O resto da conferência (a camada KDH, os CRCs, as 6 imagens, a marca do BJ-8300 e a versão) fica
+como era. A faixa vai até a V4.6T, e o driver do CHIRP também.
 
 Testado no PC: o build e as conferências, a pilha nas três raízes, os testes do firmware, os do driver do CHIRP e os do
 Tempra Link. No rádio, a v187 ainda não foi testada.
