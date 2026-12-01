@@ -5,6 +5,24 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Diagnostic — Dec 1 — the flash room up to the VM (not released)
+
+The owner asked to find out the size of the firmware flash and whether room could be opened in it, as it was full
+(141 B free). The uboot and the flashing loader, which this document took as encrypted with an unknown cipher, can be
+read: the uboot has its header and body encrypted separately with the usual key, and the loader uses the CrcDecode
+cipher. Out of them came:
+
+- the loader's rule: it only rewrites the files that changed and the image's last sector;
+- the real cause of v28's boot loop: the new code was no longer in the last sector and was not written;
+- the right place of the VM: it starts at `0xCF000`, and 212 KB fit between the end of the image and it.
+
+The diagnostic, on top of V4.5T, puts a new file in the app area's file chain (where the loader rewrites it), with
+212 KB of test pattern and a routine that runs from there, and shows the result on the Hardware line of
+SYSTEM > VERSION. On the radio: `EXT 211K 1MB`. The 212 KB were written and read back right, code ran from the new
+room, and the flash is 1 MB. `BJ8300_DIAG_FLASH.anc` (outside `firmware/releases/`, and the code outside the
+repository): sha256 `f629bc94e6514e16ff468ee88ea20731dd818239dc14747a74cd7c3f48b6cfcc`.
+[Section 50](reverse-engineering.md#50-the-uboot-the-loader-and-the-room-up-to-the-vm-dec-1-diagnostic).
+
 ## V4.5T — Dec 1 — the QT scan's found tone and Tempra Link at any screen scale
 
 v186 becomes **V4.5T**, at the owner's request: the same code, with the version name (`VERSION` and the cable answer

@@ -22,9 +22,16 @@ Si47xx programming guide are in [`docs/referencias/`](referencias/README.en.md).
 
 There are **two separate memories**, and mixing them up is expensive:
 
-- **Firmware flash** — where the `.anc` is written. This is what limits code size.
+- **Firmware flash (1 MB)** — where the `.anc` is written. This is what limits code size. The size was
+  measured on the radio by the Dec 1 diagnostic, from the JEDEC ID the firmware itself reads at boot
+  ([section 50](#50-the-uboot-the-loader-and-the-room-up-to-the-vm-dec-1-diagnostic)).
 - **Data flash (1 MB)** — channels, settings, boot logo, fonts and the banks. The firmware reaches
   it through `LE_FLASH`/`GRAVA_FLASH`; the PC reaches it over the cable.
+
+The processor's RAM (JieLi's BR23 family) is 208 KB, according to [kagaimiq](https://kagaimiq.github.io/jielie/chips/br23/):
+176 KB of RAM0, 16 KB of RAM1 and 16 KB of instruction cache. At boot the firmware copies 53 KB of code and initial
+values to its start, sets the stack at `0xDCD0` and clears the variables from `0xDD20` to `0x1EE74`; what it uses goes up
+to `0x1F2E8`, about 125 KB.
 
 ## 2. The `.anc` file
 
@@ -325,10 +332,11 @@ bits).
 8. **Growing the image breaks the radio** (v28, boot loop). The 6 images grew 8 KB into the
    unpartitioned range after them, where the disassembly proved nothing in the firmware writes
    ([section 14](#14-internal-flash-partitions-and-who-writes)). The flasher finished
-   successfully, and the radio kept resetting right after the logo. The uboot and the loader use
-   another cipher, and the cause was not proven; the suspect is PRCT, which holds the image size
-   and kept the old one. Since then `2f` requires the stock size and the uboot and the partition
-   table identical.
+   successfully, and the radio kept resetting right after the logo. Since then `2f` requires the stock
+   size and the uboot and the partition table identical. The cause only came out on Dec 1, with the
+   decompiled loader ([section 50](#50-the-uboot-the-loader-and-the-room-up-to-the-vm-dec-1-diagnostic)):
+   it rewrites only the files that changed and the image's last sector, and the new code, no longer in the
+   last sector, was never written. PRCT, the suspect, is only the write protection.
 9. **The update skips a resource file whose CRC did not change** (v30). New data inside a file of
    the `tone` directory, with the old CRC in its entry, never reaches the radio: it keeps the old
    content. `repack` redoes the directory's CRCs (`refaz_crcs_tone`, v32).
@@ -711,22 +719,27 @@ Surveyed on 2026-10-25 from the app directory of each of the 6 images and from t
 
 | Range (`flash.bin`, 1 MB) | What it is |
 |---|---|
-| `0x00A0–0x2088` | uboot (encrypted with a cipher that is not the `enc`/`sfc` one) |
+| `0x00A0–0x2088` | uboot (BANKCB format: header and body encrypted separately with ENC `0xFFFF`, [section 50](#50-the-uboot-the-loader-and-the-room-up-to-the-vm-dec-1-diagnostic)) |
 | `0x2088–0x210D` | embedded `isd_config.ini` (SPI, uboot UART, RESET, EOFFSET) |
 | `0x3000` | app directory (`app_dir_head`) |
 | `0x3100–0x7B1DC` | `app.bin` |
 | `0x7B1DC–0x9886C` | `tone` directory: voices and beeps ([section 15](#15-voices-removed)) |
-| `0x9886C–0x99121` | `cfg_tool.bin` and SDK data |
+| `0x9886C–0x99121` | `cfg_tool.bin` and `eq_cfg_hw.bin` (SDK data) |
 | `0x99121–0x9A000` | erased slack: our code, up to 32 B before the end |
-| `0x9A000–0xD2000` | no partition (~224 KB) |
-| `0xD2000–0xEE000` | VM (the settings) |
-| `0xEF000` and up | BTIF, USER, USERLOGO and `key_mac` (`0xFF000`) |
+| `0x9A000–0xCF000` | no partition (212 KB) |
+| `0xCF000–0xEB000` | VM (the settings) |
+| `0xEC000` and up | BTIF (`0xEC000`), USER (`0xED000`), USERLOGO (`0xF5000`) and `key_mac` (`0xFF000`) |
 
 The other variants follow the same design: the app at `0x2300` (flash2/4/6) and 2 MB flash
 (flash3/4). For the processor, the address is `0x01E00000 + (position − start of app_dir)`, which
-is why it is the same in all 6. The **PRCT** partition has the image's size (0x9A000 or 0x99000:
-the tool's `CODE_LEN`). The last 32 bytes of each image belong to the uboot's `BOOT_START_FIRST`
-marker (documented for the previous family by kagaimiq), and our code ends before them.
+is why it is the same in all 6. The positions of VM, PRCT, BTIF, USER and USERLOGO in the directory table are
+**absolute** (as relative ones, USERLOGO would run past the end of 1 MB and into `key_mac`); until section 50 this
+table put the VM at `0xD2000`. In the variants with an offset the whole image sits 4 KB (flash5/6) or 64 KB
+(flash3/4) further on, and those positions with it. The **PRCT** partition has the image's size (0x9A000 or 0x99000:
+the tool's `CODE_LEN`): it is the code area's write protection, which the factory tool applies (`PRCT_OPT=2`,
+"protect the region when flashing", in [JieLi's documentation](https://doc.zh-jieli.com/Tools/zh-cn/dev_tools/toolchains/ini_cfg.html)).
+The last 32 bytes of each image belong to the uboot's `BOOT_START_FIRST` marker (documented for the previous family
+by kagaimiq), and our code ends before them.
 
 **Who writes to the internal flash.** Every call of the write primitives (`0x01E37A9A`, and
 `0x01E37A28` directly) lands in:
@@ -743,13 +756,15 @@ marker (documented for the previous family by kagaimiq), and our code ends befor
 - the generic file write (`0x01E13492`): only inside the open partition.
 
 Nothing writes to the unpartitioned range — and **still, growing the image into it broke the
-radio** (v28): what the uboot and the loader do with the image size does not show in the app's
-disassembly. The image sizes and the partition table stay as JieLi made them (`2f`).
+radio** (v28). The cause came out of the decompiled loader ([section 50](#50-the-uboot-the-loader-and-the-room-up-to-the-vm-dec-1-diagnostic)):
+it only rewrites what changed, and v28's new code was never written. The image sizes and the partition table stay as
+JieLi made them (`2f`); the room up to the VM opens through a new file in the chain, as section 50 shows.
 
 **The loader refuses too much change in the voices (v35).** When flashing through BinTalk, the radio
 jumps to the loader, JieLi's stock `uart_update.bin` (from 2023-05-19, inside `ota.bin`). It is
-the loader that asks for the pieces of the `.anc` and writes them. It is encrypted and cannot be
-read. What was measured on the radio ([changelog](changelog.md), v35):
+the loader that asks for the pieces of the `.anc` and writes them. Until Dec 1 it was taken as encrypted and
+unreadable; its body uses the CrcDecode cipher and decompiles ([section 50](#50-the-uboot-the-loader-and-the-room-up-to-the-vm-dec-1-diagnostic)),
+but the rule that refused v35 has not been read in it yet. What was measured on the radio ([changelog](changelog.md), v35):
 
 - an image that changes the voice files C0..C11 is refused before any write. Read over the cable
   afterwards, `tone` was byte for byte v34's. The content does not matter, nor what was on the
@@ -757,7 +772,7 @@ read. What was measured on the radio ([changelog](changelog.md), v35):
 - changing only C0 and C1 goes through;
 - changing `app.bin` always went through.
 
-Why (number of files, of sectors or of bytes) cannot be known without reading the loader. The large
+Why (number of files, of sectors or of bytes) has not been read in the loader yet. The large
 new code went inside `app.bin` ([section 16](#16-g729-and-mp3-out-v36-and-v37)), and `2g` refuses to build if any
 voice file other than C0 and C1 changes.
 
@@ -3994,3 +4009,80 @@ spectrum ones, and measured the stock routine in their place. It counts them now
 136.5 came out as 8.5 (1365 is 0x555). That is why the new preview scenes (`13b-scanqt-ctcss` and `13c-scanqt-dcs`)
 call `b_scanqt_tom` itself on top of the `SCANNING` screen, as the radio does, and `tests/teste_scanqt.py` checks
 `tom_qt` in all four cases and at the edges.
+
+## 50. The uboot, the loader and the room up to the VM (Dec 1 diagnostic)
+
+The owner asked to find out the size of the firmware flash and whether room could be opened in it. Until now this
+document said the uboot and the flashing loader were encrypted with an unknown cipher, and v28's boot loop had no
+proven cause. Both can be read, and the cause came out of them.
+
+**The uboot.** `uboot.boot` (`0xA0`, `0x1FE8` B) is in the BANKCB format that
+[kagaimiq](https://kagaimiq.github.io/jielie/datafmt/bankcb.html) documents: a 16-byte header (how many banks, the
+size, where it loads, where the data is, the data CRC and the header CRC) and the body, **encrypted separately**, both
+with ENC key `0xFFFF`. It is a single 8152-byte bank that runs at `0x4000`, plain pi32v2 code (bit `0x40` of the
+attribute, the LZ4 compression one, is zero). The old attempt applied the key to the whole block, which is why all
+65,536 keys failed. The uboot looks for `app_dir_head` in the top table (`0x4D8A`; `app_dir_head2`, for dual copies,
+does not exist here), checks the header of the directory's first file and jumps to the program: it does not walk the
+file chain or look at the image size.
+
+**The loader.** `uart_update.bin` sits inside `ota.bin` with a 32-byte JLFS header and a 21,944-byte body that runs at
+`0x9000`, encrypted with the [CrcDecode](https://kagaimiq.github.io/jielie/misc/cipher.html) cipher (the CRC16 of a
+16-byte table, with key `0xFFFFFFFF`). Decrypted, it is pi32v2 code with the names it looks for (`flash.bin`,
+`app_dir_head`, `cfg_tool.bin`, `VM`, `BTIF`, `UPDATE_JUMP`), and Ghidra decompiles it.
+
+**Which of the 6 images it writes.** The one that matches the header of the flash already on the radio
+(`0x0000B96C`): byte `0xD` of the header (`0x10` = erases 4 KB at a time, `0x01` = 256 B at a time) and the image
+offset, which `app_dir_head` keeps in its CRC field (`0xFFFF` = 0, `0x00FF` = 4 KB, `0xFF00` = 64 KB; the formula is
+at `0x0000B114`). The 6 images are three layouts (1 MB with no offset, 1 MB with 4 KB, 2 MB with 64 KB) times the two
+alignments. It gets the flash size from the JEDEC ID (the capacity byte, `0x0000DB52`).
+
+**What it rewrites** (`0x0000C136` queues; `0x0000B5AA` erases each range of the queue). The app area is a **chain**:
+each file has a 32-byte JLFS header, the next one starts where it ends (by the size field), and the last one has
+bytes 14 and 15 nonzero. In V0.12: `app_area_head` (the directory and `app.bin`) → `tone` → `cfg_tool.bin` →
+`eq_cfg_hw.bin`, the last one. The loader reads, at the same position, the header on the radio and the new image's,
+and:
+
+- equal: does nothing;
+- different size: rewrites from that file's erase unit **to the end of the new image**, and stops;
+- same size, and a directory (`attr & 0xF == 3`: `app_area_head` and `tone`): compares the entries inside and
+  rewrites the files that changed, except `VM` and those with `attr & 0x11` (the reserved areas);
+- same size, and a file: with a different header CRC, rewrites the whole file;
+- moves on by the new one's size and stops after the old one that carries the end mark.
+
+If anything changed, it also rewrites the directory's first unit and **the new image's last unit**. The rest of the
+flash is not touched. The queue has 12 slots (`0x00009308`, 0x200 B).
+
+**v28 and v46.** Our end code (`0x01E96124`) only works because it lives in the image's last sector, which is
+rewritten by every version that changes anything; `carimbo_fim` (v47) makes sure `app.bin` changes along with it.
+v28 grew the images by 8 KB: that sector stopped being the last one, no file covered it, and the new code was never
+written. The radio ran what was left of v27 at the new addresses. v46, which changed only the end, wrote nothing by
+the same rule. PRCT is the code area's write protection (section 14) and had nothing to do with it.
+
+**The program walks the same chain.** sdfile (`0x01E1352E`, called by the search by name at `0x01E13658` and by the
+file count) and the boot (`0x01E130E4`) walk by size up to the end mark. The search sorts the files by the extension
+after the dot. At boot the program also reads 16 bytes from the end of the image: the end of the chain, plus the
+unit, plus 31, rounded down, minus 16. That is why the image has to end right after the chain, as JieLi's tool does.
+
+**Where the image can go.** The positions in the directory table are absolute (section 14). The VM starts at
+`0xCF000` in `flash.bin`, not at `0xD2000` as this document said. Between the end of the image (`0x9A000`) and it
+there are **53 sectors, 212 KB**, the same in all 6 variants (the VM moves with the offset).
+
+**The diagnostic.** `BJ8300_DIAG_FLASH.anc`, with its code outside the repository, is V4.5T with:
+
+- a new file in the chain, `TEMPRA`, between `cfg_tool.bin` and `eq_cfg_hw.bin`, of `0x34EE0` B: all 53 sectors,
+  with the images ending at the VM;
+- inside it, a routine and a test pattern: each word is its own address `^ 0x5AA5C33C`;
+- the end code moved to the new last sector.
+
+In SYSTEM > VERSION, the Hardware line (the `sprintf` at `0x01E3D050`) shows `EXT <KB> <MB>`:
+
+- the KB come from the routine that lives in the new file, called only after the sum of its code checks out: it
+  counts the KB of the pattern that are right;
+- the flash size is what the program works out at boot from the JEDEC ID (`[0x14D2C]`, written at `0x01E6B47E`).
+
+Before going to the radio, a simulator of the loader's rule got the real V4.4T → V4.5T update right. With it, the
+flash came out equal to the diagnostic image coming from V4.5T, V4.4T and V0.12, in the three 4 KB variants. Had the
+rule been read wrong, the radio would keep the old chain and show `EXT 0K`.
+
+**On the radio (Dec 1): `EXT 211K 1MB`.** The 212 KB were written and read back right, code ran from there, and the
+firmware flash is **1 MB**.

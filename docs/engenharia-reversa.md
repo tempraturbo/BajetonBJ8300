@@ -22,9 +22,16 @@ guia de programação dos Si47xx estão em [`docs/referencias/`](referencias/REA
 
 São **duas memórias diferentes**, e confundi-las custa caro:
 
-- **Flash do firmware** — onde o `.anc` é gravado. É ela que limita o tamanho do código.
+- **Flash do firmware (1 MB)** — onde o `.anc` é gravado. É ela que limita o tamanho do código. O
+  tamanho foi medido no rádio pelo diagnóstico de 01/12, com o identificador JEDEC que o próprio firmware
+  lê na partida ([seção 50](#50-o-uboot-o-carregador-e-o-espaço-até-a-vm-diagnóstico-de-0112)).
 - **Chip de dados (1 MB)** — canais, ajustes, logo, fontes e os bancos. O firmware fala com ele por
   `LE_FLASH`/`GRAVA_FLASH`; o PC, pelo cabo.
+
+A RAM do processador (a família BR23 da JieLi) tem 208 KB, segundo o [kagaimiq](https://kagaimiq.github.io/jielie/chips/br23/):
+176 KB de RAM0, 16 KB de RAM1 e 16 KB de cache de instruções. Na partida, o firmware copia 53 KB de código e
+valores iniciais para o começo dela, põe a pilha em `0xDCD0` e zera as variáveis de `0xDD20` a `0x1EE74`; o que ele
+usa vai até `0x1F2E8`, uns 125 KB.
 
 ## 2. O arquivo `.anc`
 
@@ -326,10 +333,11 @@ nos bits altos).
 8. **Crescer a imagem derruba o rádio** (v28, bootloop). As 6 imagens cresceram 8 KB para dentro
    da faixa sem partição depois delas, onde o desmontado provava que nada do firmware grava
    ([seção 14](#14-flash-interna-partições-e-quem-grava)). O gravador terminou com sucesso, e o
-   rádio ficou em reset contínuo logo depois do logo. O uboot e o carregador são cifrados com outra
-   cifra, e a causa não foi provada; a suspeita é a PRCT, que guarda o tamanho da imagem e ficou
-   com o antigo. Desde então a `2f` exige o tamanho de fábrica e o uboot e a tabela de partições
-   idênticos.
+   rádio ficou em reset contínuo logo depois do logo. Desde então a `2f` exige o tamanho de fábrica e o
+   uboot e a tabela de partições idênticos. A causa só saiu em 01/12, com o carregador decompilado
+   ([seção 50](#50-o-uboot-o-carregador-e-o-espaço-até-a-vm-diagnóstico-de-0112)): ele regrava só os
+   arquivos que mudaram e o último setor da imagem, e o código novo, que tinha deixado de estar no último
+   setor, nunca foi gravado. A PRCT, que era a suspeita, é só a proteção de escrita.
 9. **A atualização pula arquivo de recurso cujo CRC não mudou** (v30). Dado novo dentro de um
    arquivo do diretório `tone`, com o CRC velho na entrada, não chega ao rádio: ele fica com o
    conteúdo antigo. O `repack` refaz os CRCs do diretório (`refaz_crcs_tone`, v32).
@@ -702,22 +710,27 @@ Levantado em 2026-10-25 no diretório do app de cada uma das 6 imagens e no desm
 
 | Faixa (`flash.bin`, 1 MB) | O que é |
 |---|---|
-| `0x00A0–0x2088` | uboot (cifrado com uma cifra que não é a do `enc`/`sfc`) |
+| `0x00A0–0x2088` | uboot (formato BANKCB: o cabeçalho e o corpo cifrados à parte com o ENC `0xFFFF`, [seção 50](#50-o-uboot-o-carregador-e-o-espaço-até-a-vm-diagnóstico-de-0112)) |
 | `0x2088–0x210D` | `isd_config.ini` embutido (SPI, UART do uboot, RESET, EOFFSET) |
 | `0x3000` | diretório do app (`app_dir_head`) |
 | `0x3100–0x7B1DC` | `app.bin` |
 | `0x7B1DC–0x9886C` | diretório `tone`: vozes e bipes ([seção 15](#15-vozes-fora)) |
-| `0x9886C–0x99121` | `cfg_tool.bin` e dados do SDK |
+| `0x9886C–0x99121` | `cfg_tool.bin` e `eq_cfg_hw.bin` (dados do SDK) |
 | `0x99121–0x9A000` | sobra apagada: o nosso código, até 32 B antes do fim |
-| `0x9A000–0xD2000` | sem partição (~224 KB) |
-| `0xD2000–0xEE000` | VM (os ajustes) |
-| `0xEF000` em diante | BTIF, USER, USERLOGO e `key_mac` (`0xFF000`) |
+| `0x9A000–0xCF000` | sem partição (212 KB) |
+| `0xCF000–0xEB000` | VM (os ajustes) |
+| `0xEC000` em diante | BTIF (`0xEC000`), USER (`0xED000`), USERLOGO (`0xF5000`) e `key_mac` (`0xFF000`) |
 
 As outras variantes seguem o mesmo desenho: o app em `0x2300` (flash2/4/6) e flash de 2 MB
 (flash3/4). Para o processador, o endereço é `0x01E00000 + (posição − início do app_dir)`, e por
-isso é o mesmo nas 6. A partição **PRCT** tem o tamanho da imagem (0x9A000 ou 0x99000: o
-`CODE_LEN` da ferramenta). Os últimos 32 bytes de cada imagem são do marcador `BOOT_START_FIRST` do
-uboot (documentado para a família anterior por kagaimiq), e o nosso código termina antes deles.
+isso é o mesmo nas 6. As posições da VM, da PRCT, da BTIF, da USER e da USERLOGO na tabela do diretório são
+**absolutas** (relativas, a USERLOGO passaria do fim de 1 MB e cairia na `key_mac`); até a seção 50 esta tabela
+punha a VM em `0xD2000`. Nas variantes com deslocamento a imagem inteira fica 4 KB (flash5/6) ou 64 KB (flash3/4)
+adiante, e essas posições junto. A partição **PRCT** tem o tamanho da imagem (0x9A000 ou 0x99000: o `CODE_LEN` da
+ferramenta): é a proteção de escrita da área do código, que a ferramenta de fábrica aplica (`PRCT_OPT=2`, "proteger
+a região ao gravar", na [documentação da JieLi](https://doc.zh-jieli.com/Tools/zh-cn/dev_tools/toolchains/ini_cfg.html)).
+Os últimos 32 bytes de cada imagem são do marcador `BOOT_START_FIRST` do uboot (documentado para a família anterior
+por kagaimiq), e o nosso código termina antes deles.
 
 **Quem grava na flash interna.** Todas as chamadas das primitivas de escrita (`0x01E37A9A`, e
 `0x01E37A28` direto) caem em:
@@ -734,13 +747,15 @@ uboot (documentado para a família anterior por kagaimiq), e o nosso código ter
 - a escrita genérica de arquivo (`0x01E13492`): só dentro da partição aberta.
 
 Nada grava na faixa sem partição — e **mesmo assim crescer a imagem para dentro dela derrubou o
-rádio** (v28): o que o uboot e o carregador fazem com o tamanho da imagem não aparece no
-desmontado do app. O tamanho das imagens e a tabela de partições ficam como a JieLi fez (`2f`).
+rádio** (v28). A causa saiu do carregador decompilado ([seção 50](#50-o-uboot-o-carregador-e-o-espaço-até-a-vm-diagnóstico-de-0112)):
+ele só regrava o que mudou, e o código novo da v28 não foi gravado. O tamanho das imagens e a tabela de partições
+ficam como a JieLi fez (`2f`); o espaço até a VM se abre por um arquivo novo na corrente, como a seção 50 mostra.
 
 **O carregador recusa mudança demais nas vozes (v35).** Na gravação pelo BinTalk, o rádio pula para
 o carregador, o `uart_update.bin` padrão da JieLi (de 19/05/2023, dentro do `ota.bin`). É ele que
-pede os pedaços do `.anc` e grava. Ele é cifrado e não se lê. O que foi medido no rádio
-([histórico](historico.md), v35):
+pede os pedaços do `.anc` e grava. Até 01/12 ele era dado como cifrado e ilegível; o corpo usa a cifra CrcDecode e
+se decompila ([seção 50](#50-o-uboot-o-carregador-e-o-espaço-até-a-vm-diagnóstico-de-0112)), mas a regra que recusou
+a v35 ainda não foi lida nele. O que foi medido no rádio ([histórico](historico.md), v35):
 
 - uma imagem que muda os arquivos de voz C0..C11 é recusada antes de qualquer escrita. Lido pelo
   cabo depois, o `tone` estava byte a byte o da v34. Não importa o conteúdo, nem o que havia no
@@ -748,7 +763,7 @@ pede os pedaços do `.anc` e grava. Ele é cifrado e não se lê. O que foi medi
 - mudar só o C0 e o C1 passa;
 - mudar o `app.bin` sempre passou.
 
-O porquê (quantidade de arquivos, de setores ou de bytes) não se sabe sem ler o carregador. O
+O porquê (quantidade de arquivos, de setores ou de bytes) ainda não foi lido no carregador. O
 código novo grande foi para dentro do `app.bin` ([seção 16](#16-o-g729-e-o-mp3-fora-v36-e-v37)), e a `2g` recusa
 montar se mudar qualquer arquivo de voz além do C0 e do C1.
 
@@ -3915,3 +3930,82 @@ espectro, e media a de fábrica no lugar delas. Agora conta, e as três raízes 
 saía 8.5 (1365 é 0x555). Por isso as cenas novas da prévia (`13b-scanqt-ctcss` e `13c-scanqt-dcs`) chamam o próprio
 `b_scanqt_tom` por cima da tela do `SCANNING`, como o rádio faz, e o `tests/teste_scanqt.py` confere o `tom_qt` nos
 quatro casos e nas pontas.
+
+## 50. O uboot, o carregador e o espaço até a VM (diagnóstico de 01/12)
+
+O dono pediu para descobrir o tamanho da flash do firmware e se dava para abrir espaço nela. Até aqui esta
+documentação dizia que o uboot e o carregador da gravação eram cifrados com uma cifra desconhecida, e o bootloop da
+v28 tinha causa não provada. Os dois se leem, e a causa saiu deles.
+
+**O uboot.** O `uboot.boot` (`0xA0`, `0x1FE8` B) está no formato BANKCB que o
+[kagaimiq](https://kagaimiq.github.io/jielie/datafmt/bankcb.html) documenta: um cabeçalho de 16 B (quantos bancos, o
+tamanho, onde carrega, onde estão os dados, o CRC dos dados e o do cabeçalho) e o corpo, **cifrados à parte**, os dois
+com o ENC de chave `0xFFFF`. É um banco só, de 8152 B, que roda em `0x4000`, código pi32v2 em claro (o bit `0x40` do
+atributo, o da compressão LZ4, está em zero). A tentativa antiga aplicava a chave ao bloco inteiro, e por isso as
+65.536 chaves falhavam. O uboot procura o `app_dir_head` na tabela do topo (`0x4D8A`; o `app_dir_head2`, de dupla
+cópia, não existe aqui), confere o cabeçalho do primeiro arquivo do diretório e pula para o programa: não anda na
+corrente de arquivos nem olha o tamanho da imagem.
+
+**O carregador.** O `uart_update.bin` está dentro do `ota.bin` com um cabeçalho JLFS de 32 B e um corpo de 21.944 B que
+roda em `0x9000`, cifrado com a cifra [CrcDecode](https://kagaimiq.github.io/jielie/misc/cipher.html) (o CRC16 de uma
+tabela de 16 bytes, com a chave `0xFFFFFFFF`). Decifrado, é código pi32v2 com os nomes que ele procura (`flash.bin`,
+`app_dir_head`, `cfg_tool.bin`, `VM`, `BTIF`, `UPDATE_JUMP`), e o Ghidra o decompila.
+
+**Qual das 6 imagens ele grava.** A que casa com o cabeçalho da flash que já está no rádio (`0x0000B96C`): o byte
+`0xD` do cabeçalho (`0x10` = apaga de 4 KB em 4 KB, `0x01` = de 256 B em 256 B) e o deslocamento da imagem, que o
+`app_dir_head` guarda no campo do CRC (`0xFFFF` = 0, `0x00FF` = 4 KB, `0xFF00` = 64 KB; a conta é a de `0x0000B114`).
+As 6 imagens são três desenhos (1 MB sem deslocamento, 1 MB com 4 KB, 2 MB com 64 KB) vezes os dois alinhamentos. O
+tamanho da flash ele tira do identificador JEDEC (o byte de capacidade, `0x0000DB52`).
+
+**O que ele regrava** (`0x0000C136`, que enfileira; `0x0000B5AA` apaga cada faixa da fila). A área do app é uma
+**corrente**: cada arquivo tem um cabeçalho JLFS de 32 B, o próximo começa onde ele acaba (pelo campo do tamanho), e o
+último tem os bytes 14 e 15 diferentes de zero. Na V0.12: `app_area_head` (o diretório e o `app.bin`) → `tone` →
+`cfg_tool.bin` → `eq_cfg_hw.bin`, o último. O carregador lê, na mesma posição, o cabeçalho que está no rádio e o da
+imagem nova, e:
+
+- iguais, não faz nada;
+- tamanho diferente: regrava da unidade de apagamento desse arquivo **até o fim da imagem nova**, e para;
+- mesmo tamanho, e é diretório (`attr & 0xF == 3`: o `app_area_head` e o `tone`): compara as entradas de dentro e
+  regrava os arquivos que mudaram, menos o `VM` e os de `attr & 0x11` (as áreas reservadas);
+- mesmo tamanho, e é arquivo: com o CRC do cabeçalho diferente, regrava o arquivo inteiro;
+- anda pelo tamanho do novo e para depois do antigo que tem a marca de fim.
+
+Se alguma coisa mudou, regrava ainda a primeira unidade do diretório e **a última unidade da imagem nova**. O resto da
+flash não é tocado. A fila tem 12 lugares (`0x00009308`, 0x200 B).
+
+**A v28 e a v46.** O nosso código do fim (`0x01E96124`) só funciona porque mora no último setor da imagem, que se
+regrava em toda versão que muda alguma coisa; o `carimbo_fim` (v47) garante que o `app.bin` muda junto. A v28 cresceu
+as imagens 8 KB: aquele setor deixou de ser o último, nenhum arquivo o cobria, e o código novo nunca foi gravado. O
+rádio rodou o que tinha ficado da v27 nos endereços novos. A v46, que mudava só o fim, não gravou nada pela mesma
+regra. A PRCT é a proteção de escrita da área do código (seção 14) e não teve nada com isso.
+
+**O programa anda a mesma corrente.** O sdfile (`0x01E1352E`, chamado pela busca por nome em `0x01E13658` e pela
+contagem de arquivos) e a partida (`0x01E130E4`) andam pelo tamanho até a marca de fim. A busca separa os arquivos
+pela extensão depois do ponto. Na partida, o programa lê ainda 16 bytes do fim da imagem: o fim da corrente, mais a
+unidade, mais 31, arredondado para baixo, menos 16. Por isso a imagem tem de acabar logo depois da corrente, como a
+ferramenta da JieLi faz.
+
+**Onde a imagem pode ir.** As posições da tabela do diretório são absolutas (seção 14). A VM começa em `0xCF000` na
+`flash.bin`, e não em `0xD2000`, como esta documentação dizia. Entre o fim da imagem (`0x9A000`) e ela cabem **53
+setores, 212 KB**, o mesmo nas 6 variantes (a VM anda junto com o deslocamento).
+
+**O diagnóstico.** O `BJ8300_DIAG_FLASH.anc`, com o código fora do repositório, é a V4.5T com:
+
+- um arquivo novo na corrente, `TEMPRA`, entre o `cfg_tool.bin` e o `eq_cfg_hw.bin`, de `0x34EE0` B: os 53 setores
+  inteiros, com as imagens terminando na VM;
+- dentro dele, uma rotina e um padrão de teste: cada palavra é o próprio endereço `^ 0x5AA5C33C`;
+- o código do fim levado para o novo último setor.
+
+No SYSTEM > VERSION, a linha do Hardware (o `sprintf` de `0x01E3D050`) passa a mostrar `EXT <KB> <MB>`:
+
+- os KB vêm da rotina que mora no arquivo novo, chamada só depois de a soma do código dela conferir: ela conta os KB
+  certos do padrão;
+- o tamanho da flash é o que o programa calcula na partida a partir do identificador JEDEC (`[0x14D2C]`, gravado em
+  `0x01E6B47E`).
+
+Antes de ir ao rádio, um simulador da regra do carregador acertou a atualização real V4.4T → V4.5T. Com ele, a flash
+saiu igual à imagem do diagnóstico vindo da V4.5T, da V4.4T e da V0.12, nas três variantes de 4 KB. Se a regra tivesse
+sido lida errado, o rádio ficaria com a corrente antiga e mostraria `EXT 0K`.
+
+**No rádio (01/12): `EXT 211K 1MB`.** Os 212 KB foram gravados e lidos certos, o código rodou de lá, e a flash do
+firmware é de **1 MB**.

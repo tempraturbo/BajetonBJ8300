@@ -5,6 +5,24 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Diagnóstico — 01/12 — o espaço da flash até a VM (não lançado)
+
+O dono pediu para descobrir o tamanho da flash do firmware e se dava para abrir espaço nela, que estava cheia (141 B
+livres). O uboot e o carregador da gravação, que esta documentação dava como cifrados com uma cifra desconhecida, se
+leem: o uboot tem o cabeçalho e o corpo cifrados à parte com a chave de sempre, e o carregador usa a cifra CrcDecode.
+Deles saíram:
+
+- a regra do carregador: ele só regrava os arquivos que mudaram e o último setor da imagem;
+- a causa real do bootloop da v28: o código novo tinha deixado de estar no último setor e não foi gravado;
+- o lugar certo da VM: ela começa em `0xCF000`, e cabem 212 KB entre o fim da imagem e ela.
+
+O diagnóstico, sobre a V4.5T, põe um arquivo novo na corrente de arquivos da área do app (onde o carregador o
+regrava), com 212 KB de padrão de teste e uma rotina que roda de lá, e mostra o resultado na linha do Hardware do
+SYSTEM > VERSION. No rádio: `EXT 211K 1MB`. Os 212 KB foram gravados e lidos certos, o código rodou do espaço novo, e
+a flash é de 1 MB. `BJ8300_DIAG_FLASH.anc` (fora de `firmware/releases/`, e o código fora do repositório): sha256
+`f629bc94e6514e16ff468ee88ea20731dd818239dc14747a74cd7c3f48b6cfcc`.
+[Seção 50](engenharia-reversa.md#50-o-uboot-o-carregador-e-o-espaço-até-a-vm-diagnóstico-de-0112).
+
 ## V4.5T — 01/12 — o tom achado do scan QT e o Tempra Link em qualquer escala da tela
 
 A v186 vira a **V4.5T**, a pedido do dono: o mesmo código, com o nome da versão (o `VERSION` e o cabo respondem
