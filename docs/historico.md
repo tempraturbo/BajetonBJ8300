@@ -5,6 +5,28 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Diagnósticos — 02/12 — o SSTV pelo receptor e os medidores do BK4819 (não lançados)
+
+O SSTV da v188, em desenvolvimento, decodifica pelo microfone ouvindo um celular, mas não o que o próprio rádio recebe.
+Quatro diagnósticos sobre ela mostraram por quê e o que sobra. O alto-falante só toca com o áudio do chip e o PR1
+ligados, e o PR1, pela placa, leva o microfone junto: nenhum ganho o traz de volta. Dos registradores de medição do
+BK4819, o `0x6E`, que nenhum documento da Beken traz, mede a frequência do áudio: Nout ciclos em Rout tiques de
+25.390,625 Hz (a fórmula de um firmware do fagci, conferida com um tom de 400 Hz lido como 400,3 Hz). Mas mede em
+janelas de ~20 ms, a largura do campo de 9 bits, e isso dá ~7 pontos por linha no Martin 1: o SSTV pelo receptor
+só com um fio na placa, como o UV-K1 e o UV-K5 V3 já trazem de fábrica (o app de SSTV do armel lê o áudio por ele). A
+nota de aplicação v1.0 da Beken, o trecho do driver do fagci, com os outros medidores sem manual (SNR, RSSI de pico,
+canais vizinhos, AFC), e o app de SSTV do armel entraram nas [referências](referencias/README.md). Os arquivos e os
+sha256 estão na [seção 53](engenharia-reversa.md#53-o-sstv-pelo-receptor-e-os-medidores-do-bk4819-diagnósticos-de-0212).
+
+## Diagnóstico — 01/12 — o áudio recebido e a entrada de linha (não lançado)
+
+Para um fone ou uma caixa Bluetooth, o áudio do RX teria de chegar ao JieLi. Sobre a v187, a tela MESSAGES trocada
+pela leitura do PA0 e do PA1 pelo ADC de áudio (o caminho do tocador de linha de fábrica), com o pico e a média de cada
+um. No rádio, o ADC andou, e o chiado com o SQL aberto deu os mesmos números do silêncio: o áudio recebido não chega aos
+dois pinos (o único pulo, no PA1, é o amplificador ligando). Ouvir pelo Bluetooth pediria mexer na placa.
+`BJ8300_DIAG_LINHA.anc` (fora de `firmware/releases/`, e o código fora do repositório): sha256
+`bb89930cd65cfe7df7167f9911f4ada0b3195f6cd15f5b31865f69a13696cc96`. [Seção 52](engenharia-reversa.md#52-o-áudio-recebido-não-chega-à-entrada-de-linha-diagnóstico-de-0112).
+
 ## Tempra Link 1.6 — 01/12 — o .anc maior da V4.6T e o logo
 
 O `.anc` da V4.6T é maior que os 4.063.840 B de antes, porque traz o arquivo TEMPRA, e o Tempra Link 1.5 o recusaria.

@@ -5,6 +5,28 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Diagnostics — Dec 2 — SSTV through the receiver and the BK4819's meters (not released)
+
+v188's SSTV, in development, decodes through the microphone while listening to a phone, but not what the radio itself
+receives. Four diagnostics on top of it showed why and what is left. The speaker only plays with the chip's audio and
+PR1 on, and PR1, through the board, takes the microphone with it: no gain brings it back. Of the BK4819's measurement
+registers, `0x6E`, which no Beken document has, measures the audio frequency: Nout cycles in Rout ticks of
+25,390.625 Hz (the formula from a fagci firmware, checked with a 400 Hz tone read as 400.3 Hz). But it measures in
+~20 ms windows, the width of its 9-bit field, which gives ~7 points per line in Martin 1: SSTV through the receiver
+only with a wire on the board, which the UV-K1 and UV-K5 V3 have from the factory (armel's SSTV app reads the audio
+through it). Beken's v1.0 application note, the excerpt of fagci's driver, with the other undocumented meters (SNR,
+peak RSSI, adjacent channels, AFC), and armel's SSTV app went into the [references](referencias/README.en.md). The
+files and their sha256 are in [section 53](reverse-engineering.md#53-sstv-through-the-receiver-and-the-bk4819s-meters-dec-2-diagnostics).
+
+## Diagnostic — Dec 1 — the received audio and the line input (not released)
+
+For a Bluetooth headset or speaker, RX audio would have to reach the JieLi. On top of v187, the MESSAGES screen
+replaced by a reading of PA0 and PA1 through the audio ADC (the stock line player's path), with the peak and average of
+each. On the radio, the ADC ran, and hiss with the squelch open gave the same numbers as silence: the received audio
+does not reach either pin (the only jump, on PA1, is the amplifier turning on). Listening over Bluetooth would take
+work on the board. `BJ8300_DIAG_LINHA.anc` (outside `firmware/releases/`, and the code outside the repository):
+sha256 `bb89930cd65cfe7df7167f9911f4ada0b3195f6cd15f5b31865f69a13696cc96`. [Section 52](reverse-engineering.md#52-the-received-audio-does-not-reach-the-line-input-dec-1-diagnostic).
+
 ## Tempra Link 1.6 — Dec 1 — V4.6T's larger .anc and the logo
 
 V4.6T's `.anc` is larger than the 4,063,840 B of before, because it carries the TEMPRA file, and Tempra Link 1.5 would

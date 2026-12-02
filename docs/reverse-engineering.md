@@ -17,7 +17,7 @@ over the cable. Where a conclusion came from an experiment, it says so.
 | Radio | Beken **BK4819**, from 18 MHz up ([section 22](#22-the-mic-folder-crystal-fine-and-the-menu-while-receiving-v59)) |
 | HF receiver | a Silicon Labs **Si473x**: the firmware carries the Si4735 SSB patch (15,832 B at `0x01E64D40`, 1979 8-byte commands starting with `0x15` or `0x16`, in the format the chip takes) and the LW, MW and SW bands of RX MODULATION |
 
-The BK4819 manuals (datasheet, register list, technical reference and application note) and the
+The BK4819 manuals (datasheet, register lists, technical reference and application notes) and the
 Si47xx programming guide are in [`docs/referencias/`](referencias/README.en.md).
 
 There are **two separate memories**, and mixing them up is expensive:
@@ -4160,3 +4160,169 @@ stays as it was. The range goes up to V4.6T, and the CHIRP driver's too.
 
 Tested on the PC: the build and its checks, the stack in the three roots, the firmware tests, the CHIRP driver's and
 Tempra Link's. On the radio, v187 has not been tested yet.
+
+## 52. The received audio does not reach the line input (Dec 1 diagnostic)
+
+The owner wanted to use the radio with a Bluetooth headset or speaker: listening, talking through the headset's
+microphone and PTT on its button. The stock firmware has classic Bluetooth (SDP, L2CAP, RFCOMM), but the only service
+it publishes is an SPP (the `JL_SPP` SDP record, RFCOMM on channel 2, at `0xA155` in `app.bin`); there is no A2DP, HFP,
+HSP or AVRCP, and none of HFP's AT commands. And, before the stack, the audio: TX audio goes through the JieLi (the
+microphone in its ADC, the NR, the DAC and the BK4819's microphone input,
+[section 25](#25-the-audio-folder-expander-and-noise-gate-and-what-nr-is-v79)); RX audio, from what was known, goes from
+the BK4819 straight to the amplifier ([section 24](#the-modems-limit-on-receive-v89-to-v99)). RX EQ, EXPANDER and
+NOISE GATE are BK4819 registers (`0x54`/`0x55`/`0x75` and `0x28`), and say nothing about the audio passing through the
+JieLi. What was left was the audio ADC's line input on PA0 and PA1, the only pair v89 found as an unused analog input
+(PB7 is the backlight, and PB8 to PB10 are outputs in use); v96 had only read PA1, through the slow ADC.
+
+A diagnostic firmware on top of v187 (not released, and the code was not kept in the repository) replaced the MESSAGES
+screen with a reading of PA0 and PA1 through the audio ADC, along the stock line player's path (`0x01E4F5F4`, which
+the stock firmware never calls, because the pair setting is left at `0xFF`):
+
+- the object from the zeroing `malloc` (`0x01E1B43E`): the line (16 B), the output (16 B: the list, `priv` and the
+  handler) and a 1024-sample buffer;
+- the open (`0x01E33EFC(line, 12)`, the SDK's `audio_adc_linein_open`: 12 is PA0 and PA1, and it adds 2 to the open
+  channels in `b[0x140B0]`), the 16 kHz rate (`0x01E34120`), the stock gain (`0x01E34126`), the buffer (`0x01E34146`:
+  1024 samples split by channel, and half a buffer per block), the handler on the ADC's list (`0x01E33D5C`) and the
+  start (`0x01E3416C`, which leads to `0x01E33D84(line, 0)`);
+- the ADC interrupt (`0x01E34180`) calls `handler(priv, samples, len)`, with `len` in bytes per channel and the
+  channels interleaved; the handler kept the peak and the sum of the magnitude of each;
+- on the way out, as the player closes (`0x01E36D24`): `0x01E33A94(0x140A0)`, which stops the ADC and clears the
+  channels, the output off the list (`0x01E33ACA`) and `free` (`0x01E1B43C`);
+- the stock firmware only opens the microphone when PTT goes down (`0x01E478F8`) and closes it at the end of TX
+  (`0x01E445AC`), so on receive the ADC is free; with a channel open, the diagnostic did not open.
+
+On the radio, the ADC ran (about 4000 samples per channel every 1/4 s), and **the received audio did not show up on
+either pin**. With the squelch open, hiss in the speaker, the average was the same as silence with the squelch closed
+(3 on PA0, 0 on PA1; the peak at 70 and at 5). The only jump was on PA1 (peak 3576, average 167) when another radio's
+carrier opened the squelch with the squelch closed: that is the amplifier turning on, which fades in seconds and does
+not happen when it was already on (the carrier with the squelch open changed nothing), the same jump v96 had seen on
+PA1 through the slow ADC. When the screen opens, the numbers start high and fall: the ADC settling.
+
+So RX audio reaches none of the JieLi's inputs, and a Bluetooth headset or speaker has nothing to play: only with a
+wire on the board (the BK4819's audio, through a capacitor, to PA0, which is free). The headset's microphone and its
+button, without RX, were left out at the owner's request.
+
+## 53. SSTV through the receiver and the BK4819's meters (Dec 2 diagnostics)
+
+The owner asked for SSTV on the radio (Dec 1), with the picture scaled to the screen by its longer side. v188, in
+development (its code is not in the repository yet), decodes through the JieLi's microphone, opened during receive by
+the low-level routines of the stock opening: `0x01E33C2A` opens, `0x01E33D22` the gain, `0x01E33D3C` the 16 kHz,
+`0x01E33D44` the buffer, `0x01E33D5C` the output and `0x01E33EE6` starts; `0x01E33B78` and `0x01E33ACA` close. On the
+radio, with a phone playing SSTV next to the microphone, the picture came out. Receiving through the radio itself, it
+did not: when a carrier opens the squelch, the microphone dies. Four diagnostics on top of v188 (not released, and the
+code outside the repository) looked for another way.
+
+### The speaker silences the microphone
+
+In `BJ8300_DIAG_SSTV_MIC.anc`, on the SSTV screen, the up arrow turns the chip's audio on and off (`AUDIO_DO_CHIP`,
+`0x01E39E22`, which writes the BK4819's `0x47` and `0x48`), the down arrow the PR1 pin (`PEDE_AMPLI`, `0x01E39E2C`) and
+`*` PR0 (`AMPLI`, `0x01E39CFC`); both pins go through `0x01E51BE0`, which changes one bit of P33's `0x8099`/`0x809A`.
+The speaker only plays with the chip's audio and PR1 on (PR0 changes nothing audible), and in that state the
+microphone dies. `BJ8300_DIAG_SSTV_MIC2.anc` stepped the microphone gain from 3 (the stock PTT one) up to 14: with the
+speaker playing, the level stayed at ~256 at gain 3 and ~190 at 14 (the gain does not raise the number, so it is not
+signal), against more than 3000 with the microphone alive, and no gain decoded. It is what v96 had already seen through
+the slow ADC: PC6, the microphone pin, drops to 0 with the amplifier ([section 24](#the-modems-limit-on-receive-v89-to-v99)).
+
+In the disassembly, what touches PC6 is the microphone opening (`0x01E33C2A`, `0x01E33D04`), the SDK's `gpio_*` with
+the PC6 special case (`0x01E00472` and `0x01E00554` lead to `0x01E33AF0`, the pin's analog mode, at `b[0xD3FD]`), the
+routines that park the pins for sleep (`0x01E3F02A`, `0x01E539EE`) and the one that configures pins from a table
+(`0x01E3EB6A`); none is on the amplifier's path. PR1 turns the amplifier on and, through the board, takes the
+microphone with it: in software, the radio cannot hear its own speaker. The Si473x's audio does not enter the JieLi
+either: the line player (`0x01E4F5F4`) does not open (its configuration pair stays at `0xFF`,
+[section 52](#52-the-received-audio-does-not-reach-the-line-input-dec-1-diagnostic)), and the PB7 and PB8 AMUX
+(`0x01E571E4`) is the SDK's external FM radio (the `fm_inside` string), which the stock firmware does not use; PB7 is
+the backlight.
+
+### The BK4819's meters
+
+Without the audio, the measurement registers are what is left. `BJ8300_DIAG_NIVEIS.anc` reads nine of them non-stop
+(`0x6F`, `0x64`, `0x65`, `0x63`, `0x67`, `0x66`, `0x6D`, `0x6E` and `0x68`): in the table, the average, minimum and
+maximum of each per second; in the graph, a single one, like an oscilloscope, with 1, 4 or 16 reads per column.
+`BJ8300_DIAG_NIVEIS2.anc` adds the 64 and 256 reads-per-column scales (~5 s and ~20 s on screen). The read-only loop
+counted ~2000 per second, 0.5 ms each (v95 had measured 1.36 ms, in another loop). With hiss and with voice, `0x6F`,
+`0x6E`, `0x66`, `0x65` and `0x63` follow the sound.
+
+The tests used three audio files, played by a phone into the microphone of another radio transmitting on the channel
+(continuous phase, −6 dBFS, generated by a script that stayed outside the repository):
+
+- **steps:** 3 × [silence, 1100, 1300, 1500, 1700, 1900, 2100 and 2300 Hz, 1.5 s each];
+- **fast:** 2 × [400 Hz for 4 s, then 1200 and 2300 Hz alternating every 20 ms for 8 s];
+- **ramp:** 20 s of triangle, from 1100 to 2300 Hz in 200 ms and back in 200 ms.
+
+| Test | What showed |
+|---|---|
+| steps, x256 | on `0x6E`, a straight staircase, one step per tone; `0x6F` rises with the tone (from ~38 to ~65 between 1100 and 2300 Hz, the transmitter's pre-emphasis), but it is a level and depends on the volume; `0x66` barely changes, it only drops in silence |
+| fast, x1 | at 400 Hz, `0x6E` steady at 4028 and 4029; in the trill, a square wave of ~40 reads per step, between 13809 and 23025 |
+| ramp, x1 | flat steps of ~40 reads (~20 ms), not a straight line |
+| ramp, x4 | the triangle as a staircase, with ~20 ms steps |
+
+### `0x6E`: the audio frequency, in 20 ms windows
+
+No Beken document has `0x6E`, nor `0x61`, `0x62`, `0x66` and `0x6D`: the two register lists, the technical reference
+and the two application notes ([references](referencias/README.en.md)) jump from `0x6A` to `0x6F`, and the default
+values table of `BK4819_Registers_V1.1` gives them as `-`. The format came from fagci's code, from a firmware for the
+UV-K1, whose chip is the BK4829 ([`fagci/k1-scaner`](https://github.com/fagci/k1-scaner/blob/836303a84f5871b9c84d67637d103545e99a1be8/src/driver/bk4829.c#L1277-L1336);
+the excerpt is in the references): bits 15:9 are **Nout**, the whole audio cycles counted, and bits 8:0 **Rout**, their
+duration in ticks of 25,390.625 Hz (26 MHz ÷ 1024). The frequency is **Nout × 25390.625 ÷ Rout**, and the BJ's
+measurements match it:
+
+| Value read | Nout | Rout | Frequency | Window | What was playing |
+|---|---|---|---|---|---|
+| 4028 | 7 | 444 | 400.3 Hz | 17.5 ms | 400 Hz |
+| 4029 | 7 | 445 | 399.4 Hz | 17.5 ms | 400 Hz |
+| 13809 | 26 | 497 | 1328 Hz | 19.6 ms | the trill, on 1200 Hz |
+| 23025 | 44 | 497 | 2248 Hz | 19.6 ms | the trill, on 2300 Hz |
+| 11753 | 22 | 489 | 1142 Hz | 19.3 ms | the ramp, at x1 |
+| 15853 | 30 | 493 | 1545 Hz | 19.4 ms | the ramp, at x1 |
+
+The trill comes out in between (1328 and 2248 Hz instead of 1200 and 2300) because the window takes a piece of each
+tone. The window is the width of the field: the chip counts whole cycles until the 9-bit Rout gets close to 511 ticks
+(20.1 ms), and only then hands over the value; in the reads it stayed between 444 and 498. The ~20 ms come from the
+silicon, and no document shows a setting for them. The datasheet (p. 7) gives 30 ms of response for SELCALL, with tones
+from 400 to 3000 Hz, and 20 ms for DTMF; the deduction, with no document to confirm it, is that `0x6E` is the
+measurement of the SELCALL and single-tone detector. Read as a single number, the value looks like "Hz × 10.3", the
+scale of `0x71`/`0x72`, but that is a coincidence of the packing; and averages of several reads (x16, x256) mix both
+fields, so there the shape of the graph counts, not the number.
+
+### Why SSTV does not come out through `0x6E`
+
+With one measurement every ~20 ms, that is ~7 points per colour line in Martin 1 (146 ms), ~11 in PD290 and ~17 in
+Scottie DX, the slowest, against the screen's 160. Reading faster does not help: the loop already reads 40 times per
+measurement, and the value only changes when the chip closes the window. A 1-bit picture through the FSK modem (like
+[APRS RX](#aprs-receiving)), with `0x6E`'s average on top, was turned down by the owner, because it would come out
+coarse. SSTV through the radio itself only works with a wire on the board: the BK4819's audio, through a capacitor, to
+PA0 ([section 52](#52-the-received-audio-does-not-reach-the-line-input-dec-1-diagnostic)), from where v188's decoder
+would read at 16 kHz. It is the path of the only radios of the family we found receiving SSTV: the SSTV app of armel's
+firmware for the UV-K1 and UV-K5 V3 (BK4829) reads RX audio on PA4, a pin of the processor's ADC that those radios'
+board wires to the audio, at 9.6 kHz, the same as their APRS RX, and draws in grey on a 1-bit screen; its README and
+code are in the [references](referencias/README.en.md).
+
+### The other meters without a manual
+
+From the same fagci excerpt. On the BJ only `0x6E` was checked; of `0x66` and `0x6D` all that was seen is that they move
+with the sound (`0x6D` at −14 and −15 in v95).
+
+| Register | Bits | What it is, according to fagci |
+|---|---|---|
+| `0x61` | 7:0 | the signal-to-noise ratio |
+| `0x62` | 7:0 | the LNA's peak RSSI |
+| `0x62` | 15:8 | the RSSI after the RX ADC, in dB |
+| `0x63` | 7:0 | the glitches counted in 10 ms (Beken only says "Glitch indicator") |
+| `0x66` | 15:8 and 7:0 | the relative power of the channel above and of the channel below |
+| `0x6D` | 15:0, signed | the AFC, the carrier's offset: × 5/6 gives Hz |
+| `0x6E` | 15:9 and 8:0 | Nout and Rout (checked on the BJ) |
+| `0x7E` | 11:6 | the signal power (Beken only documents the other bits of `0x7E`) |
+
+They can serve other features: a meter for the received tone in Hz (a repeater's 1750, the CW tone), the carrier's
+frequency error through the AFC, interference on adjacent channels and the signal-to-noise ratio on screen.
+
+### The diagnostics
+
+All on top of v188, not released, outside `firmware/releases/` and with the code outside the repository:
+
+| File | sha256 |
+|---|---|
+| `BJ8300_DIAG_SSTV_MIC.anc` | `8ce52916ebc66aa9bb8afaf4615db4235fd63b756d8964ff477ef76f7881c0e3` |
+| `BJ8300_DIAG_SSTV_MIC2.anc` | `d6f61ff84022e6c6d444cd8e0a24a93aaac954a63fdd4aaf7d6bb277c95ab58f` |
+| `BJ8300_DIAG_NIVEIS.anc` | `e30a5e0ccc86ccd66d888ea518fb67877ecba9531fedd7f99afd4f35642eb315` |
+| `BJ8300_DIAG_NIVEIS2.anc` | `c29d95ebc103a1c053eb4bfb3213529a108d27e920dc9eac2614a5c65965bfa5` |

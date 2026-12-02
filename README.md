@@ -172,6 +172,9 @@ um café para o projeto. Qualquer valor ajuda: é tempo para novas funções, eq
 - O firmware de fábrica (e a parte dele dentro das releases `.anc`), o gravador BinTe, o driver
   CH340 (WCH) e o logo `bajeton` são dos respectivos fabricantes e estão aqui só para
   reprodutibilidade e recuperação.
+- Os documentos de `docs/referencias/` (os manuais da Beken e da Skyworks, um trecho de firmware do
+  fagci e o app de SSTV do armel, este sob **Apache-2.0**) são dos fabricantes e dos autores, cada
+  um nos termos dele ([lista](docs/referencias/README.md)).
 - O restante (código dos bancos, scripts, ferramentas e documentação) é de **tempraturbo**, sob a
   licença **[0BSD](LICENSE)**: use, copie, modifique e distribua para o que quiser, sem precisar
   nem dar crédito.

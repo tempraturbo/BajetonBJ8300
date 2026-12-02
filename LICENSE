@@ -24,4 +24,8 @@ cover the third-party parts kept here, which stay under their own terms:
 - firmware/original/ and the manufacturer's code inside the .anc releases in
   firmware/releases/ (the stock firmware, with our patches on top);
 - tools/anc-bootloader/ (BinTe ANC Bootloader), tools/ch340-driver/ (WCH) and
-  logo/bajeton_160x138_24bit.bmp.
+  logo/bajeton_160x138_24bit.bmp;
+- docs/referencias/: the manufacturers' manuals and the excerpts of other
+  projects used in the study, each under its owner's terms (listed in
+  docs/referencias/README.md); armel's SSTV app in docs/referencias/sstv/ is
+  Apache-2.0, with its LICENSE and NOTICE next to it.

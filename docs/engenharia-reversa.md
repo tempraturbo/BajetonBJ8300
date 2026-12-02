@@ -17,7 +17,7 @@ conclusão veio de experimento, está dito qual.
 | Rádio | Beken **BK4819**, de 18 MHz para cima ([seção 22](#22-a-pasta-mic-o-crystal-fine-e-o-menu-recebendo-v59)) |
 | Receptor de HF | um **Si473x** da Silicon Labs: o firmware traz o programa de SSB do Si4735 (15.832 B em `0x01E64D40`, 1979 comandos de 8 B começados por `0x15` ou `0x16`, no formato que o chip recebe) e as bandas LW, MW e SW do RX MODULATION |
 
-Os manuais do BK4819 (datasheet, lista de registradores, manual técnico e nota de aplicação) e o
+Os manuais do BK4819 (datasheet, listas de registradores, manual técnico e notas de aplicação) e o
 guia de programação dos Si47xx estão em [`docs/referencias/`](referencias/README.md).
 
 São **duas memórias diferentes**, e confundi-las custa caro:
@@ -4083,3 +4083,164 @@ como era. A faixa vai até a V4.6T, e o driver do CHIRP também.
 
 Testado no PC: o build e as conferências, a pilha nas três raízes, os testes do firmware, os do driver do CHIRP e os do
 Tempra Link. No rádio, a v187 ainda não foi testada.
+
+## 52. O áudio recebido não chega à entrada de linha (diagnóstico de 01/12)
+
+O dono quis usar o rádio com fone ou caixa Bluetooth: ouvir, falar pelo microfone do fone e o PTT no botão. O firmware
+de fábrica tem o Bluetooth clássico (SDP, L2CAP, RFCOMM), mas o único serviço publicado é um SPP (o registro SDP
+`JL_SPP`, RFCOMM no canal 2, em `0xA155` do `app.bin`); não há A2DP, HFP, HSP nem AVRCP, nem os comandos AT do HFP. E,
+antes da pilha, o áudio: o do TX passa pelo JieLi (o microfone no ADC dele, a NR, o DAC e a entrada de microfone do
+BK4819, [seção 25](#25-a-pasta-audio-o-expander-e-a-noise-gate-e-o-que-é-a-nr-v79)); o do RX, pelo que se sabia, vai do
+BK4819 direto ao amplificador ([seção 24](#o-limite-do-modem-na-recepção-v89-a-v99)). O EQ, o EXPANDER e a NOISE GATE
+do RX são registradores do BK4819 (`0x54`/`0x55`/`0x75` e `0x28`), e não dizem que o áudio passa pelo JieLi. Faltava a
+entrada de linha do ADC de áudio no PA0 e no PA1, o único par que a v89 achou como entrada analógica sem uso (o PB7 é a
+luz, e o PB8 a PB10 são saídas em uso); a v96 só tinha lido o PA1, pelo ADC lento.
+
+Um firmware de diagnóstico sobre a v187 (não lançado, e o código não ficou no repositório) trocou a tela MESSAGES pela
+leitura do PA0 e do PA1 pelo ADC de áudio, pelo caminho do tocador de linha de fábrica (`0x01E4F5F4`, que a fábrica
+nunca chama, porque o par de configuração fica em `0xFF`):
+
+- o objeto no `malloc` com zeros (`0x01E1B43E`): a linha (16 B), a saída (16 B: a lista, o `priv` e o tratador) e o
+  buffer de 1024 amostras;
+- a abertura (`0x01E33EFC(linha, 12)`, o `audio_adc_linein_open` do SDK: o 12 é o PA0 e o PA1, e soma 2 aos canais
+  abertos em `b[0x140B0]`), a taxa de 16 kHz (`0x01E34120`), o ganho de fábrica (`0x01E34126`), o buffer
+  (`0x01E34146`: 1024 amostras divididas pelos canais, e meio buffer por bloco), o tratador na lista do ADC
+  (`0x01E33D5C`) e o começo (`0x01E3416C`, que leva ao `0x01E33D84(linha, 0)`);
+- a interrupção do ADC (`0x01E34180`) chama `tratador(priv, amostras, len)`, com `len` em bytes por canal e os canais
+  intercalados; o tratador guardava o pico e a soma do módulo de cada um;
+- na saída, como o tocador fecha (`0x01E36D24`): `0x01E33A94(0x140A0)`, que para o ADC e zera os canais, a saída fora
+  da lista (`0x01E33ACA`) e o `free` (`0x01E1B43C`);
+- a fábrica só abre o microfone na ida do PTT (`0x01E478F8`) e o fecha no fim do TX (`0x01E445AC`), então no RX o ADC
+  está livre; com algum canal aberto, o diagnóstico não abria.
+
+No rádio, o ADC andou (perto de 4000 amostras por canal a cada 1/4 s), e **o áudio recebido não apareceu em nenhum dos
+dois pinos**. Com o SQL aberto, o chiado no alto-falante, a média ficou igual à do silêncio com o SQL fechado (3 no
+PA0, 0 no PA1; o pico em 70 e em 5). O único pulo foi no PA1 (pico 3576, média 167) quando a portadora de outro rádio
+abriu o squelch com o SQL fechado: é o amplificador ligando, que cai em segundos e não acontece quando ele já estava
+ligado (a portadora com o SQL aberto não mudou nada), o mesmo pulo que a v96 tinha visto no PA1 pelo ADC lento. Ao
+abrir a tela, os números começam altos e caem: o ADC se acomodando.
+
+Com isso o áudio do RX não chega a nenhuma entrada do JieLi, e um fone ou uma caixa Bluetooth não tem o que tocar: só
+com um fio na placa (o áudio do BK4819, por um capacitor, até o PA0, que fica livre). O microfone do fone e o botão
+dele, sem o RX, ficaram de fora a pedido do dono.
+
+## 53. O SSTV pelo receptor e os medidores do BK4819 (diagnósticos de 02/12)
+
+O dono pediu o SSTV no rádio (01/12), com a imagem reduzida à tela pelo maior lado. A v188, em desenvolvimento (o
+código ainda não está no repositório), decodifica pelo microfone do JieLi, aberto na recepção pelas rotinas de baixo
+nível da abertura de fábrica: `0x01E33C2A` abre, `0x01E33D22` o ganho, `0x01E33D3C` os 16 kHz, `0x01E33D44` o buffer,
+`0x01E33D5C` a saída e `0x01E33EE6` começa; fecham `0x01E33B78` e `0x01E33ACA`. No rádio, com um celular tocando SSTV
+perto do microfone, a imagem saiu. Recebendo pelo próprio rádio, não: quando a portadora abre o squelch, o microfone
+morre. Quatro diagnósticos sobre a v188 (não lançados, e o código fora do repositório) procuraram outro caminho.
+
+### O alto-falante cala o microfone
+
+No `BJ8300_DIAG_SSTV_MIC.anc`, na tela do SSTV, a seta para cima liga e desliga o áudio do chip (`AUDIO_DO_CHIP`,
+`0x01E39E22`, que grava o `0x47` e o `0x48` do BK4819), a seta para baixo o pino PR1 (`PEDE_AMPLI`, `0x01E39E2C`) e o
+`*` o PR0 (`AMPLI`, `0x01E39CFC`); os dois pinos passam por `0x01E51BE0`, que muda um bit do `0x8099`/`0x809A` do P33.
+O alto-falante só toca com o áudio do chip e o PR1 ligados (o PR0 não muda nada que se ouça), e nesse estado o
+microfone morre. O `BJ8300_DIAG_SSTV_MIC2.anc` trocava o ganho do microfone de 3 (o do PTT de fábrica) até 14: com o
+alto-falante tocando, o nível ficou em ~256 no ganho 3 e ~190 no 14 (o ganho não sobe o número, então não é sinal),
+contra mais de 3000 com o microfone vivo, e nenhum ganho decodificou. É o que a v96 já tinha visto pelo ADC lento: o
+PC6, o pino do microfone, cai a 0 com o amplificador ([seção 24](#o-limite-do-modem-na-recepção-v89-a-v99)).
+
+No desassemblado, quem mexe no PC6 é a abertura do microfone (`0x01E33C2A`, `0x01E33D04`), os `gpio_*` do SDK com o
+caso especial do PC6 (`0x01E00472` e `0x01E00554` levam a `0x01E33AF0`, o modo analógico do pino, em `b[0xD3FD]`), as
+rotinas que põem os pinos em repouso para dormir (`0x01E3F02A`, `0x01E539EE`) e a que configura pinos por tabela
+(`0x01E3EB6A`); nenhuma está no caminho do amplificador. O PR1 liga o amplificador e, pela placa, leva o microfone
+junto: por software, o rádio não ouve o próprio alto-falante. O áudio do Si473x também não entra no JieLi: o tocador
+de linha (`0x01E4F5F4`) não abre (o par de configuração fica em `0xFF`, [seção 52](#52-o-áudio-recebido-não-chega-à-entrada-de-linha-diagnóstico-de-0112)),
+e o AMUX do PB7 e do PB8 (`0x01E571E4`) é o do rádio FM externo do SDK (a string `fm_inside`), que a fábrica não usa;
+o PB7 é a luz.
+
+### Os medidores do BK4819
+
+Sem o áudio, sobram os registradores de medição. O `BJ8300_DIAG_NIVEIS.anc` lê sem parar nove deles (`0x6F`, `0x64`,
+`0x65`, `0x63`, `0x67`, `0x66`, `0x6D`, `0x6E` e `0x68`): na tabela, a média, o mínimo e o máximo de cada um por
+segundo; no gráfico, um só, como um osciloscópio, com 1, 4 ou 16 leituras por coluna. O `BJ8300_DIAG_NIVEIS2.anc`
+acrescenta as escalas de 64 e 256 leituras por coluna (~5 s e ~20 s na tela). O laço só de leituras contou ~2000 por
+segundo, 0,5 ms cada (a v95 tinha medido 1,36 ms, em outro laço). Com chiado e com voz, o `0x6F`, o `0x6E`, o `0x66`, o
+`0x65` e o `0x63` acompanham o som.
+
+Os testes usaram três áudios, tocados por um celular no microfone de outro rádio transmitindo no canal (fase contínua,
+−6 dBFS, gerados por um script que ficou fora do repositório):
+
+- **degraus:** 3 × [silêncio, 1100, 1300, 1500, 1700, 1900, 2100 e 2300 Hz, 1,5 s cada];
+- **rápido:** 2 × [400 Hz por 4 s, depois 1200 e 2300 Hz trocando a cada 20 ms por 8 s];
+- **rampa:** 20 s de triângulo, de 1100 a 2300 Hz em 200 ms e de volta em 200 ms.
+
+| Teste | O que se viu |
+|---|---|
+| degraus, x256 | no `0x6E`, uma escada reta, um degrau por tom; o `0x6F` sobe com o tom (de ~38 a ~65 entre 1100 e 2300 Hz, a pré-ênfase do transmissor), mas é nível e depende do volume; o `0x66` quase não muda, só cai no silêncio |
+| rápido, x1 | no 400 Hz, o `0x6E` parado em 4028 e 4029; no trinado, uma onda quadrada de ~40 leituras por degrau, entre 13809 e 23025 |
+| rampa, x1 | degraus planos de ~40 leituras (~20 ms), e não uma reta |
+| rampa, x4 | o triângulo em escadinha, com degraus de ~20 ms |
+
+### O `0x6E`: a frequência do áudio, em janelas de 20 ms
+
+Nenhum documento da Beken traz o `0x6E`, nem o `0x61`, o `0x62`, o `0x66` e o `0x6D`: as duas listas de registradores,
+o manual técnico e as duas notas de aplicação ([referências](referencias/README.md)) pulam do `0x6A` para o `0x6F`, e a
+tabela de valores padrão da `BK4819_Registers_V1.1` os dá como `-`. O formato veio do código do fagci, de um firmware
+para o UV-K1, cujo chip é o BK4829 ([`fagci/k1-scaner`](https://github.com/fagci/k1-scaner/blob/836303a84f5871b9c84d67637d103545e99a1be8/src/driver/bk4829.c#L1277-L1336);
+o trecho está nas referências): os bits 15:9 são o **Nout**, os ciclos inteiros do áudio contados, e os 8:0 o
+**Rout**, a duração deles em tiques de 25.390,625 Hz (26 MHz ÷ 1024). A frequência é **Nout × 25390,625 ÷ Rout**, e as
+medidas do BJ batem com ela:
+
+| Valor lido | Nout | Rout | Frequência | Janela | O que tocava |
+|---|---|---|---|---|---|
+| 4028 | 7 | 444 | 400,3 Hz | 17,5 ms | 400 Hz |
+| 4029 | 7 | 445 | 399,4 Hz | 17,5 ms | 400 Hz |
+| 13809 | 26 | 497 | 1328 Hz | 19,6 ms | o trinado, no 1200 Hz |
+| 23025 | 44 | 497 | 2248 Hz | 19,6 ms | o trinado, no 2300 Hz |
+| 11753 | 22 | 489 | 1142 Hz | 19,3 ms | a rampa, no x1 |
+| 15853 | 30 | 493 | 1545 Hz | 19,4 ms | a rampa, no x1 |
+
+O trinado sai no meio-termo (1328 e 2248 Hz em vez de 1200 e 2300) porque a janela junta um pedaço de cada tom. A
+janela é a largura do campo: o chip conta ciclos inteiros até o Rout, de 9 bits, chegar perto de 511 tiques (20,1 ms),
+e só então entrega o valor; nas leituras ele ficou entre 444 e 498. Os ~20 ms vêm do silício, e nenhum documento
+mostra ajuste para eles. O datasheet (p. 7) dá 30 ms de resposta ao SELCALL, com tons de 400 a 3000 Hz, e 20 ms ao
+DTMF; a dedução, sem documento que a confirme, é que o `0x6E` é a medida do detector de tom do SELCALL e do tom único.
+Lido como um número só, o valor parece "Hz × 10,3", a escala do `0x71`/`0x72`, mas é coincidência do empacotamento; e
+as médias de várias leituras (x16, x256) misturam os dois campos, então nelas vale a forma do gráfico, não o número.
+
+### Por que o SSTV não sai pelo `0x6E`
+
+Com uma medida a cada ~20 ms, são ~7 pontos por linha de cor no Martin 1 (146 ms), ~11 no PD290 e ~17 no Scottie DX,
+o mais lento, contra os 160 da tela. Ler mais depressa não ajuda: o laço já lê 40 vezes por medida, e o valor só muda
+quando o chip fecha a janela. Uma imagem de 1 bit pelo modem FSK (como o [APRS RX](#aprs-a-recepção)), com a média do
+`0x6E` por cima, foi descartada pelo dono, porque sairia grosseira. O SSTV pelo próprio rádio só sai com um fio na
+placa: o áudio do BK4819, por um capacitor, até o PA0 ([seção 52](#52-o-áudio-recebido-não-chega-à-entrada-de-linha-diagnóstico-de-0112)),
+de onde a decodificação da v188 leria a 16 kHz. É o caminho dos únicos rádios da família que achamos recebendo SSTV: o
+app de SSTV do firmware do armel para o UV-K1 e o UV-K5 V3 (BK4829) lê o áudio de RX no PA4, um pino do ADC do
+processador que a placa desses rádios liga ao áudio, a 9,6 kHz, o mesmo do APRS RX deles, e desenha em cinza numa tela
+de 1 bit; o README e o código dele estão nas [referências](referencias/README.md).
+
+### Os outros medidores sem manual
+
+Do mesmo trecho do fagci. No BJ só o `0x6E` foi conferido; do `0x66` e do `0x6D` só se viu que se mexem com o som (o
+`0x6D` em −14 e −15 na v95).
+
+| Registrador | Bits | O que é, segundo o fagci |
+|---|---|---|
+| `0x61` | 7:0 | a relação sinal/ruído |
+| `0x62` | 7:0 | o RSSI de pico do LNA |
+| `0x62` | 15:8 | o RSSI depois do ADC de RX, em dB |
+| `0x63` | 7:0 | os glitches contados em 10 ms (a Beken só diz "Glitch indicator") |
+| `0x66` | 15:8 e 7:0 | a potência relativa do canal de cima e a do canal de baixo |
+| `0x6D` | 15:0, com sinal | o AFC, o desvio da portadora: × 5/6 dá Hz |
+| `0x6E` | 15:9 e 8:0 | o Nout e o Rout (conferido no BJ) |
+| `0x7E` | 11:6 | a potência do sinal (a Beken só documenta os outros bits do `0x7E`) |
+
+Servem a outras funções: um medidor do tom recebido em Hz (o 1750 da repetidora, o tom do CW), o erro de frequência da
+portadora pelo AFC, a interferência nos canais vizinhos e a relação sinal/ruído na tela.
+
+### Os diagnósticos
+
+Todos sobre a v188, não lançados, fora de `firmware/releases/` e com o código fora do repositório:
+
+| Arquivo | sha256 |
+|---|---|
+| `BJ8300_DIAG_SSTV_MIC.anc` | `8ce52916ebc66aa9bb8afaf4615db4235fd63b756d8964ff477ef76f7881c0e3` |
+| `BJ8300_DIAG_SSTV_MIC2.anc` | `d6f61ff84022e6c6d444cd8e0a24a93aaac954a63fdd4aaf7d6bb277c95ab58f` |
+| `BJ8300_DIAG_NIVEIS.anc` | `e30a5e0ccc86ccd66d888ea518fb67877ecba9531fedd7f99afd4f35642eb315` |
+| `BJ8300_DIAG_NIVEIS2.anc` | `c29d95ebc103a1c053eb4bfb3213529a108d27e920dc9eac2614a5c65965bfa5` |
