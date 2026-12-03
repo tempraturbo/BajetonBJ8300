@@ -4236,10 +4236,12 @@ begin
   AvisaCanais('');
   if (FTarefa = nil) and FMemoria.Desfaz then
   begin
+    FNotas := FMemoria.Notas(FMelodia);   // as notas do ROGER também voltam (como no UV)
     PreencheGrade;
     PreencheBancos;
     PreencheRadio;
     PreencheAjustes;
+    PreencheNotas;
     Mudou;
     Grade.Invalidate;
   end;
@@ -5411,6 +5413,11 @@ begin
       if T.Fim = fOk then
         Registra(Tr('Logo gravado e conferido. Ele aparece na próxima partida do rádio, com o POWER-ON MSG em LOGO.',
                     'Logo written and checked. It shows at the radio''s next power-on, with POWER-ON MSG set to LOGO.'))
+      else if Barra.Position > 0 then  // com setores já gravados (como no UV)
+        Registra(T.Mensagem + ' ' + Tr('O logo pode ter ficado pela metade, mas o rádio funciona normal: grave ' +
+                                       'de novo.',
+                                       'The logo may be half written, but the radio works normally: write it ' +
+                                       'again.'))
       else
         Registra(T.Mensagem);
     acProcurar:

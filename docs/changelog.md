@@ -5,6 +5,17 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link — Dec 3 — what the UV-17L's one had
+
+- **Undo** also brings back the ROGER CUSTOM notes on screen, as in the UV's Tempra Link (before, the tab did not
+  reload them).
+- **The half-written logo:** when writing the logo fails after it started, the log warns that it may be half written
+  and that the radio works normally.
+- The UV's Tempra Link got everything only the BJ's had (the bands, the state on the remote control, the radio page).
+- Goes into Tempra Link 1.6, still unreleased. The exe has sha256 `bf2f988bbd61bd01660f1051e5ff08415443682a417144ffc7ef1714acd3c873`.
+
+Tested on the PC: the tests, the check against the driver and the layout at the five scales.
+
 ## Tempra Link — Dec 3 — the new-version bands in amber
 
 - **The new Tempra Link and new firmware bands** take the amber of the cable speed band, as the owner asked: in the

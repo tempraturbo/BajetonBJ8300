@@ -5,6 +5,17 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link — 03/12 — o que o do UV-17L tinha
+
+- **O Desfazer** volta também as notas do ROGER CUSTOM na tela, como no Tempra Link do UV (antes a aba não as
+  recarregava).
+- **O logo gravado pela metade:** quando a gravação do logo falha depois de começar, o registro avisa que ele pode ter
+  ficado pela metade e que o rádio funciona normal.
+- O Tempra Link do UV ganhou tudo o que só o do BJ tinha (as faixas, o estado no controle remoto, a página do rádio).
+- Entra no Tempra Link 1.6, ainda sem release. O exe tem sha256 `bf2f988bbd61bd01660f1051e5ff08415443682a417144ffc7ef1714acd3c873`.
+
+Testado no PC: os testes, a conferência pelo driver e o layout nas cinco escalas.
+
 ## Tempra Link — 03/12 — as faixas de versão nova em âmbar
 
 - **As faixas do Tempra Link novo e do firmware novo** passam ao âmbar da faixa da velocidade do cabo, a pedido do
