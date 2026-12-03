@@ -284,6 +284,9 @@ radio's, which goes to the Firmware page, and, if the cable talked below 460800,
 which explains how to raise the speed and has a **Don't show again** option. The **×** hides the band until the
 program closes.
 
+The three bands are amber, to catch the eye, and with a new version of Tempra Link or of the firmware the
+**Firmware** page, in the list on the left, turns amber too, and so does the new version's line inside it.
+
 ## 12. Backup and log
 
 - **Each reading of the radio keeps a backup by itself,** in `%LOCALAPPDATA%\TempraLink\backups`, and the newest 30

@@ -4776,3 +4776,48 @@ vagas.
 
 `BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.186.720 B, sha256 `8dd1f26d795c5253cce0dedb5908499819129d553bd80fe824ce55bb96e89e69`. Testado no PC (o build e os testes do
 firmware); no rádio, não.
+
+## 58. A WATERFALL nova, o TRACK na borda e a medida do espectro (v195)
+
+O dono testou a v194 e mandou fotos (03/12): o TRACK não corrigia um transmissor 12,5 kHz abaixo, estalava a cada ~2 s
+e fazia o TONE piscar, e a barra do espectro, varrendo, não subia além da metade numa portadora forte. Pediu também uma
+WATERFALL com as teclas do espectro.
+
+**A WATERFALL** (`medidores.c`, `cascata_grava`; a tela no `telas.c`, `tela_cascata`):
+- **As teclas** são as do espectro. As cruas (as do `remoto.c`): 6 a 8 o 1 a 3, 10 a 12 o 4 a 6, 14 a 16 o 7 a 9, 13 o 0,
+  9 o `*` e 17 o `#`. O centro digitado (6 dígitos, em kHz) vale de 18 MHz para cima, e o EXIT apaga o último dígito
+  antes de sair.
+- **O AM/FM** é a rotina de fábrica `0x01E4404E`, pela entrada `0x01E440C4` (r0 = 1 é AM, o resto é FM): ela grava o
+  `0x31`, o `0x42`, o `0x2A` e o `0x2B` só quando o modo muda (o estado fica em `b[0x129AC]`). Na saída a tela põe o FM,
+  e a sintonia de novo (o `ESTADO_RX` em 0) põe o AM onde o canal pede (`0x01E47B74`).
+- **O passo e o AM** ficam em dois dos 14 bytes reservados do registro `XTR1` (`0xDC000`): `cascata_passo` (o passo + 1;
+  0, o de um registro antigo, é o padrão, 12,5 kHz) e `cascata_am`. O registro só se grava na saída da tela, e só se
+  mudou. O CHIRP e o Tempra Link regravam o registro com os bytes que não conhecem como os leram.
+- **A tela:** o centro na letra grande, o começo e o fim (as pontas da janela de 80 pontos, arredondadas para kHz)
+  pequenos dos lados, as marcas do começo, do meio e do fim, o espectro da passada num painel de 20 px e 58 passadas
+  (eram 64).
+
+**O TRACK** (`rastreio_passo`), a cada 2 s com sinal:
+- **Metade do que o AFC corrige**, como antes, mas nada abaixo de 150 Hz. A sintonia (`0x38`/`0x39` e o `0x30`
+  desligado e religado) só acontece quando a correção muda: até a v194 ela se repetia a cada 2 s, e cada uma estalava
+  no alto-falante e dava um TONE falso.
+- **Na borda:** o AFC só enxerga até ~12,5 kHz ([seção 53](#53-o-sstv-pelo-receptor-e-os-medidores-do-bk4819-diagnósticos-de-0212)),
+  e na foto do dono, com o transmissor 12,5 kHz abaixo, o OFFSET deu −10 Hz, com a SNR em 75%, NOISE 62, GLITCH 156 e o
+  DN em âmbar (~63), o UP perto de 27. Com 20 glitches ou mais (o canal limpo dá 0), o AFC abaixo de 500 Hz e um vizinho
+  em 55 ou mais (o âmbar da tela) e 20 acima do outro, o TRACK anda 5 kHz para o lado dele. A 7,5 kHz o AFC lê, e o meio
+  passo assume. Sem sinal por 5 s, ele volta à frequência da entrada, como antes.
+
+**A medida do espectro.** A medida de fábrica (`0x01E4ACFC`) lê o `0x67` uma vez (a chamada em `0x01E4AD00`), e a
+varredura (`0x01E4AF6E`) e o ponto parado (`0x01E4AED8`) a chamam. Desde a v20 cada ponto é medido na volta do laço
+seguinte à que o sintonizou, a pelo menos 10 ms. Mesmo assim, com uma portadora forte, a leitura varrendo saiu em −58 dBm,
+e a do ponto parado em −19, com a barra subindo enquanto o espectro ficava parado ali: o receptor ainda assenta. A
+chamada em `0x01E4AD00` passa ao `espectro_rssi` (`medidores.c`): acima de −110 dBm ele lê de novo a cada 2 ms enquanto
+o valor sobe 1 dB ou mais, até 20 vezes, e devolve o maior; no chiado, uma leitura só, e a varredura segue na mesma
+velocidade. A WATERFALL usa a mesma leitura. A causa (o AGC do chip, provavelmente) não foi medida: o teste no rádio é
+que diz se basta.
+
+**O SIGNAL INFO** perde o EXIT do rodapé, como a WATERFALL. **O UV-17L** recebe o mesmo, e o rodapé das telas dele
+passa a ter a tecla numa etiqueta escura, como o do BJ.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.186.720 B, sha256 `1784c52cdd3c97afa736d0d11f7f846dd4e6e8e629381fde0671ac576f2f1991`. Testado no PC (o build, com a pilha de
+fábrica, e os testes do firmware e do driver do CHIRP); no rádio, não.

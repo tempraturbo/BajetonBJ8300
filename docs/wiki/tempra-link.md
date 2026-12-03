@@ -271,6 +271,9 @@ antes de atualizar. Outras duas faixas aparecem depois de ler o rádio: a do fir
 leva à página Firmware, e, se o cabo conversou abaixo de 460800, a do **SYSTEM > CABLE SPEED**, que explica como subir
 a velocidade e tem a opção **Não mostrar mais**. O **×** esconde a faixa até fechar o programa.
 
+As três faixas são âmbar, para chamar a atenção, e com versão nova do Tempra Link ou do firmware a página
+**Firmware**, na lista da esquerda, também fica em âmbar, assim como a linha da versão nova dentro dela.
+
 ## 12. Backup e registro
 
 - **Cada leitura do rádio guarda um backup sozinha,** em `%LOCALAPPDATA%\TempraLink\backups`, e ficam os 30 mais

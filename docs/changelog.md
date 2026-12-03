@@ -5,6 +5,42 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link — Dec 3 — the new-version bands in amber
+
+- **The new Tempra Link and new firmware bands** take the amber of the cable speed band, as the owner asked: in the
+  channels' dark green they went unnoticed.
+- **The Firmware page**, in the list on the left, turns amber and bold while there is a new version of Tempra Link
+  or of the firmware, and so does the new version's line inside it.
+- **The UV-17L's Tempra Link** gets the same bands, which it did not have (it only asked in a window on opening).
+- Goes into Tempra Link 1.6, still unreleased. The exe has sha256
+  `863d414b6b3f85c5124e90449d7e1d6ce184e6a8056b4a3d49a8eaf3e4c2398e`.
+
+Tested on the PC: the tests and the layout at the five scales, and the bands in a copy pointed at a fake GitHub.
+
+## v195 — Dec 3 — the new WATERFALL, TRACK at the channel edge and the spectrum bar (V4.6T, in testing)
+
+- **The new WATERFALL**, as the owner asked:
+  - on top, the centre in large digits, with the start and the end of the window on each side; in the title, the step,
+    FM or AM and HOLD;
+  - the spectrum's keys: OK changes the step, through its 6 (6.25, 8.33, 10, 12.5, 20 and 25 kHz), `*` switches FM and
+    AM, and the digits type the centre (6 digits, in kHz); EXIT deletes the digit or leaves;
+  - `#` freezes it, and the footer no longer shows EXIT;
+  - the step and FM/AM are kept for the next time.
+- **TRACK at the channel edge:** with the transmitter 12.5 kHz below, the chip's AFC does not see it (the owner's
+  photo: OFFSET −10 Hz, SNR 75%, DN in amber), and TRACK stood still. Now, with a signal, the AFC almost still and one
+  neighbour busy well above the other, it takes a 5 kHz step to that side, and at 7.5 kHz the AFC reads it.
+- **TRACK's click:** it retuned every 2 s even with nothing to change, and each retune clicked and flashed TONE. Now it
+  only retunes when the correction changes, and leaves less than 150 Hz to the chip's AFC.
+- **The half-height spectrum bar:** with a strong carrier, the first reading comes out far below the parked point's (in
+  the owner's photos, −58 dBm sweeping and −19 parked). The reading is repeated every 2 ms while the value rises (up to
+  ~40 ms); in the noise, a single reading. WATERFALL measures the same way.
+- **SIGNAL INFO** loses EXIT from the footer too.
+- **The UV-17L** gets the same.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,186,720 B, sha256 `1784c52cdd3c97afa736d0d11f7f846dd4e6e8e629381fde0671ac576f2f1991`. Tested on the PC (the build, the firmware
+and CHIRP driver tests, Tempra Link and the preview of the new screens); not on the radio.
+[Section 58](reverse-engineering.md#58-the-new-waterfall-track-at-the-channel-edge-and-the-spectrum-reading-v195).
+
 ## v194 — Dec 2 — TOOLS > SPECTRUM (V4.6T, in testing)
 
 - **TOOLS > SPECTRUM:** OK closes the menu and opens the spectrum, like the side key set to SPECTRUM. Before, it only

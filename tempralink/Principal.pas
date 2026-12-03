@@ -404,6 +404,8 @@ type
     procedure MostraVelocidade(Baud: Cardinal; Respondeu: Boolean);
     function NovaFaixa(Cor, CorTexto: TColor; out Texto: TLabel; const Acao: string; AoClicar: TNotifyEvent): TPanel;
     procedure MostraFaixas;
+    function ProgramaNovo: Boolean;
+    function FirmwareNovo: Boolean;
     procedure FaixaProgramaClick(Sender: TObject);
     procedure FaixaFirmwareClick(Sender: TObject);
     procedure FaixaVelocidadeClick(Sender: TObject);
@@ -1170,9 +1172,10 @@ begin
   FFaixaCanais := NovaFaixa(COR_ESCOLHIDA, COR_TEXTO, FTextoCanais, Tr('Desfazer', 'Undo'), FaixaCanaisClick);
   FFaixaVelocidade := NovaFaixa(COR_MUDOU, COR_AMBAR, FTextoVelocidade, Tr('Não mostrar mais', 'Do not show again'),
                                 FaixaVelocidadeClick);
-  FFaixaFirmware := NovaFaixa(COR_ESCOLHIDA, COR_TEXTO, FTextoFirmware, Tr('Ver e gravar', 'See and flash'),
+  // 1.7: as do firmware e do Tempra Link novos no âmbar da velocidade, que chama a atenção (pedido do dono)
+  FFaixaFirmware := NovaFaixa(COR_MUDOU, COR_AMBAR, FTextoFirmware, Tr('Ver e gravar', 'See and flash'),
                               FaixaFirmwareClick);
-  FFaixaPrograma := NovaFaixa(COR_ESCOLHIDA, COR_TEXTO, FTextoPrograma, Tr('Atualizar...', 'Update...'),
+  FFaixaPrograma := NovaFaixa(COR_MUDOU, COR_AMBAR, FTextoPrograma, Tr('Atualizar...', 'Update...'),
                               FaixaProgramaClick);
   MostraMemoria;
   MostraVersoes;
@@ -1471,8 +1474,13 @@ end;
 // páginas apagadas
 procedure TFormPrincipal.ListaNavDrawItem(Control: TWinControl; Index: Integer; Rect: TRect; State: TOwnerDrawState);
 begin
-  ItemDeLista(ListaNav, Index, Rect, Index = ListaNav.ItemIndex, State, COR_NAV,
-              IfThen(RemotoLigado and (Index <> CARTAO_CONTROLE), COR_TEXTO_APAGADO, COR_TEXTO_FRACO), 14);
+  // 1.7: a aba Firmware em âmbar e negrito enquanto houver firmware ou Tempra Link novo (menos com o remoto ligado,
+  // que apaga as outras páginas)
+  if (Index = CARTAO_FIRMWARE) and not RemotoLigado and (FirmwareNovo or ProgramaNovo) then
+    ItemDeLista(ListaNav, Index, Rect, Index = ListaNav.ItemIndex, State, COR_NAV, COR_AMBAR, 14, True)
+  else
+    ItemDeLista(ListaNav, Index, Rect, Index = ListaNav.ItemIndex, State, COR_NAV,
+                IfThen(RemotoLigado and (Index <> CARTAO_CONTROLE), COR_TEXTO_APAGADO, COR_TEXTO_FRACO), 14);
 end;
 
 function TFormPrincipal.RemotoLigado: Boolean;
@@ -4882,6 +4890,16 @@ begin
   MostraFaixas;
 end;
 
+// 1.7: o texto de uma versão nova em âmbar e negrito, que chama a atenção; sem ela, o de sempre.
+procedure Destaca(L: TLabel; Novo: Boolean);
+begin
+  L.Font.Color := IfThen(Novo, COR_AMBAR, COR_TEXTO);
+  if Novo then
+    L.Font.Style := [fsBold]
+  else
+    L.Font.Style := [];
+end;
+
 procedure TFormPrincipal.MostraVersoes;
 var
   S: string;
@@ -4905,18 +4923,21 @@ begin
     S := S + ' ' + Format(Tr('A V%s, mais nova, pede um Tempra Link mais novo.', 'V%s, newer, needs a newer Tempra Link.'),
                           [FMaisNovo.Versao]);
   LabelVersoes.Caption := S;
+  Destaca(LabelVersoes, FirmwareNovo);
   if FRelease.Url <> '' then
     BotaoBaixar.Caption := Format(Tr('Baixar e gravar a V%s', 'Download and flash V%s'), [FRelease.Versao])
   else
     BotaoBaixar.Caption := Tr('Baixar e gravar', 'Download and flash');
   // o próprio Tempra Link
-  Novo := (FPrograma.Url <> '') and (ComparaVersoes(FPrograma.Versao, VERSAO_TEMPRA_LINK) > 0);
+  Novo := ProgramaNovo;
   S := Format(Tr('Este Tempra Link: %s.', 'This Tempra Link: %s.'), [VERSAO_TEMPRA_LINK]);
   if Novo then
     S := S + ' ' + Format(Tr('No GitHub há a %s.', 'GitHub has %s.'), [FPrograma.Versao])
   else if FPrograma.Url <> '' then
     S := S + ' ' + Tr('É o mais novo do GitHub.', 'It is the newest on GitHub.');
   LabelPrograma.Caption := S;
+  Destaca(LabelPrograma, Novo);
+  ListaNav.Invalidate;   // 1.7: a aba Firmware em âmbar com versão nova
   if Novo then
     BotaoPrograma.Caption := Format(Tr('Atualizar o Tempra Link para a %s', 'Update Tempra Link to %s'), [FPrograma.Versao])
   else
@@ -5047,14 +5068,26 @@ end;
 //  - o firmware novo: o rádio com um TEMPRA mais velho que o mais novo do GitHub com que este Tempra Link trabalha;
 //  - a velocidade: desde a V4.3T o rádio parte a 57600 e fica na do SYSTEM > CABLE SPEED, e o cabo conversou abaixo da
 //    mais alta. A faixa explica como subir e, se o PC parar de achar o rádio, voltar à última que funcionou.
+// Há um Tempra Link mais novo no GitHub.
+function TFormPrincipal.ProgramaNovo: Boolean;
+begin
+  Result := (FPrograma.Url <> '') and (ComparaVersoes(FPrograma.Versao, VERSAO_TEMPRA_LINK) > 0);
+end;
+
+// O rádio está com um TEMPRA mais velho que o mais novo do GitHub com que este Tempra Link trabalha.
+function TFormPrincipal.FirmwareNovo: Boolean;
+begin
+  Result := (FFirmwareRadio = fnTempra) and (FVersaoRadio <> '') and (FRelease.Url <> '') and
+            (ComparaVersoes(FRelease.Versao, FVersaoRadio) > 0);
+end;
+
 procedure TFormPrincipal.MostraFaixas;
 var
   Mais: string;
   Programa, Firmware, Velocidade: Boolean;
 begin
-  Programa := not FFechouPrograma and (FPrograma.Url <> '') and (ComparaVersoes(FPrograma.Versao, VERSAO_TEMPRA_LINK) > 0);
-  Firmware := not FFechouFirmware and (FFirmwareRadio = fnTempra) and (FVersaoRadio <> '') and (FRelease.Url <> '') and
-              (ComparaVersoes(FRelease.Versao, FVersaoRadio) > 0);
+  Programa := not FFechouPrograma and ProgramaNovo;
+  Firmware := not FFechouFirmware and FirmwareNovo;
   Velocidade := not FFechouVelocidade and (FFirmwareRadio = fnTempra) and
                 (ComparaVersoes(FVersaoRadio, VERSAO_CABLE_SPEED) >= 0) and (FVelocidadeRadio > 0) and
                 (FVelocidadeRadio < BAUD_CABO) and not FileExists(SemAvisoVelocidade);

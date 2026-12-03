@@ -53,7 +53,7 @@ void tela_sstv_ajuda(void);
 #include "../src/medidores.h"
 void tela_sinal(const struct medidas *m, unsigned congelado);                         /* telas.c (v190) */
 void tela_cascata(const unsigned char *atual, const unsigned char *linhas, unsigned centro, unsigned passo,
-                  unsigned congelado);                                                   /* telas.c (v190) */
+                  unsigned congelado, unsigned am, const char *digitos);                 /* telas.c (v190) */
 
 void ENVIA(void)
 {

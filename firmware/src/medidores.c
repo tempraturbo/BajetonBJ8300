@@ -14,7 +14,8 @@
  * (0x01E4AF1E). O canal gravado nao muda, e o TX nao entra: na saida o radio sintoniza de novo (ESTADO_RX).
  * Sinal e o squelch aberto ou, desde a v191, a SNR em 50% ou mais: uma portadora na borda do canal (12,5 kHz fora) deixa
  * o squelch de ruido fechado com a SNR em ~76%, e o TRACK nem comecava (no chiado a SNR fica em ~24%). Sem sinal por
- * 5 s, o TRACK volta a frequencia da entrada e espera o proximo, de qualquer lado.
+ * 5 s, o TRACK volta a frequencia da entrada e espera o proximo, de qualquer lado. Desde a v195 ele so sintoniza quando
+ * a correcao muda, e da um passo de 5 kHz pelo vizinho quando o AFC nao enxerga o sinal (rastreio_passo).
  *
  * As leituras sao espacadas de proposito: o barramento do chip ocupado sem parar vazava para o audio demodulado (o
  * apito da v122, secao 24), e 25 ms por rodada (~5 ms de barramento) e o ritmo que o APRS RX usa desde entao.
@@ -148,6 +149,31 @@ static void sintoniza(u32 f)
     REG_W(0x30, r30);
 }
 
+/* O quanto o TRACK anda numa volta de 2 s, em 10 Hz (v195).
+ * - Metade do que o AFC interno corrige; abaixo de 150 Hz, nada: o AFC cuida do resto, e cada sintonia nova desliga e
+ *   religa o receptor, um estalo no alto-falante e um TONE falso (a v190 sintonizava a cada 2 s, mesmo sem mudar).
+ * - O AFC so enxerga ate ~12,5 kHz (secao 53), e na borda um lado cai fora: com o transmissor 12,5 kHz abaixo, a foto do
+ *   dono deu OFFSET -10 Hz com a SNR em 75%, o GLITCH em 156 e o DN em ambar (o UP perto de 30). Com sinal pela SNR,
+ *   glitches (o canal limpo da 0), o AFC quase parado e um vizinho ocupado (55 ou mais, o ambar da tela) bem acima do
+ *   outro, o TRACK da 5 kHz para o lado dele: a 7,5 kHz o AFC ja le, e o meio passo assume. */
+#define TRACK_MINIMO 150                    /* Hz */
+#define TRACK_BORDA  500                    /* Hz: abaixo disso, o AFC "parado" */
+#define TRACK_SALTO  500                    /* 5 kHz, em 10 Hz */
+#define VIZINHO_OCUPADO 55
+#define VIZINHO_FOLGA   20
+
+static s32 rastreio_passo(const struct medidas *m)
+{
+    s32 maior = m->abaixo > m->acima ? m->abaixo : m->acima, menor = m->abaixo > m->acima ? m->acima : m->abaixo;
+
+    if (m->glitch >= 20 && m->desvio < TRACK_BORDA && m->desvio > -TRACK_BORDA && maior >= VIZINHO_OCUPADO &&
+        maior >= menor + VIZINHO_FOLGA)
+        return m->abaixo > m->acima ? -TRACK_SALTO : TRACK_SALTO;
+    if (m->desvio < TRACK_MINIMO && m->desvio > -TRACK_MINIMO)
+        return 0;
+    return m->desvio / 20;
+}
+
 /* O set do item SIGNAL INFO: a tela, ate o EXIT. */
 void sinal_grava(void)
 {
@@ -157,7 +183,7 @@ void sinal_grava(void)
     unsigned afc = !(REG_R(0x73) >> 4 & 1);   /* o bit 4 desliga o AFC interno; a fabrica o deixa ligado */
     u32 t_le = TIQUE_MS, t_tela = TIQUE_MS, t_track = TIQUE_MS, t_sinal = TIQUE_MS;
     u32 base = REG_R(0x38) | REG_R(0x39) << 16;
-    s32 corr = 0;                             /* o quanto o TRACK andou, em 10 Hz */
+    s32 corr = 0, novo;                       /* o quanto o TRACK andou, em 10 Hz */
     unsigned track = 0;
 
     SAVE = 0;
@@ -207,9 +233,12 @@ void sinal_grava(void)
                 t_sinal = TIQUE_MS;
                 if (TIQUE_MS - t_track >= 2000) {   /* meio passo a cada 2 s */
                     t_track = TIQUE_MS;
-                    corr += m.desvio / 20;
-                    corr = corr > TRACK_MAX ? TRACK_MAX : corr < -TRACK_MAX ? -TRACK_MAX : corr;
-                    sintoniza(base + (u32)corr);
+                    novo = corr + rastreio_passo(&m);
+                    novo = novo > TRACK_MAX ? TRACK_MAX : novo < -TRACK_MAX ? -TRACK_MAX : novo;
+                    if (novo != corr) {             /* v195: a sintonia so quando muda (cada uma estala) */
+                        corr = novo;
+                        sintoniza(base + (u32)corr);
+                    }
                 }
                 m.desvio = (s16)(m.desvio + corr * 10);   /* o total: o que andou + o que o AFC corrige */
             }
@@ -231,64 +260,144 @@ void sinal_grava(void)
 const char titulo_sinal[] = "SIGNAL";
 const char *const sinal_opcoes[1] = {"OK TO OPEN"};
 
-/* ---------- WATERFALL (v190): a cascata, na pasta TOOLS ----------
- * Uma varredura propria em volta da frequencia em que o chip esta (a do 0x38/0x39 na entrada): 80 pontos, no passo
- * escolhido (a seta para cima troca: 6,25, 12,5, 25, 50 e 100 kHz; 12,5 de entrada), cada um sintonizado direto como no
- * espectro de fabrica, 6 ms de espera e uma leitura do RSSI (0x67). Cada passada vira uma linha: as 64 ultimas ficam
- * no malloc de fabrica enquanto a tela esta aberta (5 KB), a mais nova em cima, com a cor pela forca (do azul do ruido
- * ao vermelho do sinal forte), e em cima delas o espectro da passada atual. O alto-falante fica mudo (a sintonia anda o
- * tempo todo); o OK congela a tela, o EXIT sai e o radio sintoniza de novo. Uma passada leva ~0,7 s: transmissao mais
- * curta que isso pode aparecer como um ponto, ou passar. */
+/* ---------- a medida do espectro (v195) ----------
+ * No lugar da leitura do RSSI na medida do espectro de fabrica (0x01E4ACFC: a chamada em 0x01E4AD00, que a varredura
+ * e o ponto parado usam, 0x01E4AF6E e 0x01E4AED8) e na WATERFALL. Com uma portadora forte, a primeira leitura sai bem
+ * abaixo do que o mesmo ponto da depois de parado ali (na foto do dono, -58 dBm varrendo e -19 parado, e a barra
+ * subindo com o espectro parado no ponto): o receptor ainda assenta, e o espectro de fabrica le uma vez so. Acima do
+ * chiado, a leitura se repete a cada 2 ms enquanto sobe (1 dB ou mais), ate ~40 ms, e vale a maior; no chiado, uma
+ * leitura so, e a varredura segue na mesma velocidade. */
+#define RSSI_CHIADO  100u                   /* o 0x67 de -110 dBm (dBm = valor / 2 - 160) */
+
+unsigned espectro_rssi(unsigned reg)
+{
+    unsigned v = REG_R(reg) & 0x1FF, maior = v, n, parado = 0;
+
+    if (v < RSSI_CHIADO)
+        return v;
+    for (n = 0; n < 20 && parado < 2; n++) {
+        ESPERA_2MS(1);
+        v = REG_R(reg) & 0x1FF;
+        if (v >= maior + 2) {
+            maior = v;
+            parado = 0;
+        } else {
+            parado++;
+        }
+    }
+    return maior;
+}
+
+/* ---------- WATERFALL (v190; a tela e as teclas da v195): a cascata, na pasta TOOLS ----------
+ * Uma varredura propria em volta da frequencia em que o chip esta (a do 0x38/0x39 na entrada, ou a digitada): 80
+ * pontos, no passo escolhido (o OK troca, pelos 6 do espectro: 6,25, 8,33, 10, 12,5, 20 e 25 kHz), cada um sintonizado
+ * direto como no espectro de fabrica, 6 ms de espera e o RSSI (0x67) pelo espectro_rssi. Cada passada vira uma linha:
+ * as 58 ultimas ficam no malloc de fabrica enquanto a tela esta aberta (5 KB), a mais nova em cima, com a cor pela forca
+ * (do azul do ruido ao vermelho do sinal forte), e em cima delas o espectro da passada atual. Como no espectro, o *
+ * troca AM e FM (a rotina de fabrica 0x01E440C4: 1 e AM; ela so grava os registradores quando o modo muda) e os numeros
+ * digitam o centro (6 digitos, em kHz); o # congela a tela, e o EXIT apaga o ultimo digito ou sai. Na saida o radio
+ * sintoniza de novo, e o passo e o AM ficam no registro dos ajustes para a proxima vez (ajustes.c). O alto-falante fica
+ * mudo (a sintonia anda o tempo todo). Uma passada leva ~0,7 s: transmissao mais curta que isso pode aparecer como um
+ * ponto, ou passar. */
 FIRMWARE(ZALLOC, 0x01E1B43E);          void *ZALLOC(unsigned);
 FIRMWARE(LIBERA, 0x01E1B43C);          void LIBERA(void *);
-#define TECLA_CIMA   3
+FIRMWARE(MODO_AM, 0x01E440C4);         void MODO_AM(unsigned);
+unsigned cascata_le(void);                       /* ajustes.c: o passo (0 a 5) e, no bit 3, o AM */
+void cascata_guarda(unsigned passo, unsigned am);
+#define TECLA_CERQUILHA 17
 #define CASCATA_PONTOS 80u
-#define CASCATA_LINHAS 64u
-void tela_cascata(const u8 *atual, const u8 *linhas, u32 centro, unsigned passo, unsigned congelado);   /* telas.c */
+#define CASCATA_LINHAS 58u                       /* as que cabem na tela (telas.c, CASC_LINHAS) */
+#define CASCATA_DIGITOS 6u
+void tela_cascata(const u8 *atual, const u8 *linhas, u32 centro, unsigned passo, unsigned congelado,
+                  unsigned am, const char *digitos);   /* telas.c */
 
 struct cascata {
     u8 atual[CASCATA_PONTOS];              /* a passada em curso, em dBm + 160 */
     u8 linhas[CASCATA_LINHAS][CASCATA_PONTOS];
 };
 
-static const u16 CASCATA_PASSOS[5] = {625, 1250, 2500, 5000, 10000};   /* em 10 Hz */
+static const u16 CASCATA_PASSOS[6] = {625, 833, 1000, 1250, 2000, 2500};   /* em 10 Hz, os do espectro */
+
+/* O digito de uma tecla crua (remoto.c: 6 a 8 o 1 a 3, 10 a 12 o 4 a 6, 14 a 16 o 7 a 9, 13 o 0), ou -1. */
+static int digito(unsigned k)
+{
+    if (k == 13)
+        return 0;
+    if (k < 6 || k > 16 || k == TECLA_ESTRELA)
+        return -1;
+    return (int)(k - (k < 9 ? 5u : k < 13 ? 6u : 7u));
+}
 
 void cascata_grava(void)
 {
     struct cascata *c = ZALLOC(sizeof *c);
-    unsigned k, antes = 255, congelado = 0, p = 1, i, j, v, sai = 0, era_save = SAVE;
-    u32 base = REG_R(0x38) | REG_R(0x39) << 16;
+    unsigned k, antes = 255, congelado = 0, ajuste = cascata_le(), p = ajuste & 7, am = ajuste >> 3 & 1, i, j, v;
+    unsigned n = 0, limpa, sai = 0, era_save = SAVE;
+    int d;
+    char dig[CASCATA_DIGITOS + 1];
+    u32 base = REG_R(0x38) | REG_R(0x39) << 16, f;
 
+    dig[0] = 0;
     SAVE = 0;
     ACORDA();
     DESARMA_DW();
     alto_falante(0);
     espera_soltar();                          /* o OK que abriu */
+    MODO_AM(am);
     if (c) {
-        tela_cascata(c->atual, &c->linhas[0][0], base, CASCATA_PASSOS[p], 0);
+        tela_cascata(c->atual, &c->linhas[0][0], base, CASCATA_PASSOS[p], 0, am, dig);
         while (!sai) {
             for (i = 0; i < CASCATA_PONTOS && !sai; i++) {
                 WDT();
                 k = tecla();
-                if (k != antes) {
+                limpa = 0;
+                if (k != antes && k != 255) {
+                    d = digito(k);
                     if (k == TECLA_EXIT) {
-                        sai = 1;
-                    } else if (k == TECLA_OK) {
+                        if (n)
+                            dig[--n] = 0;
+                        else
+                            sai = 1;
+                    } else if (k == TECLA_CERQUILHA) {
                         congelado ^= 1;
-                        tela_cascata(c->atual, &c->linhas[0][0], base, CASCATA_PASSOS[p], congelado);
-                    } else if (k == TECLA_CIMA) {
-                        p = (p + 1) % 5;      /* passo novo: o historico de outro passo nao vale */
+                    } else if (k == TECLA_ESTRELA) {
+                        am ^= 1;
+                        MODO_AM(am);
+                    } else if (k == TECLA_OK) {
+                        p = (p + 1) % 6;      /* passo novo: o historico de outro passo nao vale */
+                        limpa = 1;
+                    } else if (d >= 0) {
+                        dig[n++] = (char)('0' + d);
+                        dig[n] = 0;
+                        if (n == CASCATA_DIGITOS) {   /* o centro novo, em kHz, de 18 MHz para cima */
+                            for (f = 0, j = 0; j < n; j++)
+                                f = f * 10 + (u32)(dig[j] - '0');
+                            dig[n = 0] = 0;
+                            if (f >= 18000) {
+                                base = f * 100;
+                                limpa = 1;
+                            }
+                        }
+                    }
+                    if (limpa) {
                         for (j = 0; j < sizeof c->linhas; j++)
                             (&c->linhas[0][0])[j] = 0;
-                        i = (unsigned)-1;     /* a passada recomeca do primeiro ponto */
+                        for (j = 0; j < CASCATA_PONTOS; j++)
+                            c->atual[j] = 0;
                     }
+                    if (!sai)
+                        tela_cascata(c->atual, &c->linhas[0][0], base, CASCATA_PASSOS[p], congelado, am, dig);
                 }
                 antes = k;
-                if (sai || i == (unsigned)-1)
+                if (sai)
                     continue;
+                if (limpa) {
+                    i = (unsigned)-1;         /* a passada recomeca do primeiro ponto */
+                    continue;
+                }
                 sintoniza(base + (u32)(((s32)i - (s32)(CASCATA_PONTOS / 2)) * CASCATA_PASSOS[p]));
                 ESPERA_2MS(3);
-                v = (REG_R(0x67) & 0x1FF) >> 1;   /* dBm + 160 */
+                v = espectro_rssi(0x67) >> 1;   /* dBm + 160 */
                 c->atual[i] = (u8)(v > 255 ? 255 : v);
             }
             if (sai)
@@ -298,10 +407,12 @@ void cascata_grava(void)
             for (j = 0; j < CASCATA_PONTOS; j++)
                 c->linhas[0][j] = c->atual[j];
             if (!congelado)
-                tela_cascata(c->atual, &c->linhas[0][0], base, CASCATA_PASSOS[p], 0);
+                tela_cascata(c->atual, &c->linhas[0][0], base, CASCATA_PASSOS[p], 0, am, dig);
         }
         LIBERA(c);
     }
+    cascata_guarda(p, am);                    /* so grava se mudou */
+    MODO_AM(0);                               /* o FM; a sintonia de novo poe o AM onde o canal pede (0x01E47B74) */
     if (!SQL_NIVEL)                           /* com o SQL em OFF, aberto de novo, como a fabrica o deixa */
         alto_falante(1);
     ESTADO_RX = 0;                            /* e sintoniza de novo (o OK de fabrica, 0x01E49A86) */

@@ -127,8 +127,9 @@ procedure LigaEstilo;
 // cantos redondos, no quadrado de lado S em (X, Y). A mesma da navegação e do ícone (o tempralink.ico).
 procedure DesenhaMarca(G: TGPGraphics; X, Y, S: Single);
 // Um item das listas desenhadas (a navegação, as pastas): o escolhido numa pílula, com a faixa verde.
+// Com Destaque (a página Firmware com versão nova, 1.7), o texto fica na cor dada e em negrito, escolhido ou não.
 procedure ItemDeLista(L: TCustomListBox; Index: Integer; const R: TRect; Escolhido: Boolean;
-  State: TOwnerDrawState; Fundo, Texto: TColor; Margem: Integer);
+  State: TOwnerDrawState; Fundo, Texto: TColor; Margem: Integer; Destaque: Boolean = False);
 
 { O layout em qualquer escala da tela (Tempra Link 1.5): as telas partem das medidas do projeto (a 100%), levadas à
   escala da janela, e só crescem onde o texto pedir, empurrando o que vem depois. Assim a 100% ficam como foram
@@ -787,7 +788,7 @@ end;
 // A VCL registra sozinha os estilos embutidos (os recursos VCLSTYLE), com o Vcl.Styles nos uses; carregar de novo
 // daria estilo repetido.
 procedure ItemDeLista(L: TCustomListBox; Index: Integer; const R: TRect; Escolhido: Boolean;
-  State: TOwnerDrawState; Fundo, Texto: TColor; Margem: Integer);
+  State: TOwnerDrawState; Fundo, Texto: TColor; Margem: Integer; Destaque: Boolean);
 var
   C: TCanvas;
   P: TRect;
@@ -805,8 +806,11 @@ begin
     Arredondado(C, Rect(P.Left + Escala(L, 4), P.Top + Escala(L, 8), P.Left + Escala(L, 7), P.Bottom - Escala(L, 8)),
                 Escala(L, 1), COR_VERDE, clNone);
     C.Font.Style := [fsBold];
-    Texto := COR_TEXTO;
+    if not Destaque then
+      Texto := COR_TEXTO;
   end;
+  if Destaque then
+    C.Font.Style := [fsBold];
   Item := TListBox(L).Items[Index];
   C.Font.Color := Texto;
   C.Brush.Style := bsClear;

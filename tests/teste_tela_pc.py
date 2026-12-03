@@ -46,6 +46,8 @@ FORA = {
     '64b-signal-chiado': 'a SIGNAL INFO desenha as medidas da pilha dela (medidores.c)',
     '64c-signal-track': 'a SIGNAL INFO desenha as medidas da pilha dela (medidores.c)',
     '65-waterfall': 'a WATERFALL desenha o historico do malloc dela (medidores.c)',
+    '65b-waterfall-hold': 'a WATERFALL desenha o historico do malloc dela (medidores.c)',
+    '65c-waterfall-digitando': 'a WATERFALL desenha o historico do malloc dela (medidores.c)',
 }
 PREFIXOS_FORA = {
     '62': 'o APRS e o Morse: o laco deles desenha o historico, da flash, e nem deixa o retrato sair (o app avisa)',

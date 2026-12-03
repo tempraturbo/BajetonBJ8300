@@ -54,7 +54,8 @@ struct extra {
     u8 sql_modo, snr_nivel, voz_nivel, espera;        /* espera: o HANG TIME */
     u8 busca_tempo, busca_flags, tx_aviso, tx_flags;
     u8 lead_in, prior_flags, prior_lo, prior_hi;
-    u8 reservado[14];
+    u8 cascata_passo, cascata_am;                     /* v195: a WATERFALL; o passo + 1 (0: o padrao, 12,5 kHz) */
+    u8 reservado[12];
     u16 soma;
 };
 typedef char confere_extra[sizeof(struct extra) == 32 ? 1 : -1];
@@ -131,6 +132,32 @@ static void extra_muda(unsigned campo, unsigned valor)
     extra_carrega();
 }
 #define CAMPO(c)  ((unsigned)(unsigned long)&((struct extra *)0)->c)
+
+/* A WATERFALL (medidores.c, v195): o passo (0 a 5, os do espectro) e, no bit 3, o AM da ultima vez. O CHIRP e o Tempra
+ * Link regravam o registro com os bytes que nao conhecem como leram. */
+#define CASCATA_PADRAO 3u                  /* 12,5 kHz */
+
+unsigned cascata_le(void)
+{
+    struct extra e;
+
+    extra_le(&e);
+    return (e.cascata_passo >= 1 && e.cascata_passo <= 6 ? e.cascata_passo - 1u : CASCATA_PADRAO) |
+           (e.cascata_am == 1 ? 8u : 0u);
+}
+
+/* Na saida da tela: grava o registro so se mudou (cada gravacao reescreve o setor). */
+void cascata_guarda(unsigned passo, unsigned am)
+{
+    struct extra e;
+
+    if (cascata_le() == (passo | am << 3))
+        return;
+    extra_le(&e);
+    e.cascata_passo = (u8)(passo + 1);
+    e.cascata_am = (u8)am;
+    grava_registro(SETOR_EXTRA, &e, sizeof e);
+}
 
 /* ---------- o squelch ---------- */
 

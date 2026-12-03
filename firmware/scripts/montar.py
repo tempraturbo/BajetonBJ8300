@@ -1143,6 +1143,11 @@ CHAMADAS_LIVRE += ((0x01E46F52, AVANCA_NOAA_ERA, 'noaa_avanca', 'busca: o canal 
 # modo 3 (0x01E4BD72, eventos 19 a 28) vai do caso que nao faz nada (0x395, 0x01E4C49E) ao da parada (0xA, 0x01E4BD88),
 # o mesmo da entrada seguinte, a do # curto (o conferir.py 4y confere as duas).
 TECLAS_REMENDOS = ((0x01E4BD7C, bytes.fromhex('9503'), bytes.fromhex('0a00'), 'busca: o * curto para, como o # curto'),)
+# v195: a leitura do RSSI da medida do espectro (0x01E4ACFC, que a varredura e o ponto parado chamam, de 0x01E4AF6E e
+# 0x01E4AED8) passa pelo espectro_rssi (medidores.c), que le de novo enquanto o valor sobe: com uma portadora forte, a
+# primeira leitura saia bem abaixo da do ponto parado. So r0 vai e volta, como na leitura de fabrica (0x01E407C0).
+CHAMADAS_LIVRE += ((0x01E4AD00, 0x01E407C0, 'espectro_rssi', 'espectro: o RSSI lido de novo enquanto sobe'),)
+PRECISA += ('espectro_rssi',)
 # v167: o THRESHOLD (bancos.c): as duas medidas do squelch do passo 1 da busca, as que decidem parar, passam pelo
 # busca_sinal. As das retomadas (0x01E46EAA, 0x01E46EC2, 0x01E46F46, 0x01E46F5E) ficam com o squelch.
 SQL_ABERTO_ERA = 0x01E44818

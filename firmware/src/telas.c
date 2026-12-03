@@ -1462,9 +1462,9 @@ void tela_sstv_ajuda(void)
 #include "medidores.h"
 
 enum { T_SIGNAL, T_HOLD, T_OPEN, T_CLOSED, T_RSSI, T_SNR, T_OFFSET, T_TONE, T_AUDIO, T_NEAR, T_NOISE, T_GLITCH, T_DBM,
-       T_HZ, T_AFC_OFF, T_TRACO, T_DN, T_UP, T_OK, T_EXIT, T_BACK, T_S9, T_S, T_POR_CENTO, T_TRACK, T_ESTRELA };
+       T_HZ, T_AFC_OFF, T_TRACO, T_DN, T_UP, T_OK, T_S9, T_S, T_POR_CENTO, T_TRACK, T_ESTRELA };
 DADO_NO_TEMPRA static const char SINAL_TXT[] = "SIGNAL\0HOLD\0OPEN\0CLOSED\0RSSI\0SNR\0OFFSET\0TONE\0AUDIO\0NEAR\0NOISE\0"
-                                               "GLITCH\0 DBM\0 HZ\0AFC OFF\0-\0DN\0UP\0OK\0EXIT\0BACK\0S9+\0S\0%\0TRACK\0*";
+                                               "GLITCH\0 DBM\0 HZ\0AFC OFF\0-\0DN\0UP\0OK\0S9+\0S\0%\0TRACK\0*";
 
 NO_TEMPRA static const char *sinal_txt(unsigned k)
 {
@@ -1570,16 +1570,21 @@ NO_TEMPRA void tela_sinal(const struct medidas *m, unsigned congelado)
         pinta(0, 116, 160, 128, COR_SEG_FUNDO);
         c = sstv_tecla(3, 117, sinal_txt(T_OK), sinal_txt(T_HOLD));
         if (m->afc_ligado)                 /* o TRACK so com o AFC interno ligado */
-            c = sstv_tecla(c, 117, sinal_txt(T_ESTRELA), sinal_txt(T_TRACK));
-        sstv_tecla(c, 117, sinal_txt(T_EXIT), sinal_txt(T_BACK));
+            sstv_tecla(c, 117, sinal_txt(T_ESTRELA), sinal_txt(T_TRACK));
         ENVIA();
     }
 }
 
-/* ---------- WATERFALL (v190) ----------
- * A cascata (medidores.c, cascata_grava): em cima o espectro da passada atual (30 px), embaixo as 64 ultimas passadas,
- * a mais nova em cima, cada ponto com 2 px de largura e a cor pela forca: o valor e o dBm + 160. */
-DADO_NO_TEMPRA static const char CASCATA_TXT[] = "WATERFALL\0HOLD\0OK\0^\0STEP\0EXIT\0BACK\0K";
+/* ---------- WATERFALL (v190; a tela da v195) ----------
+ * A cascata (medidores.c, cascata_grava): no titulo o passo, o FM ou AM e, com a tela congelada, o HOLD em ambar; embaixo
+ * dele o centro grande, com o comeco e o fim da janela pequenos dos lados (ou o centro sendo digitado, sobre a mascara);
+ * depois o espectro da passada atual e as ultimas passadas, a mais nova em cima, cada ponto com 2 px de largura e a cor
+ * pela forca: o valor e o dBm + 160. O rodape so tem as teclas que nao se adivinham (o EXIT todos sabem). */
+#define CASC_FREQ    18                    /* o centro grande (14 px); o comeco e o fim pequenos, na linha de baixo dele */
+#define CASC_EIXO    35                    /* a linha com as marcas do comeco, do centro e do fim */
+#define CASC_PAINEL  56                    /* o espectro de CASC_EIXO + 1 ate aqui */
+#define CASC_LINHAS  (114 - CASC_PAINEL)   /* as passadas que cabem ate o rodape (58: medidores.c, CASCATA_LINHAS) */
+DADO_NO_TEMPRA static const char CASCATA_TXT[] = "WATERFALL\0HOLD\0OK\0STEP\0*\0AM/FM\0#\0K\0FM\0AM";
 DADO_NO_TEMPRA static const u16 CASCATA_CORES[8] = {
     0x0008, 0x0012, 0x001F, 0x041F, 0x2E8A, 0xFFE0, 0xFC00, 0xF800   /* -120 dBm para baixo ... -60 para cima */
 };
@@ -1600,49 +1605,62 @@ NO_TEMPRA static unsigned cascata_cor(unsigned v)
     return CASCATA_CORES[v < 40 ? 0 : v >= 100 ? 7 : (v - 40) / 10 + 1];
 }
 
-NO_TEMPRA void tela_cascata(const u8 *atual, const u8 *linhas, u32 centro, unsigned passo, unsigned congelado)
+NO_TEMPRA void tela_cascata(const u8 *atual, const u8 *linhas, u32 centro, unsigned passo, unsigned congelado,
+                            unsigned am, const char *digitos)
 {
-    char s[24], *p;
-    unsigned y, i, r, h, c;
+    char s[8], ini[12], meio[12], fim[12], *p;
+    unsigned y, i, r, h, x;
 
-    /* o centro em MHz com 3 casas (o 0x38/0x39 e em 10 Hz) e o passo em kHz (6.25, 12.5, 25, 50, 100) */
-    centro /= 100;                         /* kHz */
-    p = numero(s, centro / 1000, 1);
+    /* o passo em kHz, como no espectro ("6.25K", "8.33K", "10.0K", "12.5K", "20.0K", "25.0K"), e as pontas da janela
+     * de 80 pontos em MHz com 3 casas, arredondadas (as do passo de 8,33 kHz nao caem em kHz redondo); no centro, o
+     * que se esta digitando (6 digitos em kHz, como no espectro) sobre a mascara */
+    p = numero(s, passo / 100, 1);
     *p++ = '.';
-    p = numero(p, centro % 1000, 3);
-    *p++ = ' ';
-    p = numero(p, passo / 100, 1);
-    if (passo % 100) {
-        *p++ = '.';
-        p = numero(p, passo % 100 % 10 ? passo % 100 : passo % 100 / 10, 1);
-    }
+    p = passo < 1000 ? numero(p, passo % 100, 2) : numero(p, passo % 100 / 10, 1);
     junta(p, cascata_txt(7));
+    frequencia(ini, centro - 40 * passo + 50, 3);
+    if (*digitos)
+        digitados(meio, "---.---", digitos);
+    else
+        frequencia(meio, centro + 50, 3);
+    frequencia(fim, centro + 40 * passo + 50, 3);
     for (y = 0; y < 128; y += 32) {
         janela_b(0, 160, y, y + 32, COR_FUNDO);
         pinta(0, 0, 160, 15, COR_ESTADO);
-        etiqueta(3, 2, cascata_txt(0), COR_CHIP_AMBAR, COR_TEXTO_AMBAR, 0);
-        if (congelado)
-            texto(156 - largura(cascata_txt(1), 1), 4, cascata_txt(1), 1, COR_TEXTO_AMBAR);
-        else
-            texto(156 - largura(s, 1), 4, s, 1, COR_CINZA);
         pinta(0, 15, 160, 16, COR_LINHA);
-        /* o espectro da passada: de -120 dBm (40) a -20 (140) em 30 px */
+        etiqueta(3, 2, cascata_txt(0), COR_CHIP_AMBAR, COR_TEXTO_AMBAR, 0);
+        x = etiqueta(157, 2, s, COR_CHIP_CANAL, COR_TEXTO, 1);
+        x = etiqueta(x - 2, 2, cascata_txt(am ? 9 : 8), COR_CHIP_RX, COR_TEXTO_RX, 1);
+        if (congelado)
+            etiqueta(x - 2, 2, cascata_txt(1), COR_CHIP_AMBAR, COR_TEXTO_AMBAR, 1);
+        texto(2, CASC_FREQ + 7, ini, 1, COR_CINZA);
+        texto(80 - largura(meio, 2) / 2, CASC_FREQ, meio, 2, COR_BRANCO);
+        texto(158 - largura(fim, 1), CASC_FREQ + 7, fim, 1, COR_CINZA);
+        /* as marcas do comeco, do centro e do fim, sobre o espectro */
+        pinta(0, CASC_EIXO, 160, CASC_EIXO + 1, COR_LINHA);
+        pinta(0, CASC_EIXO - 3, 1, CASC_EIXO, COR_CINZA);
+        pinta(79, CASC_EIXO - 3, 81, CASC_EIXO, COR_CINZA);
+        pinta(159, CASC_EIXO - 3, 160, CASC_EIXO, COR_CINZA);
+        /* o espectro da passada, de -120 dBm (40) a -20 (140), no painel com a linha do meio e a do centro */
+        h = CASC_PAINEL - CASC_EIXO - 1;
+        pinta(0, CASC_EIXO + 1, 160, CASC_PAINEL, COR_PAINEL);
+        pinta(0, CASC_EIXO + 1 + h / 2, 160, CASC_EIXO + 2 + h / 2, COR_CHIP_CANAL);
+        pinta(79, CASC_EIXO + 1, 81, CASC_PAINEL, COR_CHIP_CANAL);
         for (i = 0; i < 80; i++) {
-            h = atual[i] <= 40 ? 0 : atual[i] >= 140 ? 30 : (atual[i] - 40u) * 30u / 100u;
-            if (h)
-                pinta(i * 2, 47 - h, i * 2 + 2, 47, cascata_cor(atual[i]));
+            r = atual[i] <= 40 ? 0 : atual[i] >= 140 ? h : (atual[i] - 40u) * h / 100u;
+            if (r)
+                pinta(i * 2, CASC_PAINEL - r, i * 2 + 2, CASC_PAINEL, cascata_cor(atual[i]));
         }
-        pinta(79, 17, 81, 47, COR_LINHA);  /* o centro */
         /* a cascata: uma linha por passada, so as que caem nesta faixa de 32 linhas da tela */
-        for (r = y > 48 ? y - 48 : 0; r < 64 && 48 + r < y + 32; r++)
+        for (r = y > CASC_PAINEL ? y - CASC_PAINEL : 0; r < CASC_LINHAS && CASC_PAINEL + r < y + 32; r++)
             for (i = 0; i < 80; i++)
-                pinta(i * 2, 48 + r, i * 2 + 2, 49 + r, cascata_cor(linhas[r * 80 + i]));
+                pinta(i * 2, CASC_PAINEL + r, i * 2 + 2, CASC_PAINEL + 1 + r, cascata_cor(linhas[r * 80 + i]));
         /* o rodape */
         pinta(0, 114, 160, 115, COR_LINHA);
         pinta(0, 115, 160, 128, COR_SEG_FUNDO);
-        c = sstv_tecla(3, 116, cascata_txt(2), cascata_txt(1));
-        c = sstv_tecla(c, 116, cascata_txt(3), cascata_txt(4));
-        sstv_tecla(c, 116, cascata_txt(5), cascata_txt(6));
+        x = sstv_tecla(3, 116, cascata_txt(2), cascata_txt(3));      /* OK STEP, * AM/FM e # HOLD */
+        x = sstv_tecla(x, 116, cascata_txt(4), cascata_txt(5));
+        sstv_tecla(x, 116, cascata_txt(6), cascata_txt(1));
         ENVIA();
     }
 }

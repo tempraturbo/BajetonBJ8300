@@ -1129,8 +1129,12 @@ int main(int argc, char **argv)
                     }
                 for (i = 0; i < 80; i++)
                     atual[i] = linhas[0][i];
-                tela_cascata(atual, &linhas[0][0], 14550000, 1250, 0);
+                tela_cascata(atual, &linhas[0][0], 14550000, 1250, 0, 0, "");
                 grava("65-waterfall");
+                tela_cascata(atual, &linhas[0][0], 12000000, 833, 1, 1, "");   /* congelada, em AM, no passo de 8,33 kHz */
+                grava("65b-waterfall-hold");
+                tela_cascata(atual, &linhas[0][0], 14550000, 1250, 0, 0, "4390");   /* digitando o centro */
+                grava("65c-waterfall-digitando");
             }
             tela_aprs(0x8000, 0x8080, 0, num, 15);
             grava("62-aprs-rx");

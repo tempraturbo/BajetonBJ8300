@@ -67,7 +67,8 @@ alphabetical order, in a window that shows what is inside each one before you op
   - SIGNAL INFO: the strength, the signal-to-noise ratio, the transmitter's frequency offset, the tone, the adjacent
     channels and TRACK, which corrects the offset by itself;
   - SPECTRUM: opens the spectrum, which used to open only from a side key set to SPECTRUM;
-  - WATERFALL: the waterfall around the frequency.
+  - WATERFALL: the waterfall around the frequency, with the spectrum's keys (OK changes the step, `*`
+    FM and AM, the digits type the centre) and `#`, which freezes it.
 
 ### 🆕 What V3.0T brought to the menu
 

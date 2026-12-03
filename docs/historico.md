@@ -5,6 +5,41 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link — 03/12 — as faixas de versão nova em âmbar
+
+- **As faixas do Tempra Link novo e do firmware novo** passam ao âmbar da faixa da velocidade do cabo, a pedido do
+  dono: no verde-escuro dos canais elas passavam despercebidas.
+- **A página Firmware**, na lista da esquerda, fica em âmbar e negrito enquanto houver versão nova do Tempra Link ou
+  do firmware, e dentro dela a linha da versão nova também.
+- **O Tempra Link do UV-17L** ganha as mesmas faixas, que ele não tinha (só perguntava numa janela ao abrir).
+- Entra no Tempra Link 1.6, ainda sem release. O exe tem sha256
+  `863d414b6b3f85c5124e90449d7e1d6ce184e6a8056b4a3d49a8eaf3e4c2398e`.
+
+Testado no PC: os testes e o layout nas cinco escalas, e as faixas numa cópia ligada a um GitHub de mentira.
+
+## v195 — 03/12 — a WATERFALL nova, o TRACK na borda do canal e a barra do espectro (a V4.6T, em teste)
+
+- **A WATERFALL nova**, a pedido do dono:
+  - em cima, o centro grande, com o começo e o fim da janela dos lados; no título, o passo, o FM ou AM e o HOLD;
+  - as teclas do espectro: o OK troca o passo, pelos 6 dele (6,25, 8,33, 10, 12,5, 20 e 25 kHz), o `*` troca FM e AM, e
+    os números digitam o centro (6 dígitos, em kHz); o EXIT apaga o dígito ou sai;
+  - o `#` congela, e o rodapé não mostra mais o EXIT;
+  - o passo e o FM/AM ficam guardados para a próxima vez.
+- **O TRACK na borda do canal:** com o transmissor 12,5 kHz abaixo, o AFC do chip não o enxerga (a foto do dono: OFFSET
+  −10 Hz, SNR 75%, DN em âmbar), e o TRACK ficava parado. Agora, com sinal, o AFC quase parado e um vizinho ocupado bem
+  acima do outro, ele dá um passo de 5 kHz para aquele lado, e a 7,5 kHz o AFC já lê.
+- **O estalo do TRACK:** ele sintonizava a cada 2 s mesmo sem mudar nada, e cada sintonia estalava e fazia o TONE
+  piscar. Agora só sintoniza quando a correção muda, e deixa menos de 150 Hz para o AFC do chip.
+- **A barra do espectro pela metade:** com uma portadora forte, a primeira leitura sai bem abaixo da do ponto parado (nas
+  fotos do dono, −58 dBm varrendo e −19 parado). A medida lê de novo, a cada 2 ms, enquanto o valor sobe (até ~40 ms); no
+  chiado, uma leitura só. A WATERFALL mede igual.
+- **O SIGNAL INFO** também perde o EXIT do rodapé.
+- **O UV-17L** ganha o mesmo.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.186.720 B, sha256 `1784c52cdd3c97afa736d0d11f7f846dd4e6e8e629381fde0671ac576f2f1991`. Testado no PC (o build, os testes do
+firmware e do driver do CHIRP, o Tempra Link e a prévia das telas novas); no rádio, não.
+[Seção 58](engenharia-reversa.md#58-a-waterfall-nova-o-track-na-borda-e-a-medida-do-espectro-v195).
+
 ## v194 — 02/12 — TOOLS > SPECTRUM (a V4.6T, em teste)
 
 - **TOOLS > SPECTRUM:** o OK fecha o menu e abre o espectro, como a tecla lateral programada como SPECTRUM. Antes ele só

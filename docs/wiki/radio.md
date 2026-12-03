@@ -64,7 +64,8 @@ em ordem alfabética, numa janela que mostra o que tem dentro de cada uma antes 
   - SIGNAL INFO: a força, a relação sinal/ruído, o desvio de frequência de quem transmite, o tom, os canais vizinhos
     e o TRACK, que corrige o desvio sozinho;
   - SPECTRUM: abre o espectro, que antes só abria por uma tecla lateral programada como SPECTRUM;
-  - WATERFALL: a cascata em volta da frequência.
+  - WATERFALL: a cascata em volta da frequência, com as teclas do espectro (o OK troca o passo, o `*` o
+    FM e AM, os números digitam o centro) e o `#`, que congela.
 
 ### 🆕 O que a V3.0T trouxe ao menu
 

@@ -4877,3 +4877,48 @@ And the item's set runs inside the menu engine, which after the set still closes
 
 `BJ8300_BANK.anc` (outside `firmware/releases/`): 4,186,720 B, sha256 `8dd1f26d795c5253cce0dedb5908499819129d553bd80fe824ce55bb96e89e69`. Tested on the PC (the build and the
 firmware tests); not on the radio.
+
+## 58. The new WATERFALL, TRACK at the channel edge and the spectrum reading (v195)
+
+The owner tested v194 and sent photos (Dec 3): TRACK did not correct a transmitter 12.5 kHz below, clicked every ~2 s
+and flashed TONE, and the spectrum bar, sweeping, did not rise past half on a strong carrier. He also asked for a
+WATERFALL with the spectrum's keys.
+
+**WATERFALL** (`medidores.c`, `cascata_grava`; the screen in `telas.c`, `tela_cascata`):
+- **The keys** are the spectrum's. The raw ones (those in `remoto.c`): 6 to 8 are 1 to 3, 10 to 12 are 4 to 6, 14 to 16
+  are 7 to 9, 13 is 0, 9 is `*` and 17 is `#`. The typed centre (6 digits, in kHz) counts from 18 MHz up, and EXIT
+  deletes the last digit before leaving.
+- **AM/FM** is the factory routine `0x01E4404E`, through the entry `0x01E440C4` (r0 = 1 is AM, anything else FM): it
+  writes `0x31`, `0x42`, `0x2A` and `0x2B` only when the mode changes (the state is in `b[0x129AC]`). On the way out the
+  screen sets FM, and tuning again (`ESTADO_RX` at 0) sets AM where the channel asks for it (`0x01E47B74`).
+- **The step and AM** live in two of the 14 reserved bytes of the `XTR1` record (`0xDC000`): `cascata_passo` (the step
+  + 1; 0, an old record's, is the default, 12.5 kHz) and `cascata_am`. The record is only written when the screen
+  closes, and only if it changed. CHIRP and Tempra Link rewrite the record with the bytes they do not know as they read
+  them.
+- **The screen:** the centre in the large font, the start and the end (the ends of the 80-point window, rounded to kHz)
+  small on each side, the start, middle and end marks, the sweep's spectrum in a 20 px panel and 58 sweeps (it was 64).
+
+**TRACK** (`rastreio_passo`), every 2 s with a signal:
+- **Half of what the AFC corrects**, as before, but nothing below 150 Hz. Tuning (`0x38`/`0x39` and `0x30` turned off
+  and on) only happens when the correction changes: up to v194 it was repeated every 2 s, and each one clicked in the
+  speaker and gave a false TONE.
+- **At the edge:** the AFC only sees up to ~12.5 kHz ([section 53](#53-sstv-through-the-receiver-and-the-bk4819s-meters-dec-2-diagnostics)),
+  and in the owner's photo, with the transmitter 12.5 kHz below, OFFSET read −10 Hz, with SNR at 75%, NOISE 62, GLITCH
+  156 and DN in amber (~63), UP near 27. With 20 glitches or more (a clean channel gives 0), the AFC below 500 Hz and one
+  neighbour at 55 or more (the screen's amber) and 20 above the other, TRACK moves 5 kHz towards it. At 7.5 kHz the AFC
+  reads, and the half step takes over. With no signal for 5 s it goes back to the entry frequency, as before.
+
+**The spectrum reading.** The factory reading (`0x01E4ACFC`) reads `0x67` once (the call at `0x01E4AD00`), and the
+sweep (`0x01E4AF6E`) and the parked point (`0x01E4AED8`) call it. Since v20 each point is read on the loop pass after
+the one that tuned it, at least 10 ms later. Even so, on a strong carrier the sweeping reading came out at −58 dBm and
+the parked one at −19, with the bar rising while the spectrum stayed parked there: the receiver is still settling. The
+call at `0x01E4AD00` goes to `espectro_rssi` (`medidores.c`): above −110 dBm it reads again every 2 ms while the value
+rises 1 dB or more, up to 20 times, and returns the largest; in the noise, a single reading, and the sweep keeps its
+speed. WATERFALL uses the same reading. The cause (most likely the chip's AGC) was not measured: the test on the radio
+will tell whether this is enough.
+
+**SIGNAL INFO** loses EXIT from the footer, like WATERFALL. **The UV-17L** gets the same, and its screens' footer now
+has the key in a dark label, like the BJ's.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,186,720 B, sha256 `1784c52cdd3c97afa736d0d11f7f846dd4e6e8e629381fde0671ac576f2f1991`. Tested on the PC (the build, with the
+factory stack, and the firmware and CHIRP driver tests); not on the radio.
