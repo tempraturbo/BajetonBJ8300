@@ -346,6 +346,13 @@ begin
         ConferePagina(Pagina + ' > ' + F.ListaPastas.Items[P],
                       Format('%s-%d-%s-%s', [Tamanho, C, Arquivo(F.ListaNav.Items[C]),
                                              Arquivo(F.ListaPastas.Items[P])]));
+        // v192: na pasta TX, o painel do SOUND do ROGER, no lugar do editor de notas
+        if F.ListaPastas.Items[P] = 'TX' then
+        begin
+          F.EscolheAbaRoger(3);
+          ConferePagina(Pagina + ' > TX > SOUND', Format('%s-%d-%s-TX-SOUND', [Tamanho, C, Arquivo(F.ListaNav.Items[C])]));
+          F.EscolheAbaRoger(0);
+        end;
       end;
   end;
 end;

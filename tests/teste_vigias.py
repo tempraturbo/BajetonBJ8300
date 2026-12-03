@@ -45,7 +45,7 @@ def funcao(nome):
     return m.start(), fonte[m.start():fonte.index('\n}\n', m.start()) + 3]
 
 
-FUNCOES = ('zera', 'soma_de', 'marca_de', 'marca_ok', 'setor_livre', 'le_registro', 'grava_registro', 'le_cabeca',
+FUNCOES = ('zera', 'soma_de', 'marca_de', 'marca_ok', 'chip_de_1mb', 'setor_livre', 'le_registro', 'grava_registro', 'le_cabeca',
            'grava_cabeca', 'existe_no_registro', 'canal_existe', 'reconstroi_mapas', 'vigia_do_lado', 'mascara_do_lado',
            'uniao_pedaco', 'filtra', 'aplica_filtro', 'filtra_uniao', 'recarrega_lados', 'vfc_existe', 'terceira_de',
            'deslocada', 'terceira', 'watch_tela', 'recolhe_b', 'poe_no_b', 'vai_c', 'volta_b', 'c_alcancavel',

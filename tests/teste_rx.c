@@ -22,6 +22,19 @@
  *   T <b[0x14BF2], a caixa e a volta> <b[0x14BEF]> <o BEEP PROMPT> <a tecla presa, + 1> (v112; v114) */
 #include "../firmware/src/mensagem.c"
 
+/* v192: o ROGER em som (firmware/src/som.c), que o gancho do microfone e o do fim da TX chamam, nao entra neste teste
+ * (o tests/teste_som.py o confere) */
+void som_bloco(short *b, unsigned n)
+{
+    (void)b;
+    (void)n;
+}
+
+unsigned roger_som(void)
+{
+    return 0;
+}
+
 /* A volta (v112): o gancho_teclas numa sequencia de estados, cada chamada uma leitura de 10 ms do laco do
  * sinal. Imprime "K <o que devolveu, em sequencia>" e "R <TELA_APRS> <INJETA> <BEEP> <item> <valor> <tipo>
  * <estado da recepcao> <tecla presa>" depois de cada passo. */

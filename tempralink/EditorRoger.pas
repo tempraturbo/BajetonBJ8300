@@ -108,6 +108,8 @@ function NomeDaNota(Nota: Integer): string;
 // Toca no PC as notas (ou um tom só); o que estava tocando para.
 procedure TocaNotas(const N: TArray<TNota>; SilencioMs: Integer);
 procedure TocaTom(Hz, Ms: Integer);
+// Toca no PC um WAV pronto (o som de um SOUND do ROGER, v192); o que estava tocando para.
+procedure TocaWav(const W: TBytes);
 procedure CalaSom;
 
 implementation
@@ -153,6 +155,13 @@ procedure TocaNotas(const N: TArray<TNota>; SilencioMs: Integer);
 begin
   CalaSom;
   SomAtual := SomDasNotas(N, SilencioMs);
+  PlaySound(PChar(@SomAtual[0]), 0, SND_MEMORY or SND_ASYNC or SND_NODEFAULT);
+end;
+
+procedure TocaWav(const W: TBytes);
+begin
+  CalaSom;
+  SomAtual := Copy(W);
   PlaySound(PChar(@SomAtual[0]), 0, SND_MEMORY or SND_ASYNC or SND_NODEFAULT);
 end;
 

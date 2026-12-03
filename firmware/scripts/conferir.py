@@ -53,7 +53,8 @@ def partes(caminho):
 dados, entradas, chave, app = partes(novo)
 dados_velhos, entradas_velhas, _, app_velho = partes(original)
 fonte = ''.join(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', f),
-                     encoding='utf-8').read() for f in ('bancos.c', 'tela.c', 'telas.c', 'mensagem.c', 'remoto.c'))
+                     encoding='utf-8').read() for f in ('bancos.c', 'tela.c', 'telas.c', 'mensagem.c', 'remoto.c',
+                                                        'sstv.c', 'medidores.c', 'ajustes.c', 'som.c'))   # v188, v190, v192
 declaradas = {int(e, 16): n for n, e in re.findall(r'^FIRMWARE\((\w+), (0x[0-9A-Fa-f]+)\)', fonte, re.M)}
 
 

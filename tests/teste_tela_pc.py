@@ -37,6 +37,15 @@ FORA = {
     '8-fonte': 'a fonte inteira, so da previa (nao e tela do radio)',
     '13b-scanqt-ctcss': 'o tom achado do scan QT vem do parametro da rotina de fabrica (a RAM nao diz CTCSS ou DCS)',
     '13c-scanqt-dcs': 'o tom achado do scan QT vem do parametro da rotina de fabrica (a RAM nao diz CTCSS ou DCS)',
+    # v190: as telas com laco proprio, que desenham o que esta na pilha ou no malloc dele (como o APRS e o Morse)
+    '63-sstv-espera': 'o SSTV desenha do estado dele, no malloc (sstv.c)',
+    '63b-sstv-ouvindo': 'o SSTV desenha do estado dele, no malloc (sstv.c)',
+    '63c-sstv-sem-memoria': 'o SSTV desenha do estado dele, no malloc (sstv.c)',
+    '63d-sstv-ajuda': 'a ajuda do SSTV e aberta pelo laco dele (sstv.c)',
+    '64-signal': 'a SIGNAL INFO desenha as medidas da pilha dela (medidores.c)',
+    '64b-signal-chiado': 'a SIGNAL INFO desenha as medidas da pilha dela (medidores.c)',
+    '64c-signal-track': 'a SIGNAL INFO desenha as medidas da pilha dela (medidores.c)',
+    '65-waterfall': 'a WATERFALL desenha o historico do malloc dela (medidores.c)',
 }
 PREFIXOS_FORA = {
     '62': 'o APRS e o Morse: o laco deles desenha o historico, da flash, e nem deixa o retrato sair (o app avisa)',
@@ -118,6 +127,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as pasta:
               '    previa_medidor_visto(estado, nivel, lado);\n', 'o tela.c')
     grava(os.path.join(pasta, 'tela.c'), t)
     grava(os.path.join(pasta, 'telas.c'), le(os.path.join(SRC, 'telas.c')))
+    grava(os.path.join(pasta, 'medidores.h'), le(os.path.join(SRC, 'medidores.h')))   # v190: o telas.c o inclui
     grava(os.path.join(pasta, 'maquina.c'), troca(le(os.path.join(PREVIA, 'maquina.c')), '#include "../src/tela.c"',
                                                   '#include "tela.c"', 'o maquina.c'))
     p = troca(le(os.path.join(PREVIA, 'previa.c')), 'static void grava(const char *nome)\n{\n', r'''static int med_estado = -1, med_nivel, med_lado;

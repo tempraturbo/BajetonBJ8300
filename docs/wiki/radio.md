@@ -46,6 +46,26 @@ em ordem alfabética, numa janela que mostra o que tem dentro de cada uma antes 
 | 16 TX | ROGER, TX TIMEOUT, VOX, VOX DELAY |
 | 17 WATCH | TRIPLE WATCH, TX SIDE, WATCH |
 
+**Depois da V4.5T (ainda sem release), as pastas passam a 20**, e os números das que vêm depois da SCAN mudam:
+
+- **SQL**, nova: HANG TIME, MODE, NORMAL LEVEL, SNR LEVEL, TAIL CUT, VOICE LEVEL.
+  - O NORMAL LEVEL é o antigo SQUELCH.
+  - O MODE escolhe o squelch: NORMAL, o de fábrica; SNR, pela relação sinal/ruído; VOICE, só com fala.
+  - O HANG TIME segura o áudio aberto de 0,5 a 3 s depois que o sinal some.
+  - O SQUELCH e o TAIL CUT saem da AUDIO.
+- **TX > ROGER** ganha CUSTOM 1 a 3 (três melodias do Tempra Link) e SOUND 1 a 3 (até 3 s de um MP3 ou WAV, que o
+  Tempra Link grava).
+- **SCAN** ganha:
+  - o RESUME TIME, de 1 a 15 s, o tempo até a busca voltar a andar (5 s é o de fábrica);
+  - o SCAN LAMP, que acende a luz quando a busca para;
+  - o STOP BEEP, um bip-bip agudo nessa hora.
+- **SSTV**, nova: RECEIVE, que decodifica imagens de SSTV pelo microfone, com o som tocado perto do rádio.
+- **TOOLS**, nova:
+  - SIGNAL INFO: a força, a relação sinal/ruído, o desvio de frequência de quem transmite, o tom, os canais vizinhos
+    e o TRACK, que corrige o desvio sozinho;
+  - SPECTRUM: abre o espectro, que antes só abria por uma tecla lateral programada como SPECTRUM;
+  - WATERFALL: a cascata em volta da frequência.
+
 ### 🆕 O que a V3.0T trouxe ao menu
 
 | | | |

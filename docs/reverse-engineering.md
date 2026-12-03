@@ -92,8 +92,11 @@ by looking for where content starts mirroring address 0:
 | **`0xD8000–0xD9FFF`** | **the Morse history**: the same ring ([section 36](#36-the-morse-messages-screen-v144-to-v148)) |
 | **`0xDA000–0xDAFFF`** | **ROGER CUSTOM**: the notes the Tempra Link writes (v164; [section 39](#39-the-screen-portrait-the-dark-screen-roger-custom-and-the-menus-dead-routines-v162-to-v165)) |
 | **`0xDB000–0xDBFFF`** | **the copy of the radio names sector** while changing a name (v174; [section 44](#44-the-am-fm-and-ssb-radio-memories-like-the-channels-v173-and-v174)) |
+| **`0xDC000–0xDCFFF`** | **the new settings** (v190): the SQL folder and the scan times, the `XTR1` record ([section 54](#54-the-meters-the-sql-folder-and-the-scan-times-v190)) |
 | `0xFA000` | 4 KB used by the firmware |
-| free | `0x1B000–0x1FFFF`, `0x9A000–0xBFFFF`, `0xDC000–0xF9FFF`, `0xFB000–0xFFFFF` ≈ **312 KB** |
+| **`0xDD000–0xDEFFF`** | **ROGER CUSTOM 2 and 3**: the notes, one sector each (v192; [section 56](#56-roger-with-three-melodies-and-three-sounds-and-the-scan-stop-beep-v192)) |
+| **`0xDF000–0xF0FFF`** | **ROGER SOUND 1 to 3**: the sounds, 6 sectors each (`0xDF000`, `0xE5000`, `0xEB000`; v192) |
+| free | `0x1B000–0x1FFFF`, `0x9A000–0xBFFFF`, `0xF1000–0xF9FFF`, `0xFB000–0xFFFFF` ≈ **228 KB** |
 
 The firmware does **not** live on this chip: no sample matches the `.anc` images, raw or decrypted.
 So there is plenty of room for **data**, while **code** space remains the 3295 bytes in the image.
@@ -4204,8 +4207,8 @@ button, without RX, were left out at the owner's request.
 
 ## 53. SSTV through the receiver and the BK4819's meters (Dec 2 diagnostics)
 
-The owner asked for SSTV on the radio (Dec 1), with the picture scaled to the screen by its longer side. v188, in
-development (its code is not in the repository yet), decodes through the JieLi's microphone, opened during receive by
+The owner asked for SSTV on the radio (Dec 1), with the picture scaled to the screen by its longer side. v188
+([below](#the-sstv-that-stayed-microphone-only-v188-and-v189)) decodes through the JieLi's microphone, opened during receive by
 the low-level routines of the stock opening: `0x01E33C2A` opens, `0x01E33D22` the gain, `0x01E33D3C` the 16 kHz,
 `0x01E33D44` the buffer, `0x01E33D5C` the output and `0x01E33EE6` starts; `0x01E33B78` and `0x01E33ACA` close. On the
 radio, with a phone playing SSTV next to the microphone, the picture came out. Receiving through the radio itself, it
@@ -4299,26 +4302,87 @@ code are in the [references](referencias/README.en.md).
 
 ### The other meters without a manual
 
-From the same fagci excerpt. On the BJ only `0x6E` was checked; of `0x66` and `0x6D` all that was seen is that they move
-with the sound (`0x6D` at −14 and −15 in v95).
+From the same fagci excerpt, which is for the BK4829. Three diagnostics on top of v189 checked each one on the BJ's
+BK4819 (Dec 2), and three of fagci's readings do not hold here: the AFC scale, the byte order of `0x66` and the two
+meters that always read 0 on the BK4819.
 
-| Register | Bits | What it is, according to fagci |
-|---|---|---|
-| `0x61` | 7:0 | the signal-to-noise ratio |
-| `0x62` | 7:0 | the LNA's peak RSSI |
-| `0x62` | 15:8 | the RSSI after the RX ADC, in dB |
-| `0x63` | 7:0 | the glitches counted in 10 ms (Beken only says "Glitch indicator") |
-| `0x66` | 15:8 and 7:0 | the relative power of the channel above and of the channel below |
-| `0x6D` | 15:0, signed | the AFC, the carrier's offset: × 5/6 gives Hz |
-| `0x6E` | 15:9 and 8:0 | Nout and Rout (checked on the BJ) |
-| `0x7E` | 11:6 | the signal power (Beken only documents the other bits of `0x7E`) |
+- `BJ8300_DIAG_SINAL.anc` shows each register as a number (the average, minimum and maximum over 0.5 s), with noise,
+  with a carrier on the channel and with it 2.5 kHz and 12.5 kHz to each side.
+- `BJ8300_DIAG_VARREDURA.anc` moves the BJ itself from −30 to +30 kHz, 1 kHz at a time, around a fixed carrier, and
+  plots `0x6D`, both bytes of `0x66` and the RSSI. It tunes the way the stock spectrum does (`0x01E4AF1E`): it writes
+  `0x38` and `0x39` directly and turns `0x30` off and on again. `*` turns the internal AFC (bit 4 of `0x73`) on and off.
+  The first version only drew at the end of the pass, 12 s later, and looked frozen; `BJ8300_DIAG_VARREDURA2.anc` draws
+  every 6 points.
+- `BJ8300_DIAG_AFC.anc` stays 4 s on each of nine offsets, from −5 to +5 kHz, and records the final `0x6D`, the time it
+  takes to get within 10% of the final value and the RSSI.
 
-They can serve other features: a meter for the received tone in Hz (a repeater's 1750, the CW tone), the carrier's
-frequency error through the AFC, interference on adjacent channels and the signal-to-noise ratio on screen.
+| Register | Bits | What it is, according to fagci | On the BJ's BK4819 |
+|---|---|---|---|
+| `0x61` | 7:0 | the signal-to-noise ratio | checks out: ~59 with noise, 170 with a strong carrier (the ceiling) |
+| `0x62` | 7:0 | the LNA's peak RSSI | always 0: absent on the BK4819 |
+| `0x62` | 15:8 | the RSSI after the RX ADC, in dB | follows the signal (37 with noise, 85 with the strong carrier); the scale was not checked |
+| `0x63` | 7:0 | the glitches counted in 10 ms (Beken only says "Glitch indicator") | 49 with noise, 0 with the carrier |
+| `0x66` | 15:8 and 7:0 | the relative power of the channel above and of the channel below | **swapped**: the high byte is the channel **below** and the low byte the one above; the response is broad (~15 kHz arcs), so it flags a neighbour but does not measure an exact channel |
+| `0x6D` | 15:0, signed | the AFC, the carrier's offset: × 5/6 gives Hz | **~6.15 Hz per unit** (162 per kHz), positive with the transmitter **above** the BJ; it is the internal AFC's correction, so it only holds with the AFC on (bit 4 of `0x73` at 0; the stock value is `0x4682`, on); straight up to ±5 kHz and non-zero up to ~±12.5 kHz; it takes ~3.4 s to get within 10% of the final value |
+| `0x6E` | 15:9 and 8:0 | Nout and Rout | checks out (above) |
+| `0x7E` | 11:6 | the signal power (Beken only documents the other bits of `0x7E`) | always 0: absent on the BK4819 |
+
+In `BJ8300_DIAG_AFC`, the BJ offset by −2.5, −1, −0.5, 0, +0.5, +1, +2.5 and +5 kHz gave 395, 151, 69, −9, −92, −173,
+−419 and −827 (the −5 kHz one came out with the carrier stopping): the test transmitter was ~55 Hz low. With the RSSI
+(`0x67`, dBm = value/2 − 160, from the manual) and `0x6F` (the audio level in dB, also from the manual), these meters
+became the SIGNAL INFO screen and TRACK in v190 ([section 54](#54-the-meters-the-sql-folder-and-the-scan-times-v190)).
+
+### The SSTV that stayed: microphone only (v188 and v189)
+
+The owner decided to keep SSTV through the microphone only (Dec 2), with sound from outside: a phone or another radio
+playing nearby. The SSTV folder has one item, RECEIVE, which opens the screen directly (`MARCA_DIRETO`). The code is in
+`firmware/src/sstv.c`, in TEMPRA.
+
+- **The microphone (v188):** the screen opens it through the routines above, with the PTT's gain of 3, at 16 kHz,
+  without the DAC and without NR.
+  - The audio interrupt only copies each block of 256 samples into a 128 ms ring, and the DSP runs in the screen's
+    loop: in the interrupt it needed 264 B of stack, against the stock one's 84.
+  - The whole state lives in a 12,420 B block from the stock malloc, given back on exit. If malloc fails, the screen
+    says `NO MEMORY`.
+- **Each sample's path:**
+  - the DC cut;
+  - mixing with 2 kHz (8 exact phases) and a 31-tap FIR (1100 Hz), which decimates to 8 kHz;
+  - the frequency, from the angle between two consecutive complex samples.
+- **What comes out of the frequency:**
+  - **The VIS**, read on the average of each millisecond, with its end refined by the 1900→1200 Hz edge of the start
+    bit.
+  - **Each line's sync**, on the pulse's rising edge (the falling edge depends on the previous colour). It drives a
+    phase and period loop: the first 4 pulses lock it, and after that each one corrects a fraction of the error (1/2
+    and 1/32). The ADC's clock and the transmitter's never match, and without the loop the picture slants.
+  - **The pixels**, which run 64 ms behind, with a 0.5 ms margin at the ends of each channel.
+- **The modes:** Martin 1 and 2, Scottie 1, 2 and DX, Robot 36 and PD90, 120, 160, 180, 240 and 290, with Barber's
+  timings and slowrx's colours (full-range YCbCr). The picture goes to the screen by its longer side, centred
+  vertically:
+  - 320x256 becomes 160x128;
+  - 320x240 becomes 160x120;
+  - 640x496 becomes 160x124.
+
+  Each screen pixel is the average of the source pixels that fall on it.
+- **The screen (v189):** without the channel and the frequency, because the radio cannot hear what it receives.
+  - It shows MODE and LAST MODE, the tone in double-size text and `PLAY SSTV NEAR THE MIC`.
+  - The footer is the MESSAGES screens' one: the microphone level bar, `OK CLEAR`, `# HELP` and `EXIT BACK`.
+  - `#` opens the help, which explains the board's limit. `#`, OK and EXIT close it, and so does a picture starting.
+  - The speaker stays muted for the whole screen: a carrier in the middle cuts nothing.
+  - On exit, with SQL OFF the speaker opens again, and the radio retunes (`ESTADO_RX = 0`), like the MESSAGES box.
+- **The PC test:** `tests/teste_sstv.py` compiles `sstv.c` with `tests/teste_sstv.c` and feeds it the audio of each
+  mode from pysstv, an independent encoder.
+  - The impairments: clean, with noise, clipped, with the clock 0.3% off, and all together with a small speaker.
+  - All 65 cases reach the end in the right mode. The average error per colour channel goes from 1 to 9 (out of 255)
+    on the clean ones and up to 25 with everything together.
+  - pysstv's Scottie 1 does not send the 9 ms pulse before the first line; the `S1pulso` case adds it.
+
+On the radio, v188 decoded the picture from a phone playing next to the microphone (Dec 2). The v189 screen was not
+tested on the radio.
 
 ### The diagnostics
 
-All on top of v188, not released, outside `firmware/releases/` and with the code outside the repository:
+The first four on top of v188 and the others on top of v189, none released, outside `firmware/releases/` and with
+the code outside the repository:
 
 | File | sha256 |
 |---|---|
@@ -4326,3 +4390,490 @@ All on top of v188, not released, outside `firmware/releases/` and with the code
 | `BJ8300_DIAG_SSTV_MIC2.anc` | `d6f61ff84022e6c6d444cd8e0a24a93aaac954a63fdd4aaf7d6bb277c95ab58f` |
 | `BJ8300_DIAG_NIVEIS.anc` | `e30a5e0ccc86ccd66d888ea518fb67877ecba9531fedd7f99afd4f35642eb315` |
 | `BJ8300_DIAG_NIVEIS2.anc` | `c29d95ebc103a1c053eb4bfb3213529a108d27e920dc9eac2614a5c65965bfa5` |
+| `BJ8300_DIAG_SINAL.anc` | `bc65b9dc224e189fc11ac0f3be972c1b08874737b27fde86a55ea2e2c590b6f3` |
+| `BJ8300_DIAG_VARREDURA.anc` | `426f73e30df139bffe833a0dcfad04ae2783ef919c184b2b7c9df49d4838ad3a` |
+| `BJ8300_DIAG_VARREDURA2.anc` | `3da7576347982dc2c60ee3429af8aa86a1f913e0d2d08f98b98746c102503567` |
+| `BJ8300_DIAG_AFC.anc` | `bd4077ea43b08719b813c66da3d0fb0d286dba1985725e9081e97115d6d9513c` |
+
+## 54. The meters, the SQL folder and the scan times (v190)
+
+The owner asked for everything in a single version (Dec 2), to flash once and test it all together. With what
+[section 53](#53-sstv-through-the-receiver-and-the-bk4819s-meters-dec-2-diagnostics) found in the BK4819's meters, the owner
+asked for a signal screen, automatic correction of an off-frequency transmitter (satellite Doppler included), the
+adjacent-channel indicator, a waterfall, a squelch that only opens on voice and a folder just for the squelch. From the
+survey of other radios' features, the scan times too. v190 brings these. The TX alerts, the priority channel
+and Morse with a tone filter were left for later ([below](#what-was-left-for-later)).
+
+### The RAM and the new settings record
+
+The settings block the cable sees (`0x14B6C..0x14B8B` and `0x14BCC..0x14BEB`) and the rest of the 39 saved bytes, up to
+`0x14BF3`, have no free byte left. The new settings live in a record on the data chip at `0xDC000`, free in the chip's
+map ([section 3](#3-data-flash-map-1-mb)). The record has the `XTR1` mark and the `le_registro`/`grava_registro`
+checksum, like the Morse one (`0xD4000`) and the APRS one (`0xD5000`). Zeroed, each field takes the stock value.
+
+| Byte | Item | Values |
+|---|---|---|
+| 0–3 | the mark | `XTR1` |
+| 4 | SQL > MODE | 0 NORMAL, 1 SNR, 2 VOICE |
+| 5 | SQL > SNR LEVEL | 1 to 9 (anything else, 5) |
+| 6 | SQL > VOICE LEVEL | 1 to 9 (anything else, 5) |
+| 7 | SQL > HANG TIME | 0 OFF, 1 = 0.5 s, 2 = 1 s, 3 = 2 s, 4 = 3 s |
+| 8 | SCAN > RESUME TIME | 1 to 7 = 1, 2, 3, 5, 8, 10 and 15 s; 0, or anything else, = 5 s, the stock one |
+| 9 | SCAN > SCAN LAMP and STOP BEEP | bit 1 and bit 2 |
+| 10–29 | reserved (the first four for TX and the priority channel) | 0 |
+| 30–31 | the checksum | |
+
+The squelch looks up the mode every 10 ms, and the data chip cannot be read there. So the copy goes to RAM, at
+`0xD4A8..0xD4BF`: 24 B that nothing in the stock firmware uses.
+
+- **Where it sits:** boot copies 54,440 B from flash to RAM (`0x01E0016E`), up to `0xD4A8`. The main stack starts with
+  the `0x5A5A5A5A` guard at `0xD4C0` (`0x01E53B82`), and the processor's stack limit runs from `0xD4D0` to `0xDCD0`
+  (`0x01E37614(1, 0xD4D0, 0xDCD0)` at `0x01E5402C`). No instruction references the range between the two: only the
+  54,440 shows up, as the copy's size.
+- **The rest of the RAM is all spoken for:**
+  - the bss at `0xDD20..0x1EE74`, and the data up to `0x1F2E8`;
+  - malloc at `0x1F2E8..0x2BF00` and `0x2D200..0x2FF80`, in 128 B pages (`0x01E53A24`);
+  - Bluetooth's 4,608 B at `0x2C000..0x2D200`.
+- **Validation:** at boot the range holds garbage. The first byte (`0x5E`) says whether the copy is valid; without it,
+  the radio behaves like the stock one.
+- **Who loads the copy:**
+  - boot (`gancho_partida`);
+  - the cable, which accepts writes to the `0xDC000` sector (`gancho_cabo`) and reloads the copy afterwards;
+  - each item's set, which writes the record and reloads the copy.
+- **SYSTEM > MEMORY** now shows 308 KB free on the data chip (`DADOS_LIVRES_K`), not v187's 312.
+
+### TOOLS > SIGNAL INFO
+
+The item opens the screen directly (`MARCA_DIRETO`). It reads a round of registers every 25 ms, averages each 250 ms
+window and draws it. Reads closer together would keep the bus busy non-stop, and that leaked into the demodulated audio
+([v122's whistle](#the-whistle-and-the-pop-of-the-loop-v116-to-v124)): 25 ms is the pace APRS RX has used since then.
+
+| Row | Where it comes from |
+|---|---|
+| RSSI | `0x67`, in dBm, with the S unit next to it (S9 = −93 dBm, 6 dB per S; above that, S9+dB) |
+| SNR | `0x61`, as a bar and in % ((value − 24) × 100 / 146: 24 is the floor, 170 the ceiling) |
+| OFFSET | `0x6D` × 6.15 Hz: how far off the transmitter is. Green below 500 Hz, amber up to 2 kHz, red above. `AFC OFF` with the internal AFC off (bit 4 of `0x73`), and a dash with the squelch closed |
+| TONE | `0x6E` in Hz (Nout × 25,390.625 / Rout), only with the squelch open: on noise it reads ~1100 Hz |
+| AUDIO | `0x6F`, the audio level |
+| NEAR | `0x66`: DN is the high byte (the channel below), UP the low byte (the one above), amber from 55 |
+| NOISE and GLITCH | `0x65` and `0x63` |
+
+- **The speaker:** follows the chip's RSSI-and-noise squelch (bit 1 of `REG_0C`). The channel's CTCSS/DCS does not
+  count.
+- **The keys:** OK freezes (`HOLD`) and EXIT leaves. On exit the radio retunes (`ESTADO_RX = 0`), like the MESSAGES
+  box.
+- **TRACK (`*`), only with the internal AFC on:** it corrects an off-frequency transmitter or a satellite's Doppler.
+  - Every 2 s, with the squelch open, the tuning moves half of what the internal AFC is still correcting (the
+    accumulated correction adds the offset / 20, in 10 Hz steps).
+  - It moves half a step at a time because the AFC takes ~3.4 s to settle, and that way it does not oscillate. The
+    limit is ±15 kHz.
+  - The tuning goes straight into `0x38`/`0x39`, starting from the frequency the chip had on entry (which already
+    includes the crystal correction), turning `0x30` off and on again, like the stock spectrum (`0x01E4AF1E`). The
+    general one, `0x01E440CE`, would apply the crystal correction again.
+  - OFFSET then shows the total: how far the tuning has moved plus what the AFC is still correcting.
+  - The stored channel does not change, and TX stays on the nominal frequency. `*` again goes back to the entry
+    frequency.
+
+### TOOLS > WATERFALL
+
+A sweep of its own around the frequency the chip is on (the `0x38`/`0x39` one on entry), in 80 points.
+
+- **The step:** the up arrow cycles through 6.25, 12.5, 25, 50 and 100 kHz, and the screen starts at 12.5. Changing the
+  step clears the history.
+- **Each point:** tuned directly, as in TRACK, with a 6 ms wait and one RSSI read. A pass takes ~0.7 s: a transmission
+  shorter than that may show up as a dot, or slip by.
+- **The screen:** each pass becomes a row. The last 64 stay in a 5.2 KB block from the stock malloc while the screen is
+  open, newest on top, coloured by strength: eight shades, from the blue of noise (below 40, the RSSI / 2) to red (100
+  or more). Above them, 30 px with the current pass's spectrum.
+- **Sound and keys:** the speaker stays muted, because the tuning moves all the time. OK freezes, EXIT leaves and the
+  radio retunes.
+
+### The SQL folder
+
+The map of the stock squelch in the signal loop (the state table is the `tbh` at `0x01E467A6`):
+
+- **`0x01E44818` answers "open?":**
+  - 1 with SQL OFF;
+  - 0 with `b[0x15372] == 1`;
+  - otherwise bit 1 of `REG_0C`, the chip's RSSI-and-noise squelch.
+- **Who calls `0x01E44818`:** the watch (state 3, at `0x01E47C98`, which asks for 5 confirmations in a row before going
+  to state 4), the scan (`0x01E46A7A..0x01E46FEC`) and `0x01E4532C`.
+- **`0x01E4487E` answers "closed?":** 0 with SQL OFF, otherwise bit 1 inverted. Reception calls it, in states 4
+  (`0x01E47502`) and 6 (`0x01E47516`).
+
+v190 swaps the three reception calls (`CHAMADAS_LIVRE`): `sql_abre` replaces the watch's, `sql_fecha` the two in
+reception. The scan keeps the stock one. With SQL OFF (NORMAL LEVEL at 0), everything stays as stock: always open. The
+channel's CTCSS/DCS is still checked by the stock code after the opening.
+
+| Item | What it does |
+|---|---|
+| MODE | **NORMAL**, the stock squelch. **SNR** opens with `0x61` at 62 + 10 × SNR LEVEL or more (72 at 1, 152 at 9; noise gives ~59, a strong carrier 170) and closes when it drops 8 below that, so it does not chop at the threshold. **VOICE** only opens on speech (below) |
+| NORMAL LEVEL | the stock SQUELCH, with the new name (the builder's `RENOMES`), from 0 (OFF) to 9 |
+| SNR LEVEL and VOICE LEVEL | from 1 (opens easily) to 9 (demanding); 5 by default |
+| HANG TIME | how long the audio stays open after the signal goes: OFF, 0.5, 1, 2 or 3 s. It applies in all three modes |
+| TAIL CUT | the stock one, which came from the AUDIO folder |
+
+VOICE is our own design: vuurwerk's "smart squelch" requires a commercial licence to be ported. It counts points on
+each read:
+
+- **adds 3** when the audio tone (`0x6E`, in 16 Hz steps) moves more than one step, with the level (`0x6F`) at 40 or
+  more and the tone between 150 and 2600 Hz: speech changes pitch all the time;
+- **subtracts 1** with a steady tone (a whistle, data);
+- **subtracts 2** with low audio or the tone out of range (dead carrier, noise);
+- **caps at 60.**
+
+It opens with the SNR above the level-1 threshold (72) and the points at 2 + 3 × VOICE LEVEL or more (5 to 29). It
+closes when the SNR drops below 72, or when there is no speech and the points reach zero. In reception, the SNR and VOICE
+modes read the chip on every third call (30 ms) and repeat the answer in between, for the same reason as v122's whistle.
+The thresholds are starting points: the test on the radio is what will settle them.
+
+### The scan times
+
+- **RESUME TIME:** the scan arms the stock 5 s on a 100 ms counter (`h[0x14618]`, counted down by the tick at
+  `0x01E417B4`). It does so with `r0 = 50; h[r4+0] = r0` (bytes `4832c860`) in four places: `0x01E46EB2` and
+  `0x01E46ECC`, in one scan mode, and `0x01E46F4E` and `0x01E46F68`, in the other. All four become a call to
+  `retomada_tempo` (`CHAMADAS_NO_LUGAR`), which sets the chosen time: 1, 2, 3, 5, 8, 10 or 15 s.
+- **SCAN LAMP and STOP BEEP:** where the scan stops on a signal, the stock code does `r0 = 1270` (bytes `40e0f604`, at
+  `0x01E47748` and `0x01E47768`). It is swapped for `busca_parou`, which returns the same 1270 and, depending on the
+  bits:
+  - lights the backlight through ABR (`0x01E3951C`);
+  - asks for beep 6 (`0x01E38B4C`).
+- **The stock beep, `0x01E38B4C`:**
+  - only plays with KEY BEEP (`b[0x14B72]`) on, so `busca_parou` turns it on for the call and restores it afterwards;
+  - refuses to play during TX (`b[0x1533C] == 1`) and with `b[0x14950]` non-zero;
+  - only puts the tone in the queue (`b[0x14924..]`, which the loop waits to empty before moving on).
+
+  The player was not mapped. If it checks KEY BEEP again, STOP BEEP does not sound with KEY BEEP off.
+- **Going back to the start on EXIT** (other radios' "scan return") was left out: there is no RAM to keep the starting
+  point.
+
+### CHIRP and Tempra Link
+
+- **The CHIRP driver** reads the `0xDC000` sector with the others and writes it, like Morse and APRS, only when it
+  changes.
+  - In the image, the block comes after APRS, and the image grows by 64 B. An older image gets the block erased.
+  - The items are in the **SQL and scan** group: the mode, the two levels, hang time, resume time, the scan's lamp and
+    beep. NORMAL LEVEL and TAIL CUT stay in Basic, as the stock squelch and STE.
+  - On firmware before v190 the radio answers the ACK without writing, and the read-back gives the error asking for
+    v190.
+- **Tempra Link** (Windows and Android) reads and writes the `$DC000` area (`AREA_EXTRA`). Its menu comes from
+  `gera_menu.py`, with the SQL folder and the new SCAN items.
+  - The generator now redoes the records' checksum before testing whether a setting writes the whole byte. Without it,
+    the driver read the record as erased, and the scan's two bits, which share byte 9, became the whole byte: one would
+    erase the other.
+  - A backup from before v190 opens with the area erased.
+  - A radio from before v190 gives its own error.
+
+### What was left for later
+
+- **The TX alerts** (the warning before TOT, the end-of-TX alert, the timers, battery in %, the CTCSS lead-in) depend on
+  what the radio does today:
+  - The stock beep does not play during TX (above), so an audible TOT warning has no ready-made path.
+  - TX step 2 (`0x01E46D3E`) arms TOT at `b[0x1534B]`/`b[0x1534C]` (in 100 ms; TX TIMEOUT × 300, or 600 at index 6, at
+    `0x01E46CDC`). In the last 10 s (the count at 99 or less: the 99 is an immediate at `0x01E46D5E`), every 0.5 s, it
+    calls `0x01E4132A(2)`, which toggles bit `0x40` of the BK4819's `0x33` (the chip's GPIO, `0x01E40CAC`).
+    Hypothesis: it is the LED blinking as a stock pre-warning. It still has to be seen on the radio.
+  - The timers and the % touch screen B, in `.livre`, which has little room.
+- **The priority channel** (item 10 of the survey) needs the scan and the watch mapped, and RAM, which has run out: 1 B
+  is left in the `0xD4A8` range. The way out would be a malloc block requested at boot, with the address / 4 in a
+  16-bit field.
+- **Morse with a tone filter** (`0x6E`) would touch the Morse RX, approved on the air.
+- **A ROGER of up to 3 s in MP3** is under analysis. The stock MP3 decoder became `.livre`, so the likely path is Tempra
+  Link converting the sound and the radio playing it through the DAC, like the APRS AFSK.
+
+### The build and what was tested
+
+The new code grows to 17,677 B in TEMPRA, in 5 sectors (the 6 images grow by `0x5000` B). `.livre` has 1,447 B free,
+and the menu table 112 of 128 slots (20 folders). `BJ8300_BANK.anc` (outside `firmware/releases/`) is 4,186,720 B,
+sha256 `149f332672c39787612fa85f3546d45c424e89cd61f0a50ac204d30e80ed05cc`.
+
+**Tested on the PC:**
+- the build ("tudo certo", and the stack equal to stock at the three roots; the worst menu set at 728 of 740 B);
+- the preview of the new screens;
+- the CHIRP driver tests (`teste_clonagem` with the new 8f to 8h, and `teste_chirp_real`);
+- the Tempra Link tests (the simulated radio writing the sector, an older firmware, an older backup and the check
+  through the driver), with the layout at the five scales;
+- the Android APK, built and not installed.
+
+**On the radio, nothing in v190 was tested.**
+
+## 55. The dirty settings sector, the recalibrated squelch and TRACK by SNR (v191)
+
+The first test of v190 on the owner's radio (Dec 2) found three things, and v191 fixes all three. On the same day Tempra
+Link gained control over the folders it fills by itself.
+
+### The new items that did not save from the menu
+
+- **The symptom:** the SQL and SCAN items opened, let a value be chosen and went back to the old one; the stock items
+  saved. Once Tempra Link had written MODE, all of them saved from the menu too.
+- **The cause:** `grava_registro` only writes to an erased sector or one with our mark (`setor_livre`, the Oct 24 guard
+  that protects the logo). The owner's `0xDC000` was not erased. The cable erases the sector before writing, which is
+  why Tempra Link got through, and left the sector with the mark.
+- **What was there:** Tempra Link's automatic backup, taken on the read before the write, brought the 64 B. They are 32
+  pairs of bytes: one goes from 0 to 127, and the other climbs by 6 (`0xC6`, `0xCC`, `0xD2`… up to `0x80`). That is the
+  shape of a diagnostic capture, with a 7-bit level and a clock of 6 ms per step. v147d recorded exactly that from the
+  Morse loop ([section 36](#36-the-morse-messages-screen-v144-to-v148)), and it is very likely a leftover from it, written
+  after the Oct 24 map, which found the sector erased. The address it used was not recorded. A radio that never ran a
+  diagnostic should have the sector erased.
+- **The fix:** `setor_livre` accepts the dirty settings sector and erases it, as the Morse history has done since v147.
+  - It only does so with a data chip of 1 MB or more (`chip_de_1mb`): on a 512 KB one `0x8F000` mirrors the
+    calibration at `0xF000`, and `0xDC000` would land on the fonts, so the refusal stays.
+  - The other sectors keep the guard.
+  - On the owner's radio, which the cable already cleaned, the fix cannot be seen.
+
+### The recalibrated squelch
+
+- **VOICE hardly opened:** only when shouting, and only at level 1. On SIGNAL INFO, the owner's speech gave AUDIO 64,
+  TONE 741 Hz and SNR 97%, and the dead carrier AUDIO 24. v190's floor of 40 sat in the middle, so it does not explain
+  everything.
+  - VOICE took 1 point off on every read where the tone had not changed, and `0x6E` only brings a new window every
+    ~20 ms.
+  - The hypothesis, since the call rate was not measured, is that repeated reads of the same window ate the points that
+    speech earned.
+  - Since v191 it keeps the `0x6E` of the last window (`voz_bruto`, in place of `busca_ate`, which nothing used) and
+    only counts a new window.
+- **The new scales, as the owner asked:** v190's SNR LEVEL 4 becomes 6, and v190's VOICE LEVEL 1 or 2 becomes 8.
+
+| Level | SNR: opens with `0x61` at | VOICE: `0x6F` floor | VOICE: points to open |
+|---|---|---|---|
+| 1 | 62 | 26 | 1 |
+| 2 | 70 | 28 | 2 |
+| 3 | 78 | 30 | 2 |
+| 4 | 86 | 32 | 3 |
+| 5 | 94 | 34 | 3 |
+| 6 | 102 | 36 | 4 |
+| 7 | 110 | 38 | 4 |
+| 8 | 118 | 40 | 5 |
+| 9 | 126 | 42 | 5 |
+
+- **Closing:**
+  - SNR closes 6 below the threshold, or below 60 (noise gives ~59);
+  - VOICE closes with the SNR below 72 (`VOZ_SNR_MIN`, v190's level 1), or when the points reach zero.
+- **VOICE's points:** a window with speech adds 3 (up to 60), one with a steady tone takes 1 off, and one with low audio
+  or a tone outside 150 to 2600 Hz takes 2 off. With 60 points and silence taking 2 per window, the audio stays ~0.6 s
+  after the speech.
+
+### TRACK by SNR
+
+- **What the photo showed:** with the carrier 12.5 kHz below the channel, RSSI −24 dBm, SNR 76%, NOISE 55 and GLITCH
+  208. The noise squelch stayed closed, and TRACK, which only moved with it open, never started. The DN bar lit up,
+  which confirms that the high byte of `0x66` is the channel below.
+- **The change:** a signal is now the squelch open or the SNR at 50% or more (97 on `0x61`; noise sits at ~24%), and
+  OFFSET shows in that case too.
+- **Going back by itself:** after 5 s without a signal, TRACK goes back to the entry frequency and waits for the next
+  one, on either side. Before, it stayed where it stopped, and a carrier on the other side of the channel ended up 25 kHz
+  away, outside the AFC's reach.
+- **What is not known:** whether the AFC gives a useful reading with the signal at the edge of the filter. Only the
+  radio will tell.
+
+### The folders Tempra Link fills by itself
+
+The owner did not know that Tempra Link keeps a backup on every read and the downloaded firmware in
+`%LOCALAPPDATA%\TempraLink`, and asked to see and clear them.
+
+- **The `Guardados` unit**, the same in both Tempra Links and in the phone app:
+  - keeps the newest 30 automatic backups, recognised by the name with the seconds (`BJ8300-yyyymmdd-hhnnss`); one
+    saved with the button only has the hour and minute, and the other radio's have another prefix, and neither counts;
+  - keeps the last 5 downloaded firmware files, by the date they were written to the folder, because the version in the
+    name does not sort (V4.10T would come before V4.9T). One that was already downloaded and is used again gets the
+    current date.
+- **The pages:**
+  - Backup says how many automatic backups there are and where, with **Open the folder** and **Clear...**, which asks
+    first;
+  - Firmware says on one line how many firmware files were downloaded, with the same two buttons.
+- **On the phone:** only the clean-up to 30. There, a backup kept with the button has the same name and counts.
+- **The tests:** `TesteGuardados` (BJ and UV) checks both clean-ups with files from both radios and with other names.
+  The layout test caught the backup note label with `AutoSize`, which shrank to 57 px, and the BJ's Firmware page going
+  past the end at 125%. Now all five scales pass on both.
+
+### The build and what was tested
+
+The new code is 17,765 B in TEMPRA, in the same 5 sectors. `BJ8300_BANK.anc` (outside `firmware/releases/`) is
+4,186,720 B, sha256 `6e7cec3f8c3d5c1f2cf07600269520f139b5a06ef1bc5b421b155f710e33396e`.
+
+**Tested on the PC:**
+- the build ("tudo certo", and the stack equal to stock);
+- the firmware and CHIRP driver tests;
+- both Tempra Links, with the layout at the five scales;
+- the Android APK, built and not installed.
+
+**On the radio, v191 has not been tested yet.**
+
+## 56. ROGER with three melodies and three sounds, and the scan stop beep (v192)
+
+The owner asked (Dec 2):
+- for up to three sounds of their own as a roger, from an MP3 or WAV of up to 3 s;
+- for Tempra Link's keyboard melodies in three slots;
+- for a scan stop beep that can be heard: "a single tone, beep-beep, that does not click and is not annoying".
+
+They also asked that none of this break the earlier versions or the backups (below, [Compatibility](#compatibility)).
+
+### The ROGER item
+
+There are 11 options: OFF, BEEP 1, BEEP 2, COIN, TONE1200, **CUSTOM 1 to 3** (5 to 7) and **SOUND 1 to 3** (8 to 10). The
+old CUSTOM is CUSTOM 1, and its value is still 5.
+
+- **The path in the firmware:** the stock end of TX (`0x01E44604`) takes every value other than 0 and 2 down the BEEP
+  path ([section 39](#39-the-screen-portrait-the-dark-screen-roger-custom-and-the-menus-dead-routines-v162-to-v165)).
+  - From 5 to 7, `gancho_roger_tons` calls `roger_custom` with the melody's sector.
+  - From 8 to 10, `gancho_fim_tx` plays the sound before the stock end and calls the end with the roger zeroed.
+  - A firmware before v192, with 6 to 10 in the byte, plays the stock BEEP, and nothing breaks.
+- **In CHIRP:** the value now has 4 bits, the base class's 2 `roger` bits and the 2 low bits of `unused_9017`. The notes
+  and the sounds, as before, only Tempra Link writes.
+
+### The three melodies
+
+CUSTOM 1 stays where it was, at `0xDA000`. 2 and 3 go to `0xDD000` and `0xDE000`, free in the map, right after the new
+settings sector. Each melody has its own sector, so Tempra Link writes one without erasing the others: the cable erases
+the whole sector on the first block. The record is the same as before (section 39).
+
+In Tempra Link:
+- the two new areas go at the end of the list ($DD000 and $DE000, $C0 each);
+- the notes editor gains the CUSTOM 1 to 3 tabs.
+
+### The three sounds
+
+**The MP3 decoder:** JieLi's stock one no longer exists, because it became `.livre`
+([section 29](#29-the-space-of-the-voice-paths-v138)). Tempra Link opens the file, and the radio only plays the ready
+sound.
+
+- **The format:** a 16 B header and the samples right after it.
+  - The header holds `SND1`, the number of samples (up to 24,000, or 3 s), the checksum (0x1234 plus every sample byte,
+    in 16 bits) and an 8-letter name.
+  - The samples are 8 kHz, unsigned 8-bit (128 is silence).
+  - Each slot takes 6 sectors (24 KB): `0xDF000`, `0xE5000` and `0xEB000`. The cable writes from `0xDC000` to `0xF0FFF`.
+- **On the air (`firmware/src/som.c`):** it is the APRS path ([section 24](#24-morse-and-aprs-v65)), which already works
+  on the air.
+  1. `roger_som` checks the whole slot by its checksum. What does not check out does not play, and the stock end goes on
+     with no roger.
+  2. It sets bit 2 of `0x30` (the BK4819's microphone ADC) and sets `ESTADO_MSG` to `'S'`.
+  3. The microphone hook (`gancho_mic`) calls `som_bloco`, which puts the sound's samples in place of the microphone's,
+     straight into the DAC, at 16 kHz. Each 8 kHz sample becomes two: the average with the previous one, and itself.
+  4. The level is the AFSK's, ±8,128.
+  5. Scramble and the subtone stay as for voice.
+- **The memory:** the loop reads the chip in 256 B chunks into a 2 KB ring. Both sit in video memory (`0x10190`), which
+  the interface does not use while the content plays, and so they stay off the stack.
+- **How it ends:** pressing PTT again cuts the sound, and a 4 s deadline holds TX if the microphone blocks do not come.
+  After that, 60 ms of silence for the DAC to drain.
+- **The stack:** the first version called the stock end from inside `roger_som`, and the signal loop's and the
+  interface's stack went 52 B past stock. The build refused it. The stock end stayed in `gancho_fim_tx`, as it was, and
+  the three roots went back to the stock size.
+
+**In the PC Tempra Link (`tempralink/SomRoger.pas`, with nothing of a window):**
+- The MP3 or WAV opens through Windows Media Foundation, the same reading as "Import MIDI or sound".
+- `SomDe8kHz` converts to 8 kHz:
+  - a windowed sinc (Hann) with the cutoff at 3.6 kHz, ±8 samples;
+  - outside the file the sound is 0, and the division is always by the filter's whole sum. Dividing only by the part
+    inside the file gave a false peak at the edge, which the test caught;
+  - with no DC component, without the trailing silence (below 2% of the peak) and with the peak at full scale.
+- In the TX folder, the SOUND 1 to 3 tabs take the keyboard's place: **Open MP3 or WAV**, the start, **Listen**, **Write
+  to radio** and **Erase from radio**.
+- Reading the radio brings only the start of each slot, three blocks, to show what is there.
+- The sounds are not part of the backup: reading 72 KB on every read would triple its time.
+
+**On the phone (`tempralink/celular/SomCelular.pas`):**
+- The file comes from the Android picker (`ACTION_OPEN_DOCUMENT`, `audio/*`).
+- MediaExtractor and MediaCodec decode it to 16-bit PCM; from there on it is the same `SomRoger`.
+- The TX folder has the CUSTOM 1 to 3 and SOUND 1 to 3 rows.
+- This was not tested on a phone.
+
+### The scan stop beep
+
+It was B6 (930 and 700 Hz), the key beep itself
+([section 30](#30-the-key-beep-map-the-bk4819-beep-left-in-v139)). It is now B4: 1400 Hz, pause, 1400 Hz, a stock
+`.sin` that no key uses. It goes out through the same JieLi DAC, which does not click; the BK4819 path clicked in v138.
+
+### The UV-17L
+
+Parity where it fits:
+- the three melodies, CUSTOM 1 to 3, at `0x1E0000`, `0x1E1000` and `0x1E2000`;
+- the firmware grew 32 B, and 576 are left;
+- the UV's Tempra Link gained the tabs.
+
+The sounds do not go in. The Dec 2 diagnostic on the radio measured it: the UV's stock voice PWM (PA11) plays on the
+speaker but does not reach the transmitter, and the microphone only reaches the processor as the VOX envelope (PA0).
+
+### Compatibility
+
+- **An old backup in the new apps** opens, and the areas it lacks come erased: melodies 2 and 3, like ROGER (v164) and the
+  new settings (v190). The tests cut the trailing areas off the file and open it: the last four on the BJ, the last two
+  on the UV.
+- **A new backup in the old apps:** by their `Abre` code, which only looks for the areas it knows, the new areas are
+  ignored. This was not tested with the old executables.
+- **An older firmware with the new app:** what it does not keep (melodies 2 and 3, the sounds) gives the error asking
+  for v192, after the rest has been written: the new areas are the last ones written. The tests use the simulated
+  radio without the new sectors, on the BJ and on the UV (where the refusal comes from the firmware itself, with `!`).
+- **The older CHIRP driver** reads 3 bits of the ROGER (`(unused_9017 & 1) << 2 | roger`). With 6 to 10 in the radio,
+  the value falls outside its list and it shows OFF. Only if the roger is touched on its screen does the radio's choice
+  change; the notes and the sounds stay. This comes from reading the code and was not tested in CHIRP.
+
+### The build and what was tested
+
+**SYSTEM > MEMORY** now shows 228 KB free on the data chip (`DADOS_LIVRES_K`), not 308: the 80 KB from `0xDD000` to
+`0xF0FFF` belong to the melodies and the sounds, written or not.
+
+The new code is 18,353 B in TEMPRA, in the same 5 sectors, and `.livre` has 1,403 B free. `BJ8300_BANK.anc` (outside
+`firmware/releases/`) is 4,186,720 B, sha256 `290eee25264accbae36a6b0b7856428924abd1f0054e5bf5b6a1b3c64df2319f`.
+
+**Tested on the PC:**
+- the build ("tudo certo", and the stack equal to stock);
+- the new `tests/teste_som.py`, with 11 cases: the whole sound interpolated at 16 kHz, `0x30` restored, the erased slot,
+  the wrong checksum, the length over 3 s, CUSTOM that plays no sound, the PTT that cuts and the full 3 s within the
+  deadline;
+- `teste_roger.py`, with the three slots, and the rest of the firmware and CHIRP driver tests;
+- both Tempra Links: `TesteSomRoger` (the conversion, the record, the header, writing and erasing over the cable, the
+  older firmware), the melodies by slot and the old backup, with the layout at the five scales and the SOUND panel;
+- the UV firmware tests.
+
+**On the radio, nothing in v192 was tested.**
+
+### v193: VOICE LEVEL again
+
+The owner tested v191's VOICE and asked (Dec 2) for level 8 to become 4, with the scale kept going up and down. Level n
+is now v191's n + 4: the `0x6F` floor at `32 + 2n` and `(n + 6) / 2` points to open.
+
+| Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| `0x6F` floor | 34 | 36 | 38 | 40 | 42 | 44 | 46 | 48 | 50 |
+| Points to open | 3 | 4 | 4 | 5 | 5 | 6 | 6 | 7 | 7 |
+
+Up to 9 the owner's speech clears the floor (it gave AUDIO 64 on SIGNAL INFO). The counting, the closing and SNR do not
+change. `BJ8300_BANK.anc` (outside `firmware/releases/`): 4,186,720 B, sha256 `91fc47523493dbc352784d6dc236edb234ea6949efafe45e27d94950b3481cdb`. Tested on the PC (the build and
+the firmware tests); not on the radio.
+
+## 57. TOOLS > SPECTRUM (v194)
+
+The stock spectrum (screen mode 20) only opened from a side key set to SPECTRUM, on PF2, PF2 LONG or PF3. The owner
+asked (Dec 2) for a menu item.
+
+**The key's path, in the disassembly:**
+1. The key reader, in the signal loop (`0x01E46478..0x01E464E2`), reads the pressed side key's function (`b[0x14BD7]`,
+   `b[0x14BD8]` or `b[0x14BD9]`, settings `0x902B`, `0x902C` and `0x902D`).
+2. It turns it into an event through the table at `0x01E5FDC5`: RADIO 7, TX POWER 10, SCAN 28, SEARCH 29, NOAA 12,
+   SOS 3 and SPECTRUM 36. PTTB (function 7) has its own path.
+3. It queues the two-byte event `{0, code}` through `0x01E43E84`. The queue (`0x01E43DE4`) has 32 slots, with the first
+   byte at `0x14B4C` and the code at `0x14B2C`; operation 0 takes, 1 puts at the end and 2 puts at the front.
+4. The interface takes the event (`0x01E4832E`, into `b[sp+12]` and `b[sp+13]`) and, on the main screen (mode 0),
+   takes the code to the action with the same number (`0x01E4B946` to `0x01E4BE1C`, the actions' `tbh`).
+5. Action 36 is the spectrum entry (`0x01E4CF78`), which goes back through the common tail (`0x01E4C662`) to the loop.
+
+Nothing on this path reads the event's first byte: the handler's reads of `b[sp+12]` are on other paths.
+
+**Why the item does not call the entry:** it is a case of the key handler and uses its registers (`r4`, `r10`, `r13`).
+And the item's set runs inside the menu engine, which after the set still closes the editing and redraws.
+
+**The item (`medidores.c`):**
+- The set (`espectro_pede`) waits for OK to be released and only asks.
+- The signal loop's key reading (`gancho_teclas`, `mensagem.c`) does the rest:
+  1. it waits one idle cycle, for the engine to finish the OK;
+  2. it injects EXIT (5 readings pressed, 11 released, like the OK of the MESSAGES screen's return) until the screen
+     mode leaves the menu;
+  3. on the main screen, it queues event 36, the same one the key would.
+- A real key, PTT or 6 EXITs without the menu closing give up, and the key beep stays silent until the end.
+- The request is bit 5 of `0x9046` (`b[0x14BF2]`). Bits 0 to 4 belong to the MESSAGES screen, and 7 to the amplifier.
+  The reading count is the same as the return's (`0x9043`, `b[0x14BEF]`).
+
+**The stack:** the signal loop's and the interface's stay at stock (620 and 740 B). The menu table has 113 of 128 slots.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,186,720 B, sha256 `8dd1f26d795c5253cce0dedb5908499819129d553bd80fe824ce55bb96e89e69`. Tested on the PC (the build and the
+firmware tests); not on the radio.

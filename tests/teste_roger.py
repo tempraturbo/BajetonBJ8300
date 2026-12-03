@@ -4,7 +4,8 @@ bancos.c, com o marca_ok, e roda sobre um chip de dados imitado, com o TOM e a E
 Confere: o registro certo toca as notas na ordem, com o tom na unidade do gerador (Hz x 10.32444) e a espera em 2 ms (a
 pausa e o tom 0); e nao toca nada com a marca, a soma, a quantidade (0 e 33) ou o total (mais de 3 s) errados, nem com
 o setor apagado. Com --amostra <pasta>, grava la o registro de exemplo (roger-exemplo.bin), que os testes do Tempra Link
-(tempralink/testes) conferem contra o que ele monta. Precisa do zig (pip install ziglang).
+(tempralink/testes) conferem contra o que ele monta. Desde a v192 sao tres slots (CUSTOM 1 a 3), cada um no setor dele:
+o registro toca do setor do slot pedido, e o de outro slot nao toca. Precisa do zig (pip install ziglang).
 Uso: python -I tests/teste_roger.py [--amostra <pasta>]
 """
 import os
@@ -53,7 +54,8 @@ partes = [
     trecho(fonte, '#define SETOR_ROGER', '\n'),
     trecho(fonte, '#define ROGER_NOTAS', '\n'),
     trecho(fonte, '#define ROGER_NOTA(k)', '\n'),
-    trecho(fonte, 'NOS_MORTOS(21) static void roger_custom(void)', '\n}\n'),
+    trecho(fonte, '#define SETOR_CUSTOM(k)', '\n'),
+    trecho(fonte, 'NOS_MORTOS(21) static void roger_custom(u32 setor)', '\n}\n'),
 ]
 programa = r'''#include <stdio.h>
 #include <string.h>
@@ -68,11 +70,20 @@ static void ESPERA_2MS(unsigned n) { printf("espera %u\n", n); }
 ''' + '\n'.join(partes) + r'''
 int main(int argc, char **argv)
 {
-    FILE *f = fopen(argv[1], "rb");
+    FILE *f;
+    unsigned grava;
+    if (argv[1][0] == '-') {               /* os setores dos tres slots */
+        for (grava = 0; grava < 3; grava++)
+            printf("setor %u\n", (unsigned)SETOR_CUSTOM(grava));
+        return 0;
+    }
+    f = fopen(argv[1], "rb");
+    grava = argc > 2 ? (unsigned)(argv[2][0] - '0') : 0;
+    unsigned toca = argc > 3 ? (unsigned)(argv[3][0] - '0') : grava;
     memset(chip, 0xFF, sizeof chip);
-    fread(chip + SETOR_ROGER, 1, 4096, f);
+    fread(chip + SETOR_CUSTOM(grava), 1, 4096, f);
     fclose(f);
-    roger_custom();
+    roger_custom(SETOR_CUSTOM(toca));
     printf("fim\n");
     return 0;
 }
@@ -84,10 +95,11 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as pasta:
     open(c, 'w', encoding='utf-8').write(programa)
     subprocess.run([sys.executable, '-m', 'ziglang', 'cc', '-O1', '-w', '-o', exe, c], check=True)
 
-    def toca(reg):
+    def toca(reg, grava=0, toca_=None):
         arq = os.path.join(pasta, 'reg.bin')
         open(arq, 'wb').write(reg + b'\xff' * (4096 - len(reg)))
-        saida = subprocess.run([exe, arq], capture_output=True, text=True, check=True).stdout.split('\n')
+        saida = subprocess.run([exe, arq, str(grava), str(grava if toca_ is None else toca_)], capture_output=True,
+                               text=True, check=True).stdout.split('\n')
         return [tuple(int(x) for x in l.split()[1:]) for l in saida if l.startswith(('tom', 'espera'))]
 
     exemplo = [(988, 80), (0, 20), (1319, 81), (2637, 150), (300, 10), (3000, 1000)]
@@ -112,6 +124,14 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as pasta:
     confere('as notas depois da quantidade nao contam no total', len(toca(registro([(1000, 1000)] * 3 + [(1000, 900)], n=3))),
             6)
     confere('o setor apagado (0xFF), nada', toca(b'\xff' * 136), [])
+    # v192: os tres slots
+    setores = subprocess.run([exe, '-'], capture_output=True, text=True, check=True).stdout.split()
+    confere('os setores dos slots: 0xDA000, 0xDD000 e 0xDE000', [int(x) for x in setores[1::2]],
+            [0xDA000, 0xDD000, 0xDE000])
+    confere('o CUSTOM 2 toca do setor dele', toca(reg, 1), esperado)
+    confere('o CUSTOM 3 toca do setor dele', toca(reg, 2), esperado)
+    confere('o registro do CUSTOM 2 nao toca no CUSTOM 3', toca(reg, 1, 2), [])
+    confere('nem no CUSTOM 1', toca(reg, 1, 0), [])
     if '--amostra' in sys.argv:
         destino = sys.argv[sys.argv.index('--amostra') + 1]
         open(os.path.join(destino, 'roger-exemplo.bin'), 'wb').write(reg)

@@ -282,8 +282,8 @@ def main():
     reg4 = crua[bj.BLOB_BASE + 4 * bj.SECTOR_SIZE:bj.BLOB_BASE + 4 * bj.SECTOR_SIZE + bj.RECORD_LEN]
     confere('6b. banco 4 (que ganhou canal no 5j) com marca e soma que fecham',
             (reg4[:4], struct.unpack('<H', reg4[136:])[0]), (bj.BANK_MAGIC, bj._checksum(reg4[:136])))
-    confere('6c. tamanho da imagem = fabrica + 17 setores + WATCH + os 2 do VFO C + MORSE + APRS',
-            len(crua), bj.BLOB_BASE + (bj.NUM_BANKS + 1) * bj.SECTOR_SIZE + 5 * bj.EXT_BLOCK)
+    confere('6c. tamanho da imagem = fabrica + 17 setores + WATCH + os 2 do VFO C + MORSE + APRS + os ajustes novos',
+            len(crua), bj.BLOB_BASE + (bj.NUM_BANKS + 1) * bj.SECTOR_SIZE + 6 * bj.EXT_BLOCK)
 
     # 7. os pacotes do cabo (o que o radio vai receber)
     confere('7. comando de leitura de 0xC1000', bj._command(b'R', 0x0C1000),
@@ -309,18 +309,26 @@ def main():
     roger = roger_de(radio)
     confere('8. ajuste do roger presente, uma vez so', len(roger), 1)
     roger = roger[0]
-    confere('8b. as seis opcoes na ordem do radio', roger.value.get_options(),
-            ['OFF', 'BEEP 1', 'BEEP 2', 'COIN', 'TONE1200', 'CUSTOM'])
+    confere('8b. as onze opcoes na ordem do radio (v192)', roger.value.get_options(),
+            ['OFF', 'BEEP 1', 'BEEP 2', 'COIN', 'TONE1200', 'CUSTOM 1', 'CUSTOM 2', 'CUSTOM 3', 'SOUND 1', 'SOUND 2',
+             'SOUND 3'])
     confere('8c. valor 3 aparece como BEEP 2', str(roger.value), 'BEEP 2')
     confere('8d. a imagem continua com o valor 3', byte_9017(), 3)
     ajuste.roger, ajuste.unused_9017 = 0, 1
     confere('8g. valor 4 aparece como COIN', str(roger_de(radio)[0].value), 'COIN')
     confere('8h. a imagem continua com o valor 4', byte_9017(), 4)
     ajuste.roger, ajuste.unused_9017 = 1, 1
-    confere('8i. valor 5 aparece como CUSTOM (v164)', str(roger_de(radio)[0].value), 'CUSTOM')
+    confere('8i. valor 5 aparece como CUSTOM 1 (v164, o CUSTOM)', str(roger_de(radio)[0].value), 'CUSTOM 1')
     confere('8j. a imagem continua com o valor 5', byte_9017(), 5)
+    ajuste.roger, ajuste.unused_9017 = 2, 2
+    confere('8k. valor 10 aparece como SOUND 3 (v192, o bit 3 no unused_9017)', str(roger_de(radio)[0].value),
+            'SOUND 3')
+    ajuste.roger, ajuste.unused_9017 = 0, 0x3D
+    confere('8l. os 4 bits altos do unused_9017 nao entram no valor', str(roger_de(radio)[0].value), 'COIN')
+    ajuste.roger, ajuste.unused_9017 = 1, 1
     gravados = []
-    for nome in ('OFF', 'BEEP 1', 'BEEP 2', 'COIN', 'TONE1200', 'CUSTOM'):
+    for nome in ('OFF', 'BEEP 1', 'BEEP 2', 'COIN', 'TONE1200', 'CUSTOM 1', 'CUSTOM 2', 'CUSTOM 3', 'SOUND 1',
+                 'SOUND 2', 'SOUND 3'):
         ajustes = radio.get_settings()
         r = [x for x in ajustes.walk() if x.get_name() == 'settings_roger'][0]
         r.value.set_value(nome)
@@ -329,7 +337,7 @@ def main():
         # zerada deste teste
         ajustes.apply_to(radio._memobj)
         gravados.append(byte_9017())
-    confere('8e. OFF/BEEP 1/BEEP 2/COIN/TONE1200/CUSTOM gravam 0/1/3/4/2/5', gravados, [0, 1, 3, 4, 2, 5])
+    confere('8e. a lista grava 0/1/3/4/2 e 5 a 10', gravados, [0, 1, 3, 4, 2, 5, 6, 7, 8, 9, 10])
     nomes = [x.get_name() for x in radio.get_settings().walk()]
     confere('8g2. o Voice Prompts saiu (o firmware nao toca mais voz)', 'settings_voice' in nomes, False)
     confere('8g3. o Language saiu (o firmware fica sempre em ingles, v37)', 'settings_language' in nomes, False)
@@ -392,15 +400,15 @@ def main():
 
     # 10. WATCH, CH-C e MDF-C (firmware v46): o registro WTC1, no bloco depois dos bancos
     r = bj.BJ8300(imagem())
-    confere('10. imagem sem WATCH ganha os blocos apagados (WATCH, VFO C, MORSE, APRS) depois dos bancos',
+    confere('10. imagem sem WATCH ganha os blocos apagados (WATCH, VFO C, MORSE, APRS, os ajustes novos) depois dos bancos',
             (len(r._mmap), bytes(r._mmap[bj.WATCH_BASE:bj.IMAGE_SIZE])),
-            (bj.BLOB_BASE + 17 * bj.SECTOR_SIZE + 5 * 64, b'\xff' * 5 * 64))
+            (bj.BLOB_BASE + 17 * bj.SECTOR_SIZE + 6 * 64, b'\xff' * 6 * 64))
     confere('10b. sem registro: DUAL, a C no canal 1, MDF-C Name', watch_de(r), ('DUAL', 1, 'Name', True))
     aj = r.get_settings()
     confere('10c. VFO A/B/C Channel e FM/AM/SSB Modulation fora do Specific, no topo',
             [g.get_shortname() for g in aj],
             ['Basic Settings', 'DTMF Settings', 'BJ8300_v4.5TEMPRA Specific', 'VFO A/B/C Channel',
-             'FM/AM/SSB Modulation', 'APRS (SMS)', 'Morse', 'Banks'])
+             'FM/AM/SSB Modulation', 'APRS (SMS)', 'Morse', 'SQL and scan', 'Banks'])
     abc = aj['abblock']
     confere('10c2. o WATCH e o TRIPLE WATCH primeiro no VFO A/B/C Channel, e um bloco para cada lado',
             (abc.keys()[:2], abc['settings_tdr'].get_shortname(), 'settings_tdr' in aj['spec'],

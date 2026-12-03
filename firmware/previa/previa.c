@@ -518,8 +518,8 @@ int main(int argc, char **argv)
 
         BASE_TELAS();
         memoria[0x1533D] = 1;
-        strcpy((char *)&memoria[0x15494], "SQUELCH");
-        menu_no("AUDIO", "SQUELCH");
+        strcpy((char *)&memoria[0x15494], "NORMAL LEVEL");   /* v190: na pasta SQL */
+        menu_no("SQL", "NORMAL LEVEL");
         LINHA(0, 2, "1");
         LINHA(1, 1, "2");
         LINHA(2, 1, "3");
@@ -942,8 +942,8 @@ int main(int argc, char **argv)
         menu_no("SYSTEM", "MEMORY");
         memoria[0x14C00] = 8;
         memoria[0x14BF9] = 1;
-        LINHA(0, 0, "FLASH 1MB FREE 204K");
-        LINHA(1, 0, "DATA 1MB FREE 312K");
+        LINHA(0, 0, "FLASH 1MB FREE 194K");
+        LINHA(1, 0, "DATA 1MB FREE 228K");
         LINHA(2, 0, "RAM 208K USED 125K");
         memoria[0x14C10] = 1;
         telas_b(1, 0);
@@ -1080,6 +1080,57 @@ int main(int argc, char **argv)
                 chip[0x8000 + i * 128] = 0x5A;
                 chip[0x8001 + i * 128] = i == 0;
                 strcpy((char *)chip + 0x8002 + i * 128, rx[i]);
+            }
+            tela_sstv("WAITING", "", 0, 120);         /* v188: o SSTV esperando, sem ouvir nada */
+            grava("63-sstv-espera");
+            tela_sstv("WAITING", "PD120", 1903, 14200);   /* ouvindo o tom de 1900 Hz, com o ultimo modo */
+            grava("63b-sstv-ouvindo");
+            tela_sstv("NO MEMORY", "", 0, 0);
+            grava("63c-sstv-sem-memoria");
+            tela_sstv_ajuda();                            /* a ajuda, na tecla # */
+            grava("63d-sstv-ajuda");
+            {   /* v190: a tela SIGNAL, recebendo (um transmissor 125 Hz acima, com o tom de 1750) e no chiado */
+                struct medidas m = {-73, 72, 125, 1750, 96, 18, 70, 8, 0, 1, 1, 0};
+
+                tela_sinal(&m, 0);
+                grava("64-signal");
+                m.rastreio = 1;                           /* o TRACK ligado: o desvio total do transmissor */
+                m.desvio = 2480;
+                tela_sinal(&m, 0);
+                grava("64c-signal-track");
+                m.rastreio = 0;
+                m.desvio = 125;
+                m.dbm = -118;
+                m.snr = 24;
+                m.desvio = m.tom = MEDIDA_NADA;
+                m.audio = 48;
+                m.abaixo = 25;
+                m.acima = 40;
+                m.ruido = 46;
+                m.glitch = 49;
+                m.aberto = 0;
+                tela_sinal(&m, 0);
+                grava("64b-signal-chiado");
+            }
+            {   /* v190: a cascata, com dois sinais fortes fixos, um intermitente e o ruido */
+                static unsigned char atual[80], linhas[64][80];
+                unsigned r, i, v;
+
+                for (r = 0; r < 64; r++)
+                    for (i = 0; i < 80; i++) {
+                        v = 34 + (r * 7 + i * 13) % 9;                       /* o ruido, perto de -122 dBm */
+                        if (i >= 21 && i <= 23)
+                            v = i == 22 ? 105 : 82;                           /* um repetidor forte */
+                        if (i >= 56 && i <= 57 && (r / 6) % 3 != 2)
+                            v = 74;                                           /* um sinal que vai e volta */
+                        if (i == 40 && r % 16 < 5)
+                            v = 92;                                           /* uma conversa no centro */
+                        linhas[r][i] = (unsigned char)v;
+                    }
+                for (i = 0; i < 80; i++)
+                    atual[i] = linhas[0][i];
+                tela_cascata(atual, &linhas[0][0], 14550000, 1250, 0);
+                grava("65-waterfall");
             }
             tela_aprs(0x8000, 0x8080, 0, num, 15);
             grava("62-aprs-rx");

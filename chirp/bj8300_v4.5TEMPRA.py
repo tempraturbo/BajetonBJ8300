@@ -107,7 +107,21 @@ APRS_LEN = 64               # magic, the 3 text lengths, SSID, path, message num
 MSG_MAX = 37
 MORSE_BASE = VFC_BASE + VFC_BLOCKS * EXT_BLOCK  # in the .img, after VFO C
 APRS_BASE = MORSE_BASE + EXT_BLOCK
-IMAGE_SIZE = APRS_BASE + EXT_BLOCK
+# --- the new settings (firmware v190; struct extra in ajustes.c): the SQL folder (MODE, SNR LEVEL, VOICE LEVEL, HANG
+# TIME) and the scan times (RESUME TIME, SCAN LAMP, STOP BEEP), in a record of their own because the settings block
+# the cable moves is full. A zeroed field reads as the radio's default: NORMAL, levels 5, HANG TIME OFF, RESUME TIME
+# 5 s, lamp and beep off. Firmwares before v190 ignore the write (and still acknowledge it). ---
+EXTRA_SECTOR = 0x0DC000
+EXTRA_MAGIC = b'XTR1'
+EXTRA_LEN = 32             # magic, mode, SNR level, voice level, hang, resume, scan flags, (TX and priority:
+                           # not yet), reserved, sum
+EXTRA_BASE = APRS_BASE + EXT_BLOCK
+IMAGE_SIZE = EXTRA_BASE + EXT_BLOCK
+SQL_MODES = ['NORMAL', 'SNR', 'VOICE']
+SQL_LEVELS = [str(n) for n in range(1, 10)]
+HANG_TIMES = ['OFF', '0.5 S', '1 S', '2 S', '3 S']
+RESUME_TIMES = ['1 S', '2 S', '3 S', '5 S', '8 S', '10 S', '15 S']   # the radio's RESUME TIME; 5 s is the stock one
+SCAN_LAMP, SCAN_BEEP = 2, 4                     # bits of the scan flags byte
 MORSE_WPM = list(range(5, 41))                  # the radio's MORSE > SPEED, 15 by default
 MORSE_TONES = list(range(40, 121, 5))           # MORSE > TONE in tens of Hz (400 to 1200), 70 by default
 APRS_PATHS = ['WIDE1-1', 'WIDE1-1,WIDE2-1', 'None']
@@ -468,6 +482,10 @@ def _aprs_store(radio):
     return _RecordStore(radio, APRS_BASE, APRS_MAGIC, APRS_LEN)
 
 
+def _extra_store(radio):
+    return _RecordStore(radio, EXTRA_BASE, EXTRA_MAGIC, EXTRA_LEN)
+
+
 # Where each text lives in its record: (record, length byte, first byte, size)
 MORSE_TEXT = (_morse_store, 4, 8, MSG_MAX)
 APRS_CALL = (_aprs_store, 4, 10, 6)
@@ -649,7 +667,7 @@ class _BankCableMixin(object):
     def _read_vfc(self):
         return b''.join(self._read_extended(VFC_SECTOR + i * EXT_BLOCK) for i in range(VFC_BLOCKS))
 
-    def _upload_record(self, store, sector, what):
+    def _upload_record(self, store, sector, what, needs='v110'):
         """Writes a MORSE or APRS record only when this image has one (an image saved before this driver
         read them has the block erased) and it differs from the radio's. Read back, because up to v109
         the firmware ignores the write (and still acknowledges it)."""
@@ -662,8 +680,8 @@ class _BankCableMixin(object):
         self._write_extended(sector, data)
         if self._read_extended(sector)[:length] != data[:length]:
             raise errors.RadioError(
-                'The radio did not keep %s: it needs the BJ8300_BANK firmware v110 or later. Channels, '
-                'settings, banks, WATCH and VFO C were written.' % what)
+                'The radio did not keep %s: it needs the BJ8300_BANK firmware %s or later. Channels, '
+                'settings, banks, WATCH and VFO C were written.' % (what, needs))
 
     def _upload_vfc(self):
         """Writes VFO C only when this image has its block, C is not on side B in the radio (then
@@ -683,21 +701,23 @@ class _BankCableMixin(object):
                 'Channels, settings, banks and WATCH were written.')
 
 
-# --- roger: the banks firmware adds BEEP 2, COIN and CUSTOM ---
+# --- roger: the banks firmware adds BEEP 2, COIN, CUSTOM and SOUND ---
 # The radio keeps the roger in the whole byte at 0x9017: 0 OFF, 1 BEEP, 2 TONE1200, and the new
-# firmware uses 3 for BEEP 2, 4 for COIN and (v164) 5 for CUSTOM, the notes the Tempra Link writes
-# (CHIRP does not edit them). The base class reads only the low 2 bits (settings.roger; the 6 above
-# are unused_9017), so here the value has 3 bits: bit 2 is the low bit of unused_9017. The radio
-# shows OFF, BEEP 1, BEEP 2, COIN, TONE1200, CUSTOM, and CHIRP shows the same. The base class list
-# has only 3 names: with value 3 it does not even build the screen, so the map below applies to
-# this radio only.
-ROGER_OPTIONS = ['OFF', 'BEEP 1', 'BEEP 2', 'COIN', 'TONE1200', 'CUSTOM']
-ROGER_VALUES = [0, 1, 3, 4, 2, 5]                         # list position -> value in the radio
+# firmware uses 3 for BEEP 2, 4 for COIN, (v164) 5 for CUSTOM and (v192) 5 to 7 for CUSTOM 1 to 3, the
+# notes, and 8 to 10 for SOUND 1 to 3, up to 3 s of an MP3 or WAV; the Tempra Link writes the notes and
+# the sounds (CHIRP does not edit them). The base class reads only the low 2 bits (settings.roger; the 6
+# above are unused_9017), so here the value has 4 bits: bits 2 and 3 are the low bits of unused_9017.
+# The radio shows the list below, and CHIRP shows the same. The base class list has only 3 names: with
+# value 3 it does not even build the screen, so the map below applies to this radio only. A firmware
+# before v192 plays the stock BEEP with 6 to 10.
+ROGER_OPTIONS = ['OFF', 'BEEP 1', 'BEEP 2', 'COIN', 'TONE1200', 'CUSTOM 1', 'CUSTOM 2', 'CUSTOM 3',
+                 'SOUND 1', 'SOUND 2', 'SOUND 3']
+ROGER_VALUES = [0, 1, 3, 4, 2, 5, 6, 7, 8, 9, 10]         # list position -> value in the radio
 
 
 def _roger_value(settings):
-    """The stored roger value: the base class's 2 bits plus the bit above them."""
-    return (int(settings.unused_9017) & 1) << 2 | int(settings.roger)
+    """The stored roger value: the base class's 2 bits plus the two bits above them."""
+    return (int(settings.unused_9017) & 3) << 2 | int(settings.roger)
 
 
 class _RogerSetting(MemSetting):
@@ -706,7 +726,7 @@ class _RogerSetting(MemSetting):
     def apply_to_memobj(self, memobj):
         settings, value = memobj.settings, ROGER_VALUES[int(self.value)]
         settings.roger = value & 3
-        settings.unused_9017 = int(settings.unused_9017) & ~1 | value >> 2
+        settings.unused_9017 = int(settings.unused_9017) & ~3 | value >> 2
 
 
 # KEYS > PF3 LONG (V3.7T): 0x902E, the byte after PF3, which the radio keeps from 0 to 8 and the stock firmware does not
@@ -1233,7 +1253,8 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
             data = self._download_stock()              # opens the session; stock channels/settings
             self._check_firmware()
             blob = (self._download_banks() + self._read_extended(WATCH_SECTOR) + self._read_vfc() +
-                    self._read_extended(MORSE_SECTOR) + self._read_extended(APRS_SECTOR))
+                    self._read_extended(MORSE_SECTOR) + self._read_extended(APRS_SECTOR) +
+                    self._read_extended(EXTRA_SECTOR))
         except errors.RadioError:
             raise
         except Exception:
@@ -1270,6 +1291,7 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
             self._upload_vfc()
             self._upload_record(_morse_store(self), MORSE_SECTOR, 'the Morse message, speed and tone')
             self._upload_record(_aprs_store(self), APRS_SECTOR, 'the APRS callsign, path and message')
+            self._upload_record(_extra_store(self), EXTRA_SECTOR, 'the SQL folder and the scan times', 'v190')
         except errors.RadioError:
             raise
         except Exception:
@@ -1358,6 +1380,7 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
         self._vfo_settings(settings)
         settings.append(self._aprs_settings())
         settings.append(self._morse_settings())
+        settings.append(self._extra_settings())
         settings.append(self._bank_settings())
         return settings
 
@@ -1400,6 +1423,52 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
                 s.write(rec)
         rs.set_apply_callback(apply)
         return rs
+
+    def _flag_setting(self, name, label, offset, bit, doc):
+        """An OFF/ON kept in one bit of a record byte (the other bits stay)."""
+        rs = RadioSetting(name, label, RadioSettingValueList(
+            ['OFF', 'ON'], current_index=1 if _extra_store(self).record()[offset] & bit else 0))
+        rs.set_doc(doc)
+
+        def apply(setting):
+            if setting.value.changed():
+                s = _extra_store(self)
+                rec = s.record()
+                rec[offset] = rec[offset] | bit if str(setting.value) == 'ON' else rec[offset] & ~bit & 0xFF
+                s.write(rec)
+        rs.set_apply_callback(apply)
+        return rs
+
+    def _extra_settings(self):
+        """Settings > SQL and scan: the radio's SQL folder (firmware v190) without NORMAL LEVEL and TAIL CUT, which are the
+        stock squelch and tail settings in Basic, and the new items of its SCAN folder."""
+        group = RadioSettingGroup('extra', 'SQL and scan')
+        group.append(self._record_list(
+            'sql_mode', 'SQL mode', _extra_store, 4, SQL_MODES,
+            lambda b: b if b < 3 else 0, lambda i: i,
+            'SQL > MODE: NORMAL is the stock squelch (NORMAL LEVEL); SNR opens by the chip\'s signal-to-noise ratio; '
+            'VOICE only opens with speech.'))
+        group.append(self._record_list(
+            'snr_level', 'SNR level', _extra_store, 5, SQL_LEVELS,
+            lambda b: b - 1 if 1 <= b <= 9 else 4, lambda i: i + 1,
+            'SQL > SNR LEVEL: 1 opens with weak signals, 9 only with clean ones.'))
+        group.append(self._record_list(
+            'voice_level', 'Voice level', _extra_store, 6, SQL_LEVELS,
+            lambda b: b - 1 if 1 <= b <= 9 else 4, lambda i: i + 1,
+            'SQL > VOICE LEVEL: 1 opens quickly, 9 needs clearer speech.'))
+        group.append(self._record_list(
+            'hang_time', 'Hang time', _extra_store, 7, HANG_TIMES,
+            lambda b: b if b < 5 else 0, lambda i: i,
+            'SQL > HANG TIME: how long the audio stays open after the signal goes.'))
+        group.append(self._record_list(
+            'resume_time', 'Scan resume time', _extra_store, 8, RESUME_TIMES,
+            lambda b: b - 1 if 1 <= b <= 7 else 3, lambda i: i + 1,
+            'SCAN > RESUME TIME: how long the scan waits on a signal before going on (5 s is the stock one).'))
+        group.append(self._flag_setting(
+            'scan_lamp', 'Scan lamp', 9, SCAN_LAMP, 'SCAN > SCAN LAMP: the backlight comes on when the scan stops.'))
+        group.append(self._flag_setting(
+            'stop_beep', 'Scan stop beep', 9, SCAN_BEEP, 'SCAN > STOP BEEP: a beep when the scan stops.'))
+        return group
 
     def _aprs_settings(self):
         """Settings > APRS (SMS): the radio's folder of that name (firmware v65), but MESSAGES, the screen where the

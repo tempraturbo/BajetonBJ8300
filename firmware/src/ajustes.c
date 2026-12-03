@@ -1,0 +1,384 @@
+/* Os ajustes novos (v190) e a pasta SQL.
+ *
+ * O bloco de ajustes que o cabo enxerga (0x14B6C..0x14B8B e 0x14BCC..0x14BEB) e o resto dos 39 B gravados estao cheios
+ * desde a v187. Os ajustes novos moram num registro do chip de dados, em 0xDC000 (livre no levantamento da secao 3), com
+ * marca e soma como o Morse (0xD4000) e o APRS (0xD5000); o CHIRP e o Tempra Link o leem e gravam pelo comando estendido.
+ * Os que o radio consulta a toda hora (o squelch, a cada 10 ms) tem copia na RAM, em 0xD4A8..0xD4BF: 24 B que nada do
+ * firmware de fabrica usa, entre o fim do que a partida copia para a RAM (54440 B, 0x01E0016E) e a guarda da pilha
+ * principal (0x5A5A5A5A em 0xD4C0, 0x01E53B82; o limite de pilha do processador vai de 0xD4D0 a 0xDCD0, 0x01E5402C).
+ * Nenhuma instrucao referencia a faixa (secao 54). Na partida ela tem lixo: a MAGIA diz se a copia vale, e sem ela tudo
+ * se comporta como o radio de fabrica.
+ *
+ * A pasta SQL junta o squelch: o MODE (NORMAL, o de fabrica; SNR, pela relacao sinal/ruido do chip, o 0x61; VOICE, so
+ * com voz), o NORMAL LEVEL (o SQUELCH de fabrica, com o nome novo), o SNR LEVEL, o VOICE LEVEL, o HANG TIME (quanto o
+ * audio fica aberto depois que o sinal some) e o TAIL CUT de fabrica. Os modos entram em dois pontos do laco do sinal
+ * (secao 54): a vigia (o estado 3, 0x01E47C98, que pede 5 confirmacoes seguidas antes de abrir) chama sql_abre no lugar
+ * de 0x01E44818, e a recepcao (os estados 4 e 6, 0x01E47502 e 0x01E47516) chama sql_fecha no lugar de 0x01E4487E. Com o
+ * SQL em OFF (o NORMAL LEVEL em 0) tudo fica como a fabrica: aberto sempre. O CTCSS/DCS do canal continua sendo
+ * conferido pela fabrica depois da abertura.
+ *
+ * O VOICE e desenho nosso (o "smart squelch" do vuurwerk exige licenca comercial para ser portado): com a SNR acima do
+ * limiar, ele soma pontos quando o tom do audio (0x6E, o N/R de 20 ms) muda e o nivel (0x6F) passa do piso - a fala
+ * muda de tom o tempo todo -, e perde pontos com portadora muda, tom parado (um apito, dados) ou chiado. Abre com os
+ * pontos acima do limiar do VOICE LEVEL e fecha quando eles zeram ou a SNR cai, depois do HANG TIME. Desde a v191 so
+ * conta a janela nova do 0x6E (ele muda a cada ~20 ms): na v190 cada leitura repetida tirava um ponto, e a fala quase
+ * nao abria (no radio do dono, so gritando e so no nivel 1).
+ *
+ * As leituras do chip no estado 4 vao a cada terceira chamada (30 ms): com o audio aberto, o barramento ocupado sem
+ * parar vazava para o alto-falante (o apito da v122, secao 24). */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef int s32;
+typedef short s16;
+
+#define RAM(tipo, endereco)       (*(volatile tipo *)(endereco))
+#define FIRMWARE(nome, endereco)  __asm__(".set " #nome ", " #endereco)
+
+FIRMWARE(REG_R, 0x01E407C0);           unsigned REG_R(unsigned);
+FIRMWARE(SQL_ABERTO, 0x01E44818);      unsigned SQL_ABERTO(void);   /* 1 = abriu (ou o SQL em OFF) */
+FIRMWARE(SQL_FECHOU, 0x01E4487E);      unsigned SQL_FECHOU(void);   /* 1 = fechou (0 com o SQL em OFF) */
+int le_registro(u32, void *, unsigned);          /* bancos.c: marca e soma conferidas, ou zerado */
+void grava_registro(u32, void *, unsigned);      /* bancos.c: so em setor apagado ou ja nosso */
+#define TIQUE_MS     RAM(u32, 0x00014810)
+#define SQL_NIVEL    RAM(u8, 0x00014B6C)
+#define SQL_TRAVADO  RAM(u8, 0x00015372)   /* 1: a fabrica responde "fechado" sempre (0x01E44818) */
+#define VALOR        RAM(u16, 0x00014BFC)  /* o valor do item em edicao (o motor de menus) */
+
+#define SETOR_EXTRA  0x000DC000u
+
+/* O registro no chip de dados: 32 B, a marca "XTR1" (bancos.c, marca_de), os ajustes e a soma. Zerado vale o padrao:
+ * NORMAL, os niveis no meio (5), o HANG TIME em OFF e o resto desligado. */
+struct extra {
+    u16 marca[2];
+    u8 sql_modo, snr_nivel, voz_nivel, espera;        /* espera: o HANG TIME */
+    u8 busca_tempo, busca_flags, tx_aviso, tx_flags;
+    u8 lead_in, prior_flags, prior_lo, prior_hi;
+    u8 reservado[14];
+    u16 soma;
+};
+typedef char confere_extra[sizeof(struct extra) == 32 ? 1 : -1];
+
+/* A copia na RAM: os ajustes e o estado do squelch. 24 B, exatos. */
+struct ram_extra {
+    u8 magia;
+    u8 sql_modo, snr_nivel, voz_nivel, espera, busca_tempo, busca_flags, tx_aviso, tx_flags, lead_in, prior_flags;
+    u8 prior_lo, prior_hi;
+    u8 voz_pontos;                         /* os pontos do VOICE */
+    u8 voz_tom;                            /* o tom da ultima janela, em 16 Hz */
+    u8 vez;                                /* conta as chamadas do estado 4 (le a cada terceira) */
+    u16 espera_ate;                        /* o fim do HANG TIME (os 16 bits de baixo do TIQUE_MS); 0 sem espera */
+    u16 voz_bruto;                         /* v191: o 0x6E da ultima janela contada (o VOICE so conta a nova) */
+    u16 prior_ate;
+    u8 aberto;                             /* o que o sql_fecha respondeu por ultimo (0 aberto) */
+    u8 livre;
+};
+typedef char confere_ram[sizeof(struct ram_extra) == 24 ? 1 : -1];
+#define EXTRA        (*(volatile struct ram_extra *)0x0000D4A8)
+#define MAGIA        0x5Eu
+
+enum { SQL_NORMAL, SQL_SNR, SQL_VOZ };
+
+/* O registro, conferido; sem registro valido, o padrao. */
+static void extra_le(struct extra *e)
+{
+    if (!le_registro(SETOR_EXTRA, e, sizeof *e)) {
+        e->snr_nivel = e->voz_nivel = 5;
+    }
+    if (e->sql_modo > SQL_VOZ)
+        e->sql_modo = SQL_NORMAL;
+    if (e->snr_nivel < 1 || e->snr_nivel > 9)
+        e->snr_nivel = 5;
+    if (e->voz_nivel < 1 || e->voz_nivel > 9)
+        e->voz_nivel = 5;
+    if (e->espera > 4)
+        e->espera = 0;
+}
+
+/* A copia na RAM a partir do registro: na partida e quando o cabo grava os ajustes. */
+void extra_carrega(void)
+{
+    struct extra e;
+
+    extra_le(&e);
+    EXTRA.magia = 0;                       /* invalida enquanto copia: o squelch nao le meia copia */
+    EXTRA.sql_modo = e.sql_modo;
+    EXTRA.snr_nivel = e.snr_nivel;
+    EXTRA.voz_nivel = e.voz_nivel;
+    EXTRA.espera = e.espera;
+    EXTRA.busca_tempo = e.busca_tempo;
+    EXTRA.busca_flags = e.busca_flags;
+    EXTRA.tx_aviso = e.tx_aviso;
+    EXTRA.tx_flags = e.tx_flags;
+    EXTRA.lead_in = e.lead_in;
+    EXTRA.prior_flags = e.prior_flags;
+    EXTRA.prior_lo = e.prior_lo;
+    EXTRA.prior_hi = e.prior_hi;
+    EXTRA.voz_pontos = EXTRA.voz_tom = EXTRA.vez = 0;
+    EXTRA.espera_ate = EXTRA.voz_bruto = EXTRA.prior_ate = 0;
+    EXTRA.aberto = 0;
+    EXTRA.magia = MAGIA;
+}
+
+/* Um campo do registro mudou pelo menu: grava o registro e refaz a copia. */
+static void extra_muda(unsigned campo, unsigned valor)
+{
+    struct extra e;
+
+    extra_le(&e);
+    ((u8 *)&e)[campo] = (u8)valor;
+    grava_registro(SETOR_EXTRA, &e, sizeof e);
+    extra_carrega();
+}
+#define CAMPO(c)  ((unsigned)(unsigned long)&((struct extra *)0)->c)
+
+/* ---------- o squelch ---------- */
+
+/* O limiar da SNR (o 0x61): o chiado fica perto de 59 e um sinal forte em 170 (secao 53). Nivel 1 a 9: 62 a 126 (v191:
+ * o 4 da v190, 102, e o 6, pelo teste do dono; o 1 fica logo acima do chiado). */
+static unsigned limiar_snr(unsigned nivel)
+{
+    return 54 + 8 * nivel;
+}
+#define VOZ_SNR_MIN  72u   /* no VOICE, abaixo disso e chiado de todo e fecha (o limiar do nivel 1 da v190) */
+
+/* O VOICE: a janela nova do tom e o nivel do audio, e os pontos sobem com fala e descem com o resto. Devolve 1 com voz.
+ * O piso do nivel e os pontos crescem com o VOICE LEVEL (v191, pelo teste do dono: na SIGNAL INFO a fala deu AUDIO 64
+ * e a portadora muda 24): o 8 tem o piso (40) e os pontos (5) do nivel 1 da v190, e o 1 abre com quase qualquer fala.
+ * v193, de novo pelo teste do dono: o 8 da v191 passa a ser o 4, com os mesmos passos para cima e para baixo. */
+static unsigned voz_conta(void)
+{
+    unsigned v = REG_R(0x6E), n = v >> 9 & 0x7F, r = v & 0x1FF, nv = EXTRA.voz_nivel, f, t, p = EXTRA.voz_pontos;
+
+    if (v != EXTRA.voz_bruto) {            /* so a janela nova conta: o 0x6E muda a cada ~20 ms */
+        EXTRA.voz_bruto = (u16)v;
+        f = r ? n * 25390625u / r / 1000u : 0;
+        t = f >> 4;                        /* em 16 Hz */
+        if ((REG_R(0x6F) & 0x7F) < 32 + 2 * nv || f < 150 || f > 2600)
+            p = p > 2 ? p - 2 : 0;         /* portadora muda, ou tom fora da faixa da voz: piso 34 (1) a 50 (9) */
+        else if (t + 1 < EXTRA.voz_tom || t > EXTRA.voz_tom + 1u)
+            p = p < 60 ? p + 3 : 60;      /* o tom mudou de verdade: fala */
+        else
+            p = p ? p - 1 : 0;             /* o tom parado: apito ou dados */
+        EXTRA.voz_tom = (u8)t;
+        EXTRA.voz_pontos = (u8)p;
+    }
+    return p >= (nv + 6) / 2;              /* 3 pontos no nivel 1 a 7 no 9 */
+}
+
+/* A vigia, no lugar de 0x01E44818: 1 = pode abrir. */
+unsigned sql_abre(void)
+{
+    unsigned modo = EXTRA.sql_modo, snr;
+
+    if (!SQL_NIVEL || EXTRA.magia != MAGIA || modo == SQL_NORMAL)
+        return SQL_ABERTO();
+    if (SQL_TRAVADO == 1)
+        return 0;
+    snr = REG_R(0x61) & 0xFF;
+    if (modo == SQL_SNR)
+        return snr >= limiar_snr(EXTRA.snr_nivel);
+    if (snr < VOZ_SNR_MIN) {               /* no VOICE, so o chiado de todo fecha pela SNR */
+        EXTRA.voz_pontos = 0;
+        return 0;
+    }
+    return voz_conta();
+}
+
+/* O HANG TIME, em ms: OFF, 0,5, 1, 2 e 3 s. */
+static unsigned espera_ms(unsigned k)
+{
+    return k == 0 ? 0 : k == 1 ? 500 : 1000 * (k - 1);
+}
+
+/* A recepcao, no lugar de 0x01E4487E: 1 = fechou. */
+unsigned sql_fecha(void)
+{
+    unsigned modo = EXTRA.sql_modo, fechou, snr;
+    u16 agora = (u16)TIQUE_MS;
+
+    if (!SQL_NIVEL || EXTRA.magia != MAGIA)
+        return SQL_FECHOU();
+    if (modo == SQL_NORMAL) {
+        fechou = SQL_FECHOU();
+    } else if (++EXTRA.vez < 3) {
+        return EXTRA.aberto ? 0 : 1;       /* entre as leituras, a mesma resposta */
+    } else {
+        EXTRA.vez = 0;
+        snr = REG_R(0x61) & 0xFF;
+        if (modo == SQL_SNR)
+            fechou = snr + 6 < limiar_snr(EXTRA.snr_nivel) || snr < 60;   /* 6 de folga, e o chiado (~59) fecha */
+        else
+            fechou = snr < VOZ_SNR_MIN || (!voz_conta() && !EXTRA.voz_pontos);
+    }
+    if (!fechou) {
+        EXTRA.espera_ate = 0;
+        EXTRA.aberto = 1;
+        return 0;
+    }
+    if (EXTRA.espera) {                    /* o HANG TIME: fica aberto mais um pouco */
+        if (!EXTRA.espera_ate)
+            EXTRA.espera_ate = (u16)(agora + espera_ms(EXTRA.espera)) | 1;
+        if ((s16)(EXTRA.espera_ate - agora) > 0)
+            return 0;
+    }
+    EXTRA.espera_ate = 0;
+    EXTRA.aberto = 0;
+    EXTRA.voz_pontos = 0;
+    return 1;
+}
+
+/* ---------- os itens da pasta SQL ---------- */
+const char titulo_sql_modo[] = "MODE";
+const char *const sql_modo_opcoes[3] = {"NORMAL", "SNR", "VOICE"};
+const char titulo_snr_nivel[] = "SNR LEVEL";
+const char titulo_voz_nivel[] = "VOICE LEVEL";
+const char *const nivel_opcoes[9] = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
+const char titulo_espera[] = "HANG TIME";
+const char *const espera_opcoes[5] = {"OFF", "0.5 S", "1 S", "2 S", "3 S"};
+
+u16 sql_modo_le(void)
+{
+    struct extra e;
+
+    extra_le(&e);
+    return e.sql_modo;
+}
+
+void sql_modo_grava(void)
+{
+    extra_muda(CAMPO(sql_modo), VALOR <= SQL_VOZ ? VALOR : SQL_NORMAL);
+}
+
+u16 snr_nivel_le(void)
+{
+    struct extra e;
+
+    extra_le(&e);
+    return e.snr_nivel - 1;
+}
+
+void snr_nivel_grava(void)
+{
+    extra_muda(CAMPO(snr_nivel), (VALOR < 9 ? VALOR : 4) + 1);
+}
+
+u16 voz_nivel_le(void)
+{
+    struct extra e;
+
+    extra_le(&e);
+    return e.voz_nivel - 1;
+}
+
+void voz_nivel_grava(void)
+{
+    extra_muda(CAMPO(voz_nivel), (VALOR < 9 ? VALOR : 4) + 1);
+}
+
+u16 espera_le(void)
+{
+    struct extra e;
+
+    extra_le(&e);
+    return e.espera;
+}
+
+void espera_grava(void)
+{
+    extra_muda(CAMPO(espera), VALOR <= 4 ? VALOR : 0);
+}
+
+/* ---------- a busca (o item 2 do relatorio de 01/12) ----------
+ * RESUME TIME: parada num sinal, a busca de fabrica espera o 50 que ela poe no h[0x14618] (5 s no tique de 100 ms) nos
+ * quatro sitios da retomada (0x01E46EB2 e 0x01E46ECC no modo 3, 0x01E46F4E e 0x01E46F68 no 11): o "r0 = 50; h[r4+0] =
+ * r0" vira "call retomada_tempo", que poe o tempo escolhido (r4 e o 0x14618 nos quatro; depois de cada sitio o r0 e
+ * reescrito antes de ser lido). SCAN LAMP e STOP BEEP: a busca para na quarta medida aberta seguida (0x01E46AFA) e vai a
+ * 0x01E47748 (0x01E47768 no modo 11), cujo "r0 = 1270" vira "call busca_parou", que acende a luz pelo ABR e bipa, e
+ * devolve o 1270 (os destinos dos desvios logo depois so leem o r0, o r4 e o r6). */
+#define RETOMADA     RAM(u16, 0x00014618)  /* o tique de 100 ms o desconta (0x01E417B4) */
+#define BEEP_PROMPT  RAM(u8, 0x00014B72)   /* o KEY BEEP: o bipe de fabrica so toca com ele */
+FIRMWARE(LUZ_ABR, 0x01E3951C);         void LUZ_ABR(void);          /* acende a luz pelo ABR */
+FIRMWARE(BIPE, 0x01E38B4C);            void BIPE(unsigned);         /* o tom 134 + n */
+#define BUSCA_LUZ    2u
+#define BUSCA_BIPE   4u
+static const u8 RETOMADAS[7] = {10, 20, 30, 50, 80, 100, 150};   /* em 100 ms; o 5 s (50) e o de fabrica */
+
+void retomada_tempo(void)
+{
+    unsigned k = EXTRA.magia == MAGIA ? EXTRA.busca_tempo : 0;
+
+    RETOMADA = k && k <= 7 ? RETOMADAS[k - 1] : 50;
+}
+
+unsigned busca_parou(void)
+{
+    unsigned bp;
+
+    if (EXTRA.magia == MAGIA) {
+        if (EXTRA.busca_flags & BUSCA_LUZ)
+            LUZ_ABR();
+        if (EXTRA.busca_flags & BUSCA_BIPE) {
+            bp = BEEP_PROMPT;              /* o bipe de parada toca mesmo com o KEY BEEP desligado */
+            BEEP_PROMPT = 1;
+            BIPE(4);                       /* v192: o B4, 1400 Hz, pausa, 1400 Hz (o B6 e o de tecla) */
+            BEEP_PROMPT = (u8)bp;
+        }
+    }
+    return 1270;                           /* o "r0 = 1270" que a chamada substitui */
+}
+
+const char titulo_retomada[] = "RESUME TIME";
+const char *const retomada_opcoes[7] = {"1 S", "2 S", "3 S", "5 S", "8 S", "10 S", "15 S"};
+const char titulo_busca_luz[] = "SCAN LAMP";
+const char titulo_busca_bipe[] = "STOP BEEP";
+const char *const liga_opcoes[2] = {"OFF", "ON"};
+
+u16 retomada_le(void)
+{
+    struct extra e;
+
+    extra_le(&e);
+    return e.busca_tempo && e.busca_tempo <= 7 ? e.busca_tempo - 1 : 3;
+}
+
+void retomada_grava(void)
+{
+    extra_muda(CAMPO(busca_tempo), (VALOR < 7 ? VALOR : 3) + 1);
+}
+
+static u16 bit_le(unsigned campo, unsigned bit)
+{
+    struct extra e;
+
+    extra_le(&e);
+    return (((u8 *)&e)[campo] & bit) != 0;
+}
+
+static void bit_grava(unsigned campo, unsigned bit)
+{
+    struct extra e;
+
+    extra_le(&e);
+    extra_muda(campo, VALOR ? ((u8 *)&e)[campo] | bit : ((u8 *)&e)[campo] & ~bit);
+}
+
+u16 busca_luz_le(void)
+{
+    return bit_le(CAMPO(busca_flags), BUSCA_LUZ);
+}
+
+void busca_luz_grava(void)
+{
+    bit_grava(CAMPO(busca_flags), BUSCA_LUZ);
+}
+
+u16 busca_bipe_le(void)
+{
+    return bit_le(CAMPO(busca_flags), BUSCA_BIPE);
+}
+
+void busca_bipe_grava(void)
+{
+    bit_grava(CAMPO(busca_flags), BUSCA_BIPE);
+}

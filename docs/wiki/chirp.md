@@ -62,7 +62,7 @@ depois **OK** para ler.
   estão aqui.
 - **Banks (VHF/UHF):** uma coluna por banco; marque em quais bancos cada canal está. Para
   renomear um banco, **dê duplo clique no cabeçalho da coluna** dele.
-- **Settings:** os ajustes do rádio, com o roger de 6 opções e, no **BJ8300_v4.5TEMPRA Specific**,
+- **Settings:** os ajustes do rádio, com o roger de 11 opções (6 até a V4.5T) e, no **BJ8300_v4.5TEMPRA Specific**,
   logo depois do Noise reduction, o **Expander**, a **Noise gate**, a **De-emphasis**, o **EQ bass (RX)** e o
   **EQ treble (RX)**, o **Mic Gain** (com o DEFAULT, na ordem do rádio), o **Compressor**, o **Mic AGC**, o **EQ bass (TX)** e o
   **EQ treble (TX)**, o **Crystal fine** (em Hz, em 435,5 MHz), o **Brightness**, o **Light PWM** e o
@@ -70,6 +70,9 @@ depois **OK** para ler.
   Resume Method.
 - **Settings → APRS (SMS) e Settings → Morse:** o indicativo, o SSID, o PATH, o destinatário, a mensagem e o DECODE do APRS, e
   a mensagem, a velocidade e o tom do Morse. As duas mensagens são a última enviada, com que as caixas do `#` abrem. Gravar o APRS e o Morse precisa da V3.0T, e o EQ, da V3.1T.
+- **Settings → SQL and scan** (depois da V4.5T, ainda sem release): o MODE, o SNR LEVEL, o VOICE LEVEL e o HANG TIME da
+  pasta SQL, e o RESUME TIME, o SCAN LAMP e o STOP BEEP da SCAN. O NORMAL LEVEL e o TAIL CUT seguem no Basic, como o
+  squelch e o STE de fábrica. Um firmware de antes recusa guardá-los, e o CHIRP avisa.
 - **Settings → Banks:** um bloco por banco, de **BANK 1** a **BANK 16**:
 
   | Linha | O que é |
@@ -108,7 +111,8 @@ acrescenta:
 - Download e upload da área dos bancos pelo comando estendido, junto com os canais e **numa sessão
   só** (o firmware responde ao `E` de saída com um ACK e só fecha a sessão depois); no upload, só
   os setores que mudaram.
-- O roger com as seis opções do rádio e o scramble com as nove, gravando os mesmos valores que o
+- O roger com as onze opções do rádio (CUSTOM 1 a 3 e SOUND 1 a 3 depois da V4.5T; as notas e os sons só o Tempra
+  Link grava) e o scramble com as nove, gravando os mesmos valores que o
   menu do rádio grava.
 - O WATCH, o CH-C, o SHOW C e o VFO C, gravados no registro do WATCH (`0xD2000`) e no setor dos
   VFOs da C (`0xD3000`). O upload só grava o que muda e confere lendo de volta, e o estado do rádio

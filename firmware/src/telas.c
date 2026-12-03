@@ -1381,6 +1381,272 @@ void tela_aprs(u32 a0, u32 a1, unsigned aberto, const u16 *num, unsigned faixas)
         }
 }
 
+/* ---------- SSTV (v188) ----------
+ * A espera da tela do SSTV (sstv.c, sstv_grava), enquanto nenhuma imagem chega, e a ajuda (a tecla #). A imagem, quando
+ * vem, ocupa a tela inteira e e desenhada pelo sstv.c, linha a linha. As duas telas tem a barra do SSTV em cima e, embaixo,
+ * o rodape da tela MESSAGES: as teclas em etiquetas, com o que cada uma faz em cinza. */
+static void sstv_barra(const char *estado, unsigned cor)
+{
+    pinta(0, 0, 160, 17, COR_ESTADO);
+    etiqueta(4, 3, "SSTV", COR_CHIP_AMBAR, COR_TEXTO_AMBAR, 0);
+    texto(156 - largura(estado, 1), 5, estado, 1, cor);
+    pinta(0, 17, 160, 18, COR_LINHA);
+}
+
+/* Uma tecla do rodape; devolve onde a seguinte comeca. */
+static unsigned sstv_tecla(unsigned x, unsigned y, const char *tecla, const char *faz)
+{
+    return texto(etiqueta(x, y, tecla, COR_ESTADO, COR_TEXTO, 0), y + 2, faz, 1, COR_CINZA) + 4;
+}
+
+/* A espera: o estado (ou o aviso, em ambar), o ultimo modo recebido, a frequencia media que o microfone ouve, grande, e,
+ * no rodape, o nivel dele, que diz se ele ouve o som, e as teclas. Sem frequencia do canal: o SSTV nao vem dele. */
+void tela_sstv(const char *estado, const char *modo, unsigned tom, unsigned nivel)
+{
+    char s[24];
+    unsigned y, ouve = nivel >= 300, barra = 26 + (nivel > 32767 ? 32767 : nivel) * 48 / 32768;
+
+    if (ouve)
+        junta(numero(s, tom, 1), " HZ");
+    else
+        junta(s, "- HZ");
+    for (y = 0; y < 128; y += 32) {
+        janela_b(0, 160, y, y + 32, COR_FUNDO);
+        sstv_barra(estado, *estado == 'W' ? COR_CINZA : COR_TEXTO_AMBAR);
+        texto(4, 24, *modo ? "LAST MODE" : "MODE", 1, COR_CINZA);
+        texto(156 - largura(*modo ? modo : "AUTO BY VIS", 1), 24, *modo ? modo : "AUTO BY VIS", 1, COR_TEXTO);
+        texto(80 - largura(s, 2) / 2, 44, s, 2, ouve ? COR_TEXTO : COR_CINZA);
+        texto(80 - largura("PLAY SSTV NEAR THE MIC", 1) / 2, 76, "PLAY SSTV NEAR THE MIC", 1, COR_CINZA);
+        /* o rodape: em cima o nivel do microfone e o OK, embaixo o # e o EXIT */
+        pinta(0, 102, 160, 103, COR_LINHA);
+        pinta(0, 103, 160, 128, COR_SEG_FUNDO);
+        pinta(0, 115, 160, 116, COR_LINHA);
+        texto(4, 106, "MIC", 1, COR_CINZA);
+        pinta(26, 106, 74, 113, COR_FUNDO);
+        pinta(26, 106, barra, 113, nivel >= 32000 ? COR_TEXTO_AMBAR : COR_VERDE);
+        pinta(78, 103, 79, 115, COR_LINHA);
+        sstv_tecla(82, 104, "OK", "CLEAR");
+        sstv_tecla(sstv_tecla(3, 117, "#", "HELP"), 117, "EXIT", "BACK");
+        ENVIA();
+    }
+}
+
+/* A ajuda: por que o SSTV so vem do microfone. As linhas, uma cadeia so, separadas por 0 (a vazia separa os dois
+ * paragrafos). */
+void tela_sstv_ajuda(void)
+{
+    static const char AJUDA[] = "SSTV IS DECODED ONLY FROM\0THE MICROPHONE: PLAY THE\0SSTV AUDIO NEAR THE MIC.\0\0"
+                                "THE RADIO CANNOT DECODE\0WHAT IT RECEIVES: THE RX\0AUDIO DOES NOT REACH THE\0"
+                                "CPU (HARDWARE LIMIT).";
+    const char *a;
+    unsigned y, l;
+
+    for (y = 0; y < 128; y += 32) {
+        janela_b(0, 160, y, y + 32, COR_FUNDO);
+        sstv_barra("HELP", COR_TEXTO_AMBAR);
+        for (a = AJUDA, l = 22; l < 110; l += 11) {
+            texto(4, l, a, 1, COR_TEXTO);
+            while (*a++)
+                ;
+        }
+        pinta(0, 114, 160, 115, COR_LINHA);
+        pinta(0, 115, 160, 128, COR_SEG_FUNDO);
+        sstv_tecla(3, 116, "EXIT", "BACK");
+        ENVIA();
+    }
+}
+
+/* ---------- SIGNAL (v190) ----------
+ * A tela da pasta TOOLS (medidores.c, sinal_grava): uma linha por medida, o rotulo em cinza e o valor em branco, e o
+ * rodape da tela MESSAGES. Os textos numa cadeia so, no TEMPRA (DADO_NO_TEMPRA), pedidos pelo numero. */
+#include "medidores.h"
+
+enum { T_SIGNAL, T_HOLD, T_OPEN, T_CLOSED, T_RSSI, T_SNR, T_OFFSET, T_TONE, T_AUDIO, T_NEAR, T_NOISE, T_GLITCH, T_DBM,
+       T_HZ, T_AFC_OFF, T_TRACO, T_DN, T_UP, T_OK, T_EXIT, T_BACK, T_S9, T_S, T_POR_CENTO, T_TRACK, T_ESTRELA };
+DADO_NO_TEMPRA static const char SINAL_TXT[] = "SIGNAL\0HOLD\0OPEN\0CLOSED\0RSSI\0SNR\0OFFSET\0TONE\0AUDIO\0NEAR\0NOISE\0"
+                                               "GLITCH\0 DBM\0 HZ\0AFC OFF\0-\0DN\0UP\0OK\0EXIT\0BACK\0S9+\0S\0%\0TRACK\0*";
+
+NO_TEMPRA static const char *sinal_txt(unsigned k)
+{
+    const char *a = SINAL_TXT;
+
+    while (k--)
+        while (*a++)
+            ;
+    return a;
+}
+
+/* Numero com sinal; devolve o fim. */
+NO_TEMPRA static char *sinal_numero(char *s, int v)
+{
+    if (v < 0) {
+        *s++ = '-';
+        v = -v;
+    } else if (v > 0) {
+        *s++ = '+';
+    }
+    return numero(s, (unsigned)v, 1);
+}
+
+/* Uma barra de x0 a x1 em y (7 de altura), cheia em p de 100. */
+NO_TEMPRA static void sinal_barra(unsigned x0, unsigned x1, unsigned y, int p, unsigned cor)
+{
+    pinta(x0, y, x1, y + 7, COR_SEG_FUNDO);
+    if (p > 0)
+        pinta(x0, y, x0 + (x1 - x0) * (unsigned)(p > 100 ? 100 : p) / 100, y + 7, cor);
+}
+
+NO_TEMPRA void tela_sinal(const struct medidas *m, unsigned congelado)
+{
+    char s[24];                            /* o mais longo: "NOISE 127  GLITCH 255" */
+    const char *a;
+    unsigned y, r, c;
+    int v;
+
+    for (y = 0; y < 128; y += 32) {
+        janela_b(0, 160, y, y + 32, COR_FUNDO);
+        /* a barra: o SIGNAL e o squelch (ou o HOLD, ou o TRACK ligado) */
+        pinta(0, 0, 160, 17, COR_ESTADO);
+        etiqueta(4, 3, sinal_txt(T_SIGNAL), COR_CHIP_AMBAR, COR_TEXTO_AMBAR, 0);
+        a = sinal_txt(congelado ? T_HOLD : m->rastreio ? T_TRACK : m->aberto ? T_OPEN : T_CLOSED);
+        texto(156 - largura(a, 1), 5, a, 1,
+              congelado || m->rastreio ? COR_TEXTO_AMBAR : m->aberto ? COR_VERDE : COR_CINZA);
+        pinta(0, 17, 160, 18, COR_LINHA);
+        for (r = 0; r < 8; r++)                 /* os rotulos: RSSI, SNR, OFFSET, TONE, AUDIO, NEAR, NOISE e GLITCH */
+            texto(4, 22 + r * 12, sinal_txt(T_RSSI + r), 1, COR_CINZA);
+        /* a forca: dBm e S (S9 = -93 dBm, 6 dB por S; acima, S9+dB) */
+        if (m->dbm == MEDIDA_NADA) {
+            texto(52, 22, sinal_txt(T_TRACO), 1, COR_CINZA);
+        } else {
+            junta(sinal_numero(s, m->dbm), sinal_txt(T_DBM));
+            texto(52, 22, s, 1, COR_TEXTO);
+            if (m->dbm >= -93)
+                numero(junta(s, sinal_txt(T_S9)), (unsigned)(m->dbm + 93), 1);
+            else
+                numero(junta(s, sinal_txt(T_S)), m->dbm <= -147 ? 0 : (unsigned)(m->dbm + 147) / 6, 1);
+            texto(156 - largura(s, 1), 22, s, 1, COR_TEXTO_AMBAR);
+        }
+        /* a relacao sinal/ruido, em barra e % */
+        sinal_barra(52, 124, 35, m->snr, COR_VERDE);
+        junta(numero(s, (unsigned)m->snr, 1), sinal_txt(T_POR_CENTO));
+        texto(156 - largura(s, 1), 34, s, 1, COR_TEXTO);
+        /* o desvio do transmissor: verde ate 500 Hz, ambar ate 2 kHz, vermelho depois */
+        v = m->desvio;
+        if (!m->afc_ligado) {
+            texto(52, 46, sinal_txt(T_AFC_OFF), 1, COR_CINZA);
+        } else if (v == MEDIDA_NADA) {
+            texto(52, 46, sinal_txt(T_TRACO), 1, COR_CINZA);
+        } else {
+            junta(sinal_numero(s, v), sinal_txt(T_HZ));
+            if (v < 0)
+                v = -v;
+            texto(52, 46, s, 1, v < 500 ? COR_VERDE : v < 2000 ? COR_TEXTO_AMBAR : COR_SEG_VERMELHO);
+        }
+        /* o tom do audio */
+        if (m->tom == MEDIDA_NADA) {
+            texto(52, 58, sinal_txt(T_TRACO), 1, COR_CINZA);
+        } else {
+            junta(numero(s, (unsigned)m->tom, 1), sinal_txt(T_HZ));
+            texto(52, 58, s, 1, COR_TEXTO);
+        }
+        /* o nivel do audio (o 0x6F, em dB: o chiado fica perto de 50, a voz passa de 100) */
+        sinal_barra(52, 124, 71, m->audio * 100 / 110, COR_TEXTO_RX);
+        numero(s, (unsigned)m->audio, 1);
+        texto(156 - largura(s, 1), 70, s, 1, COR_CINZA);
+        /* os canais ao lado: ambar a partir de 55 (o vizinho transmitindo deu 65 a 75, o vazio 6 a 44) */
+        for (r = 0; r < 2; r++) {
+            v = r ? m->acima : m->abaixo;
+            c = 52 + r * 54;
+            texto(c, 82, sinal_txt(r ? T_UP : T_DN), 1, COR_CINZA);
+            sinal_barra(c + 14, c + 50, 83, v * 100 / 90, v >= 55 ? COR_TEXTO_AMBAR : COR_CINZA);
+        }
+        /* o ruido e o glitch, cada um na sua linha */
+        numero(s, (unsigned)m->ruido, 1);
+        texto(52, 94, s, 1, COR_TEXTO);
+        numero(s, (unsigned)m->glitch, 1);
+        texto(52, 106, s, 1, COR_TEXTO);
+        /* o rodape numa linha so: sao duas teclas */
+        pinta(0, 115, 160, 116, COR_LINHA);
+        pinta(0, 116, 160, 128, COR_SEG_FUNDO);
+        c = sstv_tecla(3, 117, sinal_txt(T_OK), sinal_txt(T_HOLD));
+        if (m->afc_ligado)                 /* o TRACK so com o AFC interno ligado */
+            c = sstv_tecla(c, 117, sinal_txt(T_ESTRELA), sinal_txt(T_TRACK));
+        sstv_tecla(c, 117, sinal_txt(T_EXIT), sinal_txt(T_BACK));
+        ENVIA();
+    }
+}
+
+/* ---------- WATERFALL (v190) ----------
+ * A cascata (medidores.c, cascata_grava): em cima o espectro da passada atual (30 px), embaixo as 64 ultimas passadas,
+ * a mais nova em cima, cada ponto com 2 px de largura e a cor pela forca: o valor e o dBm + 160. */
+DADO_NO_TEMPRA static const char CASCATA_TXT[] = "WATERFALL\0HOLD\0OK\0^\0STEP\0EXIT\0BACK\0K";
+DADO_NO_TEMPRA static const u16 CASCATA_CORES[8] = {
+    0x0008, 0x0012, 0x001F, 0x041F, 0x2E8A, 0xFFE0, 0xFC00, 0xF800   /* -120 dBm para baixo ... -60 para cima */
+};
+
+NO_TEMPRA static const char *cascata_txt(unsigned k)
+{
+    const char *a = CASCATA_TXT;
+
+    while (k--)
+        while (*a++)
+            ;
+    return a;
+}
+
+/* A cor de um ponto: abaixo de -120 dBm (40) o azul escuro, um degrau a cada 10 dB, e de -60 (100) para cima o vermelho. */
+NO_TEMPRA static unsigned cascata_cor(unsigned v)
+{
+    return CASCATA_CORES[v < 40 ? 0 : v >= 100 ? 7 : (v - 40) / 10 + 1];
+}
+
+NO_TEMPRA void tela_cascata(const u8 *atual, const u8 *linhas, u32 centro, unsigned passo, unsigned congelado)
+{
+    char s[24], *p;
+    unsigned y, i, r, h, c;
+
+    /* o centro em MHz com 3 casas (o 0x38/0x39 e em 10 Hz) e o passo em kHz (6.25, 12.5, 25, 50, 100) */
+    centro /= 100;                         /* kHz */
+    p = numero(s, centro / 1000, 1);
+    *p++ = '.';
+    p = numero(p, centro % 1000, 3);
+    *p++ = ' ';
+    p = numero(p, passo / 100, 1);
+    if (passo % 100) {
+        *p++ = '.';
+        p = numero(p, passo % 100 % 10 ? passo % 100 : passo % 100 / 10, 1);
+    }
+    junta(p, cascata_txt(7));
+    for (y = 0; y < 128; y += 32) {
+        janela_b(0, 160, y, y + 32, COR_FUNDO);
+        pinta(0, 0, 160, 15, COR_ESTADO);
+        etiqueta(3, 2, cascata_txt(0), COR_CHIP_AMBAR, COR_TEXTO_AMBAR, 0);
+        if (congelado)
+            texto(156 - largura(cascata_txt(1), 1), 4, cascata_txt(1), 1, COR_TEXTO_AMBAR);
+        else
+            texto(156 - largura(s, 1), 4, s, 1, COR_CINZA);
+        pinta(0, 15, 160, 16, COR_LINHA);
+        /* o espectro da passada: de -120 dBm (40) a -20 (140) em 30 px */
+        for (i = 0; i < 80; i++) {
+            h = atual[i] <= 40 ? 0 : atual[i] >= 140 ? 30 : (atual[i] - 40u) * 30u / 100u;
+            if (h)
+                pinta(i * 2, 47 - h, i * 2 + 2, 47, cascata_cor(atual[i]));
+        }
+        pinta(79, 17, 81, 47, COR_LINHA);  /* o centro */
+        /* a cascata: uma linha por passada, so as que caem nesta faixa de 32 linhas da tela */
+        for (r = y > 48 ? y - 48 : 0; r < 64 && 48 + r < y + 32; r++)
+            for (i = 0; i < 80; i++)
+                pinta(i * 2, 48 + r, i * 2 + 2, 49 + r, cascata_cor(linhas[r * 80 + i]));
+        /* o rodape */
+        pinta(0, 114, 160, 115, COR_LINHA);
+        pinta(0, 115, 160, 128, COR_SEG_FUNDO);
+        c = sstv_tecla(3, 116, cascata_txt(2), cascata_txt(1));
+        c = sstv_tecla(c, 116, cascata_txt(3), cascata_txt(4));
+        sstv_tecla(c, 116, cascata_txt(5), cascata_txt(6));
+        ENVIA();
+    }
+}
+
 #ifdef PREVIA
 /* O espectro inteiro, so na previa: no radio cada pedaco vem pela sua rotina. */
 struct espectro_previa {

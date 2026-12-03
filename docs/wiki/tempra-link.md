@@ -150,9 +150,9 @@ ao vivo no PC, e **grava o próprio firmware**. É um `.exe` só, sem instalar n
 
 O ROGER CUSTOM toca, no fim de cada transmissão, uma melodia de até **32 notas** e **3 s**, cada nota de **300 a
 3000 Hz** (ou uma pausa) e de **10 a 1000 ms**. Ela se compõe na pasta **TX** dos ajustes e vai para o rádio com o resto,
-no **Gravar no rádio**.
+no **Gravar no rádio**. Depois da V4.5T (ainda sem release) são três melodias, **CUSTOM 1 a 3**, uma por aba.
 
-1. Escolha **CUSTOM** no ROGER, o primeiro item da pasta TX.
+1. Escolha **CUSTOM** (ou **CUSTOM 1**, **2** ou **3**) no ROGER, o primeiro item da pasta TX, e a aba dela.
 2. Clique numa tecla do piano para ouvi-la; dois cliques, ou arrastar a tecla para a linha do tempo, põem a nota.
 3. Na linha, arraste a nota para cima e para baixo (o tom), pela ponta direita (a duração) e para os lados (a ordem).
    **Notas novas** escolhe a duração das próximas, e **+ Pausa** põe um silêncio.
@@ -161,6 +161,16 @@ no **Gravar no rádio**.
 5. **Modelos...** traz melodias prontas, e **Importar MIDI ou som...** tira a melodia de um arquivo MIDI ou de um som, a
    partir de **Começar em** e por **Duração** segundos. A melodia que sai de um som é aproximada.
 6. **Gravar no rádio.**
+
+**ROGER SOUND** (depois da V4.5T, ainda sem release): nas abas **SOUND 1 a 3**, o próprio som de um MP3 ou WAV, até
+**3 s**, vai para o rádio e toca no fim da transmissão.
+
+1. **Abrir MP3 ou WAV...** e, se o arquivo passar de 3 s, **Começar em**.
+2. **Ouvir** toca no PC o que vai para o rádio (8 kHz, a qualidade de um rádio).
+3. **Gravar no rádio** grava só esse som, na hora; **Apagar do rádio** o tira.
+4. Escolha **SOUND 1**, **2** ou **3** no ROGER.
+
+Os sons não entram no backup.
 
 ## 9. Logo de abertura
 
@@ -263,13 +273,17 @@ a velocidade e tem a opção **Não mostrar mais**. O **×** esconde a faixa at�
 
 ## 12. Backup e registro
 
-- **Cada leitura do rádio guarda um backup sozinha,** em `%LOCALAPPDATA%\TempraLink\backups` (o botão **Abrir a pasta
-  dos backups**, na página Backup).
+- **Cada leitura do rádio guarda um backup sozinha,** em `%LOCALAPPDATA%\TempraLink\backups`, e ficam os 30 mais
+  novos (depois da V4.5T, ainda sem release). A página Backup diz quantos há, e tem **Abrir a pasta** e **Limpar...**,
+  que pergunta antes e apaga só os automáticos deste rádio.
 - **Salvar backup...** guarda a memória que está na tela, com as mudanças que ainda não foram para o rádio, e **Abrir
   backup...** a traz de volta. **Restaurar** é abrir um backup e **Gravar no rádio**.
 - **O backup** (`.tempra`) guarda os canais, os ajustes, os bancos, os textos, o DTMF, o WATCH, o VFO C, as notas do
-  ROGER CUSTOM e a calibração do rádio. O do Tempra Link do Baofeng UV-17L não abre aqui, e o deste não abre lá.
-- **Os firmwares baixados** ficam em `%LOCALAPPDATA%\TempraLink\firmware`.
+  ROGER CUSTOM (as três melodias) e a calibração do rádio. Um backup de antes abre, com as melodias que ele não tem
+  vazias. O do Tempra Link do Baofeng UV-17L não abre aqui, e o deste não abre lá.
+- **Os firmwares baixados** ficam em `%LOCALAPPDATA%\TempraLink\firmware`, e ficam os 5 baixados por último (depois
+  da V4.5T, ainda sem release). A página Firmware diz quantos há, com os mesmos dois botões; um firmware apagado se
+  baixa de novo do GitHub.
 - **A página Registro** guarda tudo o que aconteceu desde que o programa abriu, com a hora: é o que ajuda a entender um
   problema.
 

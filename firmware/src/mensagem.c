@@ -1325,10 +1325,12 @@ unsigned remoto_tecla(void);        /* remoto.c (v156): a varredura, ou a tecla 
 unsigned remoto_retrato(unsigned);  /* remoto.c (v162): o retrato da tela pendente, so no laco do sinal; devolve a tecla */
 void luz_aplica(void);              /* tela.c: a luz na hora (v164: a tela apagada pelo controle remoto, remoto.c) */
 void cabo_vigia(void);              /* bancos.c (v178): a velocidade do cabo escolhida no CABLE SPEED */
+unsigned espectro_injeta(unsigned); /* medidores.c (v194): o TOOLS > SPECTRUM fechando o menu */
 #else
 #define remoto_retrato(k) (k)
 #define luz_aplica()
 #define cabo_vigia()
+#define espectro_injeta(k) (k)
 #endif
 FIRMWARE(COLUNAS, 0x01E43CF4);     void COLUNAS(unsigned);    /* o laco repoe as colunas com 60 */
 FIRMWARE(DESARMA_DW, 0x01E3FDE4);  void DESARMA_DW(void);     /* a dupla escuta no lado em evidencia */
@@ -1523,6 +1525,8 @@ unsigned gancho_teclas(void)
         TECLA_PRESA = 5;
         k = 255;
     }
+    if (t & 32)                            /* v194: o TOOLS > SPECTRUM (medidores.c, o ESPECTRO_PEDIDO) */
+        return espectro_injeta(k);
     if (lanterna_tecla(k))
         return 255;
     if ((t & CAIXA) && !editor) {          /* a caixa fechou pelo EXIT (o OK ja pos a volta): sintoniza de */
@@ -1670,13 +1674,18 @@ FIRMWARE(MIC_DAC, 0x01E41BA0);     unsigned MIC_DAC(short *, unsigned);
 /* No lugar do 0x01E41C06 na abertura do microfone (o ponteiro que 0x01E41CEC entrega a interrupcao de
  * audio): com o envio em curso, o bloco vira AFSK e vai direto ao DAC (0x01E41BA0, que o duplica em L/R
  * se a saida e estereo), sem passar pela NR; senao, segue como de fabrica. */
+void som_bloco(short *, unsigned);               /* som.c (v192): o ROGER em som, no mesmo caminho */
+
 void gancho_mic(unsigned r0, short *b, unsigned bytes)
 {
-    if (ESTADO_MSG != AFSK_DAC) {
+    if (ESTADO_MSG == 'S')
+        som_bloco(b, bytes / 2);
+    else if (ESTADO_MSG == AFSK_DAC)
+        dac_bloco((struct afsk_dac *)DAC_ESTADO, b, bytes / 2);
+    else {
         MIC_BLOCO(r0, b, bytes);
         return;
     }
-    dac_bloco((struct afsk_dac *)DAC_ESTADO, b, bytes / 2);
     MIC_DAC(b, bytes);
 }
 
@@ -1751,12 +1760,18 @@ void pf3_longo_grava(void)
  * ganho do roger), e espera as teclas soltarem (o OK que armou o envio ainda pode estar apertado, e o Morse
  * o veria como pedido de parar). O APRS (v86) sai pelo microfone, como a voz: o chip com o ADC do microfone
  * religado (v88; o passo 3 o desliga), e o gancho do microfone poe o mudo e o AFSK no lugar das amostras. */
+unsigned roger_som(void);                        /* som.c (v192): o ROGER em som, antes do fim de fabrica */
+
 void gancho_fim_tx(void)
 {
     unsigned e = ESTADO_MSG, r, s31, s51, morse = e == NO_AR(ARMADO_MORSE);
 
     if (!(e & 0x20) || !ARMADO(e & ~0x20)) {
+        r = ROGER;
+        if (roger_som())
+            ROGER = 0;                     /* o som tocou no lugar do roger: o fim de fabrica sem ele */
         FIM_TX();
+        ROGER = (u8)r;
         return;
     }
     ESTADO_MSG = 0;

@@ -30,6 +30,13 @@ type
   PCanal = ^TCanal;
   PMemoriaRadio = ^TMemoriaRadio;
 
+  // v192: o som de um SOUND do ROGER aberto do arquivo, pronto para gravar
+  TSomCelular = record
+    Arquivo, Nome: string;
+    InicioMs: Integer;
+    Amostras: TBytes;        // 8 kHz, 8 bits (unit SomRoger); nil: nada aberto, ou só silêncio
+  end;
+
   TJanela = class(TForm)
     procedure FormCreate(Sender: TObject);
     procedure FormKeyUp(Sender: TObject; var Key: Word; var KeyChar: Char; Shift: TShiftState);
@@ -69,6 +76,8 @@ type
     FLembrar: TRadioBLE;      // o rádio escolhido agora: entra nos lembrados quando o controle remoto falar com ele
     FPerguntaAplica: TProc<TArray<string>>;   // o que fazer com a resposta da caixa aberta (só há uma de cada vez)
     FSom: TMediaPlayer;      // o ROGER CUSTOM tocado no celular
+    FMelodia: Integer;       // v192: a melodia do ROGER na página (CUSTOM 1 a 3)
+    FSonsCel: array[0..2] of TSomCelular;   // v192: os SOUND 1 a 3
     procedure CriaBarra;
     procedure CriaNav;
     procedure CriaVeu;
@@ -111,6 +120,12 @@ type
     procedure PerguntaNota(K: Integer; Inserir: Boolean);
     procedure PoeNotas(const N: TArray<TNota>);
     procedure Toca(const N: TArray<TNota>);
+    procedure TocaWav(const W: TBytes);
+    function AcaoMelodia(K: Integer): TProc;
+    function AcaoSom(K: Integer): TProc;
+    function TextoSomNoRadio(K: Integer): string;
+    function PaginaSom(K: Integer): TArray<TLinha>;
+    procedure PreparaSom(K: Integer);
     // as ações (fábricas: cada uma guarda os próprios valores, e não a variável do laço que a montou)
     function AcaoCanal(N: Integer): TProc;
     function AcaoItem(It: TItem): TProc;
@@ -135,7 +150,8 @@ type
     procedure NovoCanal;
     procedure Ler;
     procedure Gravar;
-    procedure Tarefa(const Titulo: string; Ler_: Boolean);
+    procedure Tarefa(const Titulo: string; Ler_: Boolean;
+      const Corre: TProc<TFunc<Boolean>, TProc<Integer, Integer>, TFimTarefa> = nil);
     procedure Descarta(const Depois: TProc);
     procedure Avisa(const E: TEstadoRadio);
     procedure LigaAviso(Liga: Boolean);
@@ -161,7 +177,7 @@ uses
 {$IFDEF MSWINDOWS}
   Winapi.ShellAPI,
 {$ENDIF}
-  RegistroCelular;
+  RegistroCelular, SomRoger, SomCelular;
 
 const
   ICONE_VOLTA = 'M15.4 4.6 L14 3.2 L5.2 12 L14 20.8 L15.4 19.4 L8 12 Z';
@@ -1737,12 +1753,148 @@ begin
       Result := Result + [Linha(Format('GROUP %d (código)', [K + 1]), '',
                                 IfThen(M.GrupoDtmf(K) = '', '—', M.GrupoDtmf(K)), AcaoGrupoDtmf(K))];
   if P.Nome = 'TX' then
-    Result := Result + [Secao('ROGER CUSTOM'),
-      Linha('As notas do CUSTOM', 'o ROGER em CUSTOM toca estas (firmware v164)', IntToStr(Length(M.Notas)),
+  begin
+    // v192: três melodias e três sons; o item ROGER, acima, escolhe qual o rádio toca
+    Result := Result + [Secao('ROGER: as melodias e os sons')];
+    for K := 0 to MELODIAS - 1 do
+      Result := Result + [Linha(Format('CUSTOM %d', [K + 1]), 'as notas que o ROGER em CUSTOM toca',
+                                Format('%d notas', [Length(M.Notas(K))]), AcaoMelodia(K))];
+    for K := 0 to SONS - 1 do
+      Result := Result + [Linha(Format('SOUND %d', [K + 1]), 'até 3 s de um MP3 ou WAV (firmware v192)',
+                                TextoSomNoRadio(K), AcaoSom(K))];
+  end;
+end;
+
+function TJanela.AcaoMelodia(K: Integer): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      FMelodia := K;
+      Empilha(Format('ROGER CUSTOM %d', [K + 1]), PaginaRoger);
+    end;
+end;
+
+function TJanela.AcaoSom(K: Integer): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      Empilha(Format('ROGER SOUND %d', [K + 1]),
+        function: TArray<TLinha>
+        begin
+          Result := PaginaSom(K);
+        end);
+    end;
+end;
+
+// o que está no SOUND do rádio, pela última leitura
+function TJanela.TextoSomNoRadio(K: Integer): string;
+var
+  Nome: string;
+  Ms: Integer;
+begin
+  if (FNucleo.CabecalhosSom = nil) or (FNucleo.CabecalhosSom[K] = nil) then
+    Result := '—'
+  else if DescreveSom(FNucleo.CabecalhosSom[K], Nome, Ms) then
+    Result := Format('%s, %s s', [Nome, FormatFloat('0.0', Ms / 1000)])
+  else
+    Result := 'vazio';
+end;
+
+// o som do arquivo do SOUND K, do começo escolhido até 3 s, em 8 kHz
+procedure TJanela.PreparaSom(K: Integer);
+var
+  Taxa: Integer;
+  A: TArray<Single>;
+begin
+  FSonsCel[K].Amostras := nil;
+  try
+    A := AmostrasDoSom(FSonsCel[K].Arquivo, FSonsCel[K].InicioMs, SOM_MAX_MS, Taxa);
+    FSonsCel[K].Amostras := SomDe8kHz(A, Taxa);
+    if FSonsCel[K].Amostras = nil then
+      Mostra('O trecho escolhido é só silêncio.');
+  except
+    on E: Exception do
+      Mostra('O som não abriu: ' + E.Message);
+  end;
+end;
+
+function TJanela.PaginaSom(K: Integer): TArray<TLinha>;
+begin
+  Result := [Secao(Format('No rádio: %s. Escolha SOUND %d no ROGER para ele tocar.', [TextoSomNoRadio(K), K + 1])),
+    Linha('Escolher um MP3 ou WAV', 'até 3 s, do começo escolhido, em 8 kHz', FSonsCel[K].Nome,
+      procedure
+      begin
+        EscolheSom(
+          procedure(Arquivo, Nome: string)
+          begin
+            FSonsCel[K].Arquivo := Arquivo;
+            FSonsCel[K].Nome := Nome;
+            FSonsCel[K].InicioMs := 0;
+            PreparaSom(K);
+            Atualiza;
+          end);
+      end)];
+  if FSonsCel[K].Arquivo <> '' then
+    Result := Result + [Linha('Começar em', 'segundos desde o começo do arquivo',
+      FormatFloat('0.0', FSonsCel[K].InicioMs / 1000) + ' s',
+      procedure
+      begin
+        Pergunta('Começar em (s)', FormatFloat('0.0', FSonsCel[K].InicioMs / 1000),
+          procedure(V: string)
+          var
+            S: Double;
+          begin
+            if not TryStrToFloat(Trim(V).Replace(',', '.'), S, TFormatSettings.Invariant) or (S < 0) then
+            begin
+              Mostra('O começo vai em segundos.');
+              Exit;
+            end;
+            FSonsCel[K].InicioMs := Round(S * 1000);
+            PreparaSom(K);
+            Atualiza;
+          end);
+      end)];
+  if FSonsCel[K].Amostras <> nil then
+    Result := Result + [
+      Linha('Ouvir no celular', Format('%s s, como vai para o rádio', [FormatFloat('0.0',
+            Length(FSonsCel[K].Amostras) / SOM_TAXA)]), '▶',
         procedure
         begin
-          Empilha('ROGER CUSTOM', PaginaRoger);
+          TocaWav(WavDoSom(FSonsCel[K].Amostras));
+        end),
+      Linha('Gravar no rádio', 'no lugar do que está no SOUND', '',
+        procedure
+        begin
+          Confirma(Format('Gravar este som no SOUND %d do rádio? O que está nele hoje é substituído.', [K + 1]),
+            procedure
+            var
+              R: TBytes;
+            begin
+              R := RegistroDoSom(FSonsCel[K].Amostras, ChangeFileExt(FSonsCel[K].Nome, ''));
+              Tarefa(Format('Gravando o SOUND %d', [K + 1]), False,
+                procedure(Esperar: TFunc<Boolean>; Progresso: TProc<Integer, Integer>; Fim: TFimTarefa)
+                begin
+                  FNucleo.GravaSom(K, R, Esperar, Progresso, Fim);
+                end);
+            end);
         end)];
+  Result := Result + [Secao(''), Linha('Apagar do rádio', 'o SOUND fica vazio, e com ele no ROGER o rádio não toca nada',
+    '',
+    procedure
+    begin
+      Confirma(Format('Apagar o SOUND %d do rádio?', [K + 1]),
+        procedure
+        begin
+          Tarefa(Format('Apagando o SOUND %d', [K + 1]), False,
+            procedure(Esperar: TFunc<Boolean>; Progresso: TProc<Integer, Integer>; Fim: TFimTarefa)
+            begin
+              FNucleo.GravaSom(K, nil, Esperar, Progresso, Fim);
+            end);
+        end);
+    end)];
+  Result[High(Result)].Cor := COR_VERMELHO;
 end;
 
 { O ROGER CUSTOM: até 32 notas, cada uma de 0 (pausa) ou 300 a 3000 Hz e de 10 a 1000 ms, até 3 s ao todo (o
@@ -1781,19 +1933,23 @@ begin
   Muda(
     procedure
     begin
-      FNucleo.Memoria.PoeNotas(N);
+      FNucleo.Memoria.PoeNotas(N, FMelodia);
     end);
 end;
 
 procedure TJanela.Toca(const N: TArray<TNota>);
+begin
+  if N <> nil then
+    TocaWav(SomDasNotas(N, 150));
+end;
+
+procedure TJanela.TocaWav(const W: TBytes);
 var
   Arq: string;
 begin
-  if N = nil then
-    Exit;
   try
     Arq := System.IOUtils.TPath.Combine(PastaDoApp, 'roger.wav');
-    TFile.WriteAllBytes(Arq, SomDasNotas(N, 150));
+    TFile.WriteAllBytes(Arq, W);
     if FSom = nil then
       FSom := TMediaPlayer.Create(Self);
     FSom.Stop;
@@ -1812,7 +1968,7 @@ var
   N: TArray<TNota>;
   Hz, Ms: string;
 begin
-  N := FNucleo.Memoria.Notas;
+  N := FNucleo.Memoria.Notas(FMelodia);
   if Inserir then
   begin
     Hz := '880';
@@ -1839,7 +1995,7 @@ begin
       end;
       Nova.Hz := H;
       Nova.Ms := D;
-      M := Copy(FNucleo.Memoria.Notas);
+      M := Copy(FNucleo.Memoria.Notas(FMelodia));
       if Inserir then
         Insert(Nova, M, K)
       else
@@ -1865,7 +2021,7 @@ function TJanela.PaginaNota(K: Integer): TArray<TLinha>;
 var
   N: TArray<TNota>;
 begin
-  N := FNucleo.Memoria.Notas;
+  N := FNucleo.Memoria.Notas(FMelodia);
   if K > High(N) then
   begin
     Result := [Secao('Nota apagada')];
@@ -1880,7 +2036,7 @@ begin
     Linha('Ouvir esta', '', '▶',
       procedure
       begin
-        Toca([FNucleo.Memoria.Notas[K]]);
+        Toca([FNucleo.Memoria.Notas(FMelodia)[K]]);
       end),
     Linha('Pôr uma antes desta', '', '',
       procedure
@@ -1897,7 +2053,7 @@ begin
       var
         M: TArray<TNota>;
       begin
-        M := Copy(FNucleo.Memoria.Notas);
+        M := Copy(FNucleo.Memoria.Notas(FMelodia));
         Delete(M, K, 1);
         Desempilha;
         PoeNotas(M);
@@ -1911,12 +2067,12 @@ var
   K, Total: Integer;
   Erro: string;
 begin
-  N := FNucleo.Memoria.Notas;
+  N := FNucleo.Memoria.Notas(FMelodia);
   Total := 0;
   for K := 0 to High(N) do
     Inc(Total, N[K].Ms);
   if N = nil then
-    Result := [Secao('Nenhuma nota: o CUSTOM fica calado')]
+    Result := [Secao(Format('Nenhuma nota: o CUSTOM %d fica calado', [FMelodia + 1]))]
   else if NotasValidas(N, Erro) then
     Result := [Secao(Format('%d de %d notas · %s s de %d s', [Length(N), ROGER_NOTAS, FormatFloat('0.00', Total / 1000),
                             ROGER_TOTAL_MS div 1000]))]
@@ -1926,12 +2082,12 @@ begin
     Result := Result + [Linha('Ouvir no celular', 'como o rádio toca: um tom puro por vez', '▶',
       procedure
       begin
-        Toca(FNucleo.Memoria.Notas);
+        Toca(FNucleo.Memoria.Notas(FMelodia));
       end)];
   Result := Result + [Linha('Acrescentar uma nota', 'no fim', '+',
     procedure
     begin
-      PerguntaNota(Length(FNucleo.Memoria.Notas), True);
+      PerguntaNota(Length(FNucleo.Memoria.Notas(FMelodia)), True);
     end)];
   if N <> nil then
   begin
@@ -2194,7 +2350,8 @@ end;
 
 // A leitura ou a gravação, com o véu por cima. O controle remoto já está desligado (a aba não é a do rádio), mas a
 // thread dele pode estar saindo: a tarefa espera ela soltar o rádio.
-procedure TJanela.Tarefa(const Titulo: string; Ler_: Boolean);
+procedure TJanela.Tarefa(const Titulo: string; Ler_: Boolean;
+  const Corre: TProc<TFunc<Boolean>, TProc<Integer, Integer>, TFimTarefa>);
 var
   Esperar: TFunc<Boolean>;
   Progresso: TProc<Integer, Integer>;
@@ -2231,7 +2388,9 @@ begin
       Atualiza(Ok and Ler_);
       Mostra(Mensagem);
     end;
-  if Ler_ then
+  if Assigned(Corre) then
+    Corre(Esperar, Progresso, Fim)   // v192: gravar ou apagar um SOUND
+  else if Ler_ then
     FNucleo.Le(Esperar, Progresso, Fim)
   else
     FNucleo.Grava(Esperar, Progresso, Fim);

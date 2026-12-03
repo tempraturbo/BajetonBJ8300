@@ -263,6 +263,8 @@ struct __attribute__((packed)) linha { int limite, minimo, maximo; };
 #define MARCA_VFC    0x31434656u               /* "VFC1" */
 #define MARCA_MORSE  0x3153524Du               /* "MRS1" */
 #define MARCA_APRS   0x31525041u               /* "APR1" */
+#define MARCA_EXTRA  0x31525458u               /* "XTR1": os ajustes novos (v190, ajustes.c), em 0xDC000 */
+#define SETOR_EXTRA  0x000DC000u
 /* A marca sai do proprio endereco - o cabecalho tem a sua, os 16 setores de banco tem a outra -
  * em vez de viajar como parametro em cada chamada: um argumento a menos para errar. */
 /* v182b: numa rotina so, com os quatro setores seguidos depois dos bancos (o WATCH, os VFOs da C, o Morse e o APRS)
@@ -272,7 +274,7 @@ __attribute__((noinline)) static u32 marca_de(u32 endereco)
     static const u32 marcas[4] = {MARCA_WATCH, MARCA_VFC, MARCA_MORSE, MARCA_APRS};
     u32 k = (endereco - SETOR_WATCH) >> 12;
 
-    return endereco == SETOR_CAB ? MARCA_CAB : k < 4 ? marcas[k] : MARCA_BANCO;
+    return endereco == SETOR_CAB ? MARCA_CAB : k < 4 ? marcas[k] : endereco == SETOR_EXTRA ? MARCA_EXTRA : MARCA_BANCO;
 }
 #define MARCA_DE(endereco)  marca_de(endereco)
 
@@ -378,6 +380,17 @@ static int marca_ok(const u16 *m, u32 marca)
  * qualquer coisa que a gente nao saiba que mora la - inclusive se o chip for pequeno e o endereco
  * espelhar em cima dos canais.
  */
+/* v191: o chip de dados tem 1 MB ou mais. Num de 512 KB o 0x8F000 espelha o 0xF000, a calibracao de fabrica (que nunca
+ * esta apagada); num de 1 MB ele cai nas fontes, e os dois diferem. */
+static int chip_de_1mb(void)
+{
+    u32 a[4], b[4];
+
+    LE_FLASH(0x00F000, a, sizeof a);
+    LE_FLASH(0x08F000, b, sizeof b);
+    return a[0] != b[0] || a[1] != b[1] || a[2] != b[2] || a[3] != b[3];
+}
+
 static int setor_livre(u32 endereco)
 {
     u16 p[2];
@@ -385,7 +398,13 @@ static int setor_livre(u32 endereco)
     LE_FLASH(endereco, p, sizeof(p));
     if (marca_ok(p, MARCA_DE(endereco)))
         return 1;                          /* ja e nosso: pode regravar */
-    return p[0] == 0xFFFF && p[1] == 0xFFFF;   /* apagado: pode usar */
+    if (p[0] == 0xFFFF && p[1] == 0xFFFF)
+        return 1;                          /* apagado: pode usar */
+    /* v191: o setor dos ajustes novos e livre no mapa da secao 3, mas no radio do dono veio com a sobra de um
+     * diagnostico, e os itens da SQL e da SCAN nao gravavam pelo menu (o cabo apaga antes e gravava). Sujo, ele e
+     * apagado e regravado, como o historico do Morse faz desde a v147 - so com o chip de 1 MB ou mais: num menor o
+     * 0xDC000 espelharia em 0x5C000, nas fontes, e a recusa fica. */
+    return endereco == SETOR_EXTRA && chip_de_1mb();
 }
 
 /* ---------- cabecalho e bancos: cada um no seu setor ----------
@@ -656,6 +675,7 @@ NA_LIVRE_COD static void zera_envio(void)
     *(volatile u16 *)0x00014BF2 = 0;      /* e, v141, o banco aberto no CHANNELS (mensagem.c) */
 }
 
+void extra_carrega(void);                  /* ajustes.c (v190) */
 void gancho_partida(void)
 {
     FIM_DA_CARGA();
@@ -668,6 +688,7 @@ void gancho_partida(void)
     if (watch_vista() == WATCH_SINGLE)     /* no SINGLE a dupla escuta fica desligada (WATCH, abaixo) */
         TDR = 0;
     marca_todos();                         /* v182: o que mudou pelo cabo enquanto ele estava desligado */
+    extra_carrega();                       /* v190: os ajustes novos para a RAM (ajustes.c) */
     aplica_filtro(0);
     /* So o lado em evidencia: a partida ja recarregou os dois lados (0x01E56A9E), e uma segunda
      * recarga aqui pediria mais redesenho por cima do logo. */
@@ -1001,11 +1022,17 @@ void gancho_espectro_entra(void)
  * desvia logo, para o TONE1200 (0x01E4461A, "se for 2"). O desvio seguinte foi trocado (0x01E4461E:
  * "se nao for 1, pula" virou "se for 0, pula"), entao o 3 e o 4 entram pelo mesmo caminho do BEEP -
  * liga o gerador, toca, desliga, mesmo final - e o laco dos tons (0x01E44638) virou uma chamada
- * para ca e um desvio por cima dele. O 5 (o CUSTOM) entra pelo mesmo caminho. */
+ * para ca e um desvio por cima dele. O 5 (o CUSTOM) entra pelo mesmo caminho.
+ *
+ * v192: tres melodias, CUSTOM 1 a 3 (5, 6 e 7; o 1 e o CUSTOM de antes), pelo mesmo caminho, e tres sons, SOUND 1 a 3
+ * (8, 9 e 10), que o gancho do fim da TX toca antes do fim de fabrica (som.c). Um firmware de antes da v192 com 6 a
+ * 10 no byte toca o BEEP de fabrica, e nada estraga. */
 #define ROGER_CUSTOM   5
-const char *const roger_opcoes[6] = {"OFF", "BEEP 1", "BEEP 2", "COIN", "TONE1200", "CUSTOM"};
-static const u8 roger_valor[6] = {0, 1, 3, 4, 2, ROGER_CUSTOM};      /* posicao no menu -> valor gravado */
-static const u8 roger_posicao[6] = {0, 1, 4, 2, 3, 5};                /* valor gravado -> posicao no menu */
+#define ROGER_OPCOES   11
+const char *const roger_opcoes[ROGER_OPCOES] = {"OFF", "BEEP 1", "BEEP 2", "COIN", "TONE1200", "CUSTOM 1",
+                                                "CUSTOM 2", "CUSTOM 3", "SOUND 1", "SOUND 2", "SOUND 3"};
+static const u8 roger_valor[ROGER_OPCOES] = {0, 1, 3, 4, 2, 5, 6, 7, 8, 9, 10};   /* posicao no menu -> valor gravado */
+static const u8 roger_posicao[ROGER_OPCOES] = {0, 1, 4, 2, 3, 5, 6, 7, 8, 9, 10}; /* valor gravado -> posicao */
 /* Os tons, em pares (frequencia, espera em unidades de 2 ms), ate o 0. A frequencia vai em unidades
  * do gerador: Hz x 10.32444, a mesma conta que da 10324 para os 1000 Hz do BEEP e 12389 para o
  * TONE1200. Os dois sons vieram em mp3 do dono, medidos:
@@ -1019,14 +1046,14 @@ u16 roger_le(void)
 {
     unsigned v = ROGER;
 
-    return v < 6 ? roger_posicao[v] : 0;
+    return v < ROGER_OPCOES ? roger_posicao[v] : 0;
 }
 
 void roger_grava(void)
 {
     unsigned p = VALOR;
 
-    ROGER = p < 6 ? roger_valor[p] : 0;
+    ROGER = p < ROGER_OPCOES ? roger_valor[p] : 0;
 }
 
 /* O ROGER CUSTOM (v164), como o do UV-17L (o roger.c de la): ate 32 notas, cada uma em Hz (0 = pausa) e em ms, ate 3 s
@@ -1039,14 +1066,17 @@ void roger_grava(void)
  * na unidade do gerador (Hz x 10.32444, a conta do HZ: 10572 / 1024), a espera em unidades de 2 ms. */
 #define SETOR_ROGER    0x000DA000u
 #define ROGER_NOTAS    32
-#define ROGER_NOTA(k)  (SETOR_ROGER + 6 + (k) * 4)   /* Hz e ms, u16 cada; no lugar da 33a, a soma */
+#define ROGER_NOTA(k)  (setor + 6 + (k) * 4)         /* Hz e ms, u16 cada; no lugar da 33a, a soma */
+/* v192: as tres melodias, cada uma num setor - o CUSTOM 1 no de antes, e o 2 e o 3 nos dois depois do dos ajustes
+ * novos, livres no mapa (secao 3) - para o Tempra Link gravar uma sem apagar as outras. */
+#define SETOR_CUSTOM(k) ((k) ? 0x000DC000u + (k) * 0x1000u : SETOR_ROGER)
 
-NOS_MORTOS(21) static void roger_custom(void)
+NOS_MORTOS(21) static void roger_custom(u32 setor)
 {
     u16 c[3], nota[2];
     unsigned k, n, soma, total = 0, toca = 0;
 
-    LE_FLASH(SETOR_ROGER, c, sizeof c);
+    LE_FLASH(setor, c, sizeof c);
     n = (u8)c[2];
     soma = 0x1234u + c[0] + c[1] + c[2];
     for (;;) {
@@ -2409,8 +2439,8 @@ void gancho_roger_tons(void)
     unsigned v = ROGER;
     const u16 *t;
 
-    if (v == ROGER_CUSTOM) {
-        roger_custom();
+    if (v - ROGER_CUSTOM < 3u) {
+        roger_custom(SETOR_CUSTOM(v - ROGER_CUSTOM));
         return;
     }
     if (v == 3 || v == 4) {
@@ -2482,10 +2512,14 @@ void gancho_cabo(unsigned grava)
          * Quem grava por aqui e o PC mandando registro de banco; o caminho do menu continua com a
          * trava do setor_livre. */
         else if (setor - (SETOR_CAB >> 12) < NUM_BANCOS + 10u    /* o cabecalho, os bancos, o WATCH, os VFOs da C, o Morse, o APRS, os historicos e o roger */
-                 || setor - (LOGO_INICIO >> 12) < LOGO_SETORES) {  /* v187: o logo de abertura */
+                 || setor - (LOGO_INICIO >> 12) < LOGO_SETORES     /* v187: o logo de abertura */
+                 || setor - (SETOR_EXTRA >> 12) < 21u) {           /* v190: os ajustes novos (ajustes.c); v192: as
+                                                                    * melodias 2 e 3 e os tres sons (som.c), ate 0xF0FFF */
             if (endereco == (u32)setor << 12)   /* bloco que abre o setor: apaga antes */
                 APAGA_SETOR(endereco);
             GRAVA_FLASH(endereco, (void *)(p + 4), 0x40);
+            if (setor == SETOR_EXTRA >> 12)
+                extra_carrega();           /* a copia na RAM vale na hora, como o EQ e o MIC */
         }
         return;
     }
@@ -2564,7 +2598,7 @@ NA_LIVRE_COD unsigned nome_tamanho(const char *nome)
 /* ---------- textos ---------- */
 /* v141: os nomes claros do menu, os mesmos do UV-17L (RENOMES, montar.py). Os que os menus rapidos tambem mostram ficam
  * no .livre: o app.bin de fabrica nao aponta para fora dele. */
-DADO_NA_LIVRE const char nome_squelch[] = "SQUELCH";
+DADO_NA_LIVRE const char nome_squelch[] = "NORMAL LEVEL";   /* v190: na pasta SQL, ao lado do SNR e do VOICE (ajustes.c) */
 DADO_NA_LIVRE const char nome_tx_power[] = "TX POWER";
 DADO_NA_LIVRE const char nome_tx_shift[] = "TX SHIFT";
 DADO_NA_LIVRE const char nome_tx_ctcss[] = "TX CTCSS";
@@ -2782,14 +2816,15 @@ __attribute__((noinline)) void banco_nomeia(unsigned n)
  *  - FLASH: o tamanho que o firmware calcula na partida do identificador JEDEC do chip ([0x14D2C], 0x01E6B47E) e o
  *    espaco de codigo que sobra no TEMPRA, do fim do .text (fim_tempra, bancos.ld) ao maximo dos 53 setores;
  *  - DATA: o tamanho do chip de dados, pelo espelho (com 1 MB, 0x10F000 devolve o mesmo que 0xF000, a calibracao de
- *    fabrica, que nunca esta apagada), e o que o mapa da secao 3 deixa livre (312 KB, mais 1 MB por MB a mais);
+ *    fabrica, que nunca esta apagada), e o que o mapa da secao 3 deixa livre (228 KB desde a v192, mais 1 MB por MB a mais);
  *  - RAM: os 208 KB da familia BR23 (kagaimiq) e os 125 KB que o firmware usa (a partida zera ate 0x1EE74, e as
  *    estruturas vao ate 0x1F2E8: secao 1).
  * docs/engenharia-reversa.md, secao 51. */
 #define LINHA_EXIBE       (*(volatile u16 *)0x00014BFC)
 #define FLASH_BYTES       (*(volatile u32 *)0x00014D2C)
 #define TEMPRA_MAXIMO     0x01ECAC04u      /* o fim dos dados do TEMPRA com 53 setores (montar.TEMPRA_SETORES_MAX) */
-#define DADOS_LIVRES_K    312u
+/* v190: menos o setor 0xDC000 dos ajustes novos; v192: menos as melodias 2 e 3 e os tres sons, 0xDD000 a 0xF0FFF */
+#define DADOS_LIVRES_K    228u
 #define RAM_TOTAL_K       208u
 #define RAM_USADA_K       125u
 extern const char fim_tempra[];

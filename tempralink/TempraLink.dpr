@@ -23,6 +23,8 @@ uses
   GravadorBJ in 'GravadorBJ.pas',
   Atualizacao in 'Atualizacao.pas',
   Compatibilidade in 'Compatibilidade.pas',
+  Guardados in 'Guardados.pas',
+  SomRoger in 'SomRoger.pas',
   Principal in 'Principal.pas' {FormPrincipal};
 
 begin

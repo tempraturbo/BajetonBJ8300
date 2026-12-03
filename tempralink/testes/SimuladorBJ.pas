@@ -51,6 +51,8 @@ type
     Versao: string;               // a que o TEMPRA responde no VERSAO_CABO (v170; vazia nos de antes, que leem o chip)
     GravaFora: Boolean;           // um TEMPRA que grava pelo estendido em qualquer lugar (o logo)
     Limite: Cardinal;             // até onde o estendido grava (um firmware antigo grava menos)
+    Extra: Boolean;               // v190: grava também o setor dos ajustes novos (0xDC000)
+    V192: Boolean;                // v192: e os das melodias 2 e 3 e dos sons (0xDD000 a 0xF0FFF)
     Lixo: Boolean;                // chegou byte fora do protocolo
     Sessoes, Lidos: Integer;
     Gravados: TList<Cardinal>;    // os endereços dos blocos gravados, na ordem
@@ -109,6 +111,8 @@ begin
   IntervaloBle := 30;
   PorEventoBle := 4;
   Limite := ESTENDIDO_FIM;
+  Extra := True;
+  V192 := True;
   Versao := FAIXA.Maxima;
   Serial := BAUD_CABO;
   Porta := BAUD_CABO;
@@ -383,7 +387,9 @@ begin
               GravaFabrica(Endereco, Dados);
               Gravados.Add(Endereco);
             end
-            else if not Fabrica and (GravaFora or (Endereco >= ESTENDIDO_INICIO) and (Endereco < Limite)) then
+            else if not Fabrica and (GravaFora or (Endereco >= ESTENDIDO_INICIO) and (Endereco < Limite) or
+                                     Extra and (Endereco shr 12 = $DC) or
+                                     V192 and (Endereco shr 12 >= $DD) and (Endereco shr 12 <= $F0)) then
             begin
               if Endereco and $FFF = 0 then
                 FillChar(Memoria[Endereco], $1000, $FF);

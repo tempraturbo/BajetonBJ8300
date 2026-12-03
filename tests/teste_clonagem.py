@@ -171,7 +171,8 @@ class RadioSimulado(object):
         if tam & 0x80 and self.bancos:
             self.comandos_estendidos += 1
             endereco = ((tam & 0x7F) << 16) | end16
-            if 0x0C1000 <= endereco < self.fim_gravacao:
+            if 0x0C1000 <= endereco < self.fim_gravacao or (self.fim_gravacao >= 0x0D6000 and
+                                                            0x0DC000 <= endereco < 0x0DD000):   # v190: os ajustes novos
                 if endereco & 0xFFF == 0:
                     self.chip[endereco:endereco + 0x1000] = b'\xff' * 0x1000
                 self.chip[endereco:endereco + 64] = dados
@@ -247,8 +248,8 @@ def main():
     sim = RadioSimulado(True, espaco_de_fabrica(0), chip_com_bancos())
     radio = baixa(sim)
     modelo = radio.get_bank_model()
-    confere('1. imagem = fabrica + area dos bancos + WATCH + os 2 do VFO C + MORSE + APRS',
-            len(radio._mmap), bj.BLOB_BASE + bj.BLOB_SIZE + 5 * 64)
+    confere("1. imagem = fabrica + area dos bancos + WATCH + os 2 do VFO C + MORSE + APRS + os ajustes novos (v190)",
+            len(radio._mmap), bj.BLOB_BASE + bj.BLOB_SIZE + 6 * 64)
     confere('1h. WATCH, CH-C e MDF-C lidos pelo cabo', real.watch_de(radio), ('TRIPLE', 5, 'Frequency', True))
     confere('1b. nomes dos bancos lidos pelo cabo',
             [b.get_name() for b in modelo.get_mappings()][:3], ['test', 'BANK 2', 'bnk'])
@@ -393,7 +394,7 @@ def main():
     # ---------- 8. MORSE e APRS (v110): um bloco cada, em 0xD4000 e 0xD5000, so quando mudam ----------
     radio9 = baixa(sim)
     confere('8. sem registro no radio: os blocos vem apagados',
-            bytes(radio9._mmap[bj.MORSE_BASE:bj.IMAGE_SIZE]), b'\xff' * 128)
+            bytes(radio9._mmap[bj.MORSE_BASE:bj.IMAGE_SIZE]), b'\xff' * 192)
     real.muda_ajustes(radio9, morse_speed='25 WPM', aprs_callsign='N0CALL', aprs_to='TEST')
     sim.gravacoes_estendidas = []
     sobe(radio9, sim)
@@ -401,7 +402,7 @@ def main():
             [0x0D4000, 0x0D5000])
     confere('8c. e o radio ficou com os registros da imagem',
             (bytes(sim.chip[0x0D4000:0x0D4040]) == bytes(radio9._mmap[bj.MORSE_BASE:bj.APRS_BASE]),
-             bytes(sim.chip[0x0D5000:0x0D5040]) == bytes(radio9._mmap[bj.APRS_BASE:bj.IMAGE_SIZE]),
+             bytes(sim.chip[0x0D5000:0x0D5040]) == bytes(radio9._mmap[bj.APRS_BASE:bj.EXTRA_BASE]),
              sim.chip[0x0D4005], bytes(sim.chip[0x0D500A:0x0D5010])), (True, True, 25, b'N0CALL'))
     sim.gravacoes_estendidas = []
     sobe(radio9, sim)
@@ -448,6 +449,19 @@ def main():
     confere('5e. e nada foi gravado nele, nem canal (a conferencia vem antes)',
             fab.gravacoes_normais, 0)
 
+    # ---------- 8f. os ajustes novos (v190): o registro de 0xDC000, so quando muda ----------
+    radio11 = baixa(sim)
+    real.muda_ajustes(radio11, sql_mode='VOICE', resume_time='10 S', scan_lamp='ON')
+    sim.gravacoes_estendidas = []
+    sobe(radio11, sim)
+    confere('8f. upload com a SQL e a busca mudadas grava so o registro novo', sim.gravacoes_estendidas, [0x0DC000])
+    confere('8g. e o radio ficou com o VOICE, os 10 s e a luz (marca XTR1)',
+            (bytes(sim.chip[0x0DC000:0x0DC004]), sim.chip[0x0DC004], sim.chip[0x0DC008], sim.chip[0x0DC009] & 2),
+            (b'XTR1', 2, 6, 2))
+    sim.gravacoes_estendidas = []
+    sobe(radio11, sim)
+    confere('8h. de novo, sem mudanca: nada gravado', sim.gravacoes_estendidas, [])
+
     # ---------- 9. a velocidade (v157, v160): 460800, 115200 e 57600 com os firmwares de antes ----------
     novo = RadioSimulado(True, espaco_de_fabrica(0), chip_com_bancos())
     baixa(novo)
@@ -457,12 +471,12 @@ def main():
     lido = baixa(v157)
     confere('9a. firmware v157 a v159 (115200): sem resposta a 460800, volta a 115200 e le numa sessao so',
             (v157.sessoes, v157.ruido > 0, v157.baudrate, len(lido._mmap)),
-            (1, True, 115200, bj.BLOB_BASE + bj.BLOB_SIZE + 5 * 64))
+            (1, True, 115200, bj.BLOB_BASE + bj.BLOB_SIZE + 6 * 64))
     antigo = RadioSimulado(True, espaco_de_fabrica(0), chip_com_bancos(), velocidade=57600)
     lido = baixa(antigo)
     confere('9b. firmware ate a v156 (57600): sem resposta a 460800 nem a 115200, volta a 57600 e le numa sessao so',
             (antigo.sessoes, antigo.ruido > 0, antigo.baudrate, len(lido._mmap)),
-            (1, True, 57600, bj.BLOB_BASE + bj.BLOB_SIZE + 5 * 64))
+            (1, True, 57600, bj.BLOB_BASE + bj.BLOB_SIZE + 6 * 64))
     sobe(lido, antigo)
     confere('9c. e grava do mesmo jeito', (antigo.sessoes, antigo.baudrate), (2, 57600))
     fab57 = RadioSimulado(False, espaco_de_fabrica(1), velocidade=57600)

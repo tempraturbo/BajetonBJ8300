@@ -145,6 +145,11 @@ FIRMWARE(ENVIA, 0x01E3ADBC);   void ENVIA(void);
 #define NAS_VOZES       __attribute__((section(".vozes.text")))
 #define DADO_NAS_VOZES  __attribute__((section(".vozes.rodata")))
 #endif
+/* As telas novas inteiras (v190: a SIGNAL) tambem vao no TEMPRA, pelo mesmo .vozes, e nao no .livre, que tem pouco. Os
+ * textos delas vao numa cadeia com DADO_NO_TEMPRA: uma constante entre aspas no corpo iria para o .rodata do tela.o, no
+ * .livre. */
+#define NO_TEMPRA       NAS_VOZES
+#define DADO_NO_TEMPRA  DADO_NAS_VOZES
 
 struct lado {
     u32 freq;              /* em 10 Hz (441.05000 MHz = 44105000); a de TX enquanto transmite */
@@ -1150,7 +1155,7 @@ void gancho_limite(unsigned x0, unsigned x1, unsigned y0, unsigned y1)
  * compilador com 0xFF no primeiro byte - para ficar no .rodata, nao no .bss - e zero no resto, e o
  * montar so escreve neles se achar exatamente isso. */
 __attribute__((section(".fim.tela.menu"), aligned(4))) const unsigned char menu_tabela[128 * 28] = {0xFF};   /* v144: sem o MESSAGE e o SEND do Morse; v112: sem o MESSAGE e o SEND do APRS; v113: o RX GAIN; v167: o THRESHOLD; v178: o CABLE SPEED */
-const unsigned char menu_textos[560] __attribute__((aligned(4))) = {0xFF};   /* o que o menu usa (v144; v178: 548, o CABLE SPEED; v187: 560, o MEMORY) */
+const unsigned char menu_textos[660] __attribute__((aligned(4))) = {0xFF};   /* o que o menu usa (v144; v178: 548, o CABLE SPEED; v187: 560, o MEMORY; v188: 564, o SSTV; v190: 660, a TOOLS, a SQL e os itens novos da SCAN e da TX) */
 /* v176: o menu do radio em duas pastas, como o principal: a dos ajustes da banda e a CH MEMORY. O montar.py preenche as
  * tabelas dos itens de fabrica (RADIO_TABELAS): as duas pastas, que a entrada do menu do radio poe (0x01E49026); a CH
  * MEMORY (NAME, DELETE e SAVE, listas no molde do MEMCH); e os ajustes de FM e AM (o FM mostra so o MODE, o AM os 4) e os

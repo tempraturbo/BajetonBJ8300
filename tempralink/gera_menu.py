@@ -55,8 +55,7 @@ MENU = [
                     ('SSID', '-', 'aprs_ssid', None)]),
     ('AUDIO', [('DE-EMPHASIS', '-', 'deemphasis', None), ('EQ BASS', '-', 'eq_rx_bass', None),
                ('EQ TREBLE', '-', 'eq_rx_treble', None), ('EXPANDER', '-', 'expander', None),
-               ('NOISE GATE', '-', 'noise_gate', None), ('SQUELCH', '-', 'settings_sql', None),
-               ('TAIL CUT', '-', 'settings_ste', None)]),
+               ('NOISE GATE', '-', 'noise_gate', None)]),   # v190: o SQUELCH e o TAIL CUT foram para a SQL
     ('CALIBRATION', [('CRYSTAL FINE', '-', 'settings_unknown_9037', 'cristal'),
                      ('LIGHT PWM', '-', 'settings_unknown_903b', None), ('MODEM GAIN', '-', 'modem_gain', None)]),
     ('CHANNEL', por_lado('BANDWIDTH', 'widenarr') + [('BUSY LOCK', '-', 'settings_busy_lock', None)] +
@@ -78,8 +77,13 @@ MENU = [
     ('MORSE', [('SPEED', '-', 'morse_speed', None), ('TONE', '-', 'morse_tone', None)]),
     ('REPEATER', [('RPT TAIL CUT', '-', 'settings_rpste', None), ('RPT TAIL DELAY', '-', 'settings_rptrl', None),
                   ('TONE BURST', '-', 'settings_tone', None)] + por_lado('TX SHIFT', 'sftd')),
-    ('SCAN', [('SCAN RESUME', '-', 'settings_screv', None),
+    ('SCAN', [('RESUME TIME', '-', 'resume_time', None), ('SCAN LAMP', '-', 'scan_lamp', None),   # v190
+              ('SCAN RESUME', '-', 'settings_screv', None), ('STOP BEEP', '-', 'stop_beep', None),   # v190
               ('THRESHOLD', '-', 'settings_unused_9022', None)]),   # v167
+    # v190: a pasta SQL; o NORMAL LEVEL e o TAIL CUT sao o squelch e o STE de fabrica, os outros o registro XTR1
+    ('SQL', [('HANG TIME', '-', 'hang_time', None), ('MODE', '-', 'sql_mode', None),
+             ('NORMAL LEVEL', '-', 'settings_sql', None), ('SNR LEVEL', '-', 'snr_level', None),
+             ('TAIL CUT', '-', 'settings_ste', None), ('VOICE LEVEL', '-', 'voice_level', None)]),
     ('SYSTEM', [('ALARM MODE', '-', 'settings_almode', None), ('BATTERY SAVE', '-', 'settings_save', None),
                 ('BLUETOOTH', '-', 'settings_bluetooth', None)]),
     ('TONES', por_lado('RX CTCSS', 'rxtone', 'ctcss', True) + por_lado('RX DCS', 'rxtone', 'dcs', True) +
@@ -98,7 +102,8 @@ TEXTOS_DO_RADIO = {
     'BATTERY SAVE': ['OFF', 'NORMAL MODE', 'SUPER MODE', 'DEEP MODE'],
     'VOX': ['OFF', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
     'BANDWIDTH': ['WIDE', 'NARROW'],
-    'ROGER': ['OFF', 'BEEP 1', 'BEEP 2', 'COIN', 'TONE1200'],
+    'ROGER': ['OFF', 'BEEP 1', 'BEEP 2', 'COIN', 'TONE1200', 'CUSTOM 1', 'CUSTOM 2', 'CUSTOM 3', 'SOUND 1', 'SOUND 2',
+              'SOUND 3'],   # v192
     'SCAN RESUME': ['TO', 'CO', 'SE'],
     'PF2': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'PTTB'],
     'PF2 LONG': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM'],
@@ -119,11 +124,15 @@ LIGA = ['OFF', 'ON']   # o OFF e ON de fábrica, de todo item de ligar e desliga
 BLOCOS = ([(bj.BLOB_BASE + i * bj.SECTOR_SIZE, a, bj.SECTOR_SIZE) for i, a in enumerate(bj._sector_addresses())] +
           [(bj.WATCH_BASE, bj.WATCH_SECTOR, bj.EXT_BLOCK),
            (bj.VFC_BASE, bj.VFC_SECTOR, bj.VFC_BLOCKS * bj.EXT_BLOCK),
-           (bj.MORSE_BASE, bj.MORSE_SECTOR, bj.EXT_BLOCK), (bj.APRS_BASE, bj.APRS_SECTOR, bj.EXT_BLOCK)])
+           (bj.MORSE_BASE, bj.MORSE_SECTOR, bj.EXT_BLOCK), (bj.APRS_BASE, bj.APRS_SECTOR, bj.EXT_BLOCK),
+           (bj.EXTRA_BASE, bj.EXTRA_SECTOR, bj.EXT_BLOCK)])   # v190
 # os registros com assinatura e soma: a soma muda com tudo, e quem a refaz é o Tempra Link
 REGISTROS = [(bj.WATCH_SECTOR, bj.WATCH_MAGIC, bj.WATCH_LEN), (bj.VFC_SECTOR, bj.VFC_MAGIC, bj.VFC_LEN),
-             (bj.MORSE_SECTOR, bj.MORSE_MAGIC, bj.MORSE_LEN), (bj.APRS_SECTOR, bj.APRS_MAGIC, bj.APRS_LEN)]
+             (bj.MORSE_SECTOR, bj.MORSE_MAGIC, bj.MORSE_LEN), (bj.APRS_SECTOR, bj.APRS_MAGIC, bj.APRS_LEN),
+             (bj.EXTRA_SECTOR, bj.EXTRA_MAGIC, bj.EXTRA_LEN)]   # v190
 SOMAS = {r + k for r, _, n in REGISTROS for k in (n - 2, n - 1)}
+# onde cada registro fica na imagem: (base, assinatura, tamanho)
+NA_IMAGEM = [(next(b for b, e, _ in BLOCOS if e == r), m, n) for r, m, n in REGISTROS]
 # Os bytes que o rádio só lê com uma marca (o driver: EXPANDER_MARK, EQ_MARK, NOISE_GATE_MARK e o 0xA0 do MODEM GAIN):
 # (bits da marca, marca). O valor de um item desses leva a marca junto, e sem ela o rádio usa o de fábrica (a linha I
 # diz qual). Na imagem de base eles já estão marcados, para um item não mexer no outro que divide o byte.
@@ -192,13 +201,23 @@ def imagem_base():
     for base, magia, tam in ((bj.WATCH_BASE, bj.WATCH_MAGIC, bj.WATCH_LEN),
                              (bj.MORSE_BASE, bj.MORSE_MAGIC, bj.MORSE_LEN),
                              (bj.APRS_BASE, bj.APRS_MAGIC, bj.APRS_LEN),
-                             (bj.VFC_BASE, bj.VFC_MAGIC, bj.VFC_LEN)):
+                             (bj.VFC_BASE, bj.VFC_MAGIC, bj.VFC_LEN),
+                             (bj.EXTRA_BASE, bj.EXTRA_MAGIC, bj.EXTRA_LEN)):
         rec = bytearray(magia + (vfo + vfo if magia == bj.VFC_MAGIC else b'') + bytes(tam - 4))[:tam]
         rec[tam - 2:tam] = bj._checksum(bytes(rec[:tam - 2])).to_bytes(2, 'little')
         # o resto do bloco apagado, como os registros do driver e do rádio ficam
         blocos = bj.VFC_BLOCKS if magia == bj.VFC_MAGIC else 1
         r._mmap[base] = bytes(rec) + b'\xff' * (blocos * bj.EXT_BLOCK - tam)
     return r._mmap.get_packed()
+
+
+def refaz_somas(img):
+    """A soma de cada registro da imagem (bytearray), depois de mexer num campo dele: o driver só lê um registro com
+    a soma certa."""
+    for b, magia, tam in NA_IMAGEM:
+        if img[b:b + 4] == magia:
+            img[b + tam - 2:b + tam] = bj._checksum(bytes(img[b:b + tam - 2])).to_bytes(2, 'little')
+    return bytes(img)
 
 
 def item(base, nome, filtro, mascara_inteira):
@@ -252,7 +271,7 @@ def inteiro(radio, el, so_ele, base, o, ops):
         for antes in (0x00, 0xFF):
             img = bytearray(base)
             img[o] = antes
-            radio._mmap[0] = bytes(img)
+            radio._mmap[0] = refaz_somas(img)
             el.value.set_value(v)
             el.value._has_changed = True
             radio.set_settings(so_ele)
@@ -273,7 +292,7 @@ def padrao(base, nome, ops, mascaras, imagens):
         for o in mascaras:
             img[o] = c
         try:
-            v = acha(bj.BJ8300(memmap.MemoryMapBytes(bytes(img))).get_settings(), nome).value
+            v = acha(bj.BJ8300(memmap.MemoryMapBytes(refaz_somas(img))).get_settings(), nome).value
             if isinstance(v, settings.RadioSettingValueBoolean):
                 atual = bool(v)
             elif isinstance(v, settings.RadioSettingValueInteger):

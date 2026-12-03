@@ -48,6 +48,12 @@ void JANELA(unsigned x0, unsigned x1, unsigned y0, unsigned y1, unsigned limpar,
 /* envia() 0x01E3ADBC: manda o buffer da janela aberta para a tela. */
 void tela_aprs(u32 a0, u32 a1, unsigned aberto, const u16 *num, unsigned faixas);   /* telas.c (v74) */
 void caixa_b(void);                                                                  /* telas.c (v112) */
+void tela_sstv(const char *estado, const char *modo, unsigned tom, unsigned nivel);  /* telas.c (v188) */
+void tela_sstv_ajuda(void);
+#include "../src/medidores.h"
+void tela_sinal(const struct medidas *m, unsigned congelado);                         /* telas.c (v190) */
+void tela_cascata(const unsigned char *atual, const unsigned char *linhas, unsigned centro, unsigned passo,
+                  unsigned congelado);                                                   /* telas.c (v190) */
 
 void ENVIA(void)
 {

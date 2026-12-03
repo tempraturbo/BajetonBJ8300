@@ -11,7 +11,7 @@
 uses
   System.SysUtils, System.Classes, System.IOUtils, System.ZLib, System.Math, System.StrUtils, System.RegularExpressions,
   Idioma, Transporte, CaboBJ, Ajustes, BJ8300, Csv, Logo, LogoFormato, Remoto, TelaBJ, SimuladorBJ, GravadorBJ,
-  SimuladorUpdate, Atualizacao, Compatibilidade;
+  SimuladorUpdate, Atualizacao, Compatibilidade, Guardados, SomRoger;
 
 var
   Pasta: string;
@@ -137,12 +137,12 @@ begin
         for W := V + 1 to High(It.Valores) do
           Ok := Ok and (It.Valores[V].Texto <> It.Valores[W].Texto);
     end;
-  Confere((Menu.Pastas.Count = 15) and (Itens = 89), Format('menu: %d pastas e %d itens', [Menu.Pastas.Count, Itens]));
+  Confere((Menu.Pastas.Count = 16) and (Itens = 96), Format('menu: %d pastas e %d itens', [Menu.Pastas.Count, Itens]));
   Confere(Ok, 'menu: todo item com dois valores ou mais, de textos diferentes');
   It := Menu.Item('SCAN', 'THRESHOLD', '-');
   Confere((Length(It.Valores) = 9) and (It.Valores[0].Texto = 'S1') and (It.Valores[8].Texto = 'S9'),
           'menu: o THRESHOLD na pasta SCAN, de S1 a S9 (v167)');
-  Confere((Menu.Vfos[0] = $8000) and (Menu.Vfos[2] = $D3004) and (Length(Menu.Registros) = 4) and
+  Confere((Menu.Vfos[0] = $8000) and (Menu.Vfos[2] = $D3004) and (Length(Menu.Registros) = 5) and
           (Length(Menu.Textos) = 4), 'menu: os VFOs, os registros e os textos');
 end;
 
@@ -303,7 +303,11 @@ begin
   M.PoeBancoAtivo(4, True);
   M.PoeBancoAtivo(2, False, 1);   // V4.4T: o banco 3 sai do B e entra na C (o driver confere)
   M.PoeBancoAtivo(2, True, 2);
-  Escolhe(M, 'AUDIO', 'SQUELCH', '-', '7');
+  Escolhe(M, 'SQL', 'NORMAL LEVEL', '-', '7');
+  Escolhe(M, 'SQL', 'MODE', '-', 'VOICE');        // v190: o registro XTR1 (0xDC000)
+  Escolhe(M, 'SQL', 'VOICE LEVEL', '-', '3');
+  Escolhe(M, 'SCAN', 'RESUME TIME', '-', '10 S');
+  Escolhe(M, 'SCAN', 'SCAN LAMP', '-', 'ON');     // o mesmo byte do STOP BEEP, que fica ligado
   Escolhe(M, 'TX', 'TX TIMEOUT', '-', '30S');
   Escolhe(M, 'AUDIO', 'EXPANDER', '-', 'HIGH');
   Escolhe(M, 'AUDIO', 'EQ BASS', '-', '+3 DB');
@@ -443,7 +447,7 @@ begin
   C := TCaboBJ.Create;
   try
     M.Guarda;
-    Escolhe(M, 'AUDIO', 'SQUELCH', '-', '2');
+    Escolhe(M, 'SQL', 'NORMAL LEVEL', '-', '2');
     R.Memoria[$9000] := R.Memoria[$9000] xor 1;
     R.Gravados.Clear;
     Msg := '';
@@ -1013,10 +1017,46 @@ begin
     M.Gravou;
     B := R.Pega($DA000, $C0);
     Confere((B[0] = $FF) and (B[$BF] = $FF) and (M.Notas = nil), 'roger: sem notas, a área apagada');
+    // v192: as melodias 2 e 3, cada uma na área e no setor dela, sem mexer nas outras
+    M.Guarda;
+    M.PoeNotas(Notas, 2);
+    G := M.Mudancas;
+    Confere((Length(G) = 1) and (G[0].Area = AREA_ROGER3) and (M.Notas(0) = nil) and (M.Notas(1) = nil),
+            'roger v192: a melodia 3 só muda a área dela');
+    C.Sessao(T, procedure begin M.GravaNoRadio(C) end);
+    M.Gravou;
+    Confere(Iguais(Copy(R.Pega($DE000, $C0), 0, ROGER_REGISTRO), Exemplo) and (R.Pega($DD000, 1)[0] = $FF) and
+            (R.Pega($DA000, 1)[0] = $FF), 'roger v192: no rádio, a melodia 3 em 0xDE000, e a 1 e a 2 apagadas');
+    N.Free;
+    N := Le(T);
+    Confere(MesmasNotas(N.Notas(2), Notas) and (N.Notas(1) = nil), 'roger v192: a releitura vê a melodia 3');
   finally
     C.Free;
     M.Free;
     N.Free;
+  end;
+
+  // o firmware de antes da v192 não grava as melodias 2 e 3 (responde o ACK e ignora): a mensagem pede a v192
+  R := NovoRadio;
+  R.V192 := False;
+  T := R;
+  M := Le(T);
+  C := TCaboBJ.Create;
+  try
+    M.Guarda;
+    M.PoeNotas(Notas, 1);
+    Msg := '';
+    try
+      C.Sessao(T, procedure begin M.GravaNoRadio(C) end);
+    except
+      on E: EFalha do
+        Msg := E.Message;
+    end;
+    Confere(Pos('v192', Msg) > 0, 'roger v192: o firmware de antes não guarda a melodia 2, e a mensagem pede a v192 (' +
+            Msg + ')');
+  finally
+    C.Free;
+    M.Free;
   end;
 
   // o firmware até a v163 não grava ali (responde o ACK e ignora): a mensagem pede o v164
@@ -1041,7 +1081,32 @@ begin
     M.Free;
   end;
 
-  // o backup de antes da v164, sem a área do roger: abre, sem notas
+  // v190: o firmware de antes não guarda a pasta SQL e os tempos da busca (responde o ACK e ignora): a mensagem pede
+  // a v190
+  R := NovoRadio;
+  R.Extra := False;
+  T := R;
+  M := Le(T);
+  C := TCaboBJ.Create;
+  try
+    M.Guarda;
+    Escolhe(M, 'SQL', 'MODE', '-', 'VOICE');   // o radio de teste vem em SNR
+    Msg := '';
+    try
+      C.Sessao(T, procedure begin M.GravaNoRadio(C) end);
+    except
+      on E: EFalha do
+        Msg := E.Message;
+    end;
+    Confere(Pos('v190', Msg) > 0, 'ajustes novos: o firmware de antes não os guarda, e a mensagem pede a v190 (' + Msg +
+            ')');
+  finally
+    C.Free;
+    M.Free;
+  end;
+
+  // o backup de antes da v164, sem a área do roger nem a dos ajustes novos (v190): abre, sem notas e com a SQL de
+  // fábrica
   R := NovoRadio;
   T := R;
   M := Le(T);
@@ -1050,12 +1115,13 @@ begin
     Arq := TPath.Combine(TPath.GetTempPath, 'tl-bj-roger' + EXTENSAO);
     M.Salva(Arq);
     B := TFile.ReadAllBytes(Arq);
-    // a última área é a do roger (8 bytes do endereço e do tamanho e os $C0), antes do CRC: sai, e uma área a menos
-    Delete(B, Length(B) - 4 - 8 - $C0, 8 + $C0 + 4);
+    // as quatro últimas áreas, antes do CRC, são a do roger, a dos ajustes novos e as das melodias 2 e 3 (8 bytes do
+    // endereço e do tamanho, e os $C0, os $40 e os dois $C0): saem, e quatro áreas a menos
+    Delete(B, Length(B) - 4 - 4 * 8 - 3 * $C0 - $40, 4 * 8 + 3 * $C0 + $40 + 4);
     P := 8;                                  // a marca; o modelo, a versão e a data, cada um com o tamanho na frente
     for K := 1 to 3 do
       Inc(P, 1 + B[P]);
-    Dec(B[P]);                               // quantas áreas
+    Dec(B[P], 4);                            // quantas áreas
     Crc := crc32(0, @B[0], Length(B));
     B := B + TBytes.Create(Byte(Crc), Byte(Crc shr 8), Byte(Crc shr 16), Byte(Crc shr 24));
     TFile.WriteAllBytes(Arq, B);
@@ -1066,8 +1132,10 @@ begin
       on E: Exception do
         Msg := E.Message;
     end;
-    Confere((Msg = '') and (N.Notas = nil) and (N.Canal(3).Nome = 'gmrs 3'),
-            'roger: o backup de antes, sem a área, abre sem notas (' + Msg + ')');
+    Confere((Msg = '') and (N.Notas = nil) and (N.Notas(1) = nil) and (N.Notas(2) = nil) and
+            (N.Canal(3).Nome = 'gmrs 3') and
+            (Menu.Item('SQL', 'MODE').Valores[N.Valor(Menu.Item('SQL', 'MODE'))].Texto = 'NORMAL'),
+            'roger: o backup de antes, sem as áreas, abre sem notas e com a SQL NORMAL (' + Msg + ')');
     TFile.Delete(Arq);
   finally
     N.Free;
@@ -2176,6 +2244,158 @@ end;
   o da release passam, um byte trocado e o tamanho errado não) e a conversa inteira contra o rádio simulado no modo
   UPDATE, com as falhas: resposta perdida, CRC errado, comando desconhecido, rádio mudo, rádio que cala no meio e o
   cancelamento. }
+{ Os arquivos que o Tempra Link guarda sozinho (02/12): dos backups ficam os 30 automáticos mais novos do BJ-8300, e os
+  do UV-17L e os salvos pelo botão (sem os segundos no nome, ou com outro nome) não entram; dos firmwares ficam os 5
+  baixados por último (a versão no nome não ordena), e os do UV-17L (.kdhx) não entram. }
+procedure TesteGuardados;
+var
+  D: string;
+  I: Integer;
+  A: TArray<string>;
+begin
+  D := TPath.Combine(TPath.GetTempPath, 'tl-bj-guardados');
+  if TDirectory.Exists(D) then
+    TDirectory.Delete(D, True);
+  TDirectory.CreateDirectory(D);
+  try
+    for I := 1 to 35 do
+      TFile.WriteAllText(TPath.Combine(D, Format('BJ8300-202612%.2d-1200%.2d.tempra', [1 + I div 10, I mod 60])), 'x');
+    for var N in ['BJ8300-20261201-1200.tempra', 'meu backup.tempra', 'UV17L-20261201-120000.tempra',
+                  'BJ8300-20261201-120000.tempra.bak'] do
+      TFile.WriteAllText(TPath.Combine(D, N), 'x');
+    A := BackupsAutomaticos(D, 'BJ8300-', '.tempra');
+    Confere((Length(A) = 35) and (ExtractFileName(A[0]) = 'BJ8300-20261204-120035.tempra'),
+            'guardados: os 35 backups automáticos do BJ, o mais novo primeiro');
+    Confere(MantemOsPrimeiros(A, BACKUPS_MANTIDOS) = 5, 'guardados: a limpeza apaga os 5 que passam dos 30');
+    A := BackupsAutomaticos(D, 'BJ8300-', '.tempra');
+    Confere((Length(A) = 30) and (ExtractFileName(A[29]) = 'BJ8300-20261201-120006.tempra') and
+            not TFile.Exists(TPath.Combine(D, 'BJ8300-20261201-120005.tempra')),
+            'guardados: ficam os 30 mais novos');
+    Confere(TFile.Exists(TPath.Combine(D, 'BJ8300-20261201-1200.tempra')) and
+            TFile.Exists(TPath.Combine(D, 'meu backup.tempra')) and
+            TFile.Exists(TPath.Combine(D, 'UV17L-20261201-120000.tempra')) and
+            TFile.Exists(TPath.Combine(D, 'BJ8300-20261201-120000.tempra.bak')),
+            'guardados: o salvo pelo botão, o de outro nome, o do UV-17L e o de outra extensão ficam');
+    // os firmwares: a ordem é a da gravação na pasta, não a do nome
+    for I := 0 to 6 do
+    begin
+      TFile.WriteAllBytes(TPath.Combine(D, Format('BJ8300_BANK_v4.%dT.anc', [9 - I])), TEncoding.ASCII.GetBytes('anc'));
+      TFile.SetLastWriteTime(TPath.Combine(D, Format('BJ8300_BANK_v4.%dT.anc', [9 - I])), EncodeDate(2026, 12, 1 + I));
+    end;
+    TFile.WriteAllText(TPath.Combine(D, 'UV17L_v1.8T.kdhx'), 'kdhx');
+    TFile.SetLastWriteTime(TPath.Combine(D, 'UV17L_v1.8T.kdhx'), EncodeDate(2026, 11, 1));
+    A := FirmwaresBaixados(D, '', '.anc');
+    Confere((Length(A) = 7) and (ExtractFileName(A[0]) = 'BJ8300_BANK_v4.3T.anc'),
+            'guardados: os 7 firmwares do BJ, o baixado por último primeiro');
+    Confere(MantemOsPrimeiros(A, FIRMWARES_MANTIDOS) = 2, 'guardados: a limpeza apaga os 2 que passam dos 5');
+    Confere(not TFile.Exists(TPath.Combine(D, 'BJ8300_BANK_v4.9T.anc')) and
+            not TFile.Exists(TPath.Combine(D, 'BJ8300_BANK_v4.8T.anc')) and
+            TFile.Exists(TPath.Combine(D, 'BJ8300_BANK_v4.7T.anc')) and
+            TFile.Exists(TPath.Combine(D, 'UV17L_v1.8T.kdhx')),
+            'guardados: saem os 2 baixados primeiro, e o firmware do UV-17L fica');
+    Confere((Resume(FirmwaresBaixados(D, '', '.anc')).Quantos = 5) and
+            (Resume(FirmwaresBaixados(D, '', '.anc')).Bytes = 15),
+            'guardados: o resumo conta os arquivos e os bytes');
+  finally
+    TDirectory.Delete(D, True);
+  end;
+end;
+
+{ O ROGER em som (v192, unit SomRoger): o som em 8 kHz (o tom fica no lugar, o pico no cheio, sem o silêncio do fim,
+  até 3 s), o registro com a soma do firmware (a do tests/teste_som.py: 0x1234 mais os bytes), o cabeçalho lido de
+  volta, o WAV para ouvir, e pelo cabo: o cabeçalho dos três slots, gravar e apagar um slot com a leitura de volta, e
+  o firmware de antes, que não guarda. }
+procedure TesteSomRoger;
+var
+  A: TArray<Single>;
+  S, Reg, W, B: TBytes;
+  I, Cruzou, Ms: Integer;
+  Nome, Msg: string;
+  R: TRadioBJSimulado;
+  T: ITransporte;
+  C: TCaboBJ;
+  Cab: TArray<TBytes>;
+begin
+  // 1 kHz a 44,1 kHz por 4 s, a meio volume, e 0,5 s de silêncio no fim
+  SetLength(A, 44100 * 4 + 22050);
+  for I := 0 to 44100 * 4 - 1 do
+    A[I] := 0.5 * Sin(2 * Pi * 1000 * I / 44100);
+  S := SomDe8kHz(A, 44100);
+  Cruzou := 0;
+  for I := 1 to High(S) do
+    if (S[I - 1] < 128) <> (S[I] < 128) then
+      Inc(Cruzou);
+  Confere(Length(S) = SOM_MAX, Format('som: no máximo 3 s a 8 kHz (%d amostras)', [Length(S)]));
+  Confere(Abs(Cruzou - 6000) <= 10, Format('som: o tom de 1 kHz fica em 1 kHz (%d cruzamentos em 3 s)', [Cruzou]));
+  Confere((MaxIntValue(TArray<Integer>.Create(S[100], S[101], S[102], S[103], S[104], S[105], S[106], S[107])) >= 250),
+          'som: no volume cheio');
+  SetLength(A, 8000);
+  for I := 0 to 7999 do
+    if I < 4000 then
+      A[I] := 0.3 * Sin(2 * Pi * 500 * I / 8000)
+    else
+      A[I] := 0;
+  S := SomDe8kHz(A, 8000);
+  Confere((Length(S) > 3900) and (Length(S) <= 4010), Format('som: sem o silêncio do fim (%d de 4000)', [Length(S)]));
+  SetLength(A, 1000);
+  for I := 0 to 999 do
+    A[I] := 0;
+  Confere(SomDe8kHz(A, 8000) = nil, 'som: só silêncio não dá som');
+  Reg := RegistroDoSom(TBytes.Create(1, 2, 3, 250), 'roger do Zé');
+  Confere((Length(Reg) = SOM_CABECALHO + 4) and (Reg[0] = Ord('S')) and (Reg[3] = Ord('1')) and
+          (PWord(@Reg[4])^ = 4) and (PWord(@Reg[6])^ = $1234 + 256) and (Reg[16] = 1) and (Reg[19] = 250),
+          'som: o registro (SND1, o número de amostras, a soma do firmware e as amostras)');
+  Confere(DescreveSom(Reg, Nome, Ms) and (Nome = 'ROGER DO') and (Ms = 0),
+          'som: o cabeçalho diz o nome (8 letras, em maiúsculas) e a duração');
+  Reg := RegistroDoSom(S, 'beep');
+  Confere(DescreveSom(Reg, Nome, Ms) and (Nome = 'BEEP') and (Ms = Length(S) * 1000 div 8000),
+          'som: a duração em ms');
+  B := Copy(Reg);
+  B[0] := Ord('X');
+  Confere(not DescreveSom(B, Nome, Ms) and not DescreveSom(nil, Nome, Ms), 'som: o cabeçalho estragado não confere');
+  W := WavDoSom(S);
+  Confere((Length(W) = 44 + Length(S)) and (PCardinal(@W[24])^ = 8000) and (PWord(@W[34])^ = 8),
+          'som: o WAV de 8 kHz e 8 bits para ouvir');
+  Confere((EnderecoDoSom(0) = $DF000) and (EnderecoDoSom(1) = $E5000) and (EnderecoDoSom(2) = $EB000),
+          'som: os slots em 0xDF000, 0xE5000 e 0xEB000 (os do firmware)');
+
+  // pelo cabo: o cabeçalho dos três slots, gravar o 2 e apagar
+  R := NovoRadio;
+  T := R;
+  C := TCaboBJ.Create;
+  try
+    C.Sessao(T, procedure begin Cab := LeCabecalhosDosSons(C) end);
+    Confere((Length(Cab) = 3) and not DescreveSom(Cab[1], Nome, Ms), 'som: o rádio sem som, os três slots vazios');
+    C.Sessao(T, procedure begin GravaSom(C, 1, Reg) end);
+    Confere(Iguais(R.Pega($E5000, Length(Reg)), Reg) and (R.Pega($DF000, 1)[0] = $FF) and
+            (R.Pega($EB000, 1)[0] = $FF), 'som: o SOUND 2 gravado em 0xE5000, e os outros intactos');
+    C.Sessao(T, procedure begin Cab := LeCabecalhosDosSons(C) end);
+    Confere(DescreveSom(Cab[1], Nome, Ms) and (Nome = 'BEEP'), 'som: o cabeçalho lido de volta');
+    C.Sessao(T, procedure begin ApagaSom(C, 1) end);
+    C.Sessao(T, procedure begin Cab := LeCabecalhosDosSons(C) end);
+    Confere(not DescreveSom(Cab[1], Nome, Ms), 'som: apagado, o slot volta a vazio');
+  finally
+    C.Free;
+  end;
+  // o firmware de antes da v192 responde o ACK e não grava: a mensagem pede a v192
+  R := NovoRadio;
+  R.V192 := False;
+  T := R;
+  C := TCaboBJ.Create;
+  try
+    Msg := '';
+    try
+      C.Sessao(T, procedure begin GravaSom(C, 0, Reg) end);
+    except
+      on E: EFalha do
+        Msg := E.Message;
+    end;
+    Confere(Pos('v192', Msg) > 0, 'som: o firmware de antes não guarda o som, e a mensagem pede a v192 (' + Msg + ')');
+  finally
+    C.Free;
+  end;
+end;
+
 procedure TesteGravadorBJ;
 const
   // o PackageFmt.Packing do BinTe ANC Bootloader.exe, chamado por reflexão no .NET do Windows
@@ -2412,6 +2632,8 @@ begin
     Menu := TMenu.Create(TFile.ReadAllText(TPath.Combine(Pasta, 'menu-bj8300.txt'), TEncoding.UTF8));
     try
       TesteMenu;
+      TesteGuardados;
+      TesteSomRoger;
       TesteCifra;
       TesteLeitura;
       TesteGravacao;

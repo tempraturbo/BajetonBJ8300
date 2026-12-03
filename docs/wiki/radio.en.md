@@ -48,6 +48,27 @@ alphabetical order, in a window that shows what is inside each one before you op
 | 16 TX | ROGER, TX TIMEOUT, VOX, VOX DELAY |
 | 17 WATCH | TRIPLE WATCH, TX SIDE, WATCH |
 
+**After V4.5T (not released yet), there are 20 folders**, and the numbers of the ones after SCAN change:
+
+- **SQL**, new: HANG TIME, MODE, NORMAL LEVEL, SNR LEVEL, TAIL CUT, VOICE LEVEL.
+  - NORMAL LEVEL is the old SQUELCH.
+  - MODE picks the squelch: NORMAL, the stock one; SNR, by the signal-to-noise ratio; VOICE, only on speech.
+  - HANG TIME keeps the audio open for 0.5 to 3 s after the signal goes.
+  - SQUELCH and TAIL CUT leave AUDIO.
+- **TX > ROGER** gains CUSTOM 1 to 3 (three melodies from Tempra Link) and SOUND 1 to 3 (up to 3 s of an MP3 or WAV,
+  which Tempra Link writes).
+- **SCAN** gains:
+  - RESUME TIME, from 1 to 15 s, how long until the scan moves on again (5 s is the stock one);
+  - SCAN LAMP, which lights the backlight when the scan stops;
+  - STOP BEEP, a high beep-beep at that moment.
+- **SSTV**, new: RECEIVE, which decodes SSTV pictures through the microphone, with the sound played next to the
+  radio.
+- **TOOLS**, new:
+  - SIGNAL INFO: the strength, the signal-to-noise ratio, the transmitter's frequency offset, the tone, the adjacent
+    channels and TRACK, which corrects the offset by itself;
+  - SPECTRUM: opens the spectrum, which used to open only from a side key set to SPECTRUM;
+  - WATERFALL: the waterfall around the frequency.
+
 ### 🆕 What V3.0T brought to the menu
 
 | | | |

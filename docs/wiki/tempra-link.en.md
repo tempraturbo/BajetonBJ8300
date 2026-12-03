@@ -156,9 +156,10 @@ screen live on the PC, and **flashes the firmware itself**. It is a single `.exe
 
 ROGER CUSTOM plays, at the end of each transmission, a melody of up to **32 notes** and **3 s**, each note from **300 to
 3000 Hz** (or a rest) and from **10 to 1000 ms**. It is composed in the **TX** folder of the settings and goes to the
-radio with the rest, on **Write to radio**.
+radio with the rest, on **Write to radio**. After V4.5T (not released yet) there are three melodies, **CUSTOM 1 to 3**,
+one per tab.
 
-1. Choose **CUSTOM** in ROGER, the first item of the TX folder.
+1. Choose **CUSTOM** (or **CUSTOM 1**, **2** or **3**) in ROGER, the first item of the TX folder, and its tab.
 2. Click a piano key to hear it; a double click, or dragging the key to the timeline, adds the note.
 3. On the line, drag the note up and down (the tone), by its right end (the length) and sideways (the order). **New
    notes** chooses the length of the next ones, and **+ Pause** adds a rest.
@@ -167,6 +168,16 @@ radio with the rest, on **Write to radio**.
 5. **Presets...** brings ready melodies, and **Import MIDI or sound...** takes the melody from a MIDI file or a sound,
    from **Start at** and for **Length** seconds. The melody taken from a sound is approximate.
 6. **Write to radio.**
+
+**ROGER SOUND** (after V4.5T, not released yet): in the **SOUND 1 to 3** tabs, the sound itself from an MP3 or WAV, up
+to **3 s**, goes to the radio and plays at the end of the transmission.
+
+1. **Open MP3 or WAV...** and, if the file is longer than 3 s, **Start at**.
+2. **Listen** plays on the PC what goes to the radio (8 kHz, a radio's quality).
+3. **Write to radio** writes just that sound, right away; **Erase from radio** removes it.
+4. Choose **SOUND 1**, **2** or **3** in ROGER.
+
+The sounds are not part of the backup.
 
 ## 9. Boot logo
 
@@ -275,13 +286,16 @@ program closes.
 
 ## 12. Backup and log
 
-- **Each reading of the radio keeps a backup by itself,** in `%LOCALAPPDATA%\TempraLink\backups` (the **Open the backups
-  folder** button, on the Backup page).
+- **Each reading of the radio keeps a backup by itself,** in `%LOCALAPPDATA%\TempraLink\backups`, and the newest 30
+  are kept (after V4.5T, not released yet). The Backup page says how many there are, and has **Open the folder** and
+  **Clear...**, which asks first and only deletes this radio's automatic ones.
 - **Save backup...** keeps the memory on screen, with the changes not yet written to the radio, and **Open backup...**
   brings it back. **Restoring** is opening a backup and **Write to radio**.
-- **The backup** (`.tempra`) keeps the channels, settings, banks, texts, DTMF, WATCH, VFO C, the ROGER CUSTOM notes and
-  the radio's calibration. The Baofeng UV-17L Tempra Link's backup does not open here, and this one does not open there.
-- **Downloaded firmwares** go to `%LOCALAPPDATA%\TempraLink\firmware`.
+- **The backup** (`.tempra`) keeps the channels, settings, banks, texts, DTMF, WATCH, VFO C, the ROGER CUSTOM notes (the
+  three melodies) and the radio's calibration. An older backup opens, with the melodies it lacks empty. The Baofeng UV-17L Tempra Link's backup does not open here, and this one does not open there.
+- **Downloaded firmwares** go to `%LOCALAPPDATA%\TempraLink\firmware`, and the last 5 downloaded are kept (after
+  V4.5T, not released yet). The Firmware page says how many there are, with the same two buttons; a deleted firmware
+  is downloaded again from GitHub.
 - **The Log page** keeps everything that happened since the program opened, with the time: it is what helps to understand
   a problem.
 

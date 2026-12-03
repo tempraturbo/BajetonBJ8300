@@ -5,6 +5,138 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v194 — Dec 2 — TOOLS > SPECTRUM (V4.6T, in testing)
+
+- **TOOLS > SPECTRUM:** OK closes the menu and opens the spectrum, like the side key set to SPECTRUM. Before, it only
+  opened from that key. The item queues the same event the key queues, after the menu closes.
+- The rest is v193.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,186,720 B, sha256 `8dd1f26d795c5253cce0dedb5908499819129d553bd80fe824ce55bb96e89e69`. Tested on the PC; not on the radio.
+[Section 57](reverse-engineering.md#57-tools--spectrum-v194).
+
+## v193 — Dec 2 — VOICE LEVEL recalibrated again (V4.6T, in testing)
+
+- **v191's VOICE LEVEL 8 becomes 4**, as the owner asked, with the scale kept going up and down: level n is the old n + 4
+  (1 has floor 34 and 3 points; 9, floor 50 and 7 points).
+- The rest is v192.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,186,720 B, sha256 `91fc47523493dbc352784d6dc236edb234ea6949efafe45e27d94950b3481cdb`. Tested on the PC; not on the radio.
+[Section 56](reverse-engineering.md#v193-voice-level-again).
+
+## v192 — Dec 2 — ROGER with three melodies and three sounds, and the scan stop beep-beep (V4.6T, in testing)
+
+- **ROGER gains six options:** CUSTOM 1 to 3, the melodies from Tempra Link's keyboard, one per slot (1 is the old
+  CUSTOM), and SOUND 1 to 3, up to 3 s of an MP3 or WAV.
+  - Tempra Link opens the file, converts it to 8 kHz and 8 bits and writes it to the slot.
+  - The radio plays the sound at the end of TX down the APRS path, swapping the microphone's samples for the sound's.
+  - Pressing PTT again cuts the sound.
+  - The stock MP3 decoder no longer exists (it became code space), and it is not needed.
+- **The scan's STOP BEEP** moves from the key beep to the stock B4: 1400 Hz, pause, 1400 Hz, down the same path, which
+  does not click.
+- **Tempra Link 1.6, not released yet:** in the TX folder, the CUSTOM 1 to 3 tabs (the notes editor) and SOUND 1 to 3
+  (open, listen, write and erase).
+  - The sounds are not part of the backup or the read, which only brings the start of each slot.
+  - The phone app has the same, with the MP3 or WAV opened by Android.
+  - The exe has sha256 `cb483cb067fa9b3cfd15c54192e861262531c00f88368b45fed1895d54b25f65`.
+- **CHIRP** shows the 11 ROGER options; only Tempra Link writes the notes and the sounds.
+- **Compatibility:** an old backup opens in the new apps with melodies 2 and 3 empty, and an older firmware refuses
+  melodies 2 and 3 and the sounds with the warning asking for v192.
+- **SYSTEM > MEMORY** now shows 228 KB free on the data chip, not 308 (the melodies and the sounds take 80 KB).
+- **The UV-17L** gains the three melodies (without the sounds: its microphone goes straight to the BK4819).
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,186,720 B, sha256 `290eee25264accbae36a6b0b7856428924abd1f0054e5bf5b6a1b3c64df2319f`.
+
+Tested on the PC:
+- the build, with the stock stack;
+- the new sound test (`tests/teste_som.py`, 11 cases) and the melodies one;
+- the firmware and CHIRP driver tests;
+- both Tempra Links, with the layout at the five scales;
+- the APKs, built and not installed.
+
+On the radio, v192 has not been tested yet.
+[Section 56](reverse-engineering.md#56-roger-with-three-melodies-and-three-sounds-and-the-scan-stop-beep-v192).
+
+## v191 — Dec 2 — settings from the menu, the recalibrated squelch, TRACK by SNR and Tempra Link's folders (V4.6T, in testing)
+
+The first test of v190 on the owner's radio found three things.
+
+- **The new SQL and SCAN items did not save from the menu:** their sector (`0xDC000`) held a diagnostic's leftover (very
+  likely v147d's capture), and the guard that protects the logo refused to write to a sector that was not erased. Now
+  that dirty sector gets erased, only with a data chip of 1 MB or more. The others keep the guard.
+- **The squelch recalibrated by the test:** v190's SNR LEVEL 4 becomes 6, and v190's VOICE LEVEL 1 or 2 becomes 8.
+  VOICE now only counts a new window of the tone meter, which changes every ~20 ms; before, repeated reads ate the points
+  speech earned.
+- **TRACK by SNR:** it also recognises a signal by the SNR at 50% or more, not only by the squelch being open. That way it
+  catches a carrier at the edge of the channel. After 5 s without a signal, it goes back to the channel frequency.
+- **Tempra Link 1.6, not released yet, shows and clears the folders it fills by itself.**
+  - On the Backup page: how many automatic backups there are, **Open the folder** and **Clear...**. The newest 30 are
+    kept.
+  - On the Firmware page: how many firmware files were downloaded, with the same two buttons. The last 5 downloaded are
+    kept.
+  - The phone app also keeps the newest 30 backups.
+  - The exe has sha256 `597e6656df988a7a2192c97cde9ecddb4e5d9140e9b7bdc370bde200526db4f9`.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,186,720 B, sha256
+`6e7cec3f8c3d5c1f2cf07600269520f139b5a06ef1bc5b421b155f710e33396e`.
+
+Tested on the PC: the build, the firmware and CHIRP driver tests, both Tempra Links, with the new folders test and the
+layout at the five scales, and the Android APK (built, not installed). On the radio, v191 has not been tested yet.
+[Section 55](reverse-engineering.md#55-the-dirty-settings-sector-the-recalibrated-squelch-and-track-by-snr-v191).
+
+## v190 — Dec 2 — SSTV through the microphone, the meters, the SQL folder and the scan times (V4.6T, in testing)
+
+The owner asked for everything in a single version, to flash once and test it all together. v190 brings together v188
+and v189, which did not ship on their own, and what came out of the BK4819's meters.
+
+- **SSTV (v188 and v189):** SSTV > RECEIVE decodes, through the microphone, sound from outside: a phone or
+  another radio playing nearby. There are 13 modes: Martin, Scottie, Robot 36 and PD. The picture is scaled to the
+  screen by its longer side.
+  - The screen does not show the channel (the radio cannot hear what it receives) and has the MESSAGES screens' footer.
+  - `#` opens a help screen that explains the board's limit.
+  - The speaker stays muted while it is open.
+  - With v188, a phone's picture came out on the radio. The PC test (`tests/teste_sstv.py`, against pysstv) passes all
+    65 cases.
+- **TOOLS > SIGNAL INFO:** the RSSI in dBm and S units, the SNR, the transmitter's offset from the AFC, the audio tone in
+  Hz, the audio level, the adjacent channels, the noise and the glitches.
+  - OK freezes.
+  - `*` turns on TRACK, which keeps retuning the RX until the offset is gone: an off-frequency transmitter, or a
+    satellite's Doppler, up to ±15 kHz, without changing the channel or TX.
+- **TOOLS > WATERFALL:** the 80-point waterfall, with the step from 6.25 to 100 kHz on the up arrow and the last 64
+  passes coloured by strength.
+- **The SQL folder:**
+  - MODE: NORMAL, the stock one; SNR, by the chip's signal-to-noise ratio; VOICE, only on speech;
+  - NORMAL LEVEL, the old SQUELCH;
+  - SNR LEVEL and VOICE LEVEL;
+  - HANG TIME;
+  - TAIL CUT.
+
+  SQUELCH and TAIL CUT left AUDIO.
+- **The SCAN folder:**
+  - RESUME TIME, from 1 to 15 s; 5 s is the stock one;
+  - SCAN LAMP, which lights the backlight when the scan stops;
+  - STOP BEEP, a beep at that moment.
+- **The new settings:** they live in a record on the data chip (`0xDC000`), because the block the cable writes was full,
+  and in a copy in 24 B of RAM that nothing stock uses.
+  - The CHIRP driver gained the **SQL and scan** group.
+  - Tempra Link 1.6, not released yet, gained the items in its menu. Rebuilt, the exe has sha256
+    `d71e03d995a1ad12e17084e510eaa071c3ba4901f060f754a3526606d0ad865a`.
+  - SYSTEM > MEMORY now shows 308 KB free on the data chip, not 312.
+- **Left for later:** the TX alerts and the priority channel. The stock beep does not play during TX, and the free RAM
+  has run out.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,186,720 B, sha256 `149f332672c39787612fa85f3546d45c424e89cd61f0a50ac204d30e80ed05cc`.
+
+**Tested on the PC:**
+- the build ("tudo certo", and the stack at the three roots);
+- the preview of the new screens;
+- the CHIRP driver tests;
+- the Tempra Link tests, with the check through the driver and the layout at the five scales;
+- the SSTV one;
+- the Android APK, built and not installed.
+
+**On the radio, v190 has not been tested yet.**
+[Section 54](reverse-engineering.md#54-the-meters-the-sql-folder-and-the-scan-times-v190).
+
 ## Diagnostics — Dec 2 — SSTV through the receiver and the BK4819's meters (not released)
 
 v188's SSTV, in development, decodes through the microphone while listening to a phone, but not what the radio itself
@@ -15,8 +147,10 @@ registers, `0x6E`, which no Beken document has, measures the audio frequency: No
 ~20 ms windows, the width of its 9-bit field, which gives ~7 points per line in Martin 1: SSTV through the receiver
 only with a wire on the board, which the UV-K1 and UV-K5 V3 have from the factory (armel's SSTV app reads the audio
 through it). Beken's v1.0 application note, the excerpt of fagci's driver, with the other undocumented meters (SNR,
-peak RSSI, adjacent channels, AFC), and armel's SSTV app went into the [references](referencias/README.en.md). The
-files and their sha256 are in [section 53](reverse-engineering.md#53-sstv-through-the-receiver-and-the-bk4819s-meters-dec-2-diagnostics).
+peak RSSI, adjacent channels, AFC), and armel's SSTV app went into the [references](referencias/README.en.md). Three more
+diagnostics, on top of v189, checked the other meters on the BJ's BK4819: the AFC (`0x6D`) is worth ~6.15 Hz per unit, not
+the × 5/6 of fagci, which is for the BK4829; the bytes of `0x66` come swapped; and the LNA's peak RSSI and the power in
+`0x7E` always read 0. The files and their sha256 are in [section 53](reverse-engineering.md#53-sstv-through-the-receiver-and-the-bk4819s-meters-dec-2-diagnostics).
 
 ## Diagnostic — Dec 1 — the received audio and the line input (not released)
 

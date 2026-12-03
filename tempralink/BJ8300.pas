@@ -82,7 +82,7 @@ type
   end;
 
 const
-  AREAS: array[0..29] of TArea = (
+  AREAS: array[0..32] of TArea = (
     (Endereco: $00000; Tamanho: $7800), (Endereco: $08000; Tamanho: $40), (Endereco: $09000; Tamanho: $40),
     (Endereco: $0A000; Tamanho: $140), (Endereco: $0B000; Tamanho: $400), (Endereco: $0C000; Tamanho: $400),
     (Endereco: $0D000; Tamanho: $40), (Endereco: $0F000; Tamanho: $280),
@@ -95,7 +95,9 @@ const
     (Endereco: $D1000; Tamanho: $C0),
     (Endereco: $D2000; Tamanho: $40), (Endereco: $D3000; Tamanho: $80), (Endereco: $D4000; Tamanho: $40),
     (Endereco: $D5000; Tamanho: $40),
-    (Endereco: $DA000; Tamanho: $C0));
+    (Endereco: $DA000; Tamanho: $C0),
+    (Endereco: $DC000; Tamanho: $40),    // v190: os ajustes novos (a pasta SQL e os tempos da busca), o registro XTR1
+    (Endereco: $DD000; Tamanho: $C0), (Endereco: $DE000; Tamanho: $C0));   // v192: as melodias CUSTOM 2 e 3
   AREA_CANAIS = 0;
   AREA_VFOS = 1;
   AREA_AJUSTES = 2;
@@ -116,6 +118,11 @@ const
   AREA_WATCH = 25;
   AREA_VFC = 26;
   AREA_ROGER = 29;  // v164: falta nos backups de antes, e vale apagada
+  AREA_EXTRA = 30;  // v190: idem
+  AREA_ROGER2 = 31; // v192: as melodias CUSTOM 2 e 3, idem
+  AREA_ROGER3 = 32;
+  MELODIAS = 3;
+  AREAS_MELODIA: array[0..MELODIAS - 1] of Integer = (AREA_ROGER, AREA_ROGER2, AREA_ROGER3);
 
 type
   EArquivo = class(Exception);
@@ -205,9 +212,10 @@ type
     // os códigos dos 15 grupos DTMF
     function GrupoDtmf(K: Integer): string;
     procedure PoeGrupoDtmf(K: Integer; const Digitos: string);
-    // as notas do ROGER CUSTOM: nil sem registro que confira (o CUSTOM fica calado); PoeNotas com nil apaga o registro
-    function Notas: TArray<TNota>;
-    procedure PoeNotas(const N: TArray<TNota>);
+    // as notas de uma melodia do ROGER (CUSTOM 1 a 3, Slot 0 a 2): nil sem registro que confira (ela fica calada);
+    // PoeNotas com nil apaga o registro
+    function Notas(Slot: Integer = 0): TArray<TNota>;
+    procedure PoeNotas(const N: TArray<TNota>; Slot: Integer = 0);
     // a gravação: as regras do rádio, o que mudou, e a gravação disso pelo cabo, conferida contra o que o rádio tem
     procedure PreparaGravacao;
     function Mudancas: TArray<TGravar>;  // desde a leitura, ou desde que o backup foi aberto
@@ -1776,6 +1784,16 @@ begin
           raise EFalha.Create(Tr('O rádio não guardou as notas do ROGER CUSTOM: elas precisam do firmware v164 ou mais ' +
                                  'novo.',
                                  'The radio did not keep the ROGER CUSTOM notes: they need firmware v164 or newer.'))
+        else if G.Area in [AREA_ROGER2, AREA_ROGER3] then
+          raise EFalha.Create(Tr('O rádio não guardou as melodias CUSTOM 2 e 3 do ROGER: elas precisam do firmware ' +
+                                 'v192 ou mais novo.',
+                                 'The radio did not keep the ROGER CUSTOM 2 and 3 melodies: they need firmware ' +
+                                 'v192 or newer.'))
+        else if G.Area = AREA_EXTRA then
+          raise EFalha.Create(Tr('O rádio não guardou a pasta SQL e os tempos da busca: eles precisam do firmware v190 ' +
+                                 'ou mais novo.',
+                                 'The radio did not keep the SQL folder and the scan times: they need firmware v190 ' +
+                                 'or newer.'))
         else
           raise EFalha.CreateFmt(Tr('O rádio não guardou o que foi gravado em %.6X: ele precisa do firmware V3.7T ou ' +
                                     'mais novo.',
@@ -1787,25 +1805,25 @@ end;
 
 { As notas do ROGER CUSTOM }
 
-function TMemoriaBJ8300.Notas: TArray<TNota>;
+function TMemoriaBJ8300.Notas(Slot: Integer): TArray<TNota>;
 begin
-  Result := NotasDoRegistro(FAtual[AREA_ROGER]);
+  Result := NotasDoRegistro(FAtual[AREAS_MELODIA[Slot]]);
 end;
 
 // a área inteira: o registro e o resto do que se grava (os 56 bytes até o fim do terceiro bloco) em FF, como o setor
 // apagado; sem notas, a área toda em FF (o firmware não toca nada)
-procedure TMemoriaBJ8300.PoeNotas(const N: TArray<TNota>);
+procedure TMemoriaBJ8300.PoeNotas(const N: TArray<TNota>; Slot: Integer);
 var
   B, R: TBytes;
 begin
-  SetLength(B, AREAS[AREA_ROGER].Tamanho);
+  SetLength(B, AREAS[AREAS_MELODIA[Slot]].Tamanho);
   FillChar(B[0], Length(B), $FF);
   if N <> nil then
   begin
     R := RegistroDeNotas(N);
     Move(R[0], B[0], ROGER_REGISTRO);
   end;
-  FAtual[AREA_ROGER] := B;
+  FAtual[AREAS_MELODIA[Slot]] := B;
 end;
 
 procedure TMemoriaBJ8300.Gravou;
@@ -1920,12 +1938,14 @@ begin
         Novos[A] := Copy(B, P, Tam);
     Inc(P, Tam);
   end;
-  // os backups de antes da v164 não têm o roger: o setor apagado, como num rádio que nunca o gravou
-  if Novos[AREA_ROGER] = nil then
-  begin
-    SetLength(Novos[AREA_ROGER], AREAS[AREA_ROGER].Tamanho);
-    FillChar(Novos[AREA_ROGER][0], AREAS[AREA_ROGER].Tamanho, $FF);
-  end;
+  // os backups de antes da v164 não têm o roger, os de antes da v190 os ajustes novos, e os de antes da v192 as
+  // melodias 2 e 3: o setor apagado, como num rádio que nunca o gravou
+  for var A in [AREA_ROGER, AREA_EXTRA, AREA_ROGER2, AREA_ROGER3] do
+    if Novos[A] = nil then
+    begin
+      SetLength(Novos[A], AREAS[A].Tamanho);
+      FillChar(Novos[A][0], AREAS[A].Tamanho, $FF);
+    end;
   for I := 0 to High(AREAS) do
     if Length(Novos[I]) <> Integer(AREAS[I].Tamanho) then
       raise EArquivo.CreateFmt(Tr('Falta no arquivo a área %.6X.', 'The file lacks the area at %.6X.'), [AREAS[I].Endereco]);

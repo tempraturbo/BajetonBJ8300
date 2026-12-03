@@ -410,7 +410,7 @@ PONTEIRO_ANTES = bytes.fromhex('40e03834651c')     # r0 = 13368 ; r5 = r6 + r0
 # e o r4 (0, lido em 0x01E4CBC6) a chamada preserva.
 MENU_VAGAS = 128                                   # v187: 128, no TEMPRA; v65: 87 com as pastas MORSE e APRS; v108: 97 com o EQ; v112: 95; v113: 96; v144: 95; v167: 97; v178: 98
 TABELA_SIMBOLO = 'menu_tabela'
-TEXTOS_SIMBOLO, TEXTOS_VAGAS = 'menu_textos', 560   # v187: 560, o MEMORY; v111: o que o menu usa (era 640); v144: 532; v143: 536; v140: 528; v112: 520; v113: 524; v178: 548; item novo pede mais
+TEXTOS_SIMBOLO, TEXTOS_VAGAS = 'menu_textos', 660   # v190: 660, a TOOLS, a SQL e os itens novos da SCAN e da TX; v188: 564, o SSTV; v187: 560, o MEMORY; v111: o que o menu usa (era 640); v144: 532; v143: 536; v140: 528; v112: 520; v113: 524; v178: 548; item novo pede mais
 R5_R0 = bytes.fromhex('0516')
 
 # v53: os grupos do menu (src/telas.c), um nivel acima dos itens, a pedido do dono. Cada item fica em
@@ -419,7 +419,7 @@ R5_R0 = bytes.fromhex('0516')
 # EXIT editando fechava o menu inteiro, como nos menus rapidos (0x01E4D53C: "if (conta == 1)" vai a
 # saida); o desvio_menu_um (MENU_DESVIOS) o faz voltar a lista do grupo.
 GRUPOS = {
-    'AUDIO': ('EXPANDER', 'NOISE GATE', 'DE-EMPHASIS', 'EQ BASS RX', 'EQ TREBLE RX', 'SQUELCH', 'TAIL CUT'),
+    'AUDIO': ('EXPANDER', 'NOISE GATE', 'DE-EMPHASIS', 'EQ BASS RX', 'EQ TREBLE RX'),   # v190: o SQUELCH e o TAIL CUT foram para a SQL
     'BANKS': ('ACTIVE', 'CHANNELS', 'NAME'),
     'CALIBRATION': ('CRYSTAL FINE',),
     'CHANNEL': ('BANDWIDTH', 'BUSY LOCK', 'ENCRYPT', 'RX MODULATION', 'SCRAMBLE', 'STEP', 'TX POWER'),
@@ -430,7 +430,7 @@ GRUPOS = {
     'MIC': ('COMPRESSOR', 'MIC AGC', 'MIC GAIN', 'NOISE REDUCTION',    # a NR e do microfone (v80)
             'EQ BASS TX', 'EQ TREBLE TX'),                             # v108
     'REPEATER': ('OFFSET', 'RPT TAIL CUT', 'RPT TAIL DELAY', 'TONE BURST', 'TX SHIFT'),
-    'SCAN': ('SCAN ADD', 'SCAN RESUME', 'THRESHOLD'),                  # v167: o THRESHOLD
+    'SCAN': ('RESUME TIME', 'SCAN ADD', 'SCAN LAMP', 'SCAN RESUME', 'STOP BEEP', 'THRESHOLD'),   # v167: o THRESHOLD; v190: os tempos
     'SYSTEM': ('ALARM MODE', 'BATTERY SAVE', 'BLUETOOTH', 'CABLE SPEED', 'MEMORY', 'RESET', 'VERSION'),   # v178: o CABLE SPEED; v187: o MEMORY
     'TONES': ('RX CTCSS', 'RX DCS', 'TX CTCSS', 'TX DCS'),
     'TX': ('ROGER', 'TX TIMEOUT', 'VOX', 'VOX DELAY'),
@@ -502,7 +502,7 @@ MDF_A_ITEM = 42
 # e o set de fabrica (0x01E3CA30 / 0x01E3CA40) so copiam o byte b[0x14B7F] e ficam; o C so vale no
 # PTT, pelos ganchos da TX (bancos.c).
 TX_AB_ITEM = 44
-ITENS_MUDADOS = {ROGER_ITEM: dict(maximo=6, get='roger_le', set='roger_grava',
+ITENS_MUDADOS = {ROGER_ITEM: dict(maximo=11, get='roger_le', set='roger_grava',   # v192: 3 CUSTOM e 3 SOUND
                                   exibe='roger_opcoes', opcoes_cn='roger_opcoes'),
                  TDR_ITEM: dict(set='tdr_grava'),
                  SCRAMBLE_ITEM: dict(maximo=9, get='scramble_le', set='scramble_grava',
@@ -1003,6 +1003,77 @@ GRUPOS['MORSE'] = ('MORSE MESSAGES', 'MORSE SPEED', 'MORSE TONE')
 GRUPOS['APRS (SMS)'] = ('APRS CALLSIGN', 'APRS DECODE', 'APRS MESSAGES', 'APRS PATH', 'APRS SSID', 'APRS TO')
 MARCA_DIRETO = 128                         # v151: o OK ja executa, e o "OK TO LISTEN" fica na pasta, como no UV-17L
 MENU_MARCAS.update({('MORSE', 'MORSE MESSAGES'): MARCA_DIRETO, ('APRS (SMS)', 'APRS MESSAGES'): MARCA_DIRETO})
+# v188: o SSTV (src/sstv.c, no TEMPRA): a pasta SSTV com o RECEIVE, que abre a tela e decodifica pelo microfone a imagem
+# que o alto-falante toca; o OK ja executa, como o MESSAGES. Sem ajuste guardado: o get e o acao_le.
+ITENS_DEPOIS[ROGER_ITEM] += [
+    dict(nome='SSTV RECEIVE', texto='RECEIVE', molde=TDR_ITEM, flags=0, maximo=1, get='acao_le', set='sstv_grava',
+         titulo='titulo_sstv', exibe='sstv_opcoes', opcoes_cn='sstv_opcoes'),
+]
+GRUPOS['SSTV'] = ('SSTV RECEIVE',)
+MENU_MARCAS[('SSTV', 'SSTV RECEIVE')] = MARCA_DIRETO
+PRECISA += ('sstv_grava', 'titulo_sstv', 'sstv_opcoes')
+# v190: a pasta TOOLS com a tela SIGNAL (src/medidores.c, no TEMPRA): tudo o que o BK4819 mede do sinal recebido. O OK
+# ja executa, como o MESSAGES e o SSTV; sem ajuste guardado: o get e o acao_le.
+ITENS_DEPOIS[ROGER_ITEM] += [
+    dict(nome='SIGNAL INFO', texto='SIGNAL', molde=TDR_ITEM, flags=0, maximo=1, get='acao_le', set='sinal_grava',
+         titulo='titulo_sinal', exibe='sinal_opcoes', opcoes_cn='sinal_opcoes'),
+]
+# v190: e a cascata (WATERFALL, medidores.c): a varredura propria em volta da frequencia, com as ultimas 64 passadas.
+ITENS_DEPOIS[ROGER_ITEM] += [
+    dict(nome='WATERFALL', molde=TDR_ITEM, flags=0, maximo=1, get='acao_le', set='cascata_grava',
+         titulo='titulo_cascata', exibe='cascata_opcoes', opcoes_cn='cascata_opcoes'),
+]
+# v194: e o SPECTRUM, que abre o espectro de fabrica como a tecla lateral programada como SPECTRUM (medidores.c)
+ITENS_DEPOIS[ROGER_ITEM] += [
+    dict(nome='SPECTRUM', molde=TDR_ITEM, flags=0, maximo=1, get='acao_le', set='espectro_pede',
+         titulo='titulo_espectro', exibe='espectro_opcoes', opcoes_cn='espectro_opcoes'),
+]
+GRUPOS['TOOLS'] = ('SIGNAL INFO', 'SPECTRUM', 'WATERFALL')
+MENU_MARCAS[('TOOLS', 'SPECTRUM')] = MARCA_DIRETO
+PRECISA += ('espectro_pede', 'titulo_espectro', 'espectro_opcoes', 'espectro_injeta')
+MENU_MARCAS[('TOOLS', 'SIGNAL INFO')] = MARCA_DIRETO
+MENU_MARCAS[('TOOLS', 'WATERFALL')] = MARCA_DIRETO
+PRECISA += ('sinal_grava', 'titulo_sinal', 'sinal_opcoes', 'cascata_grava', 'titulo_cascata', 'cascata_opcoes')
+# v190: a pasta SQL (src/ajustes.c, no TEMPRA): o MODE (NORMAL, SNR e VOICE), o NORMAL LEVEL (o SQUELCH de fabrica com o
+# nome novo, nome_squelch), o SNR LEVEL, o VOICE LEVEL, o HANG TIME e o TAIL CUT de fabrica. Os quatro novos guardam no
+# registro de 0xDC000 (ajustes.c), com copia na RAM; os modos entram na vigia (o estado 3) e na recepcao (os estados 4 e
+# 6) do laco do sinal, no lugar das duas rotinas de fabrica que leem o squelch (docs/engenharia-reversa.md, secao 54).
+ITENS_DEPOIS[ROGER_ITEM] += [
+    dict(nome='MODE', molde=TDR_ITEM, flags=0, maximo=3, get='sql_modo_le', set='sql_modo_grava',
+         titulo='titulo_sql_modo', exibe='sql_modo_opcoes', opcoes_cn='sql_modo_opcoes'),
+    dict(nome='SNR LEVEL', molde=TDR_ITEM, flags=0, maximo=9, get='snr_nivel_le', set='snr_nivel_grava',
+         titulo='titulo_snr_nivel', exibe='nivel_opcoes', opcoes_cn='nivel_opcoes'),
+    dict(nome='VOICE LEVEL', molde=TDR_ITEM, flags=0, maximo=9, get='voz_nivel_le', set='voz_nivel_grava',
+         titulo='titulo_voz_nivel', exibe='nivel_opcoes', opcoes_cn='nivel_opcoes'),
+    dict(nome='HANG TIME', molde=TDR_ITEM, flags=0, maximo=5, get='espera_le', set='espera_grava',
+         titulo='titulo_espera', exibe='espera_opcoes', opcoes_cn='espera_opcoes'),
+]
+GRUPOS['SQL'] = ('HANG TIME', 'MODE', 'NORMAL LEVEL', 'SNR LEVEL', 'TAIL CUT', 'VOICE LEVEL')
+PRECISA += ('sql_modo_le', 'sql_modo_grava', 'titulo_sql_modo', 'sql_modo_opcoes', 'snr_nivel_le', 'snr_nivel_grava',
+            'titulo_snr_nivel', 'nivel_opcoes', 'voz_nivel_le', 'voz_nivel_grava', 'titulo_voz_nivel', 'espera_le',
+            'espera_grava', 'titulo_espera', 'espera_opcoes', 'sql_abre', 'sql_fecha', 'extra_carrega')
+SQL_ABERTO_DE_FABRICA, SQL_FECHOU_DE_FABRICA = 0x01E44818, 0x01E4487E
+# v190: a busca (o item 2 do relatorio de 01/12, ajustes.c): o RESUME TIME no lugar do "r0 = 50; h[r4+0] = r0" das
+# quatro retomadas, e o SCAN LAMP e o STOP BEEP no "r0 = 1270" do ponto em que a busca para num sinal (modos 3 e 11).
+ITENS_DEPOIS[ROGER_ITEM] += [
+    dict(nome='RESUME TIME', molde=TDR_ITEM, flags=0, maximo=7, get='retomada_le', set='retomada_grava',
+         titulo='titulo_retomada', exibe='retomada_opcoes', opcoes_cn='retomada_opcoes'),
+    dict(nome='SCAN LAMP', molde=TDR_ITEM, flags=0, maximo=2, get='busca_luz_le', set='busca_luz_grava',
+         titulo='titulo_busca_luz', exibe='liga_opcoes', opcoes_cn='liga_opcoes'),
+    dict(nome='STOP BEEP', molde=TDR_ITEM, flags=0, maximo=2, get='busca_bipe_le', set='busca_bipe_grava',
+         titulo='titulo_busca_bipe', exibe='liga_opcoes', opcoes_cn='liga_opcoes'),
+]
+PRECISA += ('retomada_le', 'retomada_grava', 'titulo_retomada', 'retomada_opcoes', 'busca_luz_le', 'busca_luz_grava',
+            'titulo_busca_luz', 'liga_opcoes', 'busca_bipe_le', 'busca_bipe_grava', 'titulo_busca_bipe',
+            'retomada_tempo', 'busca_parou')
+PRECISA += ('roger_som', 'som_bloco')   # v192: o ROGER em som (som.c), do gancho do fim da TX e do microfone
+CHAMADAS_NO_LUGAR += tuple((s_, bytes.fromhex('4832c860'), 'retomada_tempo', 'busca: o RESUME TIME na retomada')
+                           for s_ in (0x01E46EB2, 0x01E46ECC, 0x01E46F4E, 0x01E46F68))
+CHAMADAS_NO_LUGAR += tuple((s_, bytes.fromhex('40e0f604'), 'busca_parou', 'busca: SCAN LAMP e STOP BEEP ao parar')
+                           for s_ in (0x01E47748, 0x01E47768))
+CHAMADAS_LIVRE += ((0x01E47C98, SQL_ABERTO_DE_FABRICA, 'sql_abre', 'SQL: a vigia (estado 3) pelo MODE'),
+                   (0x01E47502, SQL_FECHOU_DE_FABRICA, 'sql_fecha', 'SQL: a recepcao (estado 4) pelo MODE e o HANG TIME'),
+                   (0x01E47516, SQL_FECHOU_DE_FABRICA, 'sql_fecha', 'SQL: a recepcao (estado 6) pelo MODE e o HANG TIME'))
 CHAMADAS_LIVRE += ((0x01E46540, 0x01E43E8A, 'gancho_ida_ptt', 'Morse e APRS: o envio armado liga a TX'),
                    (0x01E46D8C, 0x01E44604, 'gancho_fim_tx', 'Morse e APRS: o conteudo no lugar do roger'),
                    (0x01E46CCE, 0x01E19DCC, 'texto15', 'editor: a copia do texto na piscada, ate 24'),

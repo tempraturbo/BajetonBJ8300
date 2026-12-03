@@ -23,8 +23,13 @@ const
 type
   TFim = (fOk, fCancelado, fFalha, fSemRadio, fConflito, fIncompativel, fErro);
   TAcao = (acLer, acGravar, acLerLogo, acGravarLogo, acProcurar, acRemoto, acVerificar, acBaixar, acFirmware,
-           acPrograma);
+           acPrograma, acGravarSom, acApagarSom);
   TTipoCelula = (tcNada, tcTexto, tcLista, tcBancos);
+  // v192: o som de um SOUND do ROGER aberto do arquivo, pronto para gravar
+  TSomPreparado = record
+    Arquivo: string;
+    Amostras: TBytes;   // 8 kHz, 8 bits (SomRoger); nil: nada aberto, ou só silêncio
+  end;
 
   // uma linha da grade dos ajustes
   TTipoAjuste = (taItem, taTexto, taFrequencia, taOffset, taGrupoDtmf);
@@ -166,12 +171,17 @@ type
     BotaoBaixar: TButton;
     BotaoFabrica: TButton;
     BotaoPrograma: TButton;
+    LabelBaixados: TLabel;
+    BotaoPastaFirmware: TButton;
+    BotaoLimparFirmware: TButton;
     CartaoBackup: TCard;
     LabelBackup: TLabel;
     BotaoAbrirBackup: TButton;
     BotaoSalvarBackup: TButton;
     BotaoPastaBackups: TButton;
     LabelBackupNota: TLabel;
+    LabelAutomaticos: TLabel;
+    BotaoLimparBackups: TButton;
     CartaoRegistro: TCard;
     MemoRegistro: TMemo;
     DialogoImagem: TOpenDialog;
@@ -243,9 +253,25 @@ type
     procedure BotaoAbrirBackupClick(Sender: TObject);
     procedure BotaoSalvarBackupClick(Sender: TObject);
     procedure BotaoPastaBackupsClick(Sender: TObject);
+    procedure BotaoLimparBackupsClick(Sender: TObject);
+    procedure BotaoPastaFirmwareClick(Sender: TObject);
+    procedure BotaoLimparFirmwareClick(Sender: TObject);
     procedure BotaoConectarClick(Sender: TObject);
     procedure PaintVisorPaint(Sender: TObject);
   private
+    // v192: o ROGER em 6 abas - 0 a 2 as melodias CUSTOM 1 a 3 (o editor de notas), 3 a 5 os SOUND 1 a 3
+    FAbaRoger: Integer;
+    FMelodia: Integer;              // a melodia no editor (a última aba CUSTOM escolhida)
+    FAbasRoger: array[0..5] of TButton;
+    LabelSom, LabelSomInicio: TLabel;
+    EditSomInicio: TEdit;
+    BotaoSomAbrir, BotaoSomOuvir, BotaoSomGravar, BotaoSomApagar: TButton;
+    FDialogoSomRoger: TOpenDialog;
+    FSons: array[0..2] of TSomPreparado;   // os SOUND 1 a 3 (SomRoger.SONS)
+    FCabecalhosSom: TArray<TBytes>; // o começo de cada SOUND no rádio, da última leitura (nil: não lido)
+    FCabLidos: TArray<TBytes>;      // os da leitura em curso (a tarefa os põe aqui)
+    FSomNaTarefa: Integer;          // o SOUND que a tarefa grava ou apaga
+    FRegistroNaTarefa: TBytes;
     FArrumado: Boolean;             // o FormCreate acabou: daqui em diante as telas se arrumam (ArrumaTudo)
     FMenu: TMenu;
     FPortas: TArray<TPorta>;
@@ -356,6 +382,16 @@ type
     procedure ArrumaTopo;
     procedure ArrumaBancos;
     procedure ArrumaFirmware;
+    procedure ArrumaBackup;
+    procedure MostraGuardados;
+    procedure AbaRogerClick(Sender: TObject);
+    procedure BotaoSomAbrirClick(Sender: TObject);
+    procedure BotaoSomOuvirClick(Sender: TObject);
+    procedure BotaoSomGravarClick(Sender: TObject);
+    procedure BotaoSomApagarClick(Sender: TObject);
+    procedure EditSomInicioChange(Sender: TObject);
+    procedure PreparaSom;
+    procedure MostraSom;
     procedure ArrumaRoger;
     procedure ArrumaFaixas;
     procedure AbreFirmware(const Caminho: string);
@@ -440,6 +476,8 @@ type
     procedure Mudou;
   protected
     procedure CreateWnd; override;
+  public
+    procedure EscolheAbaRoger(K: Integer);   // v192: a aba do ROGER (0 a 2 CUSTOM, 3 a 5 SOUND); o TesteLayout a usa
   end;
 
 var
@@ -451,7 +489,7 @@ implementation
 
 uses
   Winapi.ShellAPI, System.IOUtils, System.Math, System.StrUtils, Vcl.Clipbrd, Vcl.Imaging.pngimage, Csv, Idioma,
-  Winapi.GDIPOBJ, Melodia;
+  Winapi.GDIPOBJ, Melodia, Guardados, SomRoger;
 
 const
   CARTAO_CANAIS = 0;
@@ -474,6 +512,7 @@ const
   // fábrica, que o repositório guarda (com o SHA-256 dele, conferido no download e no arquivo local)
   REPOSITORIO = 'tempraturbo/BajetonBJ8300';
   PREFIXO_FIRMWARE = 'BJ8300_BANK_v';
+  PREFIXO_BACKUP = 'BJ8300-';   // o backup automático: BJ8300-aaaammdd-hhnnss.tempra (unit Guardados)
   PREFIXO_PROGRAMA = 'TempraLink-BJ8300_v';
   VERSAO_FABRICA = 'V0.12';
   ARQUIVO_FABRICA = 'BJ8300_V0.12.anc';
@@ -812,14 +851,55 @@ begin
   GradeAjustes.ColWidths[0] := MulDiv(240, CurrentPPI, 96);
   GradeAjustes.ColWidths[1] := MulDiv(220, CurrentPPI, 96);
   // o ROGER CUSTOM (v164), na pasta TX: o editor do Tempra Link do UV-17L
-  LabelRoger.Caption := Tr('ROGER CUSTOM  ·  escolha CUSTOM no ROGER, acima, para o rádio tocar',
-                           'ROGER CUSTOM  ·  set ROGER, above, to CUSTOM for the radio to play it');
+  LabelRoger.Caption := Tr('ROGER  ·  no item ROGER, acima, escolha qual destes o rádio toca',
+                           'ROGER  ·  in the ROGER item, above, pick which of these the radio plays');
   LabelRogerDica.Caption := Tr(
     'Clique numa tecla do piano para ouvir; dois cliques, ou arrastar a tecla para a linha, põem a nota. Na linha, ' +
     'arraste a nota para cima e para baixo (o tom), pela ponta direita (a duração) e para os lados (a ordem). ' +
     'Espaço toca; Delete apaga.',
     'Click a piano key to hear it; double-click it, or drag it to the line, to add the note. On the line, drag the ' +
     'note up and down (the tone), by its right end (the length) and sideways (the order). Space plays; Delete removes.');
+  // v192: as abas (3 melodias e 3 sons) e o painel do som, no lugar do editor de notas
+  for var K := 0 to High(FAbasRoger) do
+  begin
+    FAbasRoger[K] := TButton.Create(Self);
+    FAbasRoger[K].Parent := PainelRoger;
+    FAbasRoger[K].Tag := K;
+    if K < MELODIAS then
+      FAbasRoger[K].Caption := Format('CUSTOM %d', [K + 1])
+    else
+      FAbasRoger[K].Caption := Format('SOUND %d', [K - MELODIAS + 1]);
+    FAbasRoger[K].OnClick := AbaRogerClick;
+  end;
+  Destaca(FAbasRoger[0], tbPrincipal);
+  LabelSom := TLabel.Create(Self);
+  LabelSom.Parent := PainelRoger;
+  LabelSom.AutoSize := False;
+  LabelSom.WordWrap := True;
+  LabelSomInicio := TLabel.Create(Self);
+  LabelSomInicio.Parent := PainelRoger;
+  LabelSomInicio.Caption := Tr('Começar em (s)', 'Start at (s)');
+  EditSomInicio := TEdit.Create(Self);
+  EditSomInicio.Parent := PainelRoger;
+  EditSomInicio.Text := '0';
+  EditSomInicio.OnChange := EditSomInicioChange;
+  BotaoSomAbrir := TButton.Create(Self);
+  BotaoSomOuvir := TButton.Create(Self);
+  BotaoSomGravar := TButton.Create(Self);
+  BotaoSomApagar := TButton.Create(Self);
+  for var Bs in [BotaoSomAbrir, BotaoSomOuvir, BotaoSomGravar, BotaoSomApagar] do
+    Bs.Parent := PainelRoger;
+  BotaoSomAbrir.Caption := Tr('Abrir MP3 ou WAV...', 'Open MP3 or WAV...');
+  BotaoSomOuvir.Caption := Tr('▶  Ouvir', '▶  Listen');
+  BotaoSomGravar.Caption := Tr('Gravar no rádio', 'Write to radio');
+  BotaoSomApagar.Caption := Tr('Apagar do rádio', 'Erase from radio');
+  BotaoSomAbrir.OnClick := BotaoSomAbrirClick;
+  BotaoSomOuvir.OnClick := BotaoSomOuvirClick;
+  BotaoSomGravar.OnClick := BotaoSomGravarClick;
+  BotaoSomApagar.OnClick := BotaoSomApagarClick;
+  FDialogoSomRoger := TOpenDialog.Create(Self);
+  FDialogoSomRoger.Filter := Tr('Sons|*.mp3;*.wav;*.wma;*.m4a;*.aac;*.flac|Todos os arquivos (*.*)|*.*',
+                               'Sounds|*.mp3;*.wav;*.wma;*.m4a;*.aac;*.flac|All files (*.*)|*.*');
   BotaoOuvir.Caption := Tr('▶  Tocar', '▶  Play');
   BotaoTocarDaqui.Caption := Tr('▶  Da escolhida', '▶  From selected');
   LabelDuracaoNova.Caption := Tr('Notas novas', 'New notes');
@@ -921,17 +1001,18 @@ begin
   // o backup
   BotaoAbrirBackup.Caption := Tr('Abrir backup...', 'Open backup...');
   BotaoSalvarBackup.Caption := Tr('Salvar backup...', 'Save backup...');
-  BotaoPastaBackups.Caption := Tr('Abrir a pasta dos backups', 'Open the backups folder');
-  LabelBackupNota.Caption := Format(Tr(
+  BotaoPastaBackups.Caption := Tr('Abrir a pasta', 'Open the folder');
+  BotaoLimparBackups.Caption := Tr('Limpar...', 'Clear...');
+  BotaoPastaFirmware.Caption := Tr('Abrir a pasta', 'Open the folder');
+  BotaoLimparFirmware.Caption := Tr('Limpar...', 'Clear...');
+  LabelBackupNota.Caption := Tr(
     'O backup guarda os canais, os ajustes, os bancos, os textos, o DTMF, o WATCH, o VFO C e a calibração do rádio, ' +
-    'com as mudanças que ainda não foram para ele. Cada leitura do rádio guarda um sozinha, em %s. Abrir um backup e ' +
-    'gravar no rádio o restaura: vai tudo o que nele é diferente do rádio, menos a calibração, que é de cada rádio. ' +
-    'O backup do UV-17L não abre aqui: é de outro rádio.',
+    'com as mudanças que ainda não foram para ele. Abrir um backup e gravar no rádio o restaura: vai tudo o que nele ' +
+    'é diferente do rádio, menos a calibração, que é de cada rádio. O backup do UV-17L não abre aqui: é de outro rádio.',
     'The backup keeps the radio''s channels, settings, banks, texts, DTMF, WATCH, VFO C and calibration, with the ' +
-    'changes not yet written to it. Every read from the radio saves one by itself, in %s. Opening a backup and ' +
-    'writing to the radio restores it: everything in it that differs from the radio is written, except the ' +
-    'calibration, which belongs to each radio. A UV-17L backup does not open here: it is from another radio.'),
-    [PastaDosBackups]);
+    'changes not yet written to it. Opening a backup and writing to the radio restores it: everything in it that ' +
+    'differs from the radio is written, except the calibration, which belongs to each radio. A UV-17L backup does ' +
+    'not open here: it is from another radio.');
   DialogoBackup.Filter := Tr('Backup do Tempra Link (*.tempra)|*.tempra', 'Tempra Link backup (*.tempra)|*.tempra');
   DialogoSalvarBackup.Filter := DialogoBackup.Filter;
 
@@ -1095,6 +1176,7 @@ begin
                               FaixaProgramaClick);
   MostraMemoria;
   MostraVersoes;
+  MostraGuardados;
   // 1.5: as telas em qualquer escala (ArrumaTudo). Os textos que podem não caber numa linha cortam com reticências e
   // aparecem inteiros na dica do mouse; o conteúdo rola numa janela menor que o do projeto (CabeNaTela).
   AutoScroll := False;
@@ -1155,6 +1237,7 @@ begin
   ArrumaBancos;
   AjustaAltura(LabelRadioNota, 32);
   ArrumaFirmware;
+  ArrumaBackup;
   ArrumaRoger;
   ArrumaFaixas;
 end;
@@ -1201,9 +1284,32 @@ begin
   Y := AjustaAltura(LabelVersoes, 48) + Escala(Self, 8);
   Y := Enfileira(LabelVersoes.Left, Y, LabelVersoes.Left + LabelVersoes.Width, 33, 8,
                  [Peca(BotaoVerificar, 0, 200), Peca(BotaoBaixar, 10, 230), Peca(BotaoFabrica, 10, 230)]);
+  // os firmwares baixados: o resumo numa linha, e os dois botões ao lado (juntos para a linha de baixo, se não
+  // couberem)
+  Y := Enfileira(LabelVersoes.Left, Y + Escala(Self, 10), LabelVersoes.Left + LabelVersoes.Width, 33, 8,
+                 [Peca(LabelBaixados, 0, 0, 8), Peca(BotaoPastaFirmware, 12, 140),
+                  Peca(BotaoLimparFirmware, 8, 120, 0, True)]);
   LabelPrograma.Top := Y + Escala(Self, 23);
   BotaoPrograma.SetBounds(LabelPrograma.Left, AjustaAltura(LabelPrograma, 18) + Escala(Self, 6),
                           Max(Escala(Self, 300), LarguraDoTexto(BotaoPrograma)), BotaoPrograma.Height);
+end;
+
+// O backup de cima para baixo: os dois botões do backup aberto, a nota, e os backups automáticos com os botões deles.
+procedure TFormPrincipal.ArrumaBackup;
+var
+  X, Y, Direita: Integer;
+begin
+  if not FArrumado then
+    Exit;
+  X := LabelBackupNota.Left;
+  Direita := X + LabelBackupNota.Width;
+  Y := Enfileira(X, AjustaAltura(LabelBackup, 40) + Escala(Self, 12), Direita, 33, 8,
+                 [Peca(BotaoAbrirBackup, 0, 160), Peca(BotaoSalvarBackup, 10, 160)]);
+  LabelBackupNota.Top := Y + Escala(Self, 15);
+  LabelAutomaticos.SetBounds(X, AjustaAltura(LabelBackupNota, 64) + Escala(Self, 16), LabelBackupNota.Width,
+                             LabelAutomaticos.Height);
+  Enfileira(X, AjustaAltura(LabelAutomaticos, 40) + Escala(Self, 8), Direita, 33, 8,
+            [Peca(BotaoPastaBackups, 0, 160), Peca(BotaoLimparBackups, 10, 160)]);
 end;
 
 // O ROGER CUSTOM de cima para baixo, nas medidas do .dfm: o título e o resumo das notas (numa linha só dele se os dois
@@ -1230,9 +1336,30 @@ begin
     L.Hint := L.Caption;
     L.ShowHint := L.Width < LarguraDoTexto(L);
   end;
-  LabelRogerDica.SetBounds(M, Max(LabelRoger.BoundsRect.Bottom, LabelRogerInfo.BoundsRect.Bottom) + Escala(Self, 3),
-                           Direita - M, LabelRogerDica.Height);
+  Y := Enfileira(M, Max(LabelRoger.BoundsRect.Bottom, LabelRogerInfo.BoundsRect.Bottom) + Escala(Self, 6), Direita,
+                 28, 6, [Peca(FAbasRoger[0], 0, 86), Peca(FAbasRoger[1], 4, 86), Peca(FAbasRoger[2], 4, 86),
+                         Peca(FAbasRoger[3], 14, 86), Peca(FAbasRoger[4], 4, 86), Peca(FAbasRoger[5], 4, 86)]);
+  LabelRogerDica.SetBounds(M, Y + Escala(Self, 6), Direita - M, LabelRogerDica.Height);
   Y := AjustaAltura(LabelRogerDica, 30) + Escala(Self, 6);
+  // v192: numa aba SOUND, o painel do som no lugar do editor de notas
+  for var C in TArray<TControl>.Create(BotaoOuvir, BotaoTocarDaqui, LabelDuracaoNova, ComboDuracaoNova, BotaoPausa,
+                BotaoApagarNota, FLinhaRoger, FTeclado, LabelNotaEscolhida, EditHz, LabelHz, EditMs, LabelMs,
+                LabelNomeNota, BotaoImportarSom, LabelInicio, EditInicio, LabelDuracao, EditDuracao, ComboModelos) do
+    C.Visible := FAbaRoger < MELODIAS;
+  for var C in TArray<TControl>.Create(LabelSom, LabelSomInicio, EditSomInicio, BotaoSomAbrir, BotaoSomOuvir,
+                BotaoSomGravar, BotaoSomApagar) do
+    C.Visible := FAbaRoger >= MELODIAS;
+  if FAbaRoger >= MELODIAS then
+  begin
+    LabelSom.SetBounds(M, Y, Direita - M, LabelSom.Height);
+    Y := Enfileira(M, AjustaAltura(LabelSom, 40) + Escala(Self, 10), Direita, 30, 6,
+                   [Peca(BotaoSomAbrir, 0, 170), Peca(LabelSomInicio, 12, 92, 7), Peca(EditSomInicio, 2, 50, 3, True),
+                    Peca(BotaoSomOuvir, 12, 100)]);
+    Y := Enfileira(M, Y + Escala(Self, 10), Direita, 30, 6,
+                   [Peca(BotaoSomGravar, 0, 150), Peca(BotaoSomApagar, 8, 150)]);
+    PainelRoger.Height := Y + Escala(Self, 8);
+    Exit;
+  end;
   Y := Enfileira(M, Y, Direita, 30, 6,
                  [Peca(BotaoOuvir, 0, 100), Peca(BotaoTocarDaqui, 6, 124), Peca(LabelDuracaoNova, 16, 74, 7),
                   Peca(ComboDuracaoNova, 2, 84, 3, True), Peca(BotaoPausa, 10, 84), Peca(BotaoApagarNota, 6, 84)]);
@@ -1511,7 +1638,7 @@ begin
   if FMemoria.Vazia then
     FNotas := nil
   else
-    FNotas := FMemoria.Notas;
+    FNotas := FMemoria.Notas(FMelodia);
   PreencheGrade;
   PreencheBancos;
   PreencheRadio;
@@ -1856,7 +1983,8 @@ begin
   Total := FLinhaRoger.Total;
   Valem := NotasValidas(FNotas, Erro);
   if FNotas = nil then
-    LabelRogerInfo.Caption := Tr('Nenhuma nota: o CUSTOM fica calado.', 'No notes: CUSTOM stays silent.')
+    LabelRogerInfo.Caption := Format(Tr('Nenhuma nota: o CUSTOM %d fica calado.', 'No notes: CUSTOM %d stays silent.'),
+                                     [FMelodia + 1])
   else if Valem then
     LabelRogerInfo.Caption := Format(Tr('%d de %d notas  ·  %s s de %s s', '%d of %d notes  ·  %s s of %s s'),
                                      [Length(FNotas), ROGER_NOTAS, FormatFloat('0.00', Total / 1000),
@@ -1917,7 +2045,7 @@ var
 begin
   FNotas := FLinhaRoger.Notas;
   if (FNotas = nil) or NotasValidas(FNotas, Erro) then
-    FMemoria.PoeNotas(FNotas);
+    FMemoria.PoeNotas(FNotas, FMelodia);
   PreencheNotas;
   Mudou;
 end;
@@ -2057,7 +2185,7 @@ begin
   ComboModelos.ItemIndex := 0;
   FMemoria.Guarda;
   if NotasValidas(FNotas, Erro) then
-    FMemoria.PoeNotas(FNotas);
+    FMemoria.PoeNotas(FNotas, FMelodia);
   PreencheNotas;
   Mudou;
 end;
@@ -2079,6 +2207,186 @@ end;
 
 { As notas do arquivo escolhido, do começo e com a duração dos campos: o MIDI pelas notas, o resto pelo som (uma
   aproximação, que se ouve no PC e se ajusta à mão). }
+{ v192: as abas do ROGER e os SOUND }
+
+procedure TFormPrincipal.AbaRogerClick(Sender: TObject);
+begin
+  FLinhaRoger.Para;
+  CalaSom;
+  FAbaRoger := TButton(Sender).Tag;
+  for var K := 0 to High(FAbasRoger) do
+    if K = FAbaRoger then
+      Destaca(FAbasRoger[K], tbPrincipal)
+    else
+      Destaca(FAbasRoger[K], tbComum);
+  if FAbaRoger < MELODIAS then
+  begin
+    FMelodia := FAbaRoger;
+    LabelRogerDica.Caption := Tr(
+    'Clique numa tecla do piano para ouvir; dois cliques, ou arrastar a tecla para a linha, põem a nota. Na linha, ' +
+    'arraste a nota para cima e para baixo (o tom), pela ponta direita (a duração) e para os lados (a ordem). ' +
+    'Espaço toca; Delete apaga.',
+    'Click a piano key to hear it; double-click it, or drag it to the line, to add the note. On the line, drag the ' +
+    'note up and down (the tone), by its right end (the length) and sideways (the order). Space plays; Delete removes.');
+    if FMemoria.Vazia then
+      FNotas := nil
+    else
+      FNotas := FMemoria.Notas(FMelodia);
+    PreencheNotas;
+  end
+  else
+  begin
+    LabelRogerDica.Caption := Tr(
+    'Abra um MP3 ou WAV: o Tempra Link pega até 3 s a partir do começo escolhido, em 8 kHz e no volume cheio. ' +
+    'Ouça no PC e grave: o som vai direto para o slot do rádio, e não entra no backup (guarde o arquivo).',
+    'Open an MP3 or WAV: Tempra Link takes up to 3 s from the chosen start, at 8 kHz and full volume. Listen ' +
+    'on the PC and write it: the sound goes straight to the radio''s slot, and is not part of the backup (keep ' +
+    'the file).');
+    MostraSom;
+  end;
+  Habilita;
+end;
+
+procedure TFormPrincipal.EscolheAbaRoger(K: Integer);
+begin
+  AbaRogerClick(FAbasRoger[K]);
+end;
+
+// o que está no SOUND do rádio (pela última leitura) e o que está pronto para gravar
+procedure TFormPrincipal.MostraSom;
+var
+  K, Ms: Integer;
+  Nome, NoRadio, Pronto: string;
+begin
+  if FAbaRoger < MELODIAS then
+    Exit;
+  K := FAbaRoger - MELODIAS;
+  if (FCabecalhosSom = nil) or (FCabecalhosSom[K] = nil) then
+    NoRadio := Tr('no rádio: ainda não lido', 'in the radio: not read yet')
+  else if DescreveSom(FCabecalhosSom[K], Nome, Ms) then
+    NoRadio := Format(Tr('no rádio: %s, %s s', 'in the radio: %s, %s s'), [Nome, FormatFloat('0.0', Ms / 1000)])
+  else
+    NoRadio := Tr('no rádio: vazio', 'in the radio: empty');
+  if FSons[K].Amostras = nil then
+    Pronto := Tr('Nenhum som aberto.', 'No sound open.')
+  else
+    Pronto := Format(Tr('Pronto para gravar: %s, %s s.', 'Ready to write: %s, %s s.'),
+                     [ExtractFileName(FSons[K].Arquivo), FormatFloat('0.0', Length(FSons[K].Amostras) / SOM_TAXA)]);
+  LabelSom.Caption := Format('SOUND %d  ·  %s.'#13#10'%s', [K + 1, NoRadio, Pronto]);
+  LabelRogerInfo.Caption := '';
+  ArrumaRoger;
+  Habilita;
+end;
+
+// o som do arquivo do SOUND escolhido, do começo pedido até 3 s, em 8 kHz
+procedure TFormPrincipal.PreparaSom;
+var
+  K, Taxa: Integer;
+  Inicio: Double;
+  A: TArray<Single>;
+begin
+  K := FAbaRoger - MELODIAS;
+  if (K < 0) or (FSons[K].Arquivo = '') then
+    Exit;
+  if not TryStrToFloat(Trim(EditSomInicio.Text).Replace(',', '.'), Inicio, TFormatSettings.Invariant) or
+     (Inicio < 0) then
+  begin
+    Avisa(Tr('O começo vai em segundos.', 'The start goes in seconds.'));
+    Exit;
+  end;
+  FSons[K].Amostras := nil;
+  try
+    Screen.Cursor := crHourGlass;
+    try
+      A := AmostrasDoArquivo(FSons[K].Arquivo, Round(Inicio * 1000), SOM_MAX_MS, Taxa);
+      FSons[K].Amostras := SomDe8kHz(A, Taxa);
+    finally
+      Screen.Cursor := crDefault;
+    end;
+    if FSons[K].Amostras = nil then
+      Avisa(Format(Tr('%s: o trecho escolhido é só silêncio.', '%s: the chosen part is only silence.'),
+                   [ExtractFileName(FSons[K].Arquivo)]));
+  except
+    on E: Exception do
+      Avisa(Format('%s: %s', [ExtractFileName(FSons[K].Arquivo), E.Message]));
+  end;
+  MostraSom;
+end;
+
+procedure TFormPrincipal.BotaoSomAbrirClick(Sender: TObject);
+begin
+  if FDialogoSomRoger.Execute then
+  begin
+    FSons[FAbaRoger - MELODIAS].Arquivo := FDialogoSomRoger.FileName;
+    PreparaSom;
+  end;
+end;
+
+procedure TFormPrincipal.EditSomInicioChange(Sender: TObject);
+begin
+  if (FAbaRoger >= MELODIAS) and (FSons[FAbaRoger - MELODIAS].Arquivo <> '') then
+    PreparaSom;
+end;
+
+procedure TFormPrincipal.BotaoSomOuvirClick(Sender: TObject);
+begin
+  TocaWav(WavDoSom(FSons[FAbaRoger - MELODIAS].Amostras));
+end;
+
+procedure TFormPrincipal.BotaoSomGravarClick(Sender: TObject);
+var
+  C: TCaboBJ;
+  K: Integer;
+  R: TBytes;
+begin
+  K := FAbaRoger - MELODIAS;
+  R := RegistroDoSom(FSons[K].Amostras, ChangeFileExt(ExtractFileName(FSons[K].Arquivo), ''));
+  if not Confirma(Format(Tr(
+       'Gravar este som no SOUND %d do rádio pela %s?'#13#10#13#10 +
+       'O som que está nele hoje é substituído. Para o rádio tocá-lo, escolha SOUND %0:d no item ROGER.',
+       'Write this sound to the radio''s SOUND %d on %s?'#13#10#13#10 +
+       'The sound it has today is replaced. For the radio to play it, set the ROGER item to SOUND %0:d.'),
+       [K + 1, Porta])) then
+    Exit;
+  C := NovoCabo;
+  FSomNaTarefa := K;
+  FRegistroNaTarefa := R;
+  Inicia(acGravarSom,
+    procedure(T: ITransporte)
+    begin
+      C.Sessao(T,
+        procedure
+        begin
+          GravaSom(C, K, R);
+        end);
+    end);
+end;
+
+procedure TFormPrincipal.BotaoSomApagarClick(Sender: TObject);
+var
+  C: TCaboBJ;
+  K: Integer;
+begin
+  K := FAbaRoger - MELODIAS;
+  if not Confirma(Format(Tr('Apagar o SOUND %d do rádio pela %s? Com o ROGER nele, o rádio fica sem roger.',
+                             'Erase the radio''s SOUND %d on %s? With ROGER set to it, the radio plays no roger.'),
+                          [K + 1, Porta])) then
+    Exit;
+  C := NovoCabo;
+  FSomNaTarefa := K;
+  SetLength(FRegistroNaTarefa, BLOCO);
+  FillChar(FRegistroNaTarefa[0], BLOCO, $FF);
+  Inicia(acApagarSom,
+    procedure(T: ITransporte)
+    begin
+      C.Sessao(T,
+        procedure
+        begin
+          ApagaSom(C, K);
+        end);
+    end);
+end;
+
 procedure TFormPrincipal.ImportaSom;
 var
   Inicio, Duracao: Double;
@@ -2110,7 +2418,7 @@ begin
   FMemoria.Guarda;
   FNotas := N;
   if NotasValidas(FNotas, Erro) then
-    FMemoria.PoeNotas(FNotas);
+    FMemoria.PoeNotas(FNotas, FMelodia);
   PreencheNotas;
   Mudou;
   if EhMidi(FArquivoSom) then
@@ -3604,6 +3912,13 @@ begin
   EditInicio.Enabled := Edita;
   EditDuracao.Enabled := Edita;
   BotaoOuvir.Enabled := FNotas <> nil;
+  for var A in FAbasRoger do
+    A.Enabled := Livre;
+  BotaoSomAbrir.Enabled := Livre;
+  EditSomInicio.Enabled := Livre;
+  BotaoSomOuvir.Enabled := (FAbaRoger >= MELODIAS) and (FSons[FAbaRoger - MELODIAS].Amostras <> nil);
+  BotaoSomGravar.Enabled := ComPorta and (FAbaRoger >= MELODIAS) and (FSons[FAbaRoger - MELODIAS].Amostras <> nil);
+  BotaoSomApagar.Enabled := ComPorta and (FAbaRoger >= MELODIAS);
   MostraNotaEscolhida;
   BotaoNovoCanal.Enabled := Edita;
   BotaoApagarCanal.Enabled := Edita;
@@ -3849,6 +4164,9 @@ begin
         procedure
         begin
           M.LeDoRadio(C);
+          // v192: o começo dos três SOUND, só para mostrar o que está lá (o som não entra na memória)
+          C.Total := C.Total + SONS;
+          FCabLidos := LeCabecalhosDosSons(C);
         end);
     end);
 end;
@@ -4014,6 +4332,60 @@ procedure TFormPrincipal.BotaoPastaBackupsClick(Sender: TObject);
 begin
   TDirectory.CreateDirectory(PastaDosBackups);
   ShellExecute(Handle, 'open', PChar(PastaDosBackups), nil, nil, SW_SHOWNORMAL);
+end;
+
+procedure TFormPrincipal.BotaoPastaFirmwareClick(Sender: TObject);
+begin
+  TDirectory.CreateDirectory(PastaDoFirmware);
+  ShellExecute(Handle, 'open', PChar(PastaDoFirmware), nil, nil, SW_SHOWNORMAL);
+end;
+
+// Os backups que a leitura guardou sozinha, todos, depois de perguntar; os do UV-17L e os salvos pelo botão ficam.
+procedure TFormPrincipal.BotaoLimparBackupsClick(Sender: TObject);
+var
+  A: TArray<string>;
+begin
+  A := BackupsAutomaticos(PastaDosBackups, PREFIXO_BACKUP, EXTENSAO);
+  if Length(A) = 0 then
+    Registra(Tr('Não há backup automático para apagar.', 'There is no automatic backup to delete.'))
+  else if Confirma(Format(Tr('Apagar os %d backups automáticos do BJ-8300? Os do UV-17L e os que você salvou pelo ' +
+                             'botão ficam.',
+                             'Delete the %d automatic BJ-8300 backups? The UV-17L ones and the ones you saved with ' +
+                             'the button stay.'), [Length(A)])) then
+    Registra(Format(Tr('%d backups automáticos apagados.', '%d automatic backups deleted.'),
+                    [MantemOsPrimeiros(A, 0)]));
+  MostraGuardados;
+end;
+
+// Os firmwares baixados, todos, depois de perguntar: o Tempra Link os baixa de novo quando precisar.
+procedure TFormPrincipal.BotaoLimparFirmwareClick(Sender: TObject);
+var
+  A: TArray<string>;
+begin
+  A := FirmwaresBaixados(PastaDoFirmware, '', '.anc');
+  if Length(A) = 0 then
+    Registra(Tr('Não há firmware baixado para apagar.', 'There is no downloaded firmware to delete.'))
+  else if Confirma(Format(Tr('Apagar os %d firmwares baixados do BJ-8300? O Tempra Link baixa de novo quando ' +
+                             'precisar.',
+                             'Delete the %d downloaded BJ-8300 firmware files? Tempra Link downloads them again ' +
+                             'when needed.'), [Length(A)])) then
+    Registra(Format(Tr('%d firmwares baixados apagados.', '%d downloaded firmware files deleted.'),
+                    [MantemOsPrimeiros(A, 0)]));
+  MostraGuardados;
+end;
+
+// O resumo das duas pastas que o Tempra Link enche sozinho, cada um na página dele.
+procedure TFormPrincipal.MostraGuardados;
+begin
+  LabelAutomaticos.Caption := Format(Tr(
+    'Backups automáticos: cada leitura do rádio guarda um, e ficam os %d mais novos. Agora: %s, em %s.',
+    'Automatic backups: every read from the radio saves one, and the newest %d are kept. Now: %s, in %s.'),
+    [BACKUPS_MANTIDOS, TextoDoResumo(Resume(BackupsAutomaticos(PastaDosBackups, PREFIXO_BACKUP, EXTENSAO))),
+     PastaDosBackups]);
+  LabelBaixados.Caption := Format(Tr('Firmwares baixados: %s (ficam os %d mais novos)',
+                                     'Downloaded firmware: %s (the newest %d are kept)'),
+    [TextoDoResumo(Resume(FirmwaresBaixados(PastaDoFirmware, '', '.anc'))), FIRMWARES_MANTIDOS]);
+  ArrumaTudo;
 end;
 
 { O controle remoto }
@@ -4436,7 +4808,10 @@ begin
       Erro: string;
     begin
       if (Sha <> '') and TFile.Exists(Destino) and SameText(Sha256De(TFile.ReadAllBytes(Destino)), Sha) then
+      begin
+        TFile.SetLastWriteTime(Destino, Now);   // o reusado conta como o mais novo na limpeza
         Exit;
+      end;
       Erro := Atualizacao.Baixa(Endereco, Tamanho, Sha, Dados);
       if Erro <> '' then
         raise EFalha.Create(Erro);
@@ -4927,12 +5302,14 @@ begin
         FMemoria := FLida;
         FLida := nil;
         FOrigem := Tr('lido do rádio', 'read from the radio');
+        FCabecalhosSom := FCabLidos;
         FNovo := 0;
         // o backup automático: o que estava no rádio, antes de qualquer mudança
         try
           TDirectory.CreateDirectory(PastaDosBackups);
           Arq := TPath.Combine(PastaDosBackups, 'BJ8300-' + FormatDateTime('yyyymmdd-hhnnss', FMemoria.Lida) + EXTENSAO);
           FMemoria.Salva(Arq);
+          MantemOsPrimeiros(BackupsAutomaticos(PastaDosBackups, PREFIXO_BACKUP, EXTENSAO), BACKUPS_MANTIDOS);
           Registra(Format(Tr('Rádio lido: %d canais salvos. Backup em %s.', 'Radio read: %d channels saved. Backup in %s.'),
                           [FMemoria.Salvos, Arq]));
         except
@@ -4978,6 +5355,22 @@ begin
         FreeAndNil(FImagem);
         MostraLogo(FLogoLido, Tr('O logo que estava no rádio.', 'The logo that was on the radio.'));
         Registra(Tr('Logo lido.', 'Logo read.'));
+      end
+      else
+        Registra(T.Mensagem);
+    acGravarSom, acApagarSom:
+      if T.Fim = fOk then
+      begin
+        if FCabecalhosSom = nil then
+          SetLength(FCabecalhosSom, SONS);
+        FCabecalhosSom[FSomNaTarefa] := Copy(FRegistroNaTarefa, 0, BLOCO);
+        if FAcao = acGravarSom then
+          Registra(Format(Tr('SOUND %d gravado e conferido. Para o rádio tocá-lo, escolha SOUND %0:d no item ROGER.',
+                             'SOUND %d written and checked. For the radio to play it, set the ROGER item to ' +
+                             'SOUND %0:d.'), [FSomNaTarefa + 1]))
+        else
+          Registra(Format(Tr('SOUND %d apagado do rádio.', 'SOUND %d erased from the radio.'), [FSomNaTarefa + 1]));
+        MostraSom;
       end
       else
         Registra(T.Mensagem);
@@ -5045,6 +5438,8 @@ begin
       if T.Fim = fOk then
       begin
         Registra(Format(Tr('Baixado e conferido: %s.', 'Downloaded and checked: %s.'), [FBaixado]));
+        MantemOsPrimeiros(FirmwaresBaixados(PastaDoFirmware, '', '.anc'), FIRMWARES_MANTIDOS);
+        MostraGuardados;
         AbreFirmware(FBaixado);
         Gravar := FAnc.Claro <> nil;
       end

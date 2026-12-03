@@ -1151,6 +1151,31 @@ object FormPrincipal: TFormPrincipal
           TabOrder = 5
           OnClick = BotaoFabricaClick
         end
+        object LabelBaixados: TLabel
+          Left = 24
+          Top = 444
+          Width = 680
+          Height = 18
+          AutoSize = False
+        end
+        object BotaoPastaFirmware: TButton
+          Left = 24
+          Top = 468
+          Width = 160
+          Height = 33
+          Caption = 'Abrir a pasta'
+          TabOrder = 7
+          OnClick = BotaoPastaFirmwareClick
+        end
+        object BotaoLimparFirmware: TButton
+          Left = 194
+          Top = 468
+          Width = 160
+          Height = 33
+          Caption = 'Limpar...'
+          TabOrder = 8
+          OnClick = BotaoLimparFirmwareClick
+        end
         object LabelPrograma: TLabel
           Left = 24
           Top = 452
@@ -1190,6 +1215,7 @@ object FormPrincipal: TFormPrincipal
           Top = 116
           Width = 680
           Height = 64
+          AutoSize = False
           Font.Charset = DEFAULT_CHARSET
           Font.Color = clGrayText
           Font.Height = -12
@@ -1216,14 +1242,31 @@ object FormPrincipal: TFormPrincipal
           TabOrder = 1
           OnClick = BotaoSalvarBackupClick
         end
+        object LabelAutomaticos: TLabel
+          Left = 24
+          Top = 196
+          Width = 680
+          Height = 40
+          AutoSize = False
+          WordWrap = True
+        end
         object BotaoPastaBackups: TButton
-          Left = 364
-          Top = 68
-          Width = 200
+          Left = 24
+          Top = 244
+          Width = 160
           Height = 33
-          Caption = 'Abrir a pasta dos backups'
+          Caption = 'Abrir a pasta'
           TabOrder = 2
           OnClick = BotaoPastaBackupsClick
+        end
+        object BotaoLimparBackups: TButton
+          Left = 194
+          Top = 244
+          Width = 160
+          Height = 33
+          Caption = 'Limpar...'
+          TabOrder = 3
+          OnClick = BotaoLimparBackupsClick
         end
       end
       object CartaoRegistro: TCard

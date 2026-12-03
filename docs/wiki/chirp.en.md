@@ -61,13 +61,16 @@ CHIRP shows the *"Experimental driver"* notice, with the module's instructions: 
   properties are here.
 - **Banks (VHF/UHF):** one column per bank; tick which banks each channel is in. To rename a
   bank, **double-click its column header**.
-- **Settings:** the radio settings, with the 6-option roger and, in **BJ8300_v4.5TEMPRA Specific**,
+- **Settings:** the radio settings, with the 11-option roger (6 up to V4.5T) and, in **BJ8300_v4.5TEMPRA Specific**,
   right after Noise reduction, **Expander**, **Noise gate**, **De-emphasis**, **EQ bass (RX)** and **EQ treble
   (RX)**, **Mic Gain** (with DEFAULT, in the radio's order), **Compressor**, **Mic AGC**, **EQ bass (TX)** and **EQ treble (TX)**,
   **Crystal fine** (in Hz, at 435.5 MHz), **Brightness**, **Light PWM** and **Modem gain**, plus **PF3 Key (Long Press)**, right after PF3, and
   **Scan threshold**, right after Scan Resume Method.
 - **Settings → APRS (SMS) and Settings → Morse:** the APRS callsign, SSID, PATH, destination, message and DECODE, and the
   Morse message, speed and tone. Both messages are the last one sent, which the `#` boxes open with. Writing APRS and Morse needs V3.0T, and the EQ, V3.1T.
+- **Settings → SQL and scan** (after V4.5T, not released yet): MODE, SNR LEVEL, VOICE LEVEL and HANG TIME from the SQL
+  folder, and RESUME TIME, SCAN LAMP and STOP BEEP from SCAN. NORMAL LEVEL and TAIL CUT stay in Basic, as the stock
+  squelch and STE. An older firmware refuses to keep them, and CHIRP warns.
 - **Settings → Banks:** one block per bank, from **BANK 1** to **BANK 16**:
 
   | Row | What it is |
@@ -106,7 +109,8 @@ family, and adds:
 - Download and upload of the banks area through the extended command, together with the channels
   and **in a single session** (the firmware answers the closing `E` with an ACK and only closes the
   session afterwards); on upload, only the sectors that changed.
-- The roger with the radio's six options and the scramble with its nine, writing the same values
+- The roger with the radio's eleven options (CUSTOM 1 to 3 and SOUND 1 to 3 after V4.5T; only Tempra Link writes the
+  notes and the sounds) and the scramble with its nine, writing the same values
   the radio's menu writes.
 - WATCH, CH-C, SHOW C and VFO C, written to the WATCH record (`0xD2000`) and to C's VFO sector
   (`0xD3000`). The upload only writes what changes and checks it by reading it back, and the

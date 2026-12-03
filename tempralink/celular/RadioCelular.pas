@@ -32,6 +32,8 @@ type
       const Depois: TFunc<Boolean, string, string>; const Fim: TFimTarefa);
   public
     Origem: string;          // de onde veio a memória, para a janela mostrar
+    // v192: o começo de cada SOUND do ROGER no rádio, da última leitura (nil: não lido); o som não entra na memória
+    CabecalhosSom: TArray<TBytes>;
     // a leitura ou a gravação parou porque o firmware do rádio não é um com que o app trabalha (CaboBJ.FAIXA); na
     // thread da janela, antes do Fim
     OnIncompativel: TProc<TIncompativel, string>;
@@ -46,6 +48,9 @@ type
     // Numa thread: Esperar (o controle remoto soltar o rádio) e a sessão; Progresso e Fim na thread da janela.
     procedure Le(const Esperar: TFunc<Boolean>; const Progresso: TProc<Integer, Integer>; const Fim: TFimTarefa);
     procedure Grava(const Esperar: TFunc<Boolean>; const Progresso: TProc<Integer, Integer>; const Fim: TFimTarefa);
+    // v192: grava um SOUND do ROGER (o registro da unit SomRoger), ou o apaga (Registro nil), com a leitura de volta
+    procedure GravaSom(Slot: Integer; const Registro: TBytes; const Esperar: TFunc<Boolean>;
+      const Progresso: TProc<Integer, Integer>; const Fim: TFimTarefa);
     procedure Cancela;
     property Ocupado: Boolean read FOcupado;
     property Menu: TMenu read FMenu;
@@ -63,7 +68,7 @@ function ArquivoDoPacote(const Nome: string): string;
 implementation
 
 uses
-  RegistroCelular, Demonstracao;
+  System.Math, RegistroCelular, Demonstracao, Guardados, SomRoger;
 
 const
   ARQUIVO_MENU = 'menu-bj8300.txt';
@@ -226,11 +231,13 @@ procedure TRadioCelular.Le(const Esperar: TFunc<Boolean>; const Progresso: TProc
   const Fim: TFimTarefa);
 var
   M: TMemoriaBJ8300;
+  Cab: TArray<TBytes>;
 begin
   if FOcupado then
     Exit;
   Anota('Lendo o rádio (' + Nome + ')...');
   M := TMemoriaBJ8300.Create(FMenu);
+  Cab := nil;
   Tarefa(Esperar, Progresso,
     procedure(C: TCaboBJ)
     var
@@ -243,6 +250,8 @@ begin
         procedure
         begin
           M.LeDoRadio(C);
+          C.Total := C.Total + SONS;
+          Cab := LeCabecalhosDosSons(C);
         end);
     end,
     function(Ok: Boolean; Msg: string): string
@@ -254,6 +263,7 @@ begin
       end;
       FMemoria.Free;
       FMemoria := M;
+      CabecalhosSom := Cab;
       Origem := 'lido do rádio em ' + FormatDateTime('dd/mm hh:nn', M.Lida);
       try
         SalvaBackup;
@@ -262,6 +272,54 @@ begin
         on E: Exception do
           Result := 'Rádio lido, mas o backup não foi guardado: ' + E.Message;
       end;
+    end, Fim);
+end;
+
+procedure TRadioCelular.GravaSom(Slot: Integer; const Registro: TBytes; const Esperar: TFunc<Boolean>;
+  const Progresso: TProc<Integer, Integer>; const Fim: TFimTarefa);
+var
+  R: TBytes;
+begin
+  if FOcupado then
+    Exit;
+  R := Copy(Registro);
+  if R = nil then
+    Anota(Format('Apagando o SOUND %d do rádio (%s)...', [Slot + 1, Nome]))
+  else
+    Anota(Format('Gravando o SOUND %d no rádio (%s)...', [Slot + 1, Nome]));
+  Tarefa(Esperar, Progresso,
+    procedure(C: TCaboBJ)
+    var
+      T: ITransporte;
+    begin
+      T := Abre;
+      C.Sessao(T,
+        procedure
+        begin
+          if R = nil then
+            ApagaSom(C, Slot)
+          else
+            SomRoger.GravaSom(C, Slot, R);   // a da unit (este método tem o mesmo nome)
+        end);
+    end,
+    function(Ok: Boolean; Msg: string): string
+    var
+      Cab: TBytes;
+    begin
+      if not Ok then
+        Exit('O SOUND não foi para o rádio: ' + Msg);
+      // o começo do slot, como ele ficou no rádio
+      SetLength(Cab, BLOCO);
+      FillChar(Cab[0], BLOCO, $FF);
+      if R <> nil then
+        Move(R[0], Cab[0], Min(BLOCO, Length(R)));
+      if CabecalhosSom = nil then
+        SetLength(CabecalhosSom, SONS);
+      CabecalhosSom[Slot] := Cab;
+      if R = nil then
+        Result := Format('SOUND %d apagado do rádio.', [Slot + 1])
+      else
+        Result := Format('SOUND %d gravado e conferido. Para o rádio tocá-lo, escolha SOUND %0:d no ROGER.', [Slot + 1]);
     end, Fim);
 end;
 
@@ -344,6 +402,8 @@ begin
     Quando := Now;
   Result := TPath.Combine(PastaDosBackups, 'BJ8300-' + FormatDateTime('yyyymmdd-hhnnss', Quando) + EXTENSAO);
   FMemoria.Salva(Result);
+  // como no Tempra Link do PC (02/12): ficam os 30 mais novos; aqui o guardado pelo botão também conta
+  MantemOsPrimeiros(BackupsAutomaticos(PastaDosBackups, 'BJ8300-', EXTENSAO), BACKUPS_MANTIDOS);
 end;
 
 end.
