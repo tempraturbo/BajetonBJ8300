@@ -9,9 +9,9 @@
 ## 📻 How to use CHIRP with this firmware
 
 > [!CAUTION]
-> **With V4.5T, use only the `bj8300_v4.5TEMPRA.py` module from this release.** It replaces the
+> **With V4.6T, use only the `bj8300_v4.6TEMPRA.py` module from this release.** It replaces the
 > earlier ones (from `bj8300_v1.0TEMPRA.py` to `bj8300_v4.2TEMPRA.py`). The model in CHIRP is now
-> **Bajeton → `BJ8300_v4.5TEMPRA`** (up to V2.8T it was under Baojie), and a `.img` image saved with an
+> **Bajeton → `BJ8300_v4.6TEMPRA`** (up to V2.8T it was under Baojie), and a `.img` image saved with an
 > older module opens in it as usual. The earlier releases have their own module in each release.
 >
 > - **Do not use CHIRP's stock models** that serve the stock BJ-8300 (**Bajeton BJ7800** and
@@ -22,8 +22,8 @@
 > - **Do not use older versions of this module**: they do not know the new options, and a channel
 >   with a new scramble frequency shows up as invalid.
 > - The other way round holds too: the module **refuses** to write to a radio with the stock
->   firmware. And, like Tempra Link, it reads the firmware version and only works with V4.5T, V4.4T, V4.3T and V4.2T: on a
->   radio with V3.7T or an earlier one, use the module from its release, or flash V4.5T.
+>   firmware. And, like Tempra Link, it reads the firmware version and only works with V4.6T, V4.5T, V4.4T, V4.3T and V4.2T: on
+>   a radio with V3.7T or an earlier one, use the module from its release, or flash V4.6T.
 
 **1. Install the latest CHIRP.** Download **CHIRP-next** from
 [chirpmyradio.com](https://chirpmyradio.com/projects/chirp/wiki/Download). The module uses the
@@ -36,7 +36,7 @@ CHIRP**. The mode stays on from then on.
 
 **3. Load the module (every time you open CHIRP).** Menu **File** → **Load Module...** (it only
 shows up in developer mode). CHIRP warns that loading a module is dangerous: click **Yes** and pick
-`bj8300_v4.5TEMPRA.py`. The window turns **red** and the title shows `CHIRP **Module Loaded**`:
+`bj8300_v4.6TEMPRA.py`. The window turns **red** and the title shows `CHIRP **Module Loaded**`:
 that is the sign the module is loaded. Closing CHIRP unloads it, so next time it has to be loaded
 again.
 
@@ -47,13 +47,13 @@ again.
 |---|---|
 | **Port** | the cable's COM port |
 | **Vendor** | **Bajeton** |
-| **Model** | **BJ8300_v4.5TEMPRA** (not BJ7800, the stock model) |
+| **Model** | **BJ8300_v4.6TEMPRA** (not BJ7800, the stock model) |
 
 CHIRP shows the *"Experimental driver"* notice, with the module's instructions: click **Yes**, then
 **OK** to read.
 
 > [!NOTE]
-> If `BJ8300_v4.5TEMPRA` is not listed under **Bajeton**, the module is not loaded: go back to step 3.
+> If `BJ8300_v4.6TEMPRA` is not listed under **Bajeton**, the module is not loaded: go back to step 3.
 
 **5. Edit.** On the right you get the list of the radio's parts:
 
@@ -61,18 +61,18 @@ CHIRP shows the *"Experimental driver"* notice, with the module's instructions: 
   properties are here.
 - **Banks (VHF/UHF):** one column per bank; tick which banks each channel is in. To rename a
   bank, **double-click its column header**.
-- **Settings:** the radio settings, with the 11-option roger (6 up to V4.5T) and, in **BJ8300_v4.5TEMPRA Specific**,
+- **Settings:** the radio settings, with the 11-option roger (6 up to V4.5T) and, in **BJ8300_v4.6TEMPRA Specific**,
   right after Noise reduction, **Expander**, **Noise gate**, **De-emphasis**, **EQ bass (RX)** and **EQ treble
   (RX)**, **Mic Gain** (with DEFAULT, in the radio's order), **Compressor**, **Mic AGC**, **EQ bass (TX)** and **EQ treble (TX)**,
   **Crystal fine** (in Hz, at 435.5 MHz), **Brightness**, **Light PWM** and **Modem gain**, plus **PF3 Key (Long Press)**, right after PF3, and
   **Scan threshold**, right after Scan Resume Method.
 - **Settings → APRS (SMS) and Settings → Morse:** the APRS callsign, SSID, PATH, destination, message and DECODE, and the
   Morse message, speed and tone. Both messages are the last one sent, which the `#` boxes open with. Writing APRS and Morse needs V3.0T, and the EQ, V3.1T.
-- **Settings → SQL and scan** (after V4.5T, not released yet): MODE, SNR LEVEL, VOICE LEVEL and HANG TIME from the SQL
+- **Settings → SQL and scan** (since V4.6T): MODE, SNR LEVEL, VOICE LEVEL and HANG TIME from the SQL
   folder, and RESUME TIME, SCAN LAMP and STOP BEEP from SCAN. NORMAL LEVEL and TAIL CUT stay in Basic, as the stock
   squelch and STE. An older firmware refuses to keep them, and CHIRP warns. Since v197, SNR LEVEL
   and VOICE LEVEL show the SIGNAL INFO numbers (25% to 70% and 25 to 70 dB).
-- **QUICK ACCESS** (after V4.5T, not released yet): the 5 slots, **Quick access 1** to **5**, right after PF3 LONG,
+- **QUICK ACCESS** (since V4.6T): the 5 slots, **Quick access 1** to **5**, right after PF3 LONG,
   and the **Quick Access** option in PF2, PF2 LONG, PF3 and PF3 LONG. The radio swaps two slots when one gets what the
   other had; in CHIRP a choice may repeat, and the list then shows it twice.
 - **The side keys** (since v200): **PF2 Key**, **PF3 Key** and both **Long Press** with the same 10 functions, and
@@ -105,7 +105,7 @@ Keep a copy of the first download (**File** → **Save**) before changing anythi
 
 ## How the CHIRP driver works
 
-The file is [chirp/bj8300_v4.5TEMPRA.py](../../chirp/bj8300_v4.5TEMPRA.py). The name is deliberate: it
+The file is [chirp/bj8300_v4.6TEMPRA.py](../../chirp/bj8300_v4.6TEMPRA.py). The name is deliberate: it
 only works with **this** firmware, so nobody with a stock BJ-8300 uses it by mistake. It derives
 from CHIRP's `radtel_rt900.py`, which already handles this radio as part of the RT-920/BJ7800
 family, and adds:
@@ -115,7 +115,7 @@ family, and adds:
 - Download and upload of the banks area through the extended command, together with the channels
   and **in a single session** (the firmware answers the closing `E` with an ACK and only closes the
   session afterwards); on upload, only the sectors that changed.
-- The roger with the radio's eleven options (CUSTOM 1 to 3 and SOUND 1 to 3 after V4.5T; only Tempra Link writes the
+- The roger with the radio's eleven options (CUSTOM 1 to 3 and SOUND 1 to 3 since V4.6T; only Tempra Link writes the
   notes and the sounds) and the scramble with its nine, writing the same values
   the radio's menu writes.
 - WATCH, CH-C, SHOW C and VFO C, written to the WATCH record (`0xD2000`) and to C's VFO sector

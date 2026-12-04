@@ -5,6 +5,36 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## V4.6T — Dec 4 — TOOLS, SSTV, QUICK ACCESS, the SQL folder, ROGER with sounds and Tempra Link 1.6
+
+v204, which the owner tested and approved, becomes **V4.6T**: the same code (`VERSION` and the cable already answered
+`V4.6T` since v187). The release brings everything from v187 to v204: the **TOOLS** folder (SSTV through the
+microphone, SIGNAL INFO with TRACK and SET SQL, WATERFALL, SPECTRUM, NOAA, RADIO and FLASHLIGHT), **QUICK ACCESS**,
+the **SQL** folder (the squelch by SNR or by voice, HANG TIME), the scan times, **ROGER** with three melodies and three
+MP3 or WAV sounds, the side keys with every function and **PTTB and PTTC**, **MULTI WATCH**, TX SIDE with the watch
+off, **RX WAKE**, the logo over the cable and **SYSTEM > MEMORY**. The firmware:
+`firmware/releases/BJ8300_BANK_v4.6T.anc`, sha256 `09ffc0f069b5c809abdec76dbff64672d6a2f103b18c3d5b6672ac7bc3c25b00`.
+
+- **Tempra Link 1.6:** goes out in the release as `TempraLink-BJ8300_v1.6.exe` (sha256 `b388548ee0c0821c7cb8cef425d78d14c38b8bcc88cfe1a77c57a084b00b580f`), with the `FAIXA` from
+  V3.8T to V4.6T. The V4.6T `.anc` is bigger (it carries the TEMPRA file), and Tempra Link 1.5 does not accept it:
+  coming from V4.5T, flash V4.6T the first time with 1.6 (recommended; 1.5 finds it on GitHub and updates itself) or
+  with BinTalk. The README, the flashing page and the release notes say so prominently.
+- **CHIRP driver:** the module becomes `bj8300_v4.6TEMPRA.py` (model `BJ8300_v4.6TEMPRA`), with V4.5T's in
+  `MODEL_COMPAT`.
+- **The documentation:** the README and the wiki move to V4.6T and Tempra Link 1.6. The README gets two rows of screens
+  (SSTV, SIGNAL INFO, WATERFALL, QUICK ACCESS, TOOLS and the side keys), and the radio features page the table of the
+  19 folders, the new rows of what changed and four new screens (`tela-signal-info.png`, `tela-waterfall.png`,
+  `tela-sstv.png` and `tela-memory.png`, from preview scenes 64, 65, 63b and 48b). The Tempra Link manual photos were
+  retaken with V4.6T and Tempra Link 1.6, in Portuguese and in English.
+- **The licence:** our own part moves from 0BSD to **MIT**. It is still free to use, copy, modify and distribute, and
+  whoever redistributes it keeps the copyright notice, which credits the project. The repository gets
+  `.github/FUNDING.yml`, with the project's PayPal on the Sponsor button.
+
+Tested on the PC: the build ("all good"), the firmware tests, the CHIRP driver's and Tempra Link's, with the layout one
+at the five scales. On the radio, the owner tested v204. Published in the
+[V4.6T GitHub release](https://github.com/tempraturbo/BajetonBJ8300/releases/tag/v4.6T), with Tempra Link, the CHIRP
+module, the flasher and the cable driver.
+
 ## v204 — Dec 4 — RX WAKE (V4.6T, in testing)
 
 The owner asked for a new item in the WATCH folder, **RX WAKE**:

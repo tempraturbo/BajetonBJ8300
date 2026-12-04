@@ -83,31 +83,31 @@ variável `JL_TOOLCHAIN` para ela.
 **Orçamento de espaço:** desde a v187 o código novo mora principalmente no **arquivo TEMPRA**, que o montador põe na
 corrente de arquivos da área do app (a seção 51 da [engenharia reversa](../engenharia-reversa.md)). Ele tem o menor
 número de setores de 4 KB em que o código cabe, até 53 (212 KB), e começa no mesmo endereço nas 6 imagens,
-`0x01E95C28`. A v187 usa 2 setores, com 8132 bytes, contando a tabela do menu, que tem 128 vagas.
+`0x01E95C28`. A V4.6T usa 6 setores, com 23827 bytes, contando a tabela do menu, que tem 128 vagas.
 
 O resto continua onde estava, dentro do `app.bin`:
 
 - **o lugar dos decodificadores G.729 e MP3**, com as telas B, o WATCH, o TRIPLE, o menu em pastas e o APRS (38884
-  bytes, dos quais a v187 usa 36136);
-- **os caminhos das vozes**, só com o que o nosso código chama (2944 bytes, dos quais a v187 usa 2944);
-- **a tabela de menu de fábrica**, morta desde a v43 (1512 bytes, dos quais a v187 usa 1510);
-- **a parte morta da tabela de caminhos** (`.sons`; 472 bytes, dos quais a v187 usa 468);
-- **os nomes de item de fábrica sem ponteiro** (`.mortos1` a `.mortos10`), em 10 pedaços (422 bytes, dos quais a v187
+  bytes, dos quais a V4.6T usa 37920);
+- **os caminhos das vozes**, só com o que o nosso código chama (2944 bytes, dos quais a V4.6T usa 2944);
+- **a tabela de menu de fábrica**, morta desde a v43 (1512 bytes, dos quais a V4.6T usa 1510);
+- **a parte morta da tabela de caminhos** (`.sons`; 472 bytes, dos quais a V4.6T usa 468);
+- **os nomes de item de fábrica sem ponteiro** (`.mortos1` a `.mortos10`), em 10 pedaços (422 bytes, dos quais a V4.6T
   usa 412);
 - **trechos de fábrica mortos** (`.mortos11` a `.mortos20`), com as rotinas do Morse e do APRS levadas para lá na v156
-  (1004 bytes, dos quais a v187 usa 990);
+  (1004 bytes, dos quais a V4.6T usa 990);
 - **as rotinas de fábrica dos itens que saíram do menu** (`.mortos21` a `.mortos30`), sem chamador desde a v43 (782
-  bytes, dos quais a v187 usa 771);
+  bytes, dos quais a V4.6T usa 767);
 - **as rotinas de fábrica do desenho do rádio e do item de memória dele, e as tabelas do menu do rádio**
   (`.mortos31` a `.mortos38`), trocadas pela tela nova e pelo CH MEMORY do rádio desde a v173 (1842 bytes, dos quais
-  a v187 usa 1778);
+  a V4.6T usa 1778);
 - **a rotina de fábrica do tom achado do scan QT** (`.mortos39`), trocada pela tela nova na V4.5T (228 bytes, dos
-  quais a v187 usa 222).
+  quais a V4.6T usa 222).
 
 Até a v186 o código ficava também no fim da imagem (3260 bytes, depois do `eq_cfg_hw.bin`), e o do espectro nos
 arquivos de voz C0 e C1 (1066 bytes). Os dois foram para o TEMPRA, e as vozes voltaram a ser as de fábrica. A tabela
 do menu morou no lugar do G.729 e do MP3 da v43 à v186, num vetor de 98 vagas, todas ocupadas. Desde a v187 ela está
-no TEMPRA, com 128, e a v187 usa 99: as 17 pastas e os 82 itens. O SYSTEM > MEMORY mostra no rádio quanto espaço de
+no TEMPRA, com 128, e a V4.6T usa 117: as 19 pastas e os 98 itens. O SYSTEM > MEMORY mostra no rádio quanto espaço de
 código sobra. [docs/engenharia-reversa.md](../engenharia-reversa.md) explica como medir, onde já foi economizado e
 por que esses lugares são seguros.
 
@@ -144,7 +144,7 @@ firmware/
   original/     BJ8300_V0.12.anc — firmware de fábrica
   releases/     .anc prontos para gravar
   build.sh      compila, monta e confere
-chirp/          driver do CHIRP (bj8300_v4.5TEMPRA.py)
+chirp/          driver do CHIRP (bj8300_v4.6TEMPRA.py)
 tools/
   jl-toolchain-2.5.3/  o compilador da JieLi (os 5 executáveis que o build usa)
   anc-bootloader/  gravador BinTe ANC Bootloader (BinTalk V1.1)

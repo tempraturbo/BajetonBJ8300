@@ -6,12 +6,12 @@
 
 [🏠 Página inicial](../../README.md)
 
-A documentação completa do firmware TEMPRA V4.5T e do Tempra Link. Para começar rápido, a
+A documentação completa do firmware TEMPRA V4.6T e do Tempra Link. Para começar rápido, a
 [página inicial](../../README.md) tem o resumo e os dois caminhos para gravar.
 
 | | |
 |---|---|
-| 📻 **[Funções do rádio](radio.md)** | o menu em 17 pastas, o TRIPLE, o APRS, o Morse, os bancos, a tela nova e tudo o que mudou da V0.12 |
+| 📻 **[Funções do rádio](radio.md)** | o menu em 19 pastas, o TRIPLE, o APRS, o Morse, os bancos, a tela nova e tudo o que mudou da V0.12 |
 | 💻 **[Tempra Link](tempra-link.md)** | o manual, página por página, com as telas |
 | 📥 **[Gravar o firmware](gravar.md)** | os dois caminhos, o driver do cabo, os erros e a volta ao de fábrica |
 | 🔌 **[CHIRP](chirp.md)** | o módulo, os bancos no CHIRP e como o driver funciona |

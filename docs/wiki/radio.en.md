@@ -8,13 +8,13 @@
 
 ## 📁 A new menu: everything in folders
 
-The stock menu is a queue of more than 50 items. Since V2.7T they sit in folders by topic (**17 in V4.5T**), in
+The stock menu is a queue of more than 50 items. Since V2.7T they sit in folders by topic (**19 in V4.6T**), in
 alphabetical order, in a window that shows what is inside each one before you open it.
 
 | | | |
 |:---:|:---:|:---:|
 | <img src="../imagens/tela-menu-pastas.png" alt="The menu folders" width="260"> | <img src="../imagens/tela-menu-itens.png" alt="A folder's items, with the value and scrolling" width="260"> | <img src="../imagens/tela-menu-radio.png" alt="The radio menu in the same window" width="260"> |
-| **The folders:** ▲▼ pick one, its items show below, and the dots show which of the 17 is picked | **Inside a folder:** the item under the cursor in a card and its value below, in green; when the list does not fit, the arrows and the bar show there is more | **The radio menu** (FM, AM and SSB) in the same window, in two folders: the band's settings and CH MEMORY ([see below](#-the-am-fm-and-ssb-radio-in-v42t)) |
+| **The folders:** ▲▼ pick one, its items show below, and the dots show which of the 19 is picked | **Inside a folder:** the item under the cursor in a card and its value below, in green; when the list does not fit, the arrows and the bar show there is more | **The radio menu** (FM, AM and SSB) in the same window, in two folders: the band's settings and CH MEMORY ([see below](#-the-am-fm-and-ssb-radio-in-v42t)) |
 
 - **OK** opens the folder and, inside it, **OK** opens the item straight away to change its value,
   with no second OK. Saving or cancelling takes you back to the folder, on the same item. **EXIT**
@@ -23,7 +23,7 @@ alphabetical order, in a window that shows what is inside each one before you op
 - **Typing a number** jumps straight there: `3` picks folder 3 and, inside it, `2` goes to item `3-2`.
 - **ACTIVE** and **CHANNELS**, in the BANKS folder, are multi-select: each OK saves at once and the list
   stays, and EXIT goes back.
-- **VERSION** opens read-only, and EXIT leaves it, like **MEMORY** (after V4.5T, not released yet), which shows the
+- **VERSION** opens read-only, and EXIT leaves it, like **MEMORY** (since V4.6T), which shows the
   size of the flash and the code room left, the data chip and the RAM.
 - **The menu lettering** is a little bigger and more spaced out, and the menu reopens on the last folder
   used.
@@ -31,24 +31,28 @@ alphabetical order, in a window that shows what is inside each one before you op
 | Folder | Items |
 |---|---|
 | 1 APRS (SMS) | CALLSIGN, DECODE, MESSAGES, PATH, SSID, TO |
-| 2 AUDIO | DE-EMPHASIS, EQ BASS, EQ TREBLE, EXPANDER, NOISE GATE, SQUELCH, TAIL CUT |
+| 2 AUDIO | DE-EMPHASIS, EQ BASS, EQ TREBLE, EXPANDER, NOISE GATE |
 | 3 BANKS | ACTIVE, CHANNELS, NAME |
 | 4 CALIBRATION | CRYSTAL FINE, LIGHT PWM, MODEM GAIN, RX GAIN |
 | 5 CH MEMORY | CH NAME, DELETE, SAVE |
 | 6 CHANNEL | BANDWIDTH, BUSY LOCK, ENCRYPT, RX MODULATION, SCRAMBLE, STEP, TX POWER |
 | 7 DISPLAY | BACKLIGHT TIME, BRIGHTNESS, MENU EXIT TIME, POWER-ON MSG, SHOW A, SHOW B, SHOW C |
 | 8 DTMF | DTMF CODE, DTMF DELAY, DTMF GROUP, DTMF SIDETONE |
-| 9 KEYS | AUTOLOCK, KEY BEEP, PF2, PF2 LONG, PF3, PF3 LONG |
+| 9 KEYS | AUTOLOCK, KEY BEEP, PF2, PF2 LONG, PF3, PF3 LONG, QUICK ACCESS |
 | 10 MIC | COMPRESSOR, EQ BASS, EQ TREBLE, MIC AGC, MIC GAIN, NOISE REDUCTION |
 | 11 MORSE | MESSAGES, SPEED, TONE |
 | 12 REPEATER | OFFSET, RPT TAIL CUT, RPT TAIL DELAY, TONE BURST, TX SHIFT |
-| 13 SCAN | SCAN ADD, SCAN RESUME, THRESHOLD |
-| 14 SYSTEM | ALARM MODE, BATTERY SAVE, BLUETOOTH, CABLE SPEED, MEMORY (after V4.5T, not released yet), RESET, VERSION |
-| 15 TONES | RX CTCSS, RX DCS, TX CTCSS, TX DCS |
-| 16 TX | ROGER, TX TIMEOUT, VOX, VOX DELAY |
-| 17 WATCH | MULTI WATCH, RX WAKE, TX SIDE, WATCH |
+| 13 SCAN | RESUME TIME, SCAN ADD, SCAN LAMP, SCAN RESUME, STOP BEEP, THRESHOLD |
+| 14 SQL | HANG TIME, MODE, NORMAL LEVEL, SNR LEVEL, TAIL CUT, VOICE LEVEL |
+| 15 SYSTEM | ALARM MODE, BATTERY SAVE, BLUETOOTH, CABLE SPEED, MEMORY, RESET, VERSION |
+| 16 TONES | RX CTCSS, RX DCS, TX CTCSS, TX DCS |
+| 17 TOOLS | FLASHLIGHT, NOAA, RADIO, SIGNAL INFO, SPECTRUM, SSTV, WATERFALL |
+| 18 TX | ROGER, TX TIMEOUT, VOX, VOX DELAY |
+| 19 WATCH | MULTI WATCH, RX WAKE, TX SIDE, WATCH |
 
-**After V4.5T (not released yet), there are 19 folders**, and the numbers of the ones after SCAN change:
+### 🆕 What V4.6T brought to the menu
+
+V4.5T had 17 folders. V4.6T has 19, and the numbers of the ones after SCAN changed:
 
 - **SQL**, new: HANG TIME, MODE, NORMAL LEVEL, SNR LEVEL, TAIL CUT, VOICE LEVEL. SNR LEVEL (25% to 70%) and VOICE
   LEVEL (25 to 70 dB) use the SIGNAL INFO numbers.
@@ -93,13 +97,15 @@ alphabetical order, in a window that shows what is inside each one before you op
 |:---:|:---:|:---:|
 | <img src="../imagens/tela-quick-access.png" alt="The QUICK ACCESS list" width="260"> | <img src="../imagens/tela-tools.png" alt="The TOOLS folder" width="260"> | <img src="../imagens/tela-menu-pf2.png" alt="PF2 on QUICK ACCESS" width="260"> |
 | **The QUICK ACCESS list**, opened by holding `0`: the chosen folders and screens, each with its icon | **The TOOLS folder**, with FLASHLIGHT, NOAA and RADIO (v199), which only the side keys did | **PF2** with the new functions: MONITOR, FLASHLIGHT and QUICK ACCESS, on every side key (v200) |
+| <img src="../imagens/tela-signal-info.png" alt="SIGNAL INFO" width="260"> | <img src="../imagens/tela-waterfall.png" alt="WATERFALL" width="260"> | <img src="../imagens/tela-sstv.png" alt="SSTV" width="260"> |
+| **SIGNAL INFO:** the strength in dBm and in S, SNR, the transmitter's offset (OFFSET), the tone and the neighbours; `*` turns TRACK on, and `#` is SET SQL | **WATERFALL:** the waterfall around the centre, with the step and FM or AM in the title; `#` freezes it | **SSTV:** the sound played next to the microphone, with the last picture's mode and the microphone level below |
 
 ### 🆕 What V3.0T brought to the menu
 
 | | | |
 |:---:|:---:|:---:|
 | <img src="../imagens/tela-audio.png" alt="The AUDIO folder" width="260"> | <img src="../imagens/tela-eq.png" alt="EQ BASS open" width="260"> | <img src="../imagens/tela-aprs.png" alt="The APRS (SMS) folder" width="260"> |
-| **The AUDIO folder:** the receive EQ, EXPANDER, NOISE GATE and DE-EMPHASIS (SQUELCH and TAIL CUT went to the SQL folder after V4.5T) | **EQ BASS open,** at +2 dB: bass from −3 to +4 dB; treble from −1 to +4 dB | **The APRS (SMS) folder** (since V3.2T; the name is from V3.6T): the callsign, DECODE, the MESSAGES screen, PATH, SSID and the destination (TO) |
+| **The AUDIO folder:** the receive EQ, EXPANDER, NOISE GATE and DE-EMPHASIS (SQUELCH and TAIL CUT went to the SQL folder in V4.6T) | **EQ BASS open,** at +2 dB: bass from −3 to +4 dB; treble from −1 to +4 dB | **The APRS (SMS) folder** (since V3.2T; the name is from V3.6T): the callsign, DECODE, the MESSAGES screen, PATH, SSID and the destination (TO) |
 
 - **EQ BASS and EQ TREBLE:** in AUDIO they shape what you hear, in MIC what you transmit. DEFAULT is the stock
   setting, which already cuts the receive bass by 1 dB and a little of the transmit treble.
@@ -249,13 +255,13 @@ this before.
 The images come from the PC preview ([firmware/previa/](../../firmware/previa/)), which runs the same
 drawing code that goes into the radio.
 
-## ✨ What changed from the stock V0.12 to V4.5T
+## ✨ What changed from the stock V0.12 to V4.6T
 
 ### 🆕 New features
 
 | Feature | &#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;Screen&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199; |
 |---|:---:|
-| 📁 **A menu in folders**<ul><li>The menu items sit in **17 folders** by topic, in alphabetical order, in an amber window.</li><li>The window shows each folder's items and, inside it, the value of the item under the cursor, scrolling when the list does not fit.</li><li>**OK** on an item opens it for editing straight away, and saving or cancelling goes back to the folder.</li><li>The radio menu (FM/AM/SSB) uses the same window, in two folders ([see above](#-the-am-fm-and-ssb-radio-in-v42t)).</li></ul> | <img src="../imagens/tela-menu-pastas.png" alt="Folder menu" width="300"> |
+| 📁 **A menu in folders**<ul><li>The menu items sit in **19 folders** by topic, in alphabetical order, in an amber window.</li><li>The window shows each folder's items and, inside it, the value of the item under the cursor, scrolling when the list does not fit.</li><li>**OK** on an item opens it for editing straight away, and saving or cancelling goes back to the folder.</li><li>The radio menu (FM/AM/SSB) uses the same window, in two folders ([see above](#-the-am-fm-and-ssb-radio-in-v42t)).</li></ul> | <img src="../imagens/tela-menu-pastas.png" alt="Folder menu" width="300"> |
 | 📨 **APRS**<ul><li>New **APRS (SMS)** folder: CALLSIGN, SSID, PATH (WIDE1-1, WIDE1-1,WIDE2-1 or none), TO, DECODE and the **MESSAGES** screen, where messages come in and go out from ([see above](#-the-aprs-messages-screen-in-v32t)).</li><li>**Sending:** **#** opens the message box (up to 37 characters), with the last one, and OK sends it to TO (empty, a status) in AX.25. **Holding #** opens the TO box. After sending, the screen comes back by itself.</li><li>With no **CALLSIGN** saved, **#** asks for the callsign first, and nothing goes on air without a packet.</li><li>The 1200 bps AFSK is generated in the radio and fed into the microphone input, like a sound-card TNC: APRSdroid and TNCs read it.</li><li>**FILTER:** the screen opens with FM, the wide filter, no scramble or compressor, bass at −3 dB, treble at +4 dB and SAVE off. Key 0 turns it off to compare, and everything goes back to the menu's settings on leaving.</li><li>**Receiving:** the message, position, weather, objects and Mic-E decoded (or as they came, with DECODE OFF), the ack of what arrives for your callsign, a history and the count of syncs (P).</li><li>Receiving uses the radio chip's modem, which only gets a packet that arrives without errors: it catches fewer than a TNC.</li></ul> | <img src="../imagens/tela-aprs-caixa-mensagem.png" alt="The MESSAGES screen with the message box" width="300"> |
 | 📻 **Morse**<ul><li>New **MORSE** folder: **MESSAGES**, SPEED (5 to 40 wpm) and TONE (400 to 1200 Hz).</li><li>It goes out in FM through the tone generator, like the roger; PTT or any key stops it.</li><li>The message text editor goes up to 37 characters, on two lines when one is not enough.</li></ul> | <img src="../imagens/tela-morse.png" alt="MORSE SPEED" width="300"> |
 | 📻 **Morse MESSAGES screen**<ul><li>**MESSAGES** reads incoming Morse, word by word, and keeps the messages, like the APRS one ([see above](#-the-morse-messages-screen-in-v37t)).</li><li>**#** opens the message box, with the last text, and the first key replaces it all, as in the APRS box.</li><li>Sending takes 0.5 s of silent carrier, so the receiver's squelch opens, with KA at the start and AR at the end. While it is on the air, the screen shows only **SENDING**, for Morse and APRS.</li><li>Both MESSAGES screens stay silent, with or without a signal; with SQUELCH OFF, you hear everything.</li><li>On the air it reads up to 15 wpm, and the best tone is 700 Hz.</li></ul> | <img src="../imagens/tela-morse-messages.png" alt="MORSE MESSAGES" width="300"> |
@@ -290,6 +296,15 @@ drawing code that goes into the radio.
 | <a id="roger-custom"></a>🎵 **ROGER CUSTOM**<ul><li>`ROGER` gets **CUSTOM**: up to 32 notes, 300 to 3000 Hz, up to 3 s, composed in the Tempra Link (the piano, the timeline and MIDI and sound import).</li><li>The notes go to the radio through Tempra Link; CHIRP only picks CUSTOM.</li><li>Like the Baofeng UV-17L's.</li></ul> | <img src="../imagens/tela-roger-custom.png" alt="ROGER CUSTOM" width="300"> |
 | 🔎 **Faster scan and THRESHOLD**<ul><li>The scan (SCAN, on channels and on the VFO) goes from 3 to 5 channels a second to **one channel every 60 ms**, like the Baofeng UV-17L's, and stops on the signal with the same stock confirmations.</li><li>While scanning channels, the number follows the visited channel, and short `*` also stops the scan, like short `#`.</li><li>**THRESHOLD** in the SCAN folder, **S1 to S9**: while scanning, a channel that opens the squelch below the chosen S is skipped. S1 is as stock.</li></ul> | <img src="../imagens/tela-threshold.png" alt="THRESHOLD" width="300"> |
 | 🔎 **The tone found by QT scan** (since V4.5T)<ul><li>Once the tone is found, QT scan (EXIT held) shows it in the state card, in amber, in the new screen's style: `136.5` for CTCSS, `D023N` for DCS.</li><li>A DCS not in the table shows in hexadecimal, and `NONE` when there is no tone.</li><li>Up to V4.4T, the tone came out in white where the old screen's state was, and the bottom half of `SCANNING` was left behind.</li></ul> | <img src="../imagens/tela-scanqt-tom.png" alt="The tone 136.5 found by QT scan" width="300"> |
+| 🧰 **The TOOLS folder** (since V4.6T)<ul><li>The tools in one place: **FLASHLIGHT**, **NOAA**, **RADIO**, **SIGNAL INFO**, **SPECTRUM**, **SSTV** and **WATERFALL**.</li><li>OK goes straight to the function, without passing through the groups or the watch screen.</li><li>SPECTRUM, NOAA, RADIO and the flashlight used to open only from a side key.</li></ul> | <img src="../imagens/tela-tools.png" alt="The TOOLS folder" width="300"> |
+| 📶 **SIGNAL INFO and TRACK** (since V4.6T)<ul><li>RSSI in dBm and in S, SNR, the transmitter's offset from the AFC (OFFSET), the audio tone, the audio level, the adjacent channels, the noise and the glitches.</li><li>**OK** freezes it; **`*`** turns on **TRACK**, which retunes RX until the offset is gone (an off-frequency transmitter, or a satellite's Doppler, up to ±15 kHz), without changing the channel or TX.</li><li>**`#` (SET SQL)** sets THRESHOLD, SNR LEVEL and VOICE LEVEL one step below the signal on the screen.</li></ul> | <img src="../imagens/tela-signal-info.png" alt="SIGNAL INFO" width="300"> |
+| 🌊 **WATERFALL** (since V4.6T)<ul><li>The waterfall around the frequency, coloured by strength, with the centre in large type and the start and end of the window on the sides.</li><li>**OK** changes the step (6.25 to 25 kHz), **`*`** FM and AM, the digits type the centre and **`#`** freezes it.</li><li>The step and FM or AM are kept for next time.</li></ul> | <img src="../imagens/tela-waterfall.png" alt="WATERFALL" width="300"> |
+| 🖼️ **SSTV through the microphone** (since V4.6T)<ul><li>Decodes SSTV pictures played next to the radio (by a phone or another radio), through the microphone: 13 modes, Martin, Scottie, Robot 36 and PD.</li><li>The sound the radio receives does not reach the decoder (a limit of the board), so it comes from outside; **`#`** opens the help.</li></ul> | <img src="../imagens/tela-sstv.png" alt="SSTV" width="300"> |
+| ⚡ **QUICK ACCESS** (since V4.6T)<ul><li>Up to 5 menu folders or TOOLS screens, in the order picked in **KEYS > QUICK ACCESS**.</li><li>It opens by holding **`0`** or from a side key set to QUICK ACCESS; EXIT in a folder it opened goes back to the list, and without a key it closes at MENU EXIT TIME.</li><li>Each folder got an icon, in its title and in the list.</li></ul> | <img src="../imagens/tela-quick-access.png" alt="QUICK ACCESS" width="300"> |
+| 🔇 **The SQL and SCAN folders** (since V4.6T)<ul><li>**MODE** picks the squelch: **NORMAL** (the stock one), **SNR** (by the chip's signal-to-noise ratio) or **VOICE** (only opens on speech).</li><li>**SNR LEVEL** and **VOICE LEVEL** use the SIGNAL INFO numbers; **HANG TIME** keeps the audio open 0.5 to 3 s after the signal; NORMAL LEVEL (the SQUELCH) and TAIL CUT came from AUDIO.</li><li>In SCAN: **RESUME TIME** (1 to 15 s), **SCAN LAMP** and the stop **STOP BEEP**.</li></ul> |  |
+| 🔊 **ROGER with melodies and sounds** (since V4.6T)<ul><li>ROGER gets **CUSTOM 1 to 3**, three melodies composed in Tempra Link, and **SOUND 1 to 3**, up to 3 s of an **MP3 or WAV** that Tempra Link converts and writes.</li><li>The sound plays at the end of TX, and pressing PTT again cuts it.</li></ul> | <img src="../imagens/tela-roger.png" alt="ROGER" width="300"> |
+| 🎛️ **Side keys with every function, PTTB and PTTC** (since V4.6T)<ul><li>PF2, PF2 LONG, PF3 and PF3 LONG have the same 10 functions: RADIO, TX POWER, SCAN, SEARCH, NOAA, SOS, SPECTRUM, MONITOR, FLASHLIGHT and QUICK ACCESS.</li><li>**PTTB** (on PF2 LONG) and **PTTC** (on PF3 LONG) transmit on watch B or C while the key is held; a quick press does the short function.</li></ul> | <img src="../imagens/tela-menu-pf2.png" alt="PF2" width="300"> |
+| 💾 **SYSTEM > MEMORY and the logo over the cable** (since V4.6T)<ul><li>MEMORY shows the size of the flash and the code room left, the data chip and its free space, and the RAM.</li><li>The boot logo is now written over the cable: Tempra Link writes it and checks by reading it back.</li><li>The new code lives in a file of its own in the flash, with room to grow up to 212 KB.</li></ul> | <img src="../imagens/tela-memory.png" alt="SYSTEM > MEMORY" width="300"> |
 | 🕹️ **Remote control**<ul><li>Over the cable, Tempra Link shows the radio's screen live, drawn on the PC with the same code as the firmware's screen, and sends the keys, with the long press, and PTT.</li><li>Over Bluetooth, the same, with a slower screen, paused while PTT is held. The screen over Bluetooth came in V4.3T: up to V4.2T, the radio lost the end of each one.</li><li>The radio's screen can stay off with the remote on, to save the battery; a key on the radio turns it on.</li><li>If the PC stops sending for 1 s, the radio releases the key and PTT by itself ([the manual](tempra-link.en.md#10-remote-control)).</li></ul> | <img src="../imagens/tempralink-remoto-en.png" alt="The remote control in Tempra Link" width="300"> |
 | 💻 **Tempra Link**<ul><li>This firmware's Windows program, with nothing to install.</li><li>It reads, edits and writes the 960 channels, the 16 banks, the AM/FM/SSB radio memories, the menu settings, the texts, DTMF and ROGER CUSTOM, and keeps a backup of every reading.</li><li>It flashes the firmware over the cable, checking the file first, and downloads the right version from GitHub by itself.</li><li>[The manual, with the screens](tempra-link.en.md).</li></ul> | <img src="../imagens/tempralink-canais-en.png" alt="Tempra Link" width="300"> |
 | <a id="spectrum"></a>📊 **Spectrum**<ul><li>**320 and 640 points** on top of the stock 160, and a **10 kHz step**.</li><li>**Peak hold**: the bar goes up at once and comes down slowly.</li><li>The measured column in white, the running frequency at the top and each sweep's peak frequency in green, with the dBm.</li><li>The light stays on while it is on screen.</li></ul> | <img src="../imagens/tela-espectro.png" alt="Spectrum" width="300"> |
@@ -319,7 +334,12 @@ a font of its own:
 | **FM/AM/SSB radio** | A 9-step S meter, the band in a label, the **big frequency** with its unit, a card with the memory's number and name (with no name, `NO NAME`, instead of `Unknow`) or, in frequency mode, the `VFO` label and `FREQUENCY MODE`, and **STEP, BW, LNA and BFO in four cards**, the one being changed in amber. `SEEK...` and the start-up wait (`RADIO STARTING...`) are in the new theme too, and its menu is in two folders, in the menu window |
 | **Spectrum** | The running frequency in large type, points and step in labels, the **sweep peak in green** with the dBm, the graph in a gridded panel, the measured column in white, the **dashed amber threshold line** and the window's edges below |
 | **QT scan** (EXIT held) | The title, what it looks for (CTCSS / DCS) and the state: SCANNING in a green card, STOP in amber and, since V4.5T, the tone found in the same card, in amber (`136.5` for CTCSS, `D023N` for DCS) |
-| **Voltage** | At power-up (with the power-on message set to voltage) and holding `0` on the main screen, the voltage shows in a card, in volts. After V4.5T, holding `0` opens QUICK ACCESS, and the voltage stays in the top bar |
+| **SIGNAL INFO** (TOOLS) | The title and the squelch state, and a line per measure: RSSI in dBm and the S, SNR in a bar, OFFSET, TONE, AUDIO in a bar and in dB, the neighbours (DN and UP), NOISE and GLITCH; the footer with HOLD, TRACK and SET SQL |
+| **WATERFALL** (TOOLS) | The centre in large type with the start and end of the window, FM or AM and the step in the title, and the waterfall coloured by strength |
+| **SSTV** (TOOLS) | The state in the title, the last picture's mode, the incoming tone and the microphone level; the picture, scaled to the screen, shows as it comes in |
+| **QUICK ACCESS** (holding `0`) | The list of the up to 5 chosen folders and screens, each with its icon, in the amber folder window |
+| **MEMORY** (SYSTEM) | Three lines, like VERSION's: the flash and the code room left, the data chip and its free space, and the RAM |
+| **Voltage** | At power-up (with the power-on message set to voltage) and holding `0` on the main screen, the voltage shows in a card, in volts. Since V4.6T, holding `0` opens QUICK ACCESS, and the voltage stays in the top bar |
 
 ### ⚡ Improvements
 
@@ -330,16 +350,18 @@ a font of its own:
 | 🟩 **The side in focus stands out** | The active side sits in a green-bordered card, with the big frequency and the S-meter; the other one is compact |
 | 📻 **FM/AM/SSB radio** | Switching modulation became ~2.5 s faster, and the saved settings (step, bandwidth, LNA, BFO and the memories) are checked on entry and on each switch: a value outside the menu limits goes back to the default |
 | ↕️ **Menu arrows swapped** | The up arrow now moves up the list, instead of stepping the value |
-| 🔤 **English texts revised** | 25 strings fixed and made consistent (e.g. `VOICEPRI` → `ENCRYPT`), `TDR` became `TRIPLE WATCH`, because with TRIPLE the watch is triple (since v202, `MULTI WATCH`), and `TX-A/B` became `TX SIDE`. The `VERSION` menu shows `Firmware: V4.5T` |
+| 🔤 **English texts revised** | 25 strings fixed and made consistent (e.g. `VOICEPRI` → `ENCRYPT`), `TDR` became `TRIPLE WATCH`, because with TRIPLE the watch is triple (since v202, `MULTI WATCH`), and `TX-A/B` became `TX SIDE`. The `VERSION` menu shows `Firmware: V4.6T` |
 | 🏷️ **Clear menu names** | The short stock names became names that say what the item does, the same as the Baofeng UV-17L's: `SQL` is `SQUELCH`, `STE` is `TAIL CUT`, `BCL` is `BUSY LOCK`, `TXP` is `TX POWER`, `W/N` is `BANDWIDTH`, `TOT` is `TX TIMEOUT` and `MDF-A` is `SHOW A`, among others. The [folder table](#-a-new-menu-everything-in-folders) has them all, and [section 35](../reverse-engineering.md#35-the-menu-names-since-v141) lists each old name |
 | 📶 **Bluetooth during TX** | The stock firmware turns Bluetooth off on every PTT, and the phone lost the remote control. With a link open, it now stays on; with no link, it is as stock |
 | 📶 **Bluetooth name** | The radio shows up as **BJ8300-TEMPRA**, in place of the stock walkie-talkie, and Tempra Link on the PC and on the phone look only for that name (since V4.3T) |
 | 🔌 **The cable speed in the menu**<ul><li>In **SYSTEM > CABLE SPEED**, since V4.3T: **57600** (the default, the stock one), **115200** or **460800**.</li><li>Picking another one saves and restarts the radio; if the cable stops talking, go back to the last one that worked.</li><li>From V4.0T to V4.2T the cable always ran at 460800, and with some cables neither Tempra Link nor CHIRP could talk to the radio ([issues #1 and #3](https://github.com/tempraturbo/BajetonBJ8300/issues/1)).</li><li>Tempra Link and the CHIRP driver find the speed by themselves, and Tempra Link shows it in the corner of the window.</li></ul> | <img src="../imagens/tela-cable-speed.png" alt="SYSTEM > CABLE SPEED" width="300"> |
+| 👁️ **MULTI WATCH, TX SIDE and RX WAKE** (since V4.6T)<ul><li>TRIPLE WATCH became **MULTI WATCH**, because it turns the watch on in DUAL and in TRIPLE.</li><li>**TX SIDE** also works with the watch off, and the radio's PTT follows it with PTTB and PTTC on the side keys; a watch that does not exist stays on the side in focus.</li><li>**RX WAKE** on OFF: RX does not turn the screen on when it is off, only a key or PTT does.</li><li>On a channel with no TX, the TX side stays in view with the warning until PTT is released.</li></ul> | <img src="../imagens/tela-menu-txabc.png" alt="TX SIDE" width="300"> |
 
 ### 🐞 Fixes
 
-| V0.12 problem | In V4.5T |
+| V0.12 problem | In V4.6T |
 |---|---|
+| Opening the menu, the screen flashed black with a white line across before the menu | The menu shows straight away |
 | Menu settings only reached the chip when the menu closed: switched off with it open, whatever had changed was lost | Every OK saves right away |
 | The signal meter had 5 steps and was already full on a weak signal (between −117 and −96 dBm) | The S-meter, from the hiss (S1) to S9+60 |
 | With the menu open, while receiving, the side in focus showed on top of the window in the old layout (and C came out as B) | It no longer does; the top bar shows who is receiving |

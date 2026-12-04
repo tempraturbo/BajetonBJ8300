@@ -33,14 +33,14 @@ ao vivo no PC, e **grava o próprio firmware**. É um `.exe` só, sem instalar n
 
 ## 1. Antes de começar
 
-- **O firmware do rádio.** O Tempra Link 1.5 trabalha com o firmware TEMPRA **V4.5T** (e com a V4.4T, a V4.3T, a V4.2T e a V3.8T, que só
+- **O firmware do rádio.** O Tempra Link 1.6 trabalha com o firmware TEMPRA **V4.6T** (e com a V4.5T, a V4.4T, a V4.3T, a V4.2T e a V3.8T, que só
   existiu em teste). Com o firmware de fábrica ou com um TEMPRA de antes, ele não lê nem grava nada, mas grava o
   firmware certo: veja [Gravar o firmware](#11-gravar-o-firmware).
 - **O cabo** é o de programação USB do rádio, com o chip CH340, o mesmo do CPS de fábrica e do CHIRP. Se o Windows não o
   reconhece, instale o driver do `CH340-driver.zip` do release (veja na
   [página de gravar](gravar.md#-o-cabo-e-o-driver)).
-- **Baixe** o `TempraLink-BJ8300_v1.5.exe` da
-  [página do release V4.5T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) e ponha numa pasta sua.
+- **Baixe** o `TempraLink-BJ8300_v1.6.exe` da
+  [página do release V4.6T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) e ponha numa pasta sua.
   Ele não instala nada: os backups ficam na pasta do usuário ([Backup e registro](#12-backup-e-registro)).
 - **Na primeira vez,** o Windows pode avisar que o programa é de um editor desconhecido (o SmartScreen), porque o `.exe`
   não é assinado: **Mais informações** → **Executar assim mesmo**.
@@ -150,7 +150,7 @@ ao vivo no PC, e **grava o próprio firmware**. É um `.exe` só, sem instalar n
 
 O ROGER CUSTOM toca, no fim de cada transmissão, uma melodia de até **32 notas** e **3 s**, cada nota de **300 a
 3000 Hz** (ou uma pausa) e de **10 a 1000 ms**. Ela se compõe na pasta **TX** dos ajustes e vai para o rádio com o resto,
-no **Gravar no rádio**. Depois da V4.5T (ainda sem release) são três melodias, **CUSTOM 1 a 3**, uma por aba.
+no **Gravar no rádio**. Desde a V4.6T são três melodias, **CUSTOM 1 a 3**, uma por aba.
 
 1. Escolha **CUSTOM** (ou **CUSTOM 1**, **2** ou **3**) no ROGER, o primeiro item da pasta TX, e a aba dela.
 2. Clique numa tecla do piano para ouvi-la; dois cliques, ou arrastar a tecla para a linha do tempo, põem a nota.
@@ -162,7 +162,7 @@ no **Gravar no rádio**. Depois da V4.5T (ainda sem release) são três melodias
    partir de **Começar em** e por **Duração** segundos. A melodia que sai de um som é aproximada.
 6. **Gravar no rádio.**
 
-**ROGER SOUND** (depois da V4.5T, ainda sem release): nas abas **SOUND 1 a 3**, o próprio som de um MP3 ou WAV, até
+**ROGER SOUND** (desde a V4.6T): nas abas **SOUND 1 a 3**, o próprio som de um MP3 ou WAV, até
 **3 s**, vai para o rádio e toca no fim da transmissão.
 
 1. **Abrir MP3 ou WAV...** e, se o arquivo passar de 3 s, **Começar em**.
@@ -179,7 +179,7 @@ Os sons não entram no backup.
 - **Ler do rádio** traz a imagem que o rádio mostra ao ligar (160 × 138), e **Salvar como PNG...** a guarda.
 - **Escolher imagem...** abre uma imagem do PC. As de 160 × 138 vão como estão, e as outras se ajustam: preenchendo a tela
   (corta as sobras) ou inteiras (com faixas pretas).
-- **Gravar no rádio** grava o logo a partir da V4.6T (depois da V4.5T, ainda sem release). A V4.5T e as de antes não
+- **Gravar no rádio** grava o logo a partir da V4.6T. A V4.5T e as de antes não
   gravam o logo pelo cabo: o Tempra Link confere lendo de volta e avisa. Gravar nelas o logo que o rádio já tem passa,
   porque a leitura de volta bate sem nada ter sido gravado.
 
@@ -227,7 +227,7 @@ igual. Os canais, os ajustes e a calibração ficam num chip à parte, que a gra
 ### Passo a passo
 
 1. **Leia o rádio antes** (página Canais), para ter o backup dos canais e dos ajustes.
-2. **O arquivo.** O mais fácil é o botão **Baixar e gravar a V4.5T**: ele baixa do GitHub o firmware mais novo com que
+2. **O arquivo.** O mais fácil é o botão **Baixar e gravar a V4.6T**: ele baixa do GitHub o firmware mais novo com que
    este Tempra Link trabalha, confere pelo tamanho e pelo SHA-256 e segue para a gravação. Ou **Escolher...** um `.anc`
    do PC; um `BJ8300_BANK_v*.anc` na pasta do programa já abre sozinho.
 3. **A porta** é a do cabo, no alto: o firmware não se grava pelo Bluetooth.
@@ -240,7 +240,7 @@ igual. Os canais, os ajustes e a calibração ficam num chip à parte, que a gra
      parada;
    - *Gravando o firmware no rádio*: uns 2 minutos;
    - *O rádio terminou a gravação.*
-7. **Desligue e ligue o rádio.** Em **SYSTEM > VERSION** aparece `Firmware: V4.5T`. O botão **Verificar o rádio e o
+7. **Desligue e ligue o rádio.** Em **SYSTEM > VERSION** aparece `Firmware: V4.6T`. O botão **Verificar o rádio e o
    GitHub**, com o rádio ligado normalmente, mostra a versão também.
 
 <p align="center"><img src="../imagens/tempralink-gravando.png" alt="A gravação em andamento: a barra de baixo em vermelho" width="900"></p>
@@ -277,15 +277,15 @@ As três faixas são âmbar, para chamar a atenção, e com versão nova do Temp
 ## 12. Backup e registro
 
 - **Cada leitura do rádio guarda um backup sozinha,** em `%LOCALAPPDATA%\TempraLink\backups`, e ficam os 30 mais
-  novos (depois da V4.5T, ainda sem release). A página Backup diz quantos há, e tem **Abrir a pasta** e **Limpar...**,
+  novos (desde o Tempra Link 1.6). A página Backup diz quantos há, e tem **Abrir a pasta** e **Limpar...**,
   que pergunta antes e apaga só os automáticos deste rádio.
 - **Salvar backup...** guarda a memória que está na tela, com as mudanças que ainda não foram para o rádio, e **Abrir
   backup...** a traz de volta. **Restaurar** é abrir um backup e **Gravar no rádio**.
 - **O backup** (`.tempra`) guarda os canais, os ajustes, os bancos, os textos, o DTMF, o WATCH, o VFO C, as notas do
   ROGER CUSTOM (as três melodias) e a calibração do rádio. Um backup de antes abre, com as melodias que ele não tem
   vazias. O do Tempra Link do Baofeng UV-17L não abre aqui, e o deste não abre lá.
-- **Os firmwares baixados** ficam em `%LOCALAPPDATA%\TempraLink\firmware`, e ficam os 5 baixados por último (depois
-  da V4.5T, ainda sem release). A página Firmware diz quantos há, com os mesmos dois botões; um firmware apagado se
+- **Os firmwares baixados** ficam em `%LOCALAPPDATA%\TempraLink\firmware`, e ficam os 5 baixados por último (desde
+  o Tempra Link 1.6). A página Firmware diz quantos há, com os mesmos dois botões; um firmware apagado se
   baixa de novo do GitHub.
 - **A página Registro** guarda tudo o que aconteceu desde que o programa abriu, com a hora: é o que ajuda a entender um
   problema.
@@ -298,12 +298,12 @@ Desde a V3.8T, o rádio diz a versão do firmware pelo cabo e pelo Bluetooth, e 
 conhece, porque cada versão pode guardar as coisas em outro lugar da memória. Com outra, ele não lê nem grava nada e
 oferece o certo:
 
-| No rádio | O que o Tempra Link 1.5 faz |
+| No rádio | O que o Tempra Link 1.6 faz |
 |---|---|
-| TEMPRA V4.5T, V4.4T, V4.3T, V4.2T ou V3.8T | tudo |
-| TEMPRA de antes, até a V3.7T (não diz a versão) | não lê nem grava; oferece baixar e gravar a V4.5T |
-| o firmware de fábrica (V0.12) | não lê nem grava; oferece baixar e gravar a V4.5T |
-| TEMPRA mais novo que a V4.5T | não lê nem grava; oferece o Tempra Link mais novo |
+| TEMPRA V4.6T, V4.5T, V4.4T, V4.3T, V4.2T ou V3.8T | tudo |
+| TEMPRA de antes, até a V3.7T (não diz a versão) | não lê nem grava; oferece baixar e gravar a V4.6T |
+| o firmware de fábrica (V0.12) | não lê nem grava; oferece baixar e gravar a V4.6T |
+| TEMPRA mais novo que a V4.6T | não lê nem grava; oferece o Tempra Link mais novo |
 
 O driver do CHIRP faz o mesmo: cada release traz o módulo da versão dele.
 
@@ -311,7 +311,7 @@ O driver do CHIRP faz o mesmo: cada release traz o módulo da versão dele.
 
 Com o **BLUETOOTH** do rádio em ON (pasta SYSTEM), a última opção da lista de portas procura o rádio pelo Bluetooth do
 PC por 6 s, e os achados entram na lista. Só aparecem os rádios com o nome **BJ8300-TEMPRA**, o do firmware desde a
-V4.3T: com um de antes, que se chama walkie-talkie como o de fábrica, grave a V4.5T pelo cabo. Pelo Bluetooth
+V4.3T: com um de antes, que se chama walkie-talkie como o de fábrica, grave a V4.6T pelo cabo. Pelo Bluetooth
 vão a leitura, a gravação dos canais e o controle remoto, com a tela; o firmware só se grava pelo cabo. No rádio, o
 controle remoto pelo Bluetooth funcionou com o app do celular e com o do PC, e no PC também com a tela, que precisa da
 V4.3T; a leitura e a gravação por ele ainda não foram testadas.
@@ -332,9 +332,9 @@ rádio antes de usar o cabo.
 - **"O rádio não respondeu"** ao ler ou no controle remoto: o rádio tem de estar ligado normalmente, fora do UPDATE, com
   o plugue do cabo bem encaixado. Feche o CHIRP, o CPS e o BinTalk.
   Desde a V4.3T, se você subiu o **SYSTEM > CABLE SPEED** e o PC deixou de achar o rádio, volte-o para a velocidade de
-  antes: o cabo não aguenta a mais alta. Com a V4.2T, que fala só a 460800, grave a V4.5T pelo BinTalk: ela parte a
+  antes: o cabo não aguenta a mais alta. Com a V4.2T, que fala só a 460800, grave a V4.6T pelo BinTalk: ela parte a
   57600 ([Gravar o firmware](gravar.md#-se-der-errado)).
-- **"Este rádio está com o firmware ..., antigo para este Tempra Link"**, ou com o de fábrica: grave a V4.5T pela página
+- **"Este rádio está com o firmware ..., antigo para este Tempra Link"**, ou com o de fábrica: grave a V4.6T pela página
   Firmware ([As versões do firmware](#13-as-versões-do-firmware)).
 - **"O rádio mudou desde a leitura (...). Nada foi gravado"**: o rádio foi mexido depois da leitura. Leia de novo e refaça as
   mudanças (ou salve um backup antes de ler, e grave a partir dele).

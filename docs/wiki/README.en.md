@@ -6,12 +6,12 @@
 
 [🏠 Home page](../../README.en.md)
 
-The full documentation of the TEMPRA V4.5T firmware and of Tempra Link. For a quick start, the
+The full documentation of the TEMPRA V4.6T firmware and of Tempra Link. For a quick start, the
 [home page](../../README.en.md) has the summary and both ways to flash.
 
 | | |
 |---|---|
-| 📻 **[Radio features](radio.en.md)** | the 17-folder menu, TRIPLE, APRS, Morse, the banks, the new screen and everything that changed from V0.12 |
+| 📻 **[Radio features](radio.en.md)** | the 19-folder menu, TRIPLE, APRS, Morse, the banks, the new screen and everything that changed from V0.12 |
 | 💻 **[Tempra Link](tempra-link.en.md)** | the manual, page by page, with the screens |
 | 📥 **[Flashing the firmware](gravar.en.md)** | both ways, the cable driver, errors and going back to stock |
 | 🔌 **[CHIRP](chirp.en.md)** | the module, the banks in CHIRP and how the driver works |

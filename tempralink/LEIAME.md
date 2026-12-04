@@ -126,7 +126,7 @@ ou responde, sobe a versão dele, e a faixa do programa junto.
 
 Ao abrir, o `Atualizacao.pas` lê a lista de releases do GitHub (sem login; rascunho e pré-release de fora) e acha
 o firmware mais novo da faixa, o mais novo de todos e o Tempra Link mais novo, pela versão no nome do arquivo
-(`BJ8300_BANK_v4.5T.anc`, `TempraLink-BJ8300_v1.5.exe`). Com um programa mais novo que o `VERSAO_TEMPRA_LINK`,
+(`BJ8300_BANK_v4.6T.anc`, `TempraLink-BJ8300_v1.6.exe`). Com um programa mais novo que o `VERSAO_TEMPRA_LINK`,
 a janela pergunta se atualiza: o novo se baixa, confere pelo tamanho e pelo SHA-256 do GitHub, entra no lugar do
 que está aberto (este vira `.antigo`, que o novo apaga ao abrir) e abre. Para isso, cada release leva o `.exe`
 com a versão no nome.

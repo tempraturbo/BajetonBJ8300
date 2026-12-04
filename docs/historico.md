@@ -5,6 +5,36 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## V4.6T — 04/12 — a TOOLS, o SSTV, o QUICK ACCESS, a pasta SQL, o ROGER com sons e o Tempra Link 1.6
+
+A v204, que o dono testou e aprovou, vira a **V4.6T**: o mesmo código (o `VERSION` e o cabo já respondiam `V4.6T` desde
+a v187). Entra no release tudo o que veio da v187 à v204: a pasta **TOOLS** (o SSTV pelo microfone, a SIGNAL INFO com o
+TRACK e o SET SQL, a WATERFALL, o SPECTRUM, o NOAA, o RADIO e a FLASHLIGHT), o **QUICK ACCESS**, a pasta **SQL** (o
+squelch pela SNR ou pela voz, o HANG TIME), os tempos da busca, o **ROGER** com três melodias e três sons de MP3 ou WAV,
+as laterais com todas as funções e o **PTTB e o PTTC**, o **MULTI WATCH**, o TX SIDE com a escuta desligada, o
+**RX WAKE**, o logo pelo cabo e o **SYSTEM > MEMORY**. O firmware: `firmware/releases/BJ8300_BANK_v4.6T.anc`, sha256
+`09ffc0f069b5c809abdec76dbff64672d6a2f103b18c3d5b6672ac7bc3c25b00`.
+
+- **Tempra Link 1.6:** sai no release como `TempraLink-BJ8300_v1.6.exe` (sha256 `b388548ee0c0821c7cb8cef425d78d14c38b8bcc88cfe1a77c57a084b00b580f`), com a `FAIXA` da V3.8T à
+  V4.6T. O `.anc` da V4.6T é maior (traz o arquivo TEMPRA), e o Tempra Link 1.5 não o aceita: quem vem da V4.5T grava a
+  V4.6T pela primeira vez com o 1.6 (o recomendado; o 1.5 o acha no GitHub e se atualiza) ou pelo BinTalk. O README, a
+  gravação e as notas do release dizem isso em destaque.
+- **Driver do CHIRP:** o módulo passa a `bj8300_v4.6TEMPRA.py` (modelo `BJ8300_v4.6TEMPRA`), com o da V4.5T no
+  `MODEL_COMPAT`.
+- **A documentação:** o README e a wiki passam à V4.6T e ao Tempra Link 1.6. O README ganha duas linhas de telas (o
+  SSTV, a SIGNAL INFO, a WATERFALL, o QUICK ACCESS, a TOOLS e as laterais), e a página das funções do rádio, a tabela
+  das 19 pastas, as linhas novas do que mudou e quatro telas novas (`tela-signal-info.png`, `tela-waterfall.png`,
+  `tela-sstv.png` e `tela-memory.png`, das cenas 64, 65, 63b e 48b da prévia). As fotos do manual do Tempra Link foram
+  refeitas com a V4.6T e o Tempra Link 1.6, em português e em inglês.
+- **A licença:** a parte própria passa da 0BSD à **MIT**. Continua livre para usar, copiar, modificar e distribuir,
+  e quem redistribuir mantém o aviso de copyright, que dá o crédito ao projeto. O repositório ganha o
+  `.github/FUNDING.yml`, com o PayPal do projeto no botão Sponsor.
+
+Testado no PC: o build ("tudo certo"), os testes do firmware, os do driver do CHIRP e os do Tempra Link, com o de
+layout nas cinco escalas. No rádio, o dono testou a v204. Publicada no
+[release V4.6T do GitHub](https://github.com/tempraturbo/BajetonBJ8300/releases/tag/v4.6T), com o Tempra Link, o
+módulo do CHIRP, o gravador e o driver do cabo.
+
 ## v204 — 04/12 — o RX WAKE (a V4.6T, em teste)
 
 O dono pediu um item novo na pasta WATCH, o **RX WAKE**:

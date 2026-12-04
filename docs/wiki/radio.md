@@ -8,13 +8,13 @@
 
 ## 📁 Menu novo: tudo em pastas
 
-O menu de fábrica é uma fila de mais de 50 itens. Desde a V2.7T eles ficam em pastas por assunto (**17 na V4.5T**),
+O menu de fábrica é uma fila de mais de 50 itens. Desde a V2.7T eles ficam em pastas por assunto (**19 na V4.6T**),
 em ordem alfabética, numa janela que mostra o que tem dentro de cada uma antes de abrir.
 
 | | | |
 |:---:|:---:|:---:|
 | <img src="../imagens/tela-menu-pastas.png" alt="As pastas do menu" width="260"> | <img src="../imagens/tela-menu-itens.png" alt="Os itens de uma pasta, com o valor e a rolagem" width="260"> | <img src="../imagens/tela-menu-radio.png" alt="O menu do rádio na mesma janela" width="260"> |
-| **As pastas:** ▲▼ escolhem, os itens dela aparecem embaixo, e os pontinhos mostram qual das 17 está escolhida | **Dentro da pasta:** o item do cursor num cartão e o valor dele embaixo, em verde; quando a lista não cabe, as setas e a barra mostram que tem mais | **O menu do rádio** (FM, AM e SSB) na mesma janela, em duas pastas: os ajustes da banda e a CH MEMORY ([veja abaixo](#-o-rádio-de-am-fm-e-ssb-na-v42t)) |
+| **As pastas:** ▲▼ escolhem, os itens dela aparecem embaixo, e os pontinhos mostram qual das 19 está escolhida | **Dentro da pasta:** o item do cursor num cartão e o valor dele embaixo, em verde; quando a lista não cabe, as setas e a barra mostram que tem mais | **O menu do rádio** (FM, AM e SSB) na mesma janela, em duas pastas: os ajustes da banda e a CH MEMORY ([veja abaixo](#-o-rádio-de-am-fm-e-ssb-na-v42t)) |
 
 - **OK** abre a pasta e, nela, **OK** já abre o item para mudar o valor, sem um segundo OK. Gravando
   ou cancelando, volta para a pasta, no mesmo item. **EXIT** volta para as pastas, e de novo sai do
@@ -22,31 +22,35 @@ em ordem alfabética, numa janela que mostra o que tem dentro de cada uma antes 
 - **O número digitado** vai direto: `3` escolhe a pasta 3 e, dentro dela, `2` vai ao item `3-2`.
 - **ACTIVE** e **CHANNELS**, na pasta BANKS, são de marcar vários: cada OK grava na hora e a lista
   fica, e o EXIT volta.
-- **VERSION** abre só para leitura, e sai pelo EXIT, como o **MEMORY** (depois da V4.5T, ainda sem release), que
+- **VERSION** abre só para leitura, e sai pelo EXIT, como o **MEMORY** (desde a V4.6T), que
   mostra o tamanho da flash e o espaço de código que sobra, o chip de dados e a RAM.
 - **A letra do menu** ficou um pouco maior e mais espaçada, e o menu reabre na última pasta usada.
 
 | Pasta | Itens |
 |---|---|
 | 1 APRS (SMS) | CALLSIGN, DECODE, MESSAGES, PATH, SSID, TO |
-| 2 AUDIO | DE-EMPHASIS, EQ BASS, EQ TREBLE, EXPANDER, NOISE GATE, SQUELCH, TAIL CUT |
+| 2 AUDIO | DE-EMPHASIS, EQ BASS, EQ TREBLE, EXPANDER, NOISE GATE |
 | 3 BANKS | ACTIVE, CHANNELS, NAME |
 | 4 CALIBRATION | CRYSTAL FINE, LIGHT PWM, MODEM GAIN, RX GAIN |
 | 5 CH MEMORY | CH NAME, DELETE, SAVE |
 | 6 CHANNEL | BANDWIDTH, BUSY LOCK, ENCRYPT, RX MODULATION, SCRAMBLE, STEP, TX POWER |
 | 7 DISPLAY | BACKLIGHT TIME, BRIGHTNESS, MENU EXIT TIME, POWER-ON MSG, SHOW A, SHOW B, SHOW C |
 | 8 DTMF | DTMF CODE, DTMF DELAY, DTMF GROUP, DTMF SIDETONE |
-| 9 KEYS | AUTOLOCK, KEY BEEP, PF2, PF2 LONG, PF3, PF3 LONG |
+| 9 KEYS | AUTOLOCK, KEY BEEP, PF2, PF2 LONG, PF3, PF3 LONG, QUICK ACCESS |
 | 10 MIC | COMPRESSOR, EQ BASS, EQ TREBLE, MIC AGC, MIC GAIN, NOISE REDUCTION |
 | 11 MORSE | MESSAGES, SPEED, TONE |
 | 12 REPEATER | OFFSET, RPT TAIL CUT, RPT TAIL DELAY, TONE BURST, TX SHIFT |
-| 13 SCAN | SCAN ADD, SCAN RESUME, THRESHOLD |
-| 14 SYSTEM | ALARM MODE, BATTERY SAVE, BLUETOOTH, CABLE SPEED, MEMORY (depois da V4.5T, ainda sem release), RESET, VERSION |
-| 15 TONES | RX CTCSS, RX DCS, TX CTCSS, TX DCS |
-| 16 TX | ROGER, TX TIMEOUT, VOX, VOX DELAY |
-| 17 WATCH | MULTI WATCH, RX WAKE, TX SIDE, WATCH |
+| 13 SCAN | RESUME TIME, SCAN ADD, SCAN LAMP, SCAN RESUME, STOP BEEP, THRESHOLD |
+| 14 SQL | HANG TIME, MODE, NORMAL LEVEL, SNR LEVEL, TAIL CUT, VOICE LEVEL |
+| 15 SYSTEM | ALARM MODE, BATTERY SAVE, BLUETOOTH, CABLE SPEED, MEMORY, RESET, VERSION |
+| 16 TONES | RX CTCSS, RX DCS, TX CTCSS, TX DCS |
+| 17 TOOLS | FLASHLIGHT, NOAA, RADIO, SIGNAL INFO, SPECTRUM, SSTV, WATERFALL |
+| 18 TX | ROGER, TX TIMEOUT, VOX, VOX DELAY |
+| 19 WATCH | MULTI WATCH, RX WAKE, TX SIDE, WATCH |
 
-**Depois da V4.5T (ainda sem release), as pastas passam a 19**, e os números das que vêm depois da SCAN mudam:
+### 🆕 O que a V4.6T trouxe ao menu
+
+A V4.5T tinha 17 pastas. A V4.6T tem 19, e os números das que vêm depois da SCAN mudaram:
 
 - **SQL**, nova: HANG TIME, MODE, NORMAL LEVEL, SNR LEVEL, TAIL CUT, VOICE LEVEL. O SNR LEVEL (25% a 70%) e o VOICE
   LEVEL (25 a 70 dB) usam os números da SIGNAL INFO.
@@ -90,13 +94,15 @@ em ordem alfabética, numa janela que mostra o que tem dentro de cada uma antes 
 |:---:|:---:|:---:|
 | <img src="../imagens/tela-quick-access.png" alt="A lista do QUICK ACCESS" width="260"> | <img src="../imagens/tela-tools.png" alt="A pasta TOOLS" width="260"> | <img src="../imagens/tela-menu-pf2.png" alt="O PF2 no QUICK ACCESS" width="260"> |
 | **A lista do QUICK ACCESS**, aberta pelo `0` segurado: as pastas e as telas escolhidas, com o ícone de cada uma | **A pasta TOOLS**, com a FLASHLIGHT, o NOAA e o RADIO (v199), que só as laterais faziam | **O PF2** com as funções novas: MONITOR, FLASHLIGHT e QUICK ACCESS, em todas as laterais (v200) |
+| <img src="../imagens/tela-signal-info.png" alt="A SIGNAL INFO" width="260"> | <img src="../imagens/tela-waterfall.png" alt="A WATERFALL" width="260"> | <img src="../imagens/tela-sstv.png" alt="O SSTV" width="260"> |
+| **A SIGNAL INFO:** a força em dBm e em S, a SNR, o desvio de quem transmite (OFFSET), o tom e os vizinhos; o `*` liga o TRACK, e o `#` é o SET SQL | **A WATERFALL:** a cascata em volta do centro, com o passo e o FM ou AM no título; o `#` congela | **O SSTV:** o som tocado perto do microfone, com o modo da última imagem e o nível do microfone embaixo |
 
 ### 🆕 O que a V3.0T trouxe ao menu
 
 | | | |
 |:---:|:---:|:---:|
 | <img src="../imagens/tela-audio.png" alt="A pasta AUDIO" width="260"> | <img src="../imagens/tela-eq.png" alt="O EQ BASS aberto" width="260"> | <img src="../imagens/tela-aprs.png" alt="A pasta APRS (SMS)" width="260"> |
-| **A pasta AUDIO:** o EQ, o EXPANDER, a NOISE GATE e a DE-EMPHASIS da recepção (o SQUELCH e o TAIL CUT foram para a pasta SQL depois da V4.5T) | **O EQ BASS aberto,** em +2 dB: os graves de −3 a +4 dB; os agudos, de −1 a +4 dB | **A pasta APRS (SMS)** (desde a V3.2T; o nome é da V3.6T): o indicativo, o DECODE, a tela MESSAGES, o PATH, o SSID e o destinatário (TO) |
+| **A pasta AUDIO:** o EQ, o EXPANDER, a NOISE GATE e a DE-EMPHASIS da recepção (o SQUELCH e o TAIL CUT foram para a pasta SQL na V4.6T) | **O EQ BASS aberto,** em +2 dB: os graves de −3 a +4 dB; os agudos, de −1 a +4 dB | **A pasta APRS (SMS)** (desde a V3.2T; o nome é da V3.6T): o indicativo, o DECODE, a tela MESSAGES, o PATH, o SSID e o destinatário (TO) |
 
 - **EQ BASS e EQ TREBLE:** na AUDIO valem para o que se ouve, na MIC para o que se transmite. DEFAULT é o de
   fábrica, que já corta 1 dB dos graves na recepção e um pouco dos agudos na transmissão.
@@ -243,13 +249,13 @@ firmware do BJ-8300 fazia isso.
 As imagens saem da prévia no PC ([firmware/previa/](../../firmware/previa/)), que roda o mesmo código de
 desenho que vai para o rádio.
 
-## ✨ O que mudou da V0.12 de fábrica para a V4.5T
+## ✨ O que mudou da V0.12 de fábrica para a V4.6T
 
 ### 🆕 Recursos novos
 
 | Recurso | &#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;Tela&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199; |
 |---|:---:|
-| 📁 **Menu em pastas**<ul><li>Os itens do menu ficam em **17 pastas** por assunto, em ordem alfabética, numa janela âmbar.</li><li>A janela mostra os itens de cada pasta e, dentro dela, o valor do item do cursor, com rolagem quando a lista não cabe.</li><li>**OK** no item já abre a edição, e gravar ou cancelar volta para a pasta.</li><li>O menu do rádio (FM/AM/SSB) usa a mesma janela, em duas pastas ([veja acima](#-o-rádio-de-am-fm-e-ssb-na-v42t)).</li></ul> | <img src="../imagens/tela-menu-pastas.png" alt="Menu em pastas" width="300"> |
+| 📁 **Menu em pastas**<ul><li>Os itens do menu ficam em **19 pastas** por assunto, em ordem alfabética, numa janela âmbar.</li><li>A janela mostra os itens de cada pasta e, dentro dela, o valor do item do cursor, com rolagem quando a lista não cabe.</li><li>**OK** no item já abre a edição, e gravar ou cancelar volta para a pasta.</li><li>O menu do rádio (FM/AM/SSB) usa a mesma janela, em duas pastas ([veja acima](#-o-rádio-de-am-fm-e-ssb-na-v42t)).</li></ul> | <img src="../imagens/tela-menu-pastas.png" alt="Menu em pastas" width="300"> |
 | 📨 **APRS**<ul><li>Pasta nova **APRS (SMS)**: CALLSIGN, SSID, PATH (WIDE1-1, WIDE1-1,WIDE2-1 ou nenhum), TO, DECODE e a tela **MESSAGES**, onde as mensagens chegam e de onde saem ([veja acima](#-a-tela-messages-do-aprs-na-v32t)).</li><li>**Envio:** o **#** abre a caixa da mensagem (até 37 caracteres), com a última, e o OK a manda ao TO (vazio, um status) em AX.25. O **# segurado** abre a caixa do TO. Depois do envio, a tela volta sozinha.</li><li>Sem **CALLSIGN** gravado, o **#** pede o indicativo antes, e nada vai ao ar sem pacote.</li><li>O AFSK de 1200 bps é gerado no rádio e posto na entrada do microfone, como um TNC de placa de som: o APRSdroid e os TNCs leem.</li><li>**FILTER:** a tela abre com FM, o filtro largo, sem scramble nem compressor, os graves em −3 dB, os agudos em +4 dB e o SAVE desligado. A tecla 0 o desliga para comparar, e tudo volta ao do menu ao sair.</li><li>**Recepção:** a mensagem, a posição, o tempo, os objetos e o Mic-E decodificados (ou como vieram, com o DECODE em OFF), o ack do que chega para o seu indicativo, o histórico e a conta dos syncs (P).</li><li>A recepção usa o modem do chip de rádio, que só acerta o pacote que chega sem erro: pega menos que um TNC.</li></ul> | <img src="../imagens/tela-aprs-caixa-mensagem.png" alt="A tela MESSAGES com a caixa da mensagem" width="300"> |
 | 📻 **Morse**<ul><li>Pasta nova **MORSE**: **MESSAGES**, SPEED (5 a 40 wpm) e TONE (400 a 1200 Hz).</li><li>Sai em FM pelo gerador de tom, como o roger; o PTT ou qualquer tecla param no meio.</li><li>O editor de texto das mensagens vai a 37 caracteres, em duas linhas quando não cabe numa.</li></ul> | <img src="../imagens/tela-morse.png" alt="MORSE SPEED" width="300"> |
 | 📻 **Tela MESSAGES do Morse**<ul><li>O **MESSAGES** lê o Morse que chega, palavra por palavra, e guarda as mensagens, como o do APRS ([veja acima](#-a-tela-messages-do-morse-na-v37t)).</li><li>O **#** abre a caixa da mensagem, com o último texto, e a primeira tecla troca tudo, como na caixa do APRS.</li><li>O envio leva 0,5 s de portadora muda, para o squelch de quem recebe abrir, e o KA no começo e o AR no fim. Enquanto vai ao ar, a tela mostra só **SENDING**, no Morse e no APRS.</li><li>As duas telas MESSAGES são caladas, com ou sem sinal; com o SQUELCH em OFF, ouve-se tudo.</li><li>No ar, lê até 15 wpm, e o melhor tom é 700 Hz.</li></ul> | <img src="../imagens/tela-morse-messages.png" alt="MORSE MESSAGES" width="300"> |
@@ -284,6 +290,15 @@ desenho que vai para o rádio.
 | <a id="roger-custom"></a>🎵 **ROGER CUSTOM**<ul><li>O `ROGER` ganha o **CUSTOM**: até 32 notas, de 300 a 3000 Hz, e até 3 s, compostas no Tempra Link (o piano, a linha do tempo e a importação de MIDI e de som).</li><li>As notas vão para o rádio pelo Tempra Link; o CHIRP só escolhe o CUSTOM.</li><li>Como o do Baofeng UV-17L.</li></ul> | <img src="../imagens/tela-roger-custom.png" alt="ROGER CUSTOM" width="300"> |
 | 🔎 **Busca mais rápida e THRESHOLD**<ul><li>A busca (o SCAN, nos canais e no VFO) passa de 3 a 5 canais por segundo para **um canal a cada 60 ms**, como a do Baofeng UV-17L, e para no sinal com as mesmas confirmações de fábrica.</li><li>Na busca em canal, o número acompanha o canal visitado, e o `*` curto também para a busca, como o `#` curto.</li><li>**THRESHOLD** na pasta SCAN, de **S1 a S9**: na busca, o canal que abre o squelch abaixo do S escolhido é pulado. S1 é como de fábrica.</li></ul> | <img src="../imagens/tela-threshold.png" alt="THRESHOLD" width="300"> |
 | 🔎 **O tom achado no scan QT** (desde a V4.5T)<ul><li>Achado o tom, o scan QT (EXIT segurado) o mostra no cartão do estado, em âmbar, no estilo da tela nova: `136.5` no CTCSS, `D023N` no DCS.</li><li>Um DCS fora da tabela aparece em hexadecimal, e `NONE` quando não há tom.</li><li>Até a V4.4T, o tom saía em branco no lugar do estado da tela antiga, e sobrava a metade de baixo do `SCANNING`.</li></ul> | <img src="../imagens/tela-scanqt-tom.png" alt="O tom 136.5 achado no scan QT" width="300"> |
+| 🧰 **Pasta TOOLS** (desde a V4.6T)<ul><li>As ferramentas num lugar só: **FLASHLIGHT**, **NOAA**, **RADIO**, **SIGNAL INFO**, **SPECTRUM**, **SSTV** e **WATERFALL**.</li><li>O OK vai direto à função, sem passar pelos grupos nem pela tela dos vigias.</li><li>O SPECTRUM, o NOAA, o RADIO e a lanterna antes só abriam por uma tecla lateral.</li></ul> | <img src="../imagens/tela-tools.png" alt="A pasta TOOLS" width="300"> |
+| 📶 **SIGNAL INFO e TRACK** (desde a V4.6T)<ul><li>O RSSI em dBm e em S, a SNR, o desvio do transmissor pelo AFC (OFFSET), o tom do áudio, o nível do áudio, os canais vizinhos, o ruído e os glitches.</li><li>O **OK** congela; o **`*`** liga o **TRACK**, que ressintoniza o RX até o desvio sumir (um transmissor fora de frequência, ou o Doppler de um satélite, até ±15 kHz), sem mudar o canal nem o TX.</li><li>O **`#` (SET SQL)** põe o THRESHOLD, o SNR LEVEL e o VOICE LEVEL um degrau abaixo do sinal da tela.</li></ul> | <img src="../imagens/tela-signal-info.png" alt="A SIGNAL INFO" width="300"> |
+| 🌊 **WATERFALL** (desde a V4.6T)<ul><li>A cascata em volta da frequência, colorida pela força, com o centro grande e o começo e o fim da janela dos lados.</li><li>O **OK** troca o passo (de 6,25 a 25 kHz), o **`*`** o FM e o AM, os números digitam o centro e o **`#`** congela.</li><li>O passo e o FM ou AM ficam guardados para a próxima vez.</li></ul> | <img src="../imagens/tela-waterfall.png" alt="A WATERFALL" width="300"> |
+| 🖼️ **SSTV pelo microfone** (desde a V4.6T)<ul><li>Decodifica imagens de SSTV tocadas perto do rádio (por um celular ou outro rádio), pelo microfone: 13 modos, Martin, Scottie, Robot 36 e PD.</li><li>O som recebido pelo rádio não chega ao decodificador (um limite da placa), por isso ele vem de fora; o **`#`** abre a ajuda.</li></ul> | <img src="../imagens/tela-sstv.png" alt="O SSTV" width="300"> |
+| ⚡ **QUICK ACCESS** (desde a V4.6T)<ul><li>Até 5 pastas do menu ou telas da TOOLS, na ordem escolhida em **KEYS > QUICK ACCESS**.</li><li>Abre segurando o **`0`** ou por uma lateral programada como QUICK ACCESS; o EXIT de uma pasta aberta por ela volta à lista, e sem tecla ela fecha no MENU EXIT TIME.</li><li>Cada pasta ganhou um ícone, no título e na lista.</li></ul> | <img src="../imagens/tela-quick-access.png" alt="O QUICK ACCESS" width="300"> |
+| 🔇 **Pastas SQL e SCAN** (desde a V4.6T)<ul><li>O **MODE** escolhe o squelch: **NORMAL** (o de fábrica), **SNR** (pela relação sinal/ruído do chip) ou **VOICE** (só abre com fala).</li><li>O **SNR LEVEL** e o **VOICE LEVEL** usam os números da SIGNAL INFO; o **HANG TIME** segura o áudio de 0,5 a 3 s depois do sinal; o NORMAL LEVEL (o SQUELCH) e o TAIL CUT vieram da AUDIO.</li><li>Na SCAN: o **RESUME TIME** (1 a 15 s), o **SCAN LAMP** e o **STOP BEEP** da parada.</li></ul> |  |
+| 🔊 **ROGER com melodias e sons** (desde a V4.6T)<ul><li>O ROGER ganha **CUSTOM 1 a 3**, três melodias compostas no Tempra Link, e **SOUND 1 a 3**, até 3 s de um **MP3 ou WAV** que o Tempra Link converte e grava.</li><li>O som toca no fim da TX, e o PTT apertado de novo o corta.</li></ul> | <img src="../imagens/tela-roger.png" alt="O ROGER" width="300"> |
+| 🎛️ **Laterais com todas as funções, PTTB e PTTC** (desde a V4.6T)<ul><li>O PF2, o PF2 LONG, o PF3 e o PF3 LONG têm as mesmas 10 funções: RADIO, TX POWER, SCAN, SEARCH, NOAA, SOS, SPECTRUM, MONITOR, FLASHLIGHT e QUICK ACCESS.</li><li>O **PTTB** (no PF2 LONG) e o **PTTC** (no PF3 LONG) transmitem na vigia B ou na C enquanto a tecla fica segurada; o toque rápido faz a função do curto.</li></ul> | <img src="../imagens/tela-menu-pf2.png" alt="O PF2" width="300"> |
+| 💾 **SYSTEM > MEMORY e o logo pelo cabo** (desde a V4.6T)<ul><li>O **MEMORY** mostra o tamanho da flash e o espaço de código que sobra, o chip de dados e o livre dele, e a RAM.</li><li>O logo de abertura passa a ser gravado pelo cabo: o Tempra Link o grava e confere lendo de volta.</li><li>O código novo mora num arquivo próprio da flash, com espaço para crescer até 212 KB.</li></ul> | <img src="../imagens/tela-memory.png" alt="SYSTEM > MEMORY" width="300"> |
 | 🕹️ **Controle remoto**<ul><li>Pelo cabo, o Tempra Link mostra a tela do rádio ao vivo, desenhada no PC com o mesmo código da tela do firmware, e manda as teclas, com o toque longo, e o PTT.</li><li>Pelo Bluetooth, o mesmo, com a tela mais lenta e parada enquanto o PTT está apertado. A tela pelo Bluetooth chegou na V4.3T: até a V4.2T, o rádio perdia o fim de cada uma.</li><li>A tela do rádio pode ficar apagada com o remoto ligado, para poupar a bateria; uma tecla do rádio a acende.</li><li>Se o PC parar de mandar por 1 s, o rádio solta a tecla e o PTT sozinho ([o manual](tempra-link.md#10-controle-remoto)).</li></ul> | <img src="../imagens/tempralink-remoto.png" alt="O controle remoto no Tempra Link" width="300"> |
 | 💻 **Tempra Link**<ul><li>O programa para Windows deste firmware, sem instalar nada.</li><li>Lê, edita e grava os 960 canais, os 16 bancos, as memórias do rádio de AM, FM e SSB, os ajustes do menu, os textos, o DTMF e o ROGER CUSTOM, e guarda um backup a cada leitura.</li><li>Grava o firmware pelo cabo, conferindo o arquivo antes, e baixa sozinho do GitHub a versão certa.</li><li>[O manual, com as telas](tempra-link.md).</li></ul> | <img src="../imagens/tempralink-canais.png" alt="O Tempra Link" width="300"> |
 | <a id="espectro"></a>📊 **Espectro**<ul><li>**320 e 640 pontos** além dos 160 de fábrica, e **passo de 10 kHz**.</li><li>**Pico seguro**: a barra sobe na hora e desce aos poucos.</li><li>A coluna medida em branco, a frequência que roda no alto e a do pico de cada passada em verde, com o dBm.</li><li>A luz não apaga enquanto ele está na tela.</li></ul> | <img src="../imagens/tela-espectro.png" alt="Espectro" width="300"> |
@@ -313,7 +328,12 @@ etiquetas coloridas e uma fonte própria:
 | **Rádio FM/AM/SSB** | Medidor S de 9 degraus, a banda numa etiqueta, a **frequência grande** com a unidade, um cartão com o número e o nome da memória (sem nome, `NO NAME`, no lugar do `Unknow`) ou, no modo frequência, a etiqueta `VFO` e `FREQUENCY MODE`, e **STEP, BW, LNA e BFO em quatro cartões**, o que está sendo mudado em âmbar. O `SEEK...` e a espera da partida (`RADIO STARTING...`) também no tema novo, e o menu dele em duas pastas, na janela do menu |
 | **Espectro** | A frequência que roda em tamanho grande, pontos e passo em etiquetas, o **pico da passada em verde** com o dBm, o gráfico num painel com grade, a coluna medida em branco, a **linha do limite tracejada em âmbar** e as pontas da janela embaixo |
 | **Scan QT** (EXIT segurado) | O título, o que ele procura (CTCSS / DCS) e o estado: SCANNING num cartão verde, STOP em âmbar e, desde a V4.5T, o tom achado no mesmo cartão, em âmbar (`136.5` no CTCSS, `D023N` no DCS) |
-| **Tensão** | Na partida (com a mensagem de partida em tensão) e segurando o `0` na tela inicial, a tensão aparece num cartão, em volts. Depois da V4.5T, o `0` segurado abre o QUICK ACCESS, e a tensão fica na barra de cima |
+| **SIGNAL INFO** (TOOLS) | O título e o estado do squelch, e uma linha por medida: o RSSI em dBm e o S, a SNR em barra, o OFFSET, o TONE, o AUDIO em barra e em dB, os vizinhos (DN e UP), o NOISE e o GLITCH; o rodapé com o HOLD, o TRACK e o SET SQL |
+| **WATERFALL** (TOOLS) | O centro grande com o começo e o fim da janela, o FM ou AM e o passo no título, e a cascata colorida pela força |
+| **SSTV** (TOOLS) | O estado no título, o modo da última imagem, o tom que chega e o nível do microfone; a imagem, reduzida à tela, aparece enquanto chega |
+| **QUICK ACCESS** (`0` segurado) | A lista das até 5 pastas e telas escolhidas, cada uma com o ícone dela, na janela âmbar das pastas |
+| **MEMORY** (SYSTEM) | Três linhas, como as do VERSION: a flash e o espaço de código que sobra, o chip de dados e o livre dele, e a RAM |
+| **Tensão** | Na partida (com a mensagem de partida em tensão) e segurando o `0` na tela inicial, a tensão aparece num cartão, em volts. Desde a V4.6T, o `0` segurado abre o QUICK ACCESS, e a tensão fica na barra de cima |
 
 ### ⚡ Melhorias
 
@@ -324,16 +344,18 @@ etiquetas coloridas e uma fonte própria:
 | 🟩 **Lado em evidência destacado** | O lado ativo fica num cartão de borda verde, com a frequência grande e a barra S; o outro fica compacto |
 | 📻 **Rádio FM/AM/SSB** | A troca de modulação ficou ~2,5 s mais rápida, e os ajustes salvos (passo, largura, LNA, BFO e as memórias) são conferidos ao entrar e a cada troca: valor fora dos limites dos menus volta ao padrão |
 | ↕️ **Setas do menu invertidas** | A seta de cima passa a subir na lista, em vez de avançar o valor |
-| 🔤 **Textos em inglês revisados** | 25 cadeias corrigidas e padronizadas (ex.: `VOICEPRI` → `ENCRYPT`), o `TDR` virou `TRIPLE WATCH`, porque com o TRIPLE a escuta é tripla (desde a v202, `MULTI WATCH`), e o `TX-A/B` virou `TX SIDE`. O menu `VERSION` mostra `Firmware: V4.5T` |
+| 🔤 **Textos em inglês revisados** | 25 cadeias corrigidas e padronizadas (ex.: `VOICEPRI` → `ENCRYPT`), o `TDR` virou `TRIPLE WATCH`, porque com o TRIPLE a escuta é tripla (desde a v202, `MULTI WATCH`), e o `TX-A/B` virou `TX SIDE`. O menu `VERSION` mostra `Firmware: V4.6T` |
 | 🏷️ **Nomes claros no menu** | Os nomes curtos de fábrica viraram nomes que dizem o que o item faz, iguais aos do Baofeng UV-17L: `SQL` é `SQUELCH`, `STE` é `TAIL CUT`, `BCL` é `BUSY LOCK`, `TXP` é `TX POWER`, `W/N` é `BANDWIDTH`, `TOT` é `TX TIMEOUT` e `MDF-A` é `SHOW A`, entre outros. A [tabela das pastas](#-menu-novo-tudo-em-pastas) traz todos, e a [seção 35](../engenharia-reversa.md#35-os-nomes-do-menu-desde-a-v141) lista o nome antigo de cada um |
 | 📶 **Bluetooth no TX** | O de fábrica desliga o Bluetooth a cada PTT, e o celular perdia o controle remoto. Com uma ligação aberta, ele agora fica ligado; sem ligação, é como de fábrica |
 | 📶 **Nome no Bluetooth** | O rádio aparece como **BJ8300-TEMPRA**, no lugar do walkie-talkie de fábrica, e o Tempra Link do PC e o do celular procuram só esse nome (desde a V4.3T) |
 | 🔌 **A velocidade do cabo no menu**<ul><li>Em **SYSTEM > CABLE SPEED**, desde a V4.3T: **57600** (o padrão, a de fábrica), **115200** ou **460800**.</li><li>Escolher outra grava e reinicia o rádio; se o cabo deixar de conversar, volte à última que funcionou.</li><li>Da V4.0T à V4.2T o cabo ia sempre a 460800, e com alguns cabos nem o Tempra Link nem o CHIRP conversavam ([issues #1 e #3](https://github.com/tempraturbo/BajetonBJ8300/issues/1)).</li><li>O Tempra Link e o driver do CHIRP acham a velocidade sozinhos, e o Tempra Link a mostra no canto da janela.</li></ul> | <img src="../imagens/tela-cable-speed.png" alt="SYSTEM > CABLE SPEED" width="300"> |
+| 👁️ **MULTI WATCH, TX SIDE e RX WAKE** (desde a V4.6T)<ul><li>O TRIPLE WATCH virou **MULTI WATCH**, porque liga a escuta no DUAL e no TRIPLE.</li><li>O **TX SIDE** vale também com a escuta desligada, e o PTT do rádio o segue com o PTTB e o PTTC nas laterais; a vigia que não existe fica no lado em evidência.</li><li>O **RX WAKE** em OFF: o RX não acende a tela apagada, só uma tecla ou o PTT.</li><li>Num canal sem TX, o lado da TX fica à vista com o aviso até soltar o PTT.</li></ul> | <img src="../imagens/tela-menu-txabc.png" alt="O TX SIDE" width="300"> |
 
 ### 🐞 Correções
 
-| Problema da V0.12 | Na V4.5T |
+| Problema da V0.12 | Na V4.6T |
 |---|---|
+| Ao abrir o menu, a tela piscava preta com um traço branco no meio antes do menu | O menu aparece direto |
 | Os ajustes do menu só iam para o chip ao fechar o menu: desligado com ele aberto, o que mudou se perdia | Cada OK grava na hora |
 | O medidor de sinal tinha 5 degraus e já enchia num sinal fraco (entre −117 e −96 dBm) | A barra S, do chiado (S1) a S9+60 |
 | Com o menu aberto, ao receber, o lado em evidência aparecia por cima da janela no formato antigo (e a C saía como B) | Não aparece mais; a barra de cima mostra quem recebe |

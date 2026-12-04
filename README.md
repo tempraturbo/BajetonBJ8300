@@ -1,4 +1,4 @@
-# Bajeton BJ-8300 — firmware TEMPRA V4.5T
+# Bajeton BJ-8300 — firmware TEMPRA V4.6T
 
 <p align="center">
   <a href="README.en.md"><img src="docs/imagens/botao-english.svg" alt="English version" height="56"></a>
@@ -10,7 +10,7 @@ Firmware novo para o rádio **Baojie/Bajeton BJ-8300**, feito por engenharia rev
 O "T" da versão é de **Tempra**.
 
 <p align="center">
-  <a href="https://github.com/tempraturbo/BajetonBJ8300/releases/latest"><img src="https://img.shields.io/badge/Baixar%20a%20V4.5T-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Baixar a V4.5T"></a>
+  <a href="https://github.com/tempraturbo/BajetonBJ8300/releases/latest"><img src="https://img.shields.io/badge/Baixar%20a%20V4.6T-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Baixar a V4.6T"></a>
   <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki"><img src="https://img.shields.io/badge/Documenta%C3%A7%C3%A3o%20completa-0969da?style=for-the-badge&logo=bookstack&logoColor=white" alt="Documentação completa"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=2VPWYBMKBSJX6"><img src="https://img.shields.io/badge/Doar%20com-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Doar com PayPal"></a>
 </p>
@@ -31,11 +31,24 @@ O "T" da versão é de **Tempra**.
 - [📜 Créditos e licença](#créditos-e-licença)
 
 > [!NOTE]
-> **🎉 Novo na V4.5T:** o **tom achado no SCAN QT** aparece no cartão do estado, em âmbar (`136.5`, `D023N`), sem a
-> sobra do SCANNING; e o **Tempra Link 1.5**, com a janela em **qualquer escala e resolução da tela** (125%, 150%,
-> 200%: nada sobreposto, e numa tela pequena a página rola). Da V4.4T: **cada vigia (A, B e C) com os seus bancos**,
-> com a etiqueta deles (`BK03`, `BK+` ou `ALL`), e no Tempra Link os canais como numa planilha, subir e descer banco e
-> o teclado do PC no controle remoto. [Tudo o que mudou](https://github.com/tempraturbo/BajetonBJ8300/wiki/Vers%C3%B5es)
+> **🎉 Novo na V4.6T:** a pasta **TOOLS**, com o **SSTV** pelo microfone, a **SIGNAL INFO** (força, SNR, desvio do
+> transmissor e o TRACK que o corrige), a **WATERFALL**, o espectro, o NOAA, o rádio e a lanterna; o **QUICK ACCESS**,
+> até 5 pastas ou telas a um toque; a pasta **SQL**, com o squelch pela **SNR** ou só com **voz**; o **ROGER** com três
+> melodias e três **sons de MP3 ou WAV**; o **PTTB e o PTTC** nas laterais; o **RX WAKE**; o logo pelo cabo; e o
+> **Tempra Link 1.6**, que grava os sons do ROGER. [Tudo o que mudou](https://github.com/tempraturbo/BajetonBJ8300/wiki/Vers%C3%B5es)
+
+<a id="vindo-da-v45t"></a>
+
+> [!IMPORTANT]
+> **Vem da V4.5T ou de antes? Leia isto antes de gravar a V4.6T.** O arquivo da V4.6T é maior, e o Tempra Link 1.5
+> (e os de antes) não o aceita nem o oferece. A primeira gravação da V4.6T tem de ser de um destes dois jeitos:
+>
+> 1. **✅ O recomendado: atualize o Tempra Link para o 1.6 e grave a V4.6T por ele.** Ao abrir, o Tempra Link 1.5
+>    acha o 1.6 no GitHub e pergunta se atualiza (ou use o botão **Atualizar o Tempra Link**, na página Firmware, ou
+>    baixe o `TempraLink-BJ8300_v1.6.exe` do [release V4.6T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)). Depois, **Baixar e gravar a V4.6T**.
+> 2. **Ou grave a V4.6T pelo BinTalk**, o gravador de fábrica, com o `BJ8300_BANK_v4.6T.anc` do release.
+>
+> Da V4.6T em diante, o Tempra Link 1.6 grava as versões seguintes normalmente.
 
 ---
 
@@ -43,14 +56,19 @@ O "T" da versão é de **Tempra**.
 
 | | | |
 |:---:|:---:|:---:|
+| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-o-que-a-v46t-trouxe-ao-menu"><img src="docs/imagens/tela-sstv.png" alt="O SSTV" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-o-que-a-v46t-trouxe-ao-menu"><img src="docs/imagens/tela-signal-info.png" alt="A SIGNAL INFO" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-o-que-a-v46t-trouxe-ao-menu"><img src="docs/imagens/tela-waterfall.png" alt="A WATERFALL" width="260"></a> |
+| 🆕 [**SSTV** pelo microfone](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-o-que-a-v46t-trouxe-ao-menu) | 🆕 [**SIGNAL INFO:** sinal, SNR e TRACK](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-o-que-a-v46t-trouxe-ao-menu) | 🆕 [**WATERFALL**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-o-que-a-v46t-trouxe-ao-menu) |
+| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-o-que-a-v46t-trouxe-ao-menu"><img src="docs/imagens/tela-quick-access.png" alt="O QUICK ACCESS" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-o-que-a-v46t-trouxe-ao-menu"><img src="docs/imagens/tela-tools.png" alt="A pasta TOOLS" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-o-que-a-v46t-trouxe-ao-menu"><img src="docs/imagens/tela-menu-pf2.png" alt="As laterais" width="260"></a> |
+| 🆕 [**QUICK ACCESS:** 5 atalhos a um toque](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-o-que-a-v46t-trouxe-ao-menu) | 🆕 [**TOOLS:** as ferramentas num lugar](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-o-que-a-v46t-trouxe-ao-menu) | 🆕 [**Laterais** com tudo, PTTB e PTTC](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-o-que-a-v46t-trouxe-ao-menu) |
 | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-a-cara-nova"><img src="docs/imagens/tela-inicio.png" alt="A tela principal nova" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-menu-novo-tudo-em-pastas"><img src="docs/imagens/tela-menu-pastas.png" alt="O menu em pastas" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-triple-o-bj-8300-escutando-tr%C3%AAs-frequ%C3%AAncias"><img src="docs/imagens/tela-triple-c.png" alt="O TRIPLE" width="260"></a> |
-| [**Tela nova**, com a barra S](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-a-cara-nova) | [**Menu em 17 pastas**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-menu-novo-tudo-em-pastas) | [**TRIPLE:** três frequências](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-triple-o-bj-8300-escutando-tr%C3%AAs-frequ%C3%AAncias) |
+| [**Tela nova**, com a barra S](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-a-cara-nova) | [**Menu em 19 pastas**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-menu-novo-tudo-em-pastas) | [**TRIPLE:** três frequências](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-triple-o-bj-8300-escutando-tr%C3%AAs-frequ%C3%AAncias) |
 | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-a-tela-messages-do-aprs-na-v32t"><img src="docs/imagens/tela-aprs-rx.png" alt="O APRS" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-a-tela-messages-do-morse-na-v37t"><img src="docs/imagens/tela-morse-messages.png" alt="O Morse" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#usando-os-bancos-no-r%C3%A1dio"><img src="docs/imagens/tela-banks-canais.png" alt="Os bancos de canais" width="260"></a> |
 | [**APRS:** mensagens e posição](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-a-tela-messages-do-aprs-na-v32t) | [**Morse:** lê e envia](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#-a-tela-messages-do-morse-na-v37t) | [**16 bancos de canais**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#usando-os-bancos-no-r%C3%A1dio) |
 | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#espectro"><img src="docs/imagens/tela-espectro.png" alt="O espectro" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#roger-custom"><img src="docs/imagens/tela-roger-custom.png" alt="O ROGER CUSTOM" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#eq"><img src="docs/imagens/tela-eq.png" alt="O EQ" width="260"></a> |
 | [**Espectro** mais rápido](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#espectro) | [**ROGER CUSTOM**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#roger-custom) | [**EQ** no RX e no TX](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio#eq) |
 
-**E mais:** barra S do S1 ao S9+60, as memórias do rádio de AM, FM e SSB com nome, scramble que fala com o Baofeng
+**E mais:** o squelch pela SNR ou só com voz (pasta SQL), o ROGER com três melodias e três sons de MP3 ou WAV, o
+RX WAKE, o logo gravado pelo cabo, o SYSTEM > MEMORY, a barra S do S1 ao S9+60, as memórias do rádio de AM, FM e SSB com nome, scramble que fala com o Baofeng
 UV-17L, busca a um canal por 60 ms com o THRESHOLD, compressor e AGC do microfone, ajuste fino do cristal, brilho da
 tela, o lado C completo, o controle remoto pelo cabo e pelo Bluetooth e a velocidade do cabo no menu. **[Todas as funções, explicadas na wiki →](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio)**
 
@@ -73,7 +91,8 @@ baixar nada à mão) e depois programa o rádio inteiro pelo cabo. Um `.exe` só
   CHIRP, os bancos de cada vigia e as **memórias do rádio** de AM, FM e SSB, com nome.
 - ⌨️ **Teclado do PC** no controle remoto: as setas, os números, o MENU, o EXIT e o PTT.
 - ⚙️ **Ajustes:** o menu do rádio, os VFOs, os textos do APRS e do Morse e o DTMF.
-- 🎵 **ROGER CUSTOM:** composto num piano, ou importado de MIDI e de som.
+- 🎵 **ROGER CUSTOM e SOUND:** três melodias compostas num piano (ou importadas de MIDI e de som) e três sons de
+  MP3 ou WAV, que tocam no fim do câmbio.
 - 💾 **Backup** a cada leitura, e **se atualiza sozinho** pelo GitHub.
 
 **[⬇️ Baixar o Tempra Link](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)** ·
@@ -83,26 +102,30 @@ baixar nada à mão) e depois programa o rádio inteiro pelo cabo. Um `.exe` só
 
 ## 📥 Como gravar o firmware, passo a passo
 
+> [!WARNING]
+> **Vem da V4.5T ou de antes?** Atualize primeiro o Tempra Link para o **1.6** e grave a V4.6T por ele, ou grave a
+> V4.6T pelo BinTalk: o 1.5 não aceita o arquivo da V4.6T. [Os detalhes](#vindo-da-v45t)
+
 **Do firmware de fábrica para o TEMPRA em uns 3 minutos**, pelo cabo de programação USB do rádio (o de chip CH340, o
 mesmo do CPS de fábrica). Dois caminhos:
 
 ### 🚀 Pelo Tempra Link: automático
 
-1. Baixe e abra o `TempraLink-BJ8300_v1.5.exe`, do [release V4.5T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest).
+1. Baixe e abra o `TempraLink-BJ8300_v1.6.exe`, do [release V4.6T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest).
 2. Com o rádio ligado e o cabo no PC, clique em **Ler do rádio**. Vendo o firmware de fábrica, ele oferece baixar e
-   gravar a V4.5T: **Sim**.
+   gravar a V4.6T: **Sim**.
 3. Quando ele pedir, desligue o rádio e ligue-o segurando **PTT2 + atalho**, até aparecer `UPDATE`, e confirme.
 4. Aguarde a gravação terminar, que dura em média uns 3 minutos, e então desligue e ligue o rádio: `SYSTEM > VERSION`
-   mostra `Firmware: V4.5T`.
+   mostra `Firmware: V4.6T`.
 
 | | |
 |:---:|:---:|
-| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Gravar-o-firmware#-op%C3%A7%C3%A3o-1-pelo-tempra-link-autom%C3%A1tico"><img src="docs/imagens/tempralink-fabrica.png" alt="Com o firmware de fábrica, ele oferece a V4.5T" width="430"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Manual-do-Tempra-Link#11-gravar-o-firmware"><img src="docs/imagens/tempralink-gravando.png" alt="A gravação em andamento" width="430"></a> |
-| [Ele vê o firmware de fábrica e oferece a V4.5T](https://github.com/tempraturbo/BajetonBJ8300/wiki/Gravar-o-firmware#-op%C3%A7%C3%A3o-1-pelo-tempra-link-autom%C3%A1tico) | [A gravação: a barra vermelha até o fim](https://github.com/tempraturbo/BajetonBJ8300/wiki/Manual-do-Tempra-Link#11-gravar-o-firmware) |
+| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Gravar-o-firmware#-op%C3%A7%C3%A3o-1-pelo-tempra-link-autom%C3%A1tico"><img src="docs/imagens/tempralink-fabrica.png" alt="Com o firmware de fábrica, ele oferece a V4.6T" width="430"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Manual-do-Tempra-Link#11-gravar-o-firmware"><img src="docs/imagens/tempralink-gravando.png" alt="A gravação em andamento" width="430"></a> |
+| [Ele vê o firmware de fábrica e oferece a V4.6T](https://github.com/tempraturbo/BajetonBJ8300/wiki/Gravar-o-firmware#-op%C3%A7%C3%A3o-1-pelo-tempra-link-autom%C3%A1tico) | [A gravação: a barra vermelha até o fim](https://github.com/tempraturbo/BajetonBJ8300/wiki/Manual-do-Tempra-Link#11-gravar-o-firmware) |
 
 ### 🔧 Pelo BinTalk: o gravador de fábrica
 
-1. Baixe do [release V4.5T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) o `BJ8300_BANK_v4.5T.anc` e o
+1. Baixe do [release V4.6T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) o `BJ8300_BANK_v4.6T.anc` e o
    `BinTalk-V1.1.zip`, e abra o `BinTe ANC Bootloader.exe`.
 2. Escolha o `.anc`, a COM do cabo e **115200**.
 3. Desligue o rádio e ligue-o segurando **PTT2 + atalho**, até aparecer `UPDATE`, e clique em **Update**.
@@ -116,8 +139,8 @@ volta ao de fábrica →](https://github.com/tempraturbo/BajetonBJ8300/wiki/Grav
 
 ## 🔌 Como usar o CHIRP com este firmware
 
-Carregue no CHIRP o módulo `bj8300_v4.5TEMPRA.py` do [release V4.5T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)
-(**File → Load Module**, com o modo desenvolvedor ligado) e escolha **Bajeton → BJ8300_v4.5TEMPRA**. Os modelos de
+Carregue no CHIRP o módulo `bj8300_v4.6TEMPRA.py` do [release V4.6T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)
+(**File → Load Module**, com o modo desenvolvedor ligado) e escolha **Bajeton → BJ8300_v4.6TEMPRA**. Os modelos de
 fábrica do CHIRP (Bajeton BJ7800 e Radtel RT-920) não servem para este firmware.
 **[O passo a passo →](https://github.com/tempraturbo/BajetonBJ8300/wiki/Usando-o-CHIRP)**
 
@@ -131,7 +154,7 @@ fábrica do CHIRP (Bajeton BJ7800 e Radtel RT-920) não servem para este firmwar
 
 | | |
 |---|---|
-| 📻 **[Funções do rádio](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio)** | o menu em 17 pastas, o TRIPLE, o APRS, o Morse, os bancos, a tela nova e tudo o que mudou da V0.12 |
+| 📻 **[Funções do rádio](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio)** | o menu em 19 pastas, o TRIPLE, o APRS, o Morse, os bancos, a tela nova e tudo o que mudou da V0.12 |
 | 💻 **[Tempra Link](https://github.com/tempraturbo/BajetonBJ8300/wiki/Manual-do-Tempra-Link)** | o manual, página por página, com as telas |
 | 📥 **[Gravar o firmware](https://github.com/tempraturbo/BajetonBJ8300/wiki/Gravar-o-firmware)** | os dois caminhos, o driver do cabo, os erros e a volta ao de fábrica |
 | 🔌 **[CHIRP](https://github.com/tempraturbo/BajetonBJ8300/wiki/Usando-o-CHIRP)** | o módulo, os bancos no CHIRP e como o driver funciona |
@@ -175,8 +198,9 @@ um café para o projeto. Qualquer valor ajuda: é tempo para novas funções, eq
 - Os documentos de `docs/referencias/` (os manuais da Beken e da Skyworks, um trecho de firmware do
   fagci e o app de SSTV do armel, este sob **Apache-2.0**) são dos fabricantes e dos autores, cada
   um nos termos dele ([lista](docs/referencias/README.md)).
-- O restante (código dos bancos, scripts, ferramentas e documentação) é de **tempraturbo**, sob a
-  licença **[0BSD](LICENSE)**: use, copie, modifique e distribua para o que quiser, sem precisar
-  nem dar crédito.
+- O restante (código dos bancos, scripts, ferramentas, o Tempra Link e a documentação) é de **tempraturbo**, sob a
+  licença **[MIT](LICENSE)** (até a V4.5T, a 0BSD): use, copie, modifique e distribua para o que quiser, inclusive
+  em projetos comerciais, **mantendo o aviso de copyright do [LICENSE](LICENSE)**, que dá o crédito a tempraturbo e
+  a este projeto.
 
 Sem garantia de espécie alguma. Você é responsável pelo que grava no seu rádio.

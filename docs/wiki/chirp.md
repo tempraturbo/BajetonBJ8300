@@ -9,9 +9,9 @@
 ## 📻 Como usar o CHIRP com este firmware
 
 > [!CAUTION]
-> **Com a V4.5T, use só o módulo `bj8300_v4.5TEMPRA.py` deste release.** Ele substitui os
+> **Com a V4.6T, use só o módulo `bj8300_v4.6TEMPRA.py` deste release.** Ele substitui os
 > anteriores (de `bj8300_v1.0TEMPRA.py` a `bj8300_v4.2TEMPRA.py`). O modelo no CHIRP passou a ser
-> **Bajeton → `BJ8300_v4.5TEMPRA`** (até a V2.8T ele ficava em Baojie), e uma imagem `.img` salva com
+> **Bajeton → `BJ8300_v4.6TEMPRA`** (até a V2.8T ele ficava em Baojie), e uma imagem `.img` salva com
 > um módulo antigo abre nele normalmente. As versões anteriores têm o módulo delas no release de cada
 > uma.
 >
@@ -23,8 +23,8 @@
 > - **Não use versões antigas deste módulo**: elas não conhecem as opções novas, e um canal com
 >   uma frequência de scramble nova aparece como inválido.
 > - Ao contrário também vale: o módulo **recusa** gravar num rádio com o firmware de fábrica. E, como o Tempra
->   Link, ele lê a versão do firmware e só trabalha com a V4.5T, a V4.4T, a V4.3T e a V4.2T: num rádio com a V3.7T ou uma de
->   antes, use o módulo do release dela, ou grave a V4.5T.
+>   Link, ele lê a versão do firmware e só trabalha com a V4.6T, a V4.5T, a V4.4T, a V4.3T e a V4.2T: num rádio com a V3.7T ou
+>   uma de antes, use o módulo do release dela, ou grave a V4.6T.
 
 **1. Instale o CHIRP mais recente.** Baixe o **CHIRP-next** em
 [chirpmyradio.com](https://chirpmyradio.com/projects/chirp/wiki/Download). O módulo usa o driver
@@ -37,7 +37,7 @@ CHIRP**. O modo fica ligado nas próximas vezes.
 
 **3. Carregue o módulo (toda vez que abrir o CHIRP).** Menu **File** → **Load Module...** (só
 aparece com o modo desenvolvedor). O CHIRP avisa que carregar módulo é perigoso: clique **Yes** e
-escolha o `bj8300_v4.5TEMPRA.py`. A janela fica **vermelha** e o título mostra
+escolha o `bj8300_v4.6TEMPRA.py`. A janela fica **vermelha** e o título mostra
 `CHIRP **Module Loaded**`: é o sinal de que o módulo está carregado. Ao fechar o CHIRP, ele é
 descarregado, e na próxima vez é preciso carregar de novo.
 
@@ -48,13 +48,13 @@ descarregado, e na próxima vez é preciso carregar de novo.
 |---|---|
 | **Port** | a COM do cabo |
 | **Vendor** | **Bajeton** |
-| **Model** | **BJ8300_v4.5TEMPRA** (não o BJ7800, que é o modelo de fábrica) |
+| **Model** | **BJ8300_v4.6TEMPRA** (não o BJ7800, que é o modelo de fábrica) |
 
 O CHIRP mostra o aviso *"Experimental driver"*, com as instruções do módulo: clique **Yes** e
 depois **OK** para ler.
 
 > [!NOTE]
-> Se o `BJ8300_v4.5TEMPRA` não aparece em **Bajeton**, o módulo não está carregado: volte ao passo 3.
+> Se o `BJ8300_v4.6TEMPRA` não aparece em **Bajeton**, o módulo não está carregado: volte ao passo 3.
 
 **5. Edite.** No lado direito aparece a lista das partes do rádio:
 
@@ -62,7 +62,7 @@ depois **OK** para ler.
   estão aqui.
 - **Banks (VHF/UHF):** uma coluna por banco; marque em quais bancos cada canal está. Para
   renomear um banco, **dê duplo clique no cabeçalho da coluna** dele.
-- **Settings:** os ajustes do rádio, com o roger de 11 opções (6 até a V4.5T) e, no **BJ8300_v4.5TEMPRA Specific**,
+- **Settings:** os ajustes do rádio, com o roger de 11 opções (6 até a V4.5T) e, no **BJ8300_v4.6TEMPRA Specific**,
   logo depois do Noise reduction, o **Expander**, a **Noise gate**, a **De-emphasis**, o **EQ bass (RX)** e o
   **EQ treble (RX)**, o **Mic Gain** (com o DEFAULT, na ordem do rádio), o **Compressor**, o **Mic AGC**, o **EQ bass (TX)** e o
   **EQ treble (TX)**, o **Crystal fine** (em Hz, em 435,5 MHz), o **Brightness**, o **Light PWM** e o
@@ -70,11 +70,11 @@ depois **OK** para ler.
   Resume Method.
 - **Settings → APRS (SMS) e Settings → Morse:** o indicativo, o SSID, o PATH, o destinatário, a mensagem e o DECODE do APRS, e
   a mensagem, a velocidade e o tom do Morse. As duas mensagens são a última enviada, com que as caixas do `#` abrem. Gravar o APRS e o Morse precisa da V3.0T, e o EQ, da V3.1T.
-- **Settings → SQL and scan** (depois da V4.5T, ainda sem release): o MODE, o SNR LEVEL, o VOICE LEVEL e o HANG TIME da
+- **Settings → SQL and scan** (desde a V4.6T): o MODE, o SNR LEVEL, o VOICE LEVEL e o HANG TIME da
   pasta SQL, e o RESUME TIME, o SCAN LAMP e o STOP BEEP da SCAN. O NORMAL LEVEL e o TAIL CUT seguem no Basic, como o
   squelch e o STE de fábrica. Um firmware de antes recusa guardá-los, e o CHIRP avisa. Desde a v197, o
   SNR LEVEL e o VOICE LEVEL mostram os números da SIGNAL INFO (25% a 70% e 25 a 70 dB).
-- **O QUICK ACCESS** (depois da V4.5T, ainda sem release): as 5 vagas, de **Quick access 1** a **5**, logo depois do
+- **O QUICK ACCESS** (desde a V4.6T): as 5 vagas, de **Quick access 1** a **5**, logo depois do
   PF3 LONG, e a opção **Quick Access** no PF2, no PF2 LONG, no PF3 e no PF3 LONG. O rádio troca duas vagas quando uma
   recebe o que a outra tinha; no CHIRP a mesma escolha pode se repetir, e a lista a mostra duas vezes.
 - **As laterais** (desde a v200): **PF2 Key**, **PF3 Key** e os dois **Long Press** com as mesmas 10 funções, e o **PTTB**
@@ -107,7 +107,7 @@ Guarde uma cópia do primeiro download (**File** → **Save**) antes de mudar qu
 
 ## Como o driver do CHIRP funciona
 
-O arquivo é [chirp/bj8300_v4.5TEMPRA.py](../../chirp/bj8300_v4.5TEMPRA.py). O nome é proposital: só
+O arquivo é [chirp/bj8300_v4.6TEMPRA.py](../../chirp/bj8300_v4.6TEMPRA.py). O nome é proposital: só
 funciona com **este** firmware, e assim ninguém com um BJ-8300 de fábrica o usa por engano. Ele
 deriva do `radtel_rt900.py` do CHIRP, que já trata este rádio como família RT-920/BJ7800, e
 acrescenta:
@@ -117,7 +117,7 @@ acrescenta:
 - Download e upload da área dos bancos pelo comando estendido, junto com os canais e **numa sessão
   só** (o firmware responde ao `E` de saída com um ACK e só fecha a sessão depois); no upload, só
   os setores que mudaram.
-- O roger com as onze opções do rádio (CUSTOM 1 a 3 e SOUND 1 a 3 depois da V4.5T; as notas e os sons só o Tempra
+- O roger com as onze opções do rádio (CUSTOM 1 a 3 e SOUND 1 a 3 desde a V4.6T; as notas e os sons só o Tempra
   Link grava) e o scramble com as nove, gravando os mesmos valores que o
   menu do rádio grava.
 - O WATCH, o CH-C, o SHOW C e o VFO C, gravados no registro do WATCH (`0xD2000`) e no setor dos
