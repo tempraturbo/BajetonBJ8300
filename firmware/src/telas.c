@@ -1694,7 +1694,7 @@ NO_TEMPRA void tela_cascata(const u8 *atual, const u8 *linhas, u32 centro, unsig
 DADO_NO_TEMPRA static const char RAPIDO_TXT[] = "QUICK ACCESS\0NONE\0-\0OK\0EXIT\0OPEN\0BACK\0CHANGE\0DONE\0CHOOSE\0"
                                                 "NOTHING CHOSEN YET.\0PICK UP TO 5 MENUS IN\0KEYS > QUICK ACCESS.\0"
                                                 "PF2 OR PF3 CAN ALSO\0OPEN THIS SCREEN.\0"
-                                                "SIGNAL INFO\0SPECTRUM\0SSTV\0WATERFALL";
+                                                "FLASHLIGHT\0NOAA\0RADIO\0SIGNAL INFO\0SPECTRUM\0SSTV\0WATERFALL";
 enum { R_TITULO, R_NONE, R_TRACO, R_OK, R_EXIT, R_OPEN, R_BACK, R_CHANGE, R_DONE, R_CHOOSE, R_VAZIA, R_AJUDA,
        R_TELAS = R_AJUDA + 4 };
 

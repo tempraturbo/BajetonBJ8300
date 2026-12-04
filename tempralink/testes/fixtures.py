@@ -139,7 +139,7 @@ def monta():
                         ('modem_gain', 'Low'), ('settings_unknown_9037', -120), ('watch_mode', 'TRIPLE'),
                         ('watch_mdf_c', 'Channel'), ('vfo_a_txpower', 'Middle'), ('vfoc_step', '12.5 K'),
                         ('vfoc_scramble', '2900 Hz'), ('vfo.b.rxtone', 'D023I'), ('vfo_b_sftd', '+'),
-                        ('settings_roger', 'COIN'), ('settings_topkey_sp', 'FLASHLIGHT'),
+                        ('settings_roger', 'COIN'), ('settings_topkey_sp', 'Flashlight'),
                         ('morse_speed', '20 WPM'), ('morse_tone', '800 Hz'), ('aprs_ssid', '-9'),
                         ('aprs_path', 'WIDE1-1,WIDE2-1'), ('aprs_decode', 'Off'), ('aprs_callsign', 'N0CALL'),
                         ('aprs_to', 'APRS'), ('aprs_message', 'Ola, mundo!'), ('morse_message', 'CQ CQ DE N0CALL'),

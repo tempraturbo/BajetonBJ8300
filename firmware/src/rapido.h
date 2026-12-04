@@ -2,11 +2,20 @@
  * as vagas dela, em KEYS > QUICK ACCESS. O desenho e o do telas.c (tela_rapido). */
 #define RAPIDAS        5u
 #define RAPIDO_PASTAS  19u                 /* as pastas do menu, na ordem dele (montar.py confere) */
-#define RAPIDO_TELAS   4u                  /* SIGNAL INFO, SPECTRUM, SSTV e WATERFALL, os itens da TOOLS */
-#define RAPIDO_OPCOES  (1u + RAPIDO_PASTAS + RAPIDO_TELAS)   /* 0 nenhuma, 1..19 a pasta, 20..23 a tela */
+#define RAPIDO_TELAS   7u                  /* os itens da TOOLS, na ordem dela (v199: FLASHLIGHT, NOAA e RADIO) */
+#define RAPIDO_OPCOES  (1u + RAPIDO_PASTAS + RAPIDO_TELAS)   /* 0 nenhuma, 1..19 a pasta, 20..26 a tela */
 #define GRUPO_TOOLS    16u                 /* a pasta TOOLS (montar.py confere) */
+/* Os itens da TOOLS como destinos, na ordem dela (montar.py confere); o pedido da medidores.c diz qual por eles. */
+enum { FERR_LANTERNA = RAPIDO_PASTAS + 1, FERR_NOAA, FERR_RADIO, FERR_SINAL, FERR_ESPECTRO, FERR_SSTV, FERR_CASCATA };
 
 enum { RAPIDO_LISTA, RAPIDO_VAGAS, RAPIDO_ESCOLHE };
+
+/* v200: as laterais (rapido.c): a funcao de cada uma, na ordem do menu delas; o PTT (o PTTB no PF2 LONG, o PTTC no PF3
+ * LONG) so nos longos. PF_PTT e o valor dele no PF2 LONG, e PF3_LONGO_PTT no PF3 LONG. */
+enum { LAT_RADIO, LAT_POTENCIA, LAT_SCAN, LAT_BUSCA, LAT_NOAA, LAT_SOS, LAT_ESPECTRO, LAT_MONITOR, LAT_LANTERNA,
+       LAT_RAPIDO, LAT_PTT, LAT_NADA };
+#define PF_PTT         11u
+#define PF3_LONGO_PTT  2u
 
 /* O que a tela mostra: o modo, o cursor, a vaga que se escolhe e o topo da escolha; na lista, os destinos das vagas
  * usadas, em ordem; nas vagas e na escolha, as 5 vagas. */

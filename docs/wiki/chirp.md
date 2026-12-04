@@ -77,6 +77,8 @@ depois **OK** para ler.
 - **O QUICK ACCESS** (depois da V4.5T, ainda sem release): as 5 vagas, de **Quick access 1** a **5**, logo depois do
   PF3 LONG, e a opção **Quick Access** no PF2, no PF2 LONG, no PF3 e no PF3 LONG. O rádio troca duas vagas quando uma
   recebe o que a outra tinha; no CHIRP a mesma escolha pode se repetir, e a lista a mostra duas vezes.
+- **As laterais** (desde a v200): **PF2 Key**, **PF3 Key** e os dois **Long Press** com as mesmas 10 funções, e o **PTTB**
+  só no PF2 Long Press e o **PTTC** só no PF3 Long Press.
 - **Settings → Banks:** um bloco por banco, de **BANK 1** a **BANK 16**:
 
   | Linha | O que é |

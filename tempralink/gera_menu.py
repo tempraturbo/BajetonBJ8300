@@ -107,9 +107,13 @@ TEXTOS_DO_RADIO = {
     'ROGER': ['OFF', 'BEEP 1', 'BEEP 2', 'COIN', 'TONE1200', 'CUSTOM 1', 'CUSTOM 2', 'CUSTOM 3', 'SOUND 1', 'SOUND 2',
               'SOUND 3'],   # v192
     'SCAN RESUME': ['TO', 'CO', 'SE'],
-    'PF2': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'PTTB', 'QUICK ACCESS'],   # v198
-    'PF2 LONG': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'QUICK ACCESS'],
-    'PF3': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'QUICK ACCESS'],
+    # v200: todas as funcoes nas quatro laterais (rapido.c), com o PTTB so no PF2 LONG e o PTTC so no PF3 LONG
+    'PF2': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'MONITOR', 'FLASHLIGHT', 'QUICK ACCESS'],
+    'PF2 LONG': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'MONITOR', 'FLASHLIGHT',
+                 'QUICK ACCESS', 'PTTB'],
+    'PF3': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'MONITOR', 'FLASHLIGHT', 'QUICK ACCESS'],
+    'PF3 LONG': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'MONITOR', 'FLASHLIGHT',
+                 'QUICK ACCESS', 'PTTC'],
     'TX SHIFT': ['OFF', '+', '-'],
     'POWER-ON MSG': ['LOGO', 'VOLTAGE'],
     'DTMF CODE': ['OFF', 'BOT', 'EOT', 'BOTH'],

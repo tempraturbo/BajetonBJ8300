@@ -593,7 +593,8 @@ em momentos diferentes, e não há RAM onde guardar um para redesenhar junto com
 Os quatro imediatos que a v26 e a v34 mudavam dentro do dBm e do AM/FM saíram, porque as rotinas
 inteiras não rodam mais.
 
-**A luz acesa no espectro (v49).** A contagem do ABR fica em `h[0x14F80]`: quem acende a luz
+**A luz acesa no espectro (v49).** A contagem do ABR fica em `h[0x15380]` (`0x14680 + 1664 × 2`; até a v199 esta
+seção dizia `0x14F80`, e a v199 leu o lugar errado): quem acende a luz
 (`0x01E3951C`) a carrega pelo ABR e chama `0x01E394D6(1)`, e o tique a desce nos modos 0, 2, 3 e
 11 (a máscara 2061 em `0x01E41876`) e no 20 (`0x01E41A0C`). Quem apaga é o laço do sinal, na
 cabeça dele (`0x01E4655A`, por onde todos os modos passam a cada volta): com o ABR ligado, fora do
@@ -4948,3 +4949,175 @@ para 28 B, com os três bytes juntos no fim, e isso liberou 752 B do firmware pr
 
 `BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `5034ae7a484d1399154eeb29414a0222407143f0ccab4ecadd3fd8034ec16774`. Testado no PC: o build e as conferências (as três laterais e o desvio da ação 33), a pilha, os
 testes do firmware, do Tempra Link e dos dois drivers do CHIRP, e a prévia das telas. No rádio, nada.
+
+
+## 61. Os defeitos do QUICK ACCESS, e o RADIO, o NOAA e a FLASHLIGHT na TOOLS (v199)
+
+O dono testou a v198 (04/12) e achou quatro defeitos; e pediu na TOOLS o NOAA, o RADIO e a FLASHLIGHT, que só as
+laterais faziam.
+
+**A seta segurada.** A lista (`rapido_tela`, `rapido.c`) é um laço próprio, que lê as teclas cruas e só agia na tecla
+nova. A seta segurada agora repete como na tela MESSAGES: a partir de 0,8 s, a cada 0,15 s, pelo relógio de ms
+(`u[0x14810]`).
+
+**A tela preta com o risco.** A ação 33 de fábrica (o `0` segurado, que mostrava a tensão) chama `LIMPA(5)` em
+`0x01E4CE98`, a caixa da tensão, antes do nosso desvio: era o retângulo preto com a borda. A chamada vira uma rotina
+vazia (`rapido_sem_limpa`, conferida no `4r`), e a lista se desenha antes de esperar a tecla que a abriu soltar.
+
+**O cursor.** O destino escolhido fica nos bits 4:0 do estado (`0xD4BF`) depois da injeção (`rapido_fim` e
+`rapido_volta`), e a lista abre com o cursor nele.
+
+**A luz.** O tique desce o tempo da luz (`h[0x14F80]`, recarregado de `b[0x14B6F]` pelo `0x01E3951C`), mas quem apaga é
+o começo do laço do sinal (`0x01E4655A`: com o ABR ligado, fora do modo 4 e o tempo em 0, chama `0x01E394D6(0)`, que é
+o nosso `gancho_luz`). Com a lista aberta o laço do sinal fica parado: a luz nunca apagava, e o primeiro ciclo depois
+do EXIT a apagava. A lista agora faz o mesmo teste a cada volta e chama o `gancho_luz(0)`; e, como o leitor de
+fábrica, a tecla com a luz apagada (`b[0x15386]` em 0) só acende, e toda tecla chama o `0x01E3951C`. **Na v200 isto
+saiu** ([seção 62](#62-as-laterais-com-todas-as-funções-o-pttb-e-o-pttc-e-o-quick-access-no-tempo-do-menu-v200)): o tempo
+estava em `h[0x15380]`, e não em `h[0x14F80]`, e a lista passou a fechar no MENU EXIT TIME, como os menus.
+
+**O RADIO, o NOAA e a FLASHLIGHT.** Seguem o caminho do SPECTRUM ([seção 57](#57-tools--spectrum-v194)): o set espera o
+OK soltar e pede, e a leitura das teclas injeta o EXIT até o menu fechar. Na tela principal:
+- o RADIO e o NOAA põem na fila o evento da tecla lateral deles, 7 e 12 (a tabela de `0x01E5FDC5`). No leitor das
+  laterais (`0x01E464E4..0x01E4651E`), o código abaixo de 16 vai sempre à fila pelo `0x01E43E84`, sem outra condição;
+- a FLASHLIGHT acende a lanterna do PF3 LONG (v152). Os bits 3:0 do byte dela (`b[0x14BDA]`) guardam, acesa, o que o
+  PF3 LONG faz (0, 1 ou 8), e a `lanterna_tecla` os devolve ao apagar: ela acende com o PF3 LONG em qualquer opção.
+
+O que fazer vem do item: o set põe no estado do QUICK ACCESS (`0xD4BF`) o destino do item da TOOLS (`FERR_*`, no
+`rapido.h`, que o `montar.py` confere contra a ordem da pasta), e o pedido continua sendo o bit 5 do `0x9046`. O bit 6,
+que a primeira versão usava, ficou livre.
+
+**Por que a lanterna acende só com o menu fechado.** O estado dela mora em bytes dos ajustes: o bit 7 e o brilho de
+antes no `b[0x14BDA]`, e o BRIGHTNESS (`b[0x14BE5]`) em 0. O OK do item grava os ajustes logo depois do set
+(`salva_menu`, v101), e o fechar do menu grava de novo (`0x01E3C29C`). Acesa no set, ela ficaria gravada: desligado
+assim, o rádio voltaria com o PF3 LONG em MONITOR (a partida zera o byte de 9 em diante) e o brilho no máximo.
+
+**O que a leitura achou, sem teste no rádio:**
+- **O EXIT do SPECTRUM pelo QUICK ACCESS.** A pasta aberta pela lista marca o bit 7 do estado, e o EXIT injetado pelo
+  pedido passava pelo `b_menu_sai`, que abria a lista de novo, em vez de seguir aos grupos e fechar o menu. O pedido
+  agora troca o estado inteiro pelo destino do item, sem a marca.
+- **O BEEP PROMPT gravado em 0.** O pedido cala o bipe das teclas (`b[0x14B72]`) durante a injeção, e o fechar do menu
+  gravava os ajustes com ele em 0; a RAM voltava ao certo no fim, e o chip ficava com 0 até a gravação seguinte. Agora,
+  nos grupos (`u[0x14BF4]` no começo da tabela), o bipe volta antes do EXIT que fecha o menu. Esse EXIT bipa, como o
+  apertado à mão.
+
+**As opções do QUICK ACCESS** passam a 27 (nenhuma, 19 pastas e 7 itens da TOOLS, em ordem alfabética). As vagas da
+v198 que tinham uma tela da TOOLS mudam de sentido, e precisam ser escolhidas de novo; as das pastas ficam.
+
+**O UV-17L** já agia nas laterais com a luz e as teclas do laço principal, e a lista dele já repetia a seta: dos quatro
+defeitos, só o cursor vale lá (o `rapido_ultimo`, que o `ui_rapido_segue` grava). A TOOLS dele ganha a FLASHLIGHT (a
+lanterna de LED, como o toque da lateral, com o texto `OK TO TURN OFF` acesa) e o FM RADIO; o NOAA não existe nele.
+
+**O espaço e a pilha:** o TEMPRA tem 23.338 B, nos mesmos 6 setores. A pilha da interface, do laço do sinal, da partida
+e dos menus continua a de fábrica.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `9504a21db43da50daf38bd110161739a001ed160058a402f64bf71b098ceec75`. Testado no PC: o build e as conferências
+(o `4r` da limpeza, as três laterais, a conferência nova do `rapido.h`, que acusa a ordem e o número da pasta
+trocados), a pilha, os testes do firmware, do Tempra Link e dos dois drivers do CHIRP, e a prévia. No rádio, nada.
+
+
+## 62. As laterais com todas as funções, o PTTB e o PTTC, e o QUICK ACCESS no tempo do menu (v200)
+
+O dono testou a v199 (04/12) e pediu: todas as funções em todas as laterais, com o PTTB só no PF2 LONG e o PTTC só no
+PF3 LONG, que transmitem nas vigias B e C enquanto a tecla fica segurada; o QUICK ACCESS fechando no tempo do menu; a
+TOOLS sem os passos no meio; e a entrada no menu sem a tela preta com o traço.
+
+**A máquina de teclas de fábrica** (o laço do sinal, a cada 10 ms):
+- Antes de ler (`0x01E46270`), o histórico anda: `b[0x146F2]` ← `b[0x146F1]` ← `b[0x146F0]`. A leitura (`0x01E46280`, o
+  nosso `gancho_teclas`) vai a `b[0x146F0]`, e só vale com as três iguais.
+- Aceita, a tecla nova vai à anterior (`b[0x7030]`) com a conta (`b[0x14680]`) em 1. A mesma sobe a conta, e na 100ª
+  manda o código longo (`0x01E6037B` + o código cru) e marca `b[0x146F4]`. A soltura manda o curto (`0x01E60369` + o
+  cru), menos depois do longo.
+- O PF2 é o cru 0 (o pino `PORTA(21)` bit 5, lido antes da matriz, `0x01E43D52`): o curto é o código 80 e o longo o 81.
+  O PF3 é o cru 1, na matriz: o curto é o 82 e o longo é o 5, a ação do MO (`0x01E4C336` → `0x01E4532C`).
+- O leitor das laterais (`0x01E46462..0x01E4651E`) troca o 80, o 81 e o 82 pelo byte do PF e pela tabela de
+  `0x01E5FDC5` (RADIO 7, TX POWER 10, SCAN 28, SEARCH 29, NOAA 12, SOS 3, SPECTRUM 36). O código abaixo de 16 vai
+  sempre à fila. O de 16 em diante só vai com a luz acesa (`b[0x15386]`) e sem a trava (`b[0x14B87]`); senão, o
+  `0x01E38B4C(0)`. O primeiro byte do evento é 0 (a tabela de `0x01E60357` para os crus 0 e 1).
+
+**As laterais nossas (`laterais_tecla`, `rapido.c`):**
+- O longo é tomado na 98ª volta, antes do da fábrica.
+- O curto é tomado quando a fábrica aceitaria a mudança: a leitura nova igual às duas do histórico e diferente da
+  anterior.
+- Nos dois casos, a anterior vai a 255, e a fábrica não vê soltura nem longo.
+- O que age:
+  - o evento da função, com as mesmas condições do leitor;
+  - a FLASHLIGHT (a lanterna do PF3 LONG, `lanterna_acende`), só na tela principal, e que agora apaga também pelo PF2;
+  - o QUICK ACCESS (o evento 33), também só na tela principal;
+  - o MONITOR, que é o evento 5, o mesmo do PF3 segurado de fábrica.
+- No menu e no alarme, a fábrica fica com a tecla, menos o PTT. O alarme para com qualquer tecla.
+- Transmitindo, as outras funções não agem.
+
+**Os bytes.** Os quatro PF são `b[0x14BD7..0x14BDA]`. A partida zerava os quatro de 9 em diante (`0x01E55D18`); o
+remendo `35e90900` → `35e91000` deixa até 15 (desmontado: `if (r5 >= 16)`).
+- No PF2, no PF2 LONG e no PF3, o valor é a função:
+  - 0 a 6, as de fábrica;
+  - 8, o QUICK ACCESS;
+  - 9, o MONITOR;
+  - 10, a FLASHLIGHT;
+  - 11, o PTTB (só no PF2 LONG).
+- O PF3 LONG fica com os valores de antes:
+  - 0, o MONITOR;
+  - 1, o QUICK ACCESS;
+  - 8, a FLASHLIGHT;
+  - 9 a 15, as de fábrica;
+  - 2, o PTTC.
+- Os bits 7:4 do PF3 LONG continuam sendo da lanterna acesa.
+- O `laterais_migra` (`bancos.c`, na partida e nos ajustes pelo cabo) passa o PTTB de fábrica para o longo: o 7 no PF2
+  vira 11 no PF2 LONG, e o PF2 fica em RADIO. Ele faz o mesmo com o PTT curto de uma prévia desta versão. Assim, os
+  cinco trechos de TX da fábrica que testam o PF2 em 7 (`0x01E40DF6`, `0x01E43ECA`/`0x01E43EE8`, `0x01E46DCE` e
+  `0x01E4795E`) não agem mais.
+
+**O PTTB e o PTTC.** O PTT da fábrica lê o pino PA12 em cinco pontos, que já passam pelo `ptt_c` (v156, o PTT do
+controle remoto).
+- No tempo do longo, a `laterais_tecla` põe o bit 6 do `0x9046` (`b[0x14BF2]`, livre desde a v199).
+- O `ptt_c` devolve a porta falsa apertada enquanto o bit 6 está posto.
+- O `lateral_ptt` segura a tecla na `TECLA_PRESA` enquanto ela fica apertada, e tira o bit 5 leituras depois de
+  soltar. A TX para, e a fábrica não vê a tecla.
+- A ida do PTT passa pelo caminho do PTT do rádio, com o lado em evidência no `b[0x15383]` e sem a troca do PTTB de
+  fábrica. Então:
+  - o `gancho_tx_abc` escolhe a letra: o PTTB é o B e o PTTC é a C;
+  - sem a C (no DUAL), o PTTC vai ao A;
+  - com algum deles configurado, o PTT do rádio vai ao A;
+  - com os dois configurados, o pino do PF2 diz qual tecla está segurada;
+  - no SINGLE a dupla escuta está desligada e o gancho não roda: tudo transmite no lado da tela.
+
+**O QUICK ACCESS no tempo do menu.** A lista é um laço dentro da interface, e o laço do sinal (que apaga a luz e fecha
+o menu, `0x01E46B14`) fica parado.
+- O tique (`0x01E41954`) segue descendo o tempo do menu (`h[0x14C0A]`). O `TEMPO_MENU` (`0x01E484F8`) o recarrega com o
+  MENU EXIT TIME (`b[0x14BCD]` × 50 + 50, em 0,1 s).
+- A lista recarrega o tempo a cada tecla e sai com ele em 0, como o EXIT.
+- Na saída, o `0x01E3951C` recarrega a luz, que apaga o BACKLIGHT TIME depois.
+- Nas vagas (KEYS), o motor fecha o menu logo depois, com o tempo vencido.
+- A v199 lia o tempo da luz em `h[0x14F80]`, o endereço que a seção 11 dava; o certo é `h[0x15380]` (o `0x01E3951C`
+  grava `h[0x14680 + 1664 × 2]`).
+
+**A TOOLS sem os passos no meio.**
+- Com o pedido da TOOLS posto (o bit 5 do `0x9046`), o gancho do LCD (`remoto_envia`) não deixa nada passar: o menu
+  fica parado enquanto os EXIT injetados o fecham.
+- A ação desenha a tela dela inteira: o NOAA passa ao modo 11 em `0x01E4CABC`, e o SPECTRUM ao 20.
+- Se o pedido desiste com a tela parada, a tela principal é redesenhada (`0x01E44812`).
+- Pelo QUICK ACCESS, o pedido sai direto da tela principal (`ferr_pede`), sem abrir o menu.
+
+**A entrada no menu sem o traço.** A ação que abre o menu chama `LIMPA(2)` (`0x01E4CBAE`: preto de 16 a 128 e o traço
+branco em y 55) e só desenha o menu depois do bipe do OK. Logo antes do motor do menu, `0x01E3C7AA` desenha a bateria,
+apaga de novo abaixo da barra (`LIMPA(5)`) e redesenha a tela (`0x01E3C132(1)`). O `gancho_limpa_volta`, que desde a
+v114 pulava o primeiro só na volta da tela MESSAGES, pula sempre.
+
+**O `pilha.py`.** O desmontado junta a cada rotina os dados que vêm depois dela (os textos do `.rodata`, sem símbolo).
+Um byte desses lido como desvio para o começo do `laterais_tecla` virava chamada: o `rapido_exibe` aparecia com 784 B,
+de 740. Agora cada rotina vai só até o tamanho dela no `.symtab` (STT_FUNC), e o pior do menu volta a 728 B.
+
+**O UV-17L.** As laterais já tinham todas as funções em todas.
+- O PTTB e o PTTC são a opção 12 dos longos. No `EV_LONGO`, o `radio_ptt_lateral` guarda a tecla, e o `radio_ptt`
+  transmite até a tecla firme (`teclas_firme`) mudar.
+- O `lado_tx` escolhe a letra com as mesmas regras.
+- O QUICK ACCESS (a tela do overlay) fecha no MENU EXIT TIME, como o menu.
+
+**Os testes.** O `tests/teste_laterais.py` roda as rotinas do `rapido.c`, do `remoto.c` e do `bancos.c` sobre uma
+imitação da máquina de teclas. São 35 casos: o curto e o longo de cada função, o rebote, a troca direta de tecla, o
+menu, o alarme, a TX, a trava, a luz, o PTTB e o PTTC (o toque rápido com a função do curto, nada antes do longo, até
+soltar, também no menu), a letra no DUAL e no TRIPLE, e a passagem do PTT antigo.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `c54238c11bbc95c787afc29c095ba03fdd4ed6d19b04611daf6dd88ec867a3ea`. Testado no PC: o build e as conferências
+(o remendo da partida, `4u`), a pilha, os testes do firmware, do Tempra Link e dos dois drivers do CHIRP. No rádio,
+nada.

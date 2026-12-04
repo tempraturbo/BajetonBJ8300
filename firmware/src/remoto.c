@@ -279,11 +279,24 @@ unsigned remoto_tecla(void)
  * a outra porta falsa, com o +4 em 0x1000, o PTT solto. Pelo BLE o fio nao e usado, e o PTT do radio segue valendo. */
 static const u32 portas_falsas[3] = {0, 0, 0x1000};   /* +0: o +4 em 0 (apertado); +1: o +4 em 0x1000 (solto) */
 
+/* v200: o PTT das laterais (rapido.c), o PTTB no PF2 LONG e o PTTC no PF3 LONG: com o bit 6 do 0x9046 (a tecla segurada
+ * desde o tempo do longo), 2 o PTTB e 3 o PTTC (com os dois no PTT, o pino do PF2, PORTA(21) bit 5, diz qual); sem ele,
+ * 1 com algum dos dois no PTT, e 0 sem nenhum. O gancho_tx_abc (bancos.c) escolhe a letra por ele. */
+unsigned ptt_lateral(void)
+{
+    volatile u32 *p;
+    unsigned b = RAM(u8, 0x00014BD8) == 11u, c = (RAM(u8, 0x00014BDA) & 15u) == 2u;
+
+    if (RAM(u8, 0x00014BF2) & 64)
+        return b && (!c || ((p = PORTA(21)) != 0 && !(p[1] & 32))) ? 2 : 3;
+    return b || c;
+}
+
 volatile u32 *ptt_c(unsigned n)
 {
     unsigned r = remoto_vivo();
 
-    if (r & PTT)
+    if ((r & PTT) || ptt_lateral() > 1)
         return (volatile u32 *)portas_falsas;
     return r && !PELO_BLE ? (volatile u32 *)portas_falsas + 1 : PORTA(n);
 }
@@ -298,10 +311,11 @@ void ble_tx(void)
         BLE_DESLIGA();
 }
 
-/* O gancho do envio (desvio_envia, tela.c): com a lanterna acesa nada vai ao LCD (v152), e a de fabrica segue. */
+/* O gancho do envio (desvio_envia, tela.c): com a lanterna acesa nada vai ao LCD (v152), e a de fabrica segue. v200:
+ * nem com o pedido da TOOLS (o bit 5 do 0x9046, medidores.c), que fecha o menu: a tela fica parada ate a da funcao. */
 u32 remoto_envia(void)
 {
-    return LANTERNA;
+    return LANTERNA | (RAM(u8, 0x00014BF2) >> 5 & 1);
 }
 
 /* O ptt_porta guarda o r2 e o r3, que a rotina de fabrica nao toca e o 0x01E43C1A le depois da chamada. */

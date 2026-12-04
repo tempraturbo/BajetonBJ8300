@@ -63,6 +63,8 @@ alphabetical order, in a window that shows what is inside each one before you op
   - SCAN LAMP, which lights the backlight when the scan stops;
   - STOP BEEP, a high beep-beep at that moment.
 - **TOOLS**, new:
+  - FLASHLIGHT, NOAA and RADIO (since v199): OK does what a side key set that way would (the screen flashlight, which
+    EXIT, PF2 or PF3 turn off; NOAA; the AM/FM/SSB radio), going straight from the menu to the function (v200);
   - SIGNAL INFO: the strength, the signal-to-noise ratio, the transmitter's frequency offset, the tone, the adjacent
     channels, TRACK, which corrects the offset by itself, and `#` (SET SQL), which sets THRESHOLD, SNR LEVEL and
     VOICE LEVEL just below the signal on the screen;
@@ -73,18 +75,31 @@ alphabetical order, in a window that shows what is inside each one before you op
     folder).
 - **KEYS > QUICK ACCESS**, new: up to 5 menu folders or TOOLS screens, in the order you pick, one key away.
   - Holding `0` on the main screen opens the list, and so do PF2, PF2 LONG, PF3 and PF3 LONG set to QUICK ACCESS. The
-    number, or the arrows and OK, open one; EXIT in a folder it opened goes back to the list.
+    number, or the arrows and OK, open one; EXIT in a folder it opened goes back to the list, with the cursor on the
+    last destination. Without a key, it closes at MENU EXIT TIME, as the menus do (v200).
   - In the item, the 5 slots: picking in a slot what another one has swaps the two.
   - With nothing picked, the list shows a help, and OK goes straight to the slots.
   - Holding `0` used to show the voltage, which stays in the top bar.
 - **Each folder has its own icon**, in its title and in the QUICK ACCESS lists.
+- **KEYS > PF2, PF2 LONG, PF3 and PF3 LONG** (since v200): the four side keys have the same 10 functions, RADIO, TX POWER,
+  SCAN, SEARCH, NOAA, SOS, SPECTRUM, MONITOR, FLASHLIGHT and QUICK ACCESS.
+  - **PTTB**, only on PF2 LONG, and **PTTC**, only on PF3 LONG: with the key held, from the long-press time until release,
+    the radio transmits on watch B or C, as with PTT. A quick press does the short function.
+  - Without that watch (C in DUAL), they transmit on A; in SINGLE, on the channel on screen. With either one set, the
+    radio's PTT transmits on A.
+  - The other long-press functions act once, at the long-press time.
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="../imagens/tela-quick-access.png" alt="The QUICK ACCESS list" width="260"> | <img src="../imagens/tela-tools.png" alt="The TOOLS folder" width="260"> | <img src="../imagens/tela-menu-pf2.png" alt="PF2 on QUICK ACCESS" width="260"> |
+| **The QUICK ACCESS list**, opened by holding `0`: the chosen folders and screens, each with its icon | **The TOOLS folder**, with FLASHLIGHT, NOAA and RADIO (v199), which only the side keys did | **PF2** with the new functions: MONITOR, FLASHLIGHT and QUICK ACCESS, on every side key (v200) |
 
 ### 🆕 What V3.0T brought to the menu
 
 | | | |
 |:---:|:---:|:---:|
 | <img src="../imagens/tela-audio.png" alt="The AUDIO folder" width="260"> | <img src="../imagens/tela-eq.png" alt="EQ BASS open" width="260"> | <img src="../imagens/tela-aprs.png" alt="The APRS (SMS) folder" width="260"> |
-| **The AUDIO folder:** the receive EQ, EXPANDER, NOISE GATE and DE-EMPHASIS, with SQUELCH and TAIL CUT | **EQ BASS open,** at +2 dB: bass from −3 to +4 dB; treble from −1 to +4 dB | **The APRS (SMS) folder** (since V3.2T; the name is from V3.6T): the callsign, DECODE, the MESSAGES screen, PATH, SSID and the destination (TO) |
+| **The AUDIO folder:** the receive EQ, EXPANDER, NOISE GATE and DE-EMPHASIS (SQUELCH and TAIL CUT went to the SQL folder after V4.5T) | **EQ BASS open,** at +2 dB: bass from −3 to +4 dB; treble from −1 to +4 dB | **The APRS (SMS) folder** (since V3.2T; the name is from V3.6T): the callsign, DECODE, the MESSAGES screen, PATH, SSID and the destination (TO) |
 
 - **EQ BASS and EQ TREBLE:** in AUDIO they shape what you hear, in MIC what you transmit. DEFAULT is the stock
   setting, which already cuts the receive bass by 1 dB and a little of the transmit treble.

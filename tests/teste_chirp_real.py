@@ -123,13 +123,25 @@ def main():
 
     # 2. abre uma imagem (e o caminho que o CHIRP usa ao carregar um .img)
     radio = bj.BJ8300(imagem())
-    # o PF3 LONG (V3.7T): no 0x902E, 0 o MO e 8 a lanterna; o que nao for 8 aparece como MONITOR
-    confere('2. PF3 LONG comeca no MONITOR', str(ajuste_de(radio, 'settings_topkey_sp').value), 'MONITOR')
-    muda_ajustes(radio, settings_topkey_sp='FLASHLIGHT')
-    confere('2. PF3 LONG FLASHLIGHT grava 8', bytes(radio._mmap[0x902E:0x902F])[0], 8)
-    confere('2. e volta na pagina', str(ajuste_de(radio, 'settings_topkey_sp').value), 'FLASHLIGHT')
-    muda_ajustes(radio, settings_topkey_sp='MONITOR')
-    confere('2. PF3 LONG MONITOR grava 0', bytes(radio._mmap[0x902E:0x902F])[0], 0)
+    # o PF3 LONG (V3.7T): no 0x902E, 0 o MO e 8 a lanterna (v200: e as de fabrica de 9 a 15)
+    confere('2. PF3 LONG comeca no Monitor', str(ajuste_de(radio, 'settings_topkey_sp').value), 'Monitor')
+    muda_ajustes(radio, settings_topkey_sp='Flashlight')
+    confere('2. PF3 LONG Flashlight grava 8', bytes(radio._mmap[0x902E:0x902F])[0], 8)
+    confere('2. e volta na pagina', str(ajuste_de(radio, 'settings_topkey_sp').value), 'Flashlight')
+    muda_ajustes(radio, settings_topkey_sp='Spectrum')
+    confere('2. PF3 LONG Spectrum grava 15 (v200)', bytes(radio._mmap[0x902E:0x902F])[0], 15)
+    muda_ajustes(radio, settings_topkey_sp='Monitor')
+    confere('2. PF3 LONG Monitor grava 0', bytes(radio._mmap[0x902E:0x902F])[0], 0)
+    # v200: todas as funcoes nas quatro; o PTTB so no PF2 LONG (11) e o PTTC so no PF3 LONG (2)
+    muda_ajustes(radio, settings_skey2_sp1='Spectrum', settings_skey2_lp='PTTB', settings_skey3_sp='Monitor',
+                 settings_topkey_sp='PTTC')
+    confere('2. PF2 Spectrum 6, PF2 LONG PTTB 11, PF3 Monitor 9, PF3 LONG PTTC 2', bytes(radio._mmap[0x902B:0x902F]),
+            bytes([6, 11, 9, 2]))
+    confere('2. e o PTTC volta na pagina', str(ajuste_de(radio, 'settings_topkey_sp').value), 'PTTC')
+    muda_ajustes(radio, settings_skey2_sp1='Radio', settings_skey2_lp='Quick Access', settings_skey3_sp='Flashlight',
+                 settings_topkey_sp='Monitor')
+    confere('2. Radio grava 0, Quick Access 8, Flashlight 10', bytes(radio._mmap[0x902B:0x902E]), bytes([0, 8, 10]))
+    muda_ajustes(radio, settings_skey2_lp='Radio', settings_skey3_sp='Radio')
     rf = radio.get_features()
     confere('2. tem banco e nome de banco', (rf.has_bank, rf.has_bank_names), (True, True))
     confere('2b. limites de canal', rf.memory_bounds, (1, 960))

@@ -39,6 +39,7 @@ typedef int s32;
 typedef short s16;
 
 #include "medidores.h"
+#include "rapido.h"
 
 #define RAM(tipo, endereco)       (*(volatile tipo *)(endereco))
 #define FIRMWARE(nome, endereco)  __asm__(".set " #nome ", " #endereco)
@@ -503,19 +504,54 @@ FIRMWARE(POSTA_EVENTO, 0x01E43E84);    void POSTA_EVENTO(u8 *);
 #define BEEP_PROMPT  RAM(u8, 0x00014B72)
 #define MODO_TELA    RAM(u8, 0x0001533D)
 #define PTT_SOLTO()  (RAM(u32, 0x001E5004) & 0x1000)
+#define RAPIDO_ESTADO   RAM(u8, 0x0000D4BF)          /* rapido.c */
+#define R_DESTINO       31u
+#define MENU_TABELA     RAM(u32, 0x00014BF4)
+extern const unsigned char menu_tabela[];
+/* v199: o RADIO, o NOAA e a FLASHLIGHT da TOOLS, que so as laterais abriam, pelo mesmo caminho. O bit 5 do 0x9046 e o
+ * pedido, e o que fazer e o destino do QUICK ACCESS (o b[0xD4BF], rapido.h), que o set poe com o item: na tela principal,
+ * o evento da tecla lateral (a tabela de 0x01E5FDC5, secao 57) ou, na FLASHLIGHT, a lanterna do PF3 LONG
+ * (lanterna_acende, mensagem.c). Ela acende so depois de o menu fechar, porque usa bytes dos ajustes, que o OK do item
+ * (salva_menu) e o fechar do menu gravam; e o bipe das teclas volta antes do EXIT que fecha o menu, pelo mesmo motivo
+ * (ate a v198 o SPECTRUM deixava o BEEP PROMPT gravado em 0 ate a gravacao seguinte). Pedido pelo QUICK ACCESS, o EXIT
+ * injetado vai aos grupos, e nao a lista de novo (b_menu_sai, tela.c): o destino substitui o estado inteiro.
+ * v200: com o pedido, nada vai ao LCD (remoto_envia, remoto.c): o menu fica parado ate a tela da funcao, sem passar
+ * pelos grupos e pela tela principal; e o QUICK ACCESS pede direto da tela principal, sem abrir o menu. */
 #define ESPECTRO_PEDIDO  32u
-#define EVENTO_ESPECTRO  36u
+static const u8 evento_ferr[RAPIDO_TELAS] = {[FERR_NOAA - FERR_LANTERNA] = 12, [FERR_RADIO - FERR_LANTERNA] = 7,
+                                             [FERR_ESPECTRO - FERR_LANTERNA] = 36};
 
 const char titulo_espectro[] = "SPECTRUM";
+const char titulo_ferr_radio[] = "RADIO";
+const char titulo_ferr_noaa[] = "NOAA";
+const char titulo_lanterna[] = "FLASHLIGHT";
+const char *const lanterna_opcoes[1] = {"OK TO TURN ON"};
 const char *const espectro_opcoes[1] = {"OK TO OPEN"};
 
-void espectro_pede(void)
+static void pede(unsigned item)
 {
     espera_soltar();                          /* o OK que abriu: a injecao comeca com as teclas soltas */
     INJETA = (u8)(BEEP_PROMPT << 7);          /* as leituras, e o bipe das teclas calado ate o fim */
     BEEP_PROMPT = 0;
+    RAPIDO_ESTADO = (u8)item;
     TELA_APRS |= ESPECTRO_PEDIDO;
 }
+
+/* v200: o QUICK ACCESS (rapido.c) pede direto, sem abrir o menu, o item da TOOLS que age pelo pedido; 0 nos outros. */
+unsigned ferr_pede(unsigned v)
+{
+    unsigned f = v - FERR_LANTERNA;
+
+    if (f >= RAPIDO_TELAS || (f && !evento_ferr[f]))
+        return 0;
+    pede(v);
+    return 1;
+}
+
+void espectro_pede(void) { pede(FERR_ESPECTRO); }
+void radio_pede(void) { pede(FERR_RADIO); }
+void noaa_pede(void) { pede(FERR_NOAA); }
+void lanterna_pede(void) { pede(FERR_LANTERNA); }
 
 static void espectro_fim(void)
 {
@@ -524,22 +560,34 @@ static void espectro_fim(void)
     TELA_APRS &= (u8)~ESPECTRO_PEDIDO;
 }
 
+void lanterna_acende(void);
+FIRMWARE(TELA_TODA, 0x01E44812);    void TELA_TODA(void);
 /* Na leitura das teclas, com o pedido: a tecla que o firmware ve. */
 unsigned espectro_injeta(unsigned k)
 {
-    unsigned j = INJETA & 0x7F;
-    u8 ev[2] = {0, EVENTO_ESPECTRO};
+    unsigned j = INJETA & 0x7F, f = (RAPIDO_ESTADO & R_DESTINO) - FERR_LANTERNA;
+    u8 ev[2] = {0, f < RAPIDO_TELAS ? evento_ferr[f] : 0};
 
     if (k != 255 || !PTT_SOLTO() || j >= 7 * 16) {
         espectro_fim();
+        if (MODO_TELA == 0)
+            TELA_TODA();                      /* desistiu com a tela parada: a principal inteira (no menu, a tecla) */
         return k;
     }
-    if (MODO_TELA != 1) {                     /* o menu fechou: na tela principal, o evento da tecla SPECTRUM */
-        if (MODO_TELA == 0)
-            POSTA_EVENTO(ev);
+    if (MODO_TELA != 1) {                     /* o menu fechou: na tela principal, o evento da tecla lateral */
         espectro_fim();
+        if (MODO_TELA == 0 && ev[1])
+            POSTA_EVENTO(ev);                 /* a acao desenha a tela dela inteira (o NOAA no modo 11, a 0x01E4CABC) */
+        else if (MODO_TELA == 0 && f == 0)
+            lanterna_acende();
+        else if (MODO_TELA == 0)
+            TELA_TODA();
         return 255;
     }
     INJETA = (u8)(INJETA + 1);
-    return j >= 16 && (j & 15) < 5 ? TECLA_EXIT : 255;   /* o primeiro ciclo parado */
+    if (j < 16 || (j & 15) >= 5)
+        return 255;                           /* o primeiro ciclo, parado, e o EXIT solto */
+    if (MENU_TABELA == (u32)menu_tabela)
+        BEEP_PROMPT = INJETA >> 7;            /* nos grupos o EXIT fecha o menu, que grava os ajustes */
+    return TECLA_EXIT;
 }

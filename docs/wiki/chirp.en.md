@@ -75,6 +75,8 @@ CHIRP shows the *"Experimental driver"* notice, with the module's instructions: 
 - **QUICK ACCESS** (after V4.5T, not released yet): the 5 slots, **Quick access 1** to **5**, right after PF3 LONG,
   and the **Quick Access** option in PF2, PF2 LONG, PF3 and PF3 LONG. The radio swaps two slots when one gets what the
   other had; in CHIRP a choice may repeat, and the list then shows it twice.
+- **The side keys** (since v200): **PF2 Key**, **PF3 Key** and both **Long Press** with the same 10 functions, and
+  **PTTB** only on PF2 Long Press and **PTTC** only on PF3 Long Press.
 - **Settings → Banks:** one block per bank, from **BANK 1** to **BANK 16**:
 
   | Row | What it is |

@@ -601,7 +601,8 @@ the other. The proof:
 The four immediates that v26 and v34 changed inside the dBm and AM/FM routines are gone, because
 the whole routines no longer run.
 
-**The light on in the spectrum (v49).** The ABR count is at `h[0x14F80]`: whoever turns the
+**The light on in the spectrum (v49).** The ABR count is at `h[0x15380]` (`0x14680 + 1664 × 2`; up to v199 this
+section said `0x14F80`, and v199 read the wrong place): whoever turns the
 light on (`0x01E3951C`) loads it from ABR and calls `0x01E394D6(1)`, and the tick counts it down in
 modes 0, 2, 3 and 11 (mask 2061 at `0x01E41876`) and in 20 (`0x01E41A0C`). The signal loop turns
 it off, at its head (`0x01E4655A`, which every mode goes through on every turn): with ABR on, out
@@ -5053,3 +5054,176 @@ holding 0 (it was SQL's NORMAL LEVEL), option 11 of the side keys and the icons.
 
 `BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `5034ae7a484d1399154eeb29414a0222407143f0ccab4ecadd3fd8034ec16774`. Tested on the PC: the build and the checks (the three side keys and the action 33 detour), the
 stack, the firmware, Tempra Link and both CHIRP drivers' tests, and the screens' preview. On the radio, nothing.
+
+
+## 61. The QUICK ACCESS bugs, and RADIO, NOAA and FLASHLIGHT in TOOLS (v199)
+
+The owner tested v198 (Dec 4) and found four bugs; and asked for NOAA, RADIO and FLASHLIGHT in TOOLS, which only the
+side keys did.
+
+**Holding an arrow.** The list (`rapido_tela`, `rapido.c`) is a loop of its own, reading raw keys, and only acted on a
+new key. A held arrow now repeats as on the MESSAGES screen: from 0.8 s, every 0.15 s, by the ms clock (`u[0x14810]`).
+
+**The black screen with the line.** The stock action 33 (holding `0`, which showed the voltage) calls `LIMPA(5)` at
+`0x01E4CE98`, the voltage box, before our detour: that was the black rectangle with the border. The call now goes to an
+empty routine (`rapido_sem_limpa`, checked in `4r`), and the list is drawn before waiting for the key that opened it
+to be released.
+
+**The cursor.** The chosen destination stays in bits 4:0 of the state (`0xD4BF`) after the injection (`rapido_fim` and
+`rapido_volta`), and the list opens with the cursor on it.
+
+**The backlight.** The tick counts the light's time down (`h[0x14F80]`, reloaded from `b[0x14B6F]` by `0x01E3951C`),
+but the start of the signal loop turns it off (`0x01E4655A`: with ABR on, outside mode 4 and the time at 0, it calls
+`0x01E394D6(0)`, which is our `gancho_luz`). With the list open the signal loop stands still: the light never went
+off, and the first cycle after EXIT turned it off. The list now makes the same test on every turn and calls
+`gancho_luz(0)`; and, like the stock reader, a key with the light off (`b[0x15386]` at 0) only turns it on, and every
+key calls `0x01E3951C`. **v200 removed this** ([section 62](#62-every-function-on-every-side-key-pttb-and-pttc-and-quick-access-on-the-menu-time-v200)): the time was at `h[0x15380]`, not `h[0x14F80]`, and the list now closes at MENU EXIT TIME, as the menus do.
+
+**RADIO, NOAA and FLASHLIGHT.** They follow the SPECTRUM path ([section 57](#57-tools--spectrum-v194)): the set waits for
+OK to be released and asks, and the key reading injects EXIT until the menu closes. On the main screen:
+- RADIO and NOAA queue their side-key event, 7 and 12 (the table at `0x01E5FDC5`). In the side-key reader
+  (`0x01E464E4..0x01E4651E`), a code below 16 always goes to the queue through `0x01E43E84`, with no other condition;
+- FLASHLIGHT lights the PF3 LONG flashlight (v152). Bits 3:0 of its byte (`b[0x14BDA]`) keep, while lit, what PF3 LONG
+  does (0, 1 or 8), and `lanterna_tecla` puts them back when it goes off: it lights with PF3 LONG in any option.
+
+What to do comes from the item: the set puts in the QUICK ACCESS state (`0xD4BF`) the destination of the TOOLS item
+(`FERR_*`, in `rapido.h`, which `montar.py` checks against the folder's order), and the request is still bit 5 of
+`0x9046`. Bit 6, which the first version used, is free again.
+
+**Why the flashlight lights only with the menu closed.** Its state lives in settings bytes: bit 7 and the former
+brightness in `b[0x14BDA]`, and BRIGHTNESS (`b[0x14BE5]`) at 0. The item's OK writes the settings right after the set
+(`salva_menu`, v101), and closing the menu writes them again (`0x01E3C29C`). Lit in the set, it would be stored: turned
+off like that, the radio would come back with PF3 LONG on MONITOR (boot zeroes the byte from 9 up) and the brightness
+at maximum.
+
+**What reading the code found, not tested on the radio:**
+- **SPECTRUM's EXIT through QUICK ACCESS.** A folder opened by the list sets bit 7 of the state, and the EXIT injected
+  by the request went through `b_menu_sai`, which opened the list again instead of going on to the groups and closing
+  the menu. The request now replaces the whole state with the item's destination, without the mark.
+- **BEEP PROMPT stored as 0.** The request mutes the key beep (`b[0x14B72]`) during the injection, and closing the menu
+  wrote the settings with it at 0; RAM came back right at the end, and the chip kept 0 until the next write. Now, at the
+  groups (`u[0x14BF4]` at the start of the table), the beep comes back before the EXIT that closes the menu. That EXIT
+  beeps, like a hand-pressed one.
+
+**The QUICK ACCESS options** become 27 (none, 19 folders and 7 TOOLS items, in alphabetical order). v198 slots holding a
+TOOLS screen change meaning and must be picked again; folder slots stay.
+
+**The UV-17L** already acted on the side keys with the light and keys of the main loop, and its list already repeated
+the arrow: of the four bugs, only the cursor applies there (`rapido_ultimo`, which `ui_rapido_segue` stores). Its TOOLS
+gets FLASHLIGHT (the LED flashlight, like a side-key press, with the text `OK TO TURN OFF` while lit) and FM RADIO; it
+has no NOAA.
+
+**Space and stack:** TEMPRA holds 23,338 B, in the same 6 sectors. The interface, signal loop, boot and menu stacks
+are still the stock ones.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `9504a21db43da50daf38bd110161739a001ed160058a402f64bf71b098ceec75`. Tested on the PC: the build and the checks
+(`4r` for the clearing, the three side keys, the new `rapido.h` check, which flags the folder's order and number
+swapped), the stack, the firmware, Tempra Link and both CHIRP driver tests, and the preview. On the radio, nothing.
+
+
+## 62. Every function on every side key, PTTB and PTTC, and QUICK ACCESS on the menu time (v200)
+
+The owner tested v199 (Dec 4) and asked for: every function on every side key, with PTTB only on PF2 LONG and PTTC
+only on PF3 LONG, transmitting on watches B and C while the key is held; QUICK ACCESS closing on the menu time; TOOLS
+without the steps in between; and entering the menu without the black screen with the line.
+
+**The stock key machine** (the signal loop, every 10 ms):
+- Before reading (`0x01E46270`), the history moves: `b[0x146F2]` ← `b[0x146F1]` ← `b[0x146F0]`. The reading
+  (`0x01E46280`, our `gancho_teclas`) goes to `b[0x146F0]`, and only counts with all three equal.
+- Once accepted, a new key goes to the previous one (`b[0x7030]`) with the count (`b[0x14680]`) at 1. The same key
+  raises the count, and at the 100th it sends the long code (`0x01E6037B` + raw code) and marks `b[0x146F4]`. Release
+  sends the short one (`0x01E60369` + raw), except after the long.
+- PF2 is raw 0 (pin `PORTA(21)` bit 5, read before the matrix, `0x01E43D52`): short is code 80 and long 81. PF3 is raw 1,
+  in the matrix: short is 82 and long is 5, the MO action (`0x01E4C336` → `0x01E4532C`).
+- The side-key reader (`0x01E46462..0x01E4651E`) turns 80, 81 and 82 into the PF byte and the table at `0x01E5FDC5`
+  (RADIO 7, TX POWER 10, SCAN 28, SEARCH 29, NOAA 12, SOS 3, SPECTRUM 36). A code below 16 always goes to the queue. A
+  code of 16 or more only goes with the light on (`b[0x15386]`) and no lock (`b[0x14B87]`); otherwise,
+  `0x01E38B4C(0)`. The event's first byte is 0 (the table at `0x01E60357` for raw 0 and 1).
+
+**Our side keys (`laterais_tecla`, `rapido.c`):**
+- The long press is taken at the 98th turn, before the stock one.
+- The short press is taken when the stock machine would accept the change: the new reading equal to both in the
+  history and different from the previous key.
+- In both cases the previous key goes to 255, and the stock machine sees neither release nor long press.
+- What acts:
+  - the function's event, under the same conditions as the reader;
+  - FLASHLIGHT (the PF3 LONG flashlight, `lanterna_acende`), only on the main screen, and now PF2 turns it off too;
+  - QUICK ACCESS (event 33), also only on the main screen;
+  - MONITOR, which is event 5, the same as the stock PF3 hold.
+- In the menu and in the alarm, the stock machine keeps the key, except PTT. The alarm stops with any key.
+- While transmitting, the other functions do not act.
+
+**The bytes.** The four PF bytes are `b[0x14BD7..0x14BDA]`. Boot zeroed all four from 9 up (`0x01E55D18`); the patch
+`35e90900` → `35e91000` keeps them up to 15 (disassembled: `if (r5 >= 16)`).
+- On PF2, PF2 LONG and PF3, the value is the function:
+  - 0 to 6, the stock ones;
+  - 8, QUICK ACCESS;
+  - 9, MONITOR;
+  - 10, FLASHLIGHT;
+  - 11, PTTB (PF2 LONG only).
+- PF3 LONG keeps its former values:
+  - 0, MONITOR;
+  - 1, QUICK ACCESS;
+  - 8, FLASHLIGHT;
+  - 9 to 15, the stock ones;
+  - 2, PTTC.
+- Bits 7:4 of PF3 LONG still belong to the lit flashlight.
+- `laterais_migra` (`bancos.c`, at boot and on settings by cable) moves the stock PTTB to the long press: 7 on PF2
+  becomes 11 on PF2 LONG, and PF2 goes to RADIO. It does the same with the short PTT of a preview of this version.
+  This way, the five stock TX spots that test PF2 for 7 (`0x01E40DF6`, `0x01E43ECA`/`0x01E43EE8`, `0x01E46DCE` and
+  `0x01E4795E`) no longer act.
+
+**PTTB and PTTC.** The stock PTT reads pin PA12 at five spots, which already go through `ptt_c` (v156, the remote
+control's PTT).
+- At the long-press time, `laterais_tecla` sets bit 6 of `0x9046` (`b[0x14BF2]`, free since v199).
+- `ptt_c` returns the fake pressed port while bit 6 is set.
+- `lateral_ptt` holds the key in `TECLA_PRESA` while it stays pressed, and clears the bit 5 readings after release.
+  TX stops, and the stock machine never sees the key.
+- The PTT start goes through the radio PTT's path, with the side in focus in `b[0x15383]` and without the stock PTTB
+  swap. So:
+  - `gancho_tx_abc` picks the letter: PTTB is B and PTTC is C;
+  - without C (in DUAL), PTTC goes to A;
+  - with either one set, the radio's PTT goes to A;
+  - with both set, the PF2 pin tells which key is held;
+  - in SINGLE dual watch is off and the hook does not run: everything transmits on the side on screen.
+
+**QUICK ACCESS on the menu time.** The list is a loop inside the interface, and the signal loop (which turns the light
+off and closes the menu, `0x01E46B14`) stands still.
+- The tick (`0x01E41954`) keeps counting the menu time down (`h[0x14C0A]`). `TEMPO_MENU` (`0x01E484F8`) reloads it with
+  MENU EXIT TIME (`b[0x14BCD]` × 50 + 50, in 0.1 s).
+- The list reloads the time on every key and leaves when it reaches 0, like EXIT.
+- On the way out, `0x01E3951C` reloads the light, which turns off BACKLIGHT TIME later.
+- In the slots (KEYS), the engine closes the menu right after, its time being over.
+- v199 read the light's time at `h[0x14F80]`, the address section 11 gave; the right one is `h[0x15380]`
+  (`0x01E3951C` writes `h[0x14680 + 1664 × 2]`).
+
+**TOOLS without the steps in between.**
+- With the TOOLS request set (bit 5 of `0x9046`), the LCD hook (`remoto_envia`) lets nothing through: the menu stands
+  still while the injected EXITs close it.
+- The action draws its whole screen: NOAA goes to mode 11 at `0x01E4CABC`, and SPECTRUM to 20.
+- If the request gives up with the screen frozen, the main screen is redrawn (`0x01E44812`).
+- From QUICK ACCESS the request leaves straight from the main screen (`ferr_pede`), without opening the menu.
+
+**Entering the menu without the line.** The action that opens the menu calls `LIMPA(2)` (`0x01E4CBAE`: black from 16
+to 128 and the white line at y 55) and only draws the menu after the OK beep. Right before the menu engine,
+`0x01E3C7AA` draws the battery, clears below the bar again (`LIMPA(5)`) and redraws the screen (`0x01E3C132(1)`).
+`gancho_limpa_volta`, which since v114 skipped the first one only on the way back from MESSAGES, now always skips it.
+
+**`pilha.py`.** The disassembly attaches to each routine the data after it (the `.rodata` strings, with no symbol). One
+of those bytes read as a branch to the start of `laterais_tecla` became a call: `rapido_exibe` showed 784 B, over 740.
+Each routine now goes only up to its size in `.symtab` (STT_FUNC), and the menu's worst case is back to 728 B.
+
+**The UV-17L.** Its side keys already had every function on every key.
+- PTTB and PTTC are option 12 of the long presses. On `EV_LONGO`, `radio_ptt_lateral` keeps the key, and `radio_ptt`
+  transmits until the held key (`teclas_firme`) changes.
+- `lado_tx` picks the letter with the same rules.
+- QUICK ACCESS (the overlay screen) closes at MENU EXIT TIME, like the menu.
+
+**The tests.** `tests/teste_laterais.py` runs the routines from `rapido.c`, `remoto.c` and `bancos.c` over an imitation
+of the key machine. There are 35 cases: the short and long press of every function, the bounce, the direct key
+change, the menu, the alarm, TX, the lock, the light, PTTB and PTTC (the quick press doing the short function,
+nothing before the long press, until release, also in the menu), the letter in DUAL and TRIPLE, and moving the old
+PTT.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `c54238c11bbc95c787afc29c095ba03fdd4ed6d19b04611daf6dd88ec867a3ea`. Tested on the PC: the build and the checks
+(the boot patch, `4u`), the stack, the firmware, Tempra Link and both CHIRP driver tests. On the radio, nothing.

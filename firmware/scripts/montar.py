@@ -970,8 +970,8 @@ ITENS_DEPOIS[ROGER_ITEM] = [
     dict(nome='APRS MESSAGES', texto='MESSAGES', molde=TDR_ITEM, flags=0, maximo=1, get='acao_le',
          set='aprs_rx_grava', titulo='titulo_aprs_rx', exibe='aprs_rx_opcoes', opcoes_cn='aprs_rx_opcoes'),
     # v76: os formatos decodificados (Mic-E, comprimida, tempo...) ou a info como veio; o 0x903F
-    # v152: a PF3 segurada: o MO de fabrica ou a lanterna de tela
-    dict(nome='PF3 LONG', texto='PF3 LONG', molde=TDR_ITEM, flags=0, maximo=3, get='pf3_longo_le', set='pf3_longo_grava',
+    # v152: a PF3 segurada: o MO de fabrica ou a lanterna de tela (v200: as 10 funcoes das laterais, rapido.c)
+    dict(nome='PF3 LONG', texto='PF3 LONG', molde=TDR_ITEM, flags=0, maximo=11, get='pf3_longo_le', set='pf3_longo_grava',
          titulo='titulo_pf3_longo', exibe='pf3_longo_opcoes', opcoes_cn='pf3_longo_opcoes'),
     dict(nome='APRS DECODE', texto='DECODE', molde=TDR_ITEM, flags=0, maximo=2, get='aprs_decode_le', set='aprs_decode_grava',
          titulo='titulo_aprs_decode', exibe='aprs_decode_opcoes', opcoes_cn='aprs_decode_opcoes'),
@@ -1026,9 +1026,23 @@ ITENS_DEPOIS[ROGER_ITEM] += [
     dict(nome='SPECTRUM', molde=TDR_ITEM, flags=0, maximo=1, get='acao_le', set='espectro_pede',
          titulo='titulo_espectro', exibe='espectro_opcoes', opcoes_cn='espectro_opcoes'),
 ]
-GRUPOS['TOOLS'] = ('SIGNAL INFO', 'SPECTRUM', 'SSTV', 'WATERFALL')
+# v199: e o que so as laterais abriam: o RADIO e o NOAA, pelo evento da tecla deles depois de fechar o menu, como o
+# SPECTRUM (medidores.c), e a FLASHLIGHT, a lanterna de tela do PF3 LONG (mensagem.c), que acende com o menu fechado
+ITENS_DEPOIS[ROGER_ITEM] += [
+    dict(nome='RADIO', molde=TDR_ITEM, flags=0, maximo=1, get='acao_le', set='radio_pede',
+         titulo='titulo_ferr_radio', exibe='espectro_opcoes', opcoes_cn='espectro_opcoes'),
+    dict(nome='NOAA', molde=TDR_ITEM, flags=0, maximo=1, get='acao_le', set='noaa_pede',
+         titulo='titulo_ferr_noaa', exibe='espectro_opcoes', opcoes_cn='espectro_opcoes'),
+    dict(nome='FLASHLIGHT', molde=TDR_ITEM, flags=0, maximo=1, get='acao_le', set='lanterna_pede',
+         titulo='titulo_lanterna', exibe='lanterna_opcoes', opcoes_cn='lanterna_opcoes'),
+]
+GRUPOS['TOOLS'] = ('FLASHLIGHT', 'NOAA', 'RADIO', 'SIGNAL INFO', 'SPECTRUM', 'SSTV', 'WATERFALL')
 MENU_MARCAS[('TOOLS', 'SPECTRUM')] = MARCA_DIRETO
 MENU_MARCAS[('TOOLS', 'SSTV')] = MARCA_DIRETO
+for n_ in ('FLASHLIGHT', 'NOAA', 'RADIO'):
+    MENU_MARCAS[('TOOLS', n_)] = MARCA_DIRETO
+PRECISA += ('radio_pede', 'noaa_pede', 'titulo_ferr_radio', 'titulo_ferr_noaa', 'lanterna_pede', 'titulo_lanterna',
+            'lanterna_opcoes')
 PRECISA += ('espectro_pede', 'titulo_espectro', 'espectro_opcoes', 'espectro_injeta')
 MENU_MARCAS[('TOOLS', 'SIGNAL INFO')] = MARCA_DIRETO
 MENU_MARCAS[('TOOLS', 'WATERFALL')] = MARCA_DIRETO
@@ -1041,25 +1055,30 @@ ITENS_DEPOIS[ROGER_ITEM] += [
 ]
 GRUPOS['KEYS'] = tuple(GRUPOS['KEYS']) + ('QUICK ACCESS',)
 MENU_MARCAS[('KEYS', 'QUICK ACCESS')] = MARCA_DIRETO
-# As laterais de fabrica (o PF2, o PF2 LONG e o PF3, b[0x14BD7..0x14BD9]) ganham o QUICK ACCESS, o valor 8 no byte
-# (a partida aceita ate 8: AJUSTES_REMENDOS), com get e set nossos (mensagem.c): o get de fabrica le so os 3 bits de
-# baixo. No PF2 ele vem depois do PTTB (7, a 8a opcao de fabrica); no PF2 LONG e no PF3 e a 8a opcao, valor 8. O PF3
-# LONG (nosso, v152) ganha a 3a opcao, o valor 1.
+# As laterais de fabrica (o PF2, o PF2 LONG e o PF3, b[0x14BD7..0x14BD9]) ganham o QUICK ACCESS (v198) e, na v200, todas
+# as funcoes em todas, com o PTTB so no PF2 LONG e o PTTC so no PF3 LONG, em get e set nossos (rapido.c): o get de
+# fabrica le so os 3 bits de baixo. As teclas e o PTT sao do rapido.c e do remoto.c; a partida aceita ate 15
+# (AJUSTES_REMENDOS).
 PF2_ITEM, PF2_LONGO_ITEM, PF3_ITEM = 25, 26, 27
-ITENS_MUDADOS.setdefault(PF2_ITEM, {}).update(maximo=9, get='pf2_le', set='pf2_grava', exibe='pf2_opcoes',
-                                              opcoes_cn='pf2_opcoes')
-ITENS_MUDADOS.setdefault(PF2_LONGO_ITEM, {}).update(maximo=8, get='pf2_longo_le', set='pf2_longo_grava',
-                                                    exibe='pf_opcoes', opcoes_cn='pf_opcoes')
-ITENS_MUDADOS.setdefault(PF3_ITEM, {}).update(maximo=8, get='pf3_le', set='pf3_grava', exibe='pf_opcoes',
+ITENS_MUDADOS.setdefault(PF2_ITEM, {}).update(maximo=10, get='pf2_le', set='pf2_grava', exibe='pf_opcoes',
+                                              opcoes_cn='pf_opcoes')
+ITENS_MUDADOS.setdefault(PF2_LONGO_ITEM, {}).update(maximo=11, get='pf2_longo_le', set='pf2_longo_grava',
+                                                    exibe='pf2_longo_opcoes', opcoes_cn='pf2_longo_opcoes')
+ITENS_MUDADOS.setdefault(PF3_ITEM, {}).update(maximo=10, get='pf3_le', set='pf3_grava', exibe='pf_opcoes',
                                               opcoes_cn='pf_opcoes')
 PRECISA += ('rapido_grava', 'titulo_rapido', 'rapido_exibe', 'b_rapido_zero', 'desvio_rapido_zero', 'rapido_volta',
-            'pf2_le', 'pf2_grava', 'pf2_opcoes', 'pf2_longo_le', 'pf2_longo_grava', 'pf_opcoes', 'pf3_le', 'pf3_grava')
+            'pf2_le', 'pf2_grava', 'pf_opcoes', 'pf2_longo_le', 'pf2_longo_grava', 'pf2_longo_opcoes', 'pf3_le',
+            'pf3_grava', 'pf3_longo_le', 'pf3_longo_grava', 'titulo_pf3_longo', 'pf3_longo_opcoes')
 # O 0 segurado (a acao 33 das teclas, 0x01E4CE96..0x01E4CF2C), que mostrava a tensao por 1 s: depois da limpeza
 # (LIMPA(5), 0x01E4CE98) e do "r0 = 1", o "r9 = 1" (0x01E4CE9E) vira o desvio para a lista do QUICK ACCESS, que segue
 # sempre para o redesenho da tela inteira (0x01E4CF28, que a tensao chamava depois de esperar).
 MENU_DESVIOS += ((0x01E4CE9E, bytes.fromhex('49e00100'), 'desvio_rapido_zero', 'b_rapido_zero', 0x01E4CF28,
                   'o 0 segurado abre o QUICK ACCESS (era a tensao)'),)
 NA_LIVRE += ('desvio_rapido_zero',)       # o desvio mora no tela.c, como os do menu; o gancho, no TEMPRA
+# v199: antes do desvio, a limpeza da caixa da tensao (LIMPA(5), 0x01E4CE98) deixava a tela preta, com um risco branco no
+# meio, ate a lista abrir. A chamada vai a uma rotina vazia: a lista desenha a tela inteira, e o redesenho do fim a refaz.
+CHAMADAS_LIVRE += ((0x01E4CE98, 0x01E3ACBA, 'rapido_sem_limpa', 'o 0 segurado: sem a limpeza da caixa da tensao'),)
+PRECISA += ('rapido_sem_limpa',)
 
 # v190: a pasta SQL (src/ajustes.c, no TEMPRA): o MODE (NORMAL, SNR e VOICE), o NORMAL LEVEL (o SQUELCH de fabrica com o
 # nome novo, nome_squelch), o SNR LEVEL, o VOICE LEVEL, o HANG TIME e o TAIL CUT de fabrica. Os quatro novos guardam no
@@ -1114,8 +1133,9 @@ CHAMADAS_LIVRE += ((0x01E46540, 0x01E43E8A, 'gancho_ida_ptt', 'Morse e APRS: o e
                    # MESSAGES aberta, nao: a tela do RX fica no LCD ate voltar
                    (0x01E4D524, 0x01E3ACBA, 'gancho_limpa_caixa', 'APRS: o EXIT que fecha a caixa nao limpa a tela'),
                    # v114: a entrada do menu limpa embaixo da barra (LIMPA(2), com o traco em y 55); com a tela
-                   # MESSAGES voltando, nao: o menu calado nao desenha por cima
-                   (0x01E4CBAE, 0x01E3ACBA, 'gancho_limpa_volta', 'APRS: a entrada do menu na volta nao limpa a tela'))
+                   # MESSAGES voltando, nao: o menu calado nao desenha por cima. v200: nunca (tela.c): o 0x01E3C7AA
+                   # limpa de novo logo antes do motor do menu, e o traco piscava a cada entrada no menu
+                   (0x01E4CBAE, 0x01E3ACBA, 'gancho_limpa_volta', 'a entrada do menu nao limpa a tela (o traco)'))
 EDITOR_REMENDOS += ((0x01E4A0F0, bytes.fromhex('02fc041c'), bytes.fromhex('02fc0448'),
                      'o limite fixo da insercao vai de 15 a 37 letras'),
                     # v112: a saida do editor no EXIT que cancela (call 0x01E3C7AA) vira nop: o gancho_limpa_caixa,
@@ -1135,6 +1155,8 @@ EDITOR_REMENDOS += ((0x01E4A0F0, bytes.fromhex('02fc041c'), bytes.fromhex('02fc0
 # vao para os ajustes, e o 0x9040..0x9046 (o envio armado e o EXIT segurado, mensagem.c) fica como estava.
 AJUSTES_REMENDOS = ((0x01E55D30, bytes.fromhex('4120'), bytes.fromhex('0000'),
                      'NOISE GATE: a partida nao zera mais o 0x9031'),
+                    (0x01E55D18, bytes.fromhex('35e90900'), bytes.fromhex('35e91000'),
+                     'as laterais: a partida zera os quatro PF de 16 em diante, e nao de 9 (v200, rapido.c)'),
                     (0x01E43A48, bytes.fromhex('4a27'), bytes.fromhex('4a20'),
                      "o 'W' do bloco 0x9000 pelo cabo copia so os 32 B que chegam (r2 = 39 -> 32)"))
 # v109: o medidor S (tela.c, b_sinal) 4 vezes por segundo. O laco do sinal (0x01E4622A, a cada 10 ms) poe
@@ -1250,8 +1272,7 @@ MENSAGEM = ('texto15', 'gancho_teclas', 'gancho_ida_ptt', 'gancho_fim_tx', 'ganc
             'aprs_caixa_abre', 'gancho_limpa_caixa', 'gancho_limpa_volta', 'aprs_caminho_le', 'aprs_caminho_grava',
             'aprs_caminho_opcoes', 'titulo_aprs_caminho', 'aprs_rx_grava', 'aprs_rx_opcoes', 'titulo_aprs_rx',
             'modem_ganho_le', 'modem_ganho_grava', 'titulo_modem_ganho', 'modem_ganho_opcoes',
-            'aprs_decode_le', 'aprs_decode_grava', 'titulo_aprs_decode', 'aprs_decode_opcoes',
-            'pf3_longo_le', 'pf3_longo_grava', 'titulo_pf3_longo', 'pf3_longo_opcoes')
+            'aprs_decode_le', 'aprs_decode_grava', 'titulo_aprs_decode', 'aprs_decode_opcoes')
 NA_LIVRE += MENSAGEM
 PRECISA += MENSAGEM
 
@@ -1386,6 +1407,27 @@ def monta_imm8(reg, valor):
     return bytes((0x40 | ((valor >> 5) & 7) << 3 | reg, 0x20 | (valor & 0x1F)))
 
 
+# v199: as constantes do QUICK ACCESS (src/rapido.h) contra o menu: as pastas, a TOOLS e os itens dela na ordem
+FERRAMENTAS = {'FERR_LANTERNA': 'FLASHLIGHT', 'FERR_NOAA': 'NOAA', 'FERR_RADIO': 'RADIO', 'FERR_SINAL': 'SIGNAL INFO',
+               'FERR_ESPECTRO': 'SPECTRUM', 'FERR_SSTV': 'SSTV', 'FERR_CASCATA': 'WATERFALL'}
+def confere_rapido(grupos):
+    h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'rapido.h'), encoding='utf-8').read()
+    d = {m[0]: int(m[1]) for m in re.findall(r'#define\s+(RAPIDO_PASTAS|RAPIDO_TELAS|GRUPO_TOOLS)\s+(\d+)u', h)}
+    ferr = re.search(r'enum\s*\{\s*(FERR_[^}]*)\}', h)[1]
+    ferr = [n.split('=')[0].strip() for n in ferr.split(',')]
+    erros = []
+    if d.get('RAPIDO_PASTAS') != len(grupos):
+        erros.append(f'RAPIDO_PASTAS {d.get("RAPIDO_PASTAS")}, e o menu tem {len(grupos)} pastas')
+    if d.get('GRUPO_TOOLS') != grupos.index('TOOLS'):
+        erros.append(f'GRUPO_TOOLS {d.get("GRUPO_TOOLS")}, e a TOOLS e a {grupos.index("TOOLS")}')
+    if d.get('RAPIDO_TELAS') != len(GRUPOS['TOOLS']):
+        erros.append(f'RAPIDO_TELAS {d.get("RAPIDO_TELAS")}, e a TOOLS tem {len(GRUPOS["TOOLS"])} itens')
+    if [FERRAMENTAS.get(n) for n in ferr] != sorted(GRUPOS['TOOLS']):
+        erros.append(f'os FERR_ do rapido.h ({", ".join(ferr)}) nao seguem a TOOLS ({", ".join(sorted(GRUPOS["TOOLS"]))})')
+    if erros:
+        raise SystemExit('rapido.h: ' + '; '.join(erros))
+
+
 def ordem_da_copia():
     """Posicoes da copia: os itens de fabrica (menos o ZONE) com os dos bancos no lugar dele.
 
@@ -1485,6 +1527,7 @@ def monta_menu(app, codigo, tela):
     if erros:
         raise SystemExit('grupos do menu: ' + '; '.join(erros))
     grupos = sorted(GRUPOS)
+    confere_rapido(grupos)
     base = S[TEXTOS_SIMBOLO]
     posicoes = len(grupos) + len(itens)
     textos = bytearray([len(grupos), posicoes, 0, 0]) + bytes(len(grupos))

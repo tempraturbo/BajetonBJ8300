@@ -1221,8 +1221,8 @@ u32 menu_abre(void)
 
     if (n != 0 && n < RADIO_PASTAS)
         MENU_NUMERO = n - 1;
-    if (!(RAPIDO_ESTADO & R_INJETA))      /* v198: aberto pelo dono, o EXIT das pastas volta aos grupos */
-        RAPIDO_ESTADO = 0;
+    if (!(RAPIDO_ESTADO & R_INJETA))      /* v198: aberto pelo dono, o EXIT das pastas volta aos grupos (v199: o */
+        RAPIDO_ESTADO &= (u8)~R_DA_LISTA; /* ultimo destino da lista fica, para o cursor dela) */
     return MENU_BASE;
 }
 
@@ -2240,12 +2240,13 @@ void gancho_limpa(unsigned modo)
 }
 
 /* No lugar da limpeza da entrada do menu (0x01E4CBAE, LIMPA(2): preto embaixo da barra e o traco branco em y
- * 55): com a tela MESSAGES voltando (v114), nada - o menu calado nao desenha por cima, e o traco ficava a vista
- * ate a tela voltar. */
+ * 55): nada. Na v114, so com a tela MESSAGES voltando (o menu calado nao desenha por cima, e o traco ficava a vista ate
+ * a tela voltar). v200: sempre - o traco ficava a vista durante o bipe do OK e o resto da entrada, a piscada que o dono
+ * via ao abrir o menu, e ela e de sobra: logo antes do motor do menu, 0x01E3C7AA desenha a bateria, apaga de novo tudo
+ * abaixo da barra (LIMPA(5)) e redesenha a tela (0x01E3C132(1)). */
 void gancho_limpa_volta(unsigned modo)
 {
-    if (!(TELA_APRS & 8))
-        LIMPA(modo);
+    (void)modo;
 }
 
 /* No lugar da limpeza do EXIT que cancela o editor de texto (0x01E4D524, LIMPA(2)), e da saida do editor

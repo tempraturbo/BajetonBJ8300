@@ -1076,8 +1076,8 @@ int main(int argc, char **argv)
         telas_b(1, 0);
         grava("60p-menu-keys-quick-access");
         strcpy((char *)&memoria[0x15494], "PF2");
-        menu_no("KEYS", "PF2");
-        LINHA(0, 1, "PTTB");
+        menu_no("KEYS", "PF2");             /* v200: todas as funcoes (o PTTB e so do PF2 LONG) */
+        LINHA(0, 1, "FLASHLIGHT");
         LINHA(1, 2, "QUICK ACCESS");
         LINHA(2, 0, "");
         memoria[0x14C10] = 1;
@@ -1406,7 +1406,8 @@ int main(int argc, char **argv)
         lado(0, 44105000, 44105000, "PIGAO 3", 102, 1, 0);
         lado(1, 46256250, 46256250, "BF888-10", 10, 0, 2);
         {
-            struct rapido_vista r = {RAPIDO_LISTA, 0, 3, 0, 4, {14, 2, 13, 20, 0}, {14, 2, 13, 20, 0}};
+            /* a 4a vaga, o SIGNAL INFO */
+            struct rapido_vista r = {RAPIDO_LISTA, 0, 3, 0, 4, {14, 2, 13, 23, 0}, {14, 2, 13, 23, 0}};
 
             tela_rapido(&r);
             grava("26b-quick-access");
@@ -1418,8 +1419,8 @@ int main(int argc, char **argv)
             tela_rapido(&r);
             grava("26d-quick-access-vagas");
             r.modo = RAPIDO_ESCOLHE;
-            r.cursor = 20;
-            r.inicio = 18;
+            r.cursor = 23;
+            r.inicio = 21;
             tela_rapido(&r);
             grava("26e-quick-access-escolha");
             r.cursor = 14;

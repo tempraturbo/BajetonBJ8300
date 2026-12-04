@@ -732,62 +732,49 @@ class _RogerSetting(MemSetting):
         settings.unused_9017 = int(settings.unused_9017) & ~3 | value >> 2
 
 
-# KEYS > PF3 LONG (V3.7T): 0x902E, the byte after PF3, which the radio keeps from 0 to 8 and the stock firmware does not
-# use (the base class calls it topkey_sp, an RT-470L key). 0 is the stock long press, which opens the squelch; 8 is the
-# flashlight screen; 1 (v198) the QUICK ACCESS list.
-PF3_LONG_OPTIONS = ['MONITOR', 'FLASHLIGHT', 'QUICK ACCESS']
-PF3_LONG_VALUES = [0, 8, 1]
-
-
-class _Pf3LongSetting(MemSetting):
-    """The PF3 long press: it stores the value, not the list position."""
-
-    def apply_to_memobj(self, memobj):
-        memobj.settings.topkey_sp = PF3_LONG_VALUES[int(self.value)]
-
-
-def _pf3_long_setting(value):
-    value = int(value)
-    rs = _Pf3LongSetting('settings.topkey_sp', 'PF3 Key (Long Press)', RadioSettingValueList(
-        PF3_LONG_OPTIONS, current_index=PF3_LONG_VALUES.index(value) if value in PF3_LONG_VALUES else 0))
-    rs.set_doc("The radio's KEYS > PF3 LONG: MONITOR opens the squelch of the frequency in focus; FLASHLIGHT turns the "
-               'screen white at full brightness, until PF3 or EXIT, and PTT still transmits (V3.7T or later); QUICK '
-               'ACCESS opens the quick access list (firmware v198 or later).')
-    return rs
-
-
-# KEYS > PF2, PF2 LONG and PF3 (v198): QUICK ACCESS is the value 8, which the radio's key reader turns into the event of
-# holding 0, the quick access list. PF2's list has PTTB (7) before it; PF2 LONG and PF3 have no PTTB, so QUICK ACCESS
-# is their 8th option, still stored as 8. The stock options are written out here (the radio's, as the base class RT920
-# lists them today), so the lists do not change with the base class.
-PF_QUICK = 8
-PF_OPTIONS = ['Radio', 'TX Power', 'Scan', 'Search', 'NOAA', 'SOS', 'Spectrum', 'Quick Access']
-PF2_OPTIONS = PF_OPTIONS[:7] + ['PTTB', 'Quick Access']
+# KEYS > PF2, PF2 LONG, PF3 and PF3 LONG (firmware v200): every function on every key, with PTTB only on PF2 LONG and
+# PTTC only on PF3 LONG. The bytes are 0x902B to 0x902E (the base class calls them skey2_sp, skey2_lp, skey3_sp and
+# topkey_sp); the radio keeps them from 0 to 15 (before v200, to 8). In the three stock ones the byte is the function:
+# 0 to 6 the stock ones, 8 Quick Access (v198), 9 Monitor, 10 Flashlight and, on PF2 LONG, 11 PTTB. PF3 LONG keeps the
+# values it had (0 Monitor, 1 Quick Access, 8 Flashlight), the stock functions go from 9 to 15 and PTTC is 2. The stock
+# PTTB on PF2 (7) moves to PF2 LONG when v200 boots. The options are written out here, so the lists do not change with
+# the base class.
+PF_OPTIONS = ['Radio', 'TX Power', 'Scan', 'Search', 'NOAA', 'SOS', 'Spectrum', 'Monitor', 'Flashlight', 'Quick Access']
+PF_VALUES = [0, 1, 2, 3, 4, 5, 6, 9, 10, 8]
+PF3_LONG_VALUES = [9, 10, 11, 12, 13, 14, 15, 0, 8, 1]
+PF_KEYS = (('skey2_sp', 'PF2 Key (Short Press)', PF_OPTIONS, PF_VALUES),
+           ('skey2_lp', 'PF2 Key (Long Press)', PF_OPTIONS + ['PTTB'], PF_VALUES + [11]),
+           ('skey3_sp', 'PF3 Key (Short Press)', PF_OPTIONS, PF_VALUES),
+           ('topkey_sp', 'PF3 Key (Long Press)', PF_OPTIONS + ['PTTC'], PF3_LONG_VALUES + [2]))
+PF_DOC = ('Set what %s will do (firmware v200 or later: every function on every key). Monitor opens the squelch; '
+          'Flashlight turns the screen white at full brightness, until PF2, PF3 or EXIT, and PTT still transmits; '
+          'Quick Access opens the quick access list. PTTB (PF2 Long Press) and PTTC (PF3 Long Press) transmit on '
+          'watch B or C from the long-press time until the key is released, while the short press does its own '
+          'function; without that watch, on A (in SINGLE, on the one on screen).')
 
 
 class _PfSetting(MemSetting):
-    """PF2 LONG and PF3: the 8th option stores 8."""
+    """A side key: the list position becomes the byte the radio keeps."""
 
     def apply_to_memobj(self, memobj):
-        i = int(self.value)
-        setattr(memobj.settings, self.campo, PF_QUICK if i == len(PF_OPTIONS) - 1 else i)
+        setattr(memobj.settings, self.campo, self.valores[int(self.value)])
 
 
-def _pf_setting(field, label, value):
-    value = int(value)
+def _pf_setting(field, label, options, values, value):
+    value = int(value) & 15
     rs = _PfSetting('settings.' + field, label, RadioSettingValueList(
-        PF_OPTIONS, current_index=len(PF_OPTIONS) - 1 if value == PF_QUICK else value if value < 7 else 0))
-    rs.campo = field
-    rs.set_doc('Set what %s will do. Quick Access opens the quick access list (firmware v198 or later).' % label)
+        options, current_index=values.index(value) if value in values else 0))
+    rs.campo, rs.valores = field, values
+    rs.set_doc(PF_DOC % label)
     return rs
 
 
 # KEYS > QUICK ACCESS (v198): the 5 slots of the quick access list, in the extra record (bytes 18 to 22): 0 empty, 1 to
-# 19 the radio's menu folders, 20 to 23 the TOOLS screens. The radio swaps two slots when one gets the other's choice;
+# 19 the radio's menu folders, 20 to 26 the TOOLS screens. The radio swaps two slots when one gets the other's choice;
 # here a choice may repeat, and the list then shows it twice.
 QUICK_OPTIONS = (['None', 'APRS (SMS)', 'AUDIO', 'BANKS', 'CALIBRATION', 'CH MEMORY', 'CHANNEL', 'DISPLAY', 'DTMF', 'KEYS',
                   'MIC', 'MORSE', 'REPEATER', 'SCAN', 'SQL', 'SYSTEM', 'TONES', 'TOOLS', 'TX', 'WATCH']
-                 + ['SIGNAL INFO', 'SPECTRUM', 'SSTV', 'WATERFALL'])
+                 + ['FLASHLIGHT', 'NOAA', 'RADIO', 'SIGNAL INFO', 'SPECTRUM', 'SSTV', 'WATERFALL'])   # v199: 3 more
 QUICK_SLOT = 18
 
 
@@ -1175,7 +1162,7 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
     VENDOR = 'Bajeton'
     MODEL = 'BJ8300_v4.5TEMPRA'        # its own name: it only works with the modified firmware
     VARIANT = ''
-    SKEY_SP_LIST = PF2_OPTIONS          # v198: PF2 in 8 (PF_QUICK)
+    SKEY_SP_LIST = PF_OPTIONS + ['PTTB']   # v200: replaced by _pf_setting (PF_KEYS) in get_settings
 
     # the channel scramble with the firmware's options, in menu order (see SCRAMBLE_OPTIONS)
     _scramble_map = [(name, v << 2) for name, v in zip(SCRAMBLE_OPTIONS, SCRAMBLE_VALUES)]
@@ -1383,11 +1370,15 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
         if keys is None:
             LOG.warning('PF3 setting not found in the base class')
         else:
-            _put(keys, _pf3_long_setting(self._memobj.settings.topkey_sp), after='settings_skey3_sp')
-            _replace_setting(settings, 'settings_skey2_lp',
-                             lambda old: _pf_setting('skey2_lp', 'PF2 Key (Long Press)', self._memobj.settings.skey2_lp))
-            _replace_setting(settings, 'settings_skey3_sp',
-                             lambda old: _pf_setting('skey3_sp', 'PF3 Key (Short Press)', self._memobj.settings.skey3_sp))
+            for campo, rotulo, opcoes, valores in PF_KEYS:
+                if campo == 'skey2_sp' and _find(settings, 'settings_skey2_sp1')[0] is not None:
+                    campo = 'skey2_sp1'      # the 0x902B byte, as the base class names it in CHIRP since 2024
+                f = (lambda old, c=campo, r=rotulo, o=opcoes, v=valores:
+                     _pf_setting(c, r, o, v, getattr(self._memobj.settings, c)))
+                if campo == 'topkey_sp':
+                    _put(keys, f(None), after='settings_skey3_sp')
+                else:
+                    _replace_setting(settings, 'settings_' + campo, f)
             depois = 'settings_topkey_sp'
             for k in range(5):
                 _put(keys, self._record_list(

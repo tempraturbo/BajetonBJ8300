@@ -5,6 +5,57 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v200 — 04/12 — as laterais com todas as funções, o PTTB e o PTTC, e o QUICK ACCESS no tempo do menu (a V4.6T, em teste)
+
+O dono testou a v199 e pediu:
+
+- **As quatro laterais com todas as funções:** o PF2, o PF2 LONG, o PF3 e o PF3 LONG têm as mesmas 10 (RADIO, TX POWER,
+  SCAN, SEARCH, NOAA, SOS, SPECTRUM, MONITOR, FLASHLIGHT e QUICK ACCESS). Antes, o MONITOR e a FLASHLIGHT eram só do PF3
+  LONG, e as de fábrica só dos outros três.
+- **O PTTB no PF2 LONG e o PTTC no PF3 LONG:** segurada a tecla, do tempo do toque longo até soltar, o rádio transmite
+  na vigia B ou na C, como com o PTT. O toque rápido faz a função do curto (o PF2 em SPECTRUM abre o espectro e não
+  transmite). Sem a vigia (a C no DUAL), o A; no SINGLE, o canal da tela. Com algum deles configurado, o PTT do rádio
+  transmite no A, como o PTTB de fábrica fazia. O PTTB de fábrica (que ficava no PF2 curto) passa para o PF2 LONG
+  sozinho, na partida.
+- **O QUICK ACCESS no tempo do menu:** a lista, aberta pelo `0`, por uma lateral ou na KEYS, fecha no MENU EXIT TIME, e
+  a tela apaga o BACKLIGHT TIME depois, como nos menus. A v199 lia o tempo da luz no endereço errado e não apagava.
+- **A TOOLS sem os passos no meio:** a FLASHLIGHT, o NOAA, o RADIO e o SPECTRUM, pelo menu, vão direto à função, sem
+  passar pelos grupos e pela tela dos vigias; pelo QUICK ACCESS, nem abrem o menu.
+- **A entrada no menu sem a piscada:** a tela preta com um traço branco que aparecia antes do menu saiu.
+- **A lanterna** apaga também pelo PF2.
+- **O UV-17L** ganha o PTTB no PF2 LONG e o PTTC no PF3 LONG e o QUICK ACCESS no MENU EXIT TIME; as laterais dele já
+  tinham todas as funções em todas. O CHIRP e os dois Tempra Link mostram as listas novas.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `c54238c11bbc95c787afc29c095ba03fdd4ed6d19b04611daf6dd88ec867a3ea`. Testado no PC (o build, as conferências,
+a pilha, os testes do firmware, com o `teste_laterais.py` novo, do Tempra Link e do CHIRP); no rádio, não.
+[Seção 62](engenharia-reversa.md#62-as-laterais-com-todas-as-funções-o-pttb-e-o-pttc-e-o-quick-access-no-tempo-do-menu-v200).
+
+## v199 — 04/12 — os quatro defeitos do QUICK ACCESS, e o RADIO, o NOAA e a FLASHLIGHT na TOOLS (a V4.6T, em teste)
+
+O teste da v198 no rádio achou quatro defeitos, e o dono pediu na TOOLS o que só as laterais faziam:
+
+- **A seta segurada** no QUICK ACCESS (na lista, nas vagas e na escolha) não repetia: agora repete como nos menus, a
+  partir de 0,8 s, a cada 0,15 s.
+- **A tela preta com um risco branco** que aparecia antes da lista (até soltar, no PF3 LONG; um piscar, no PF3) era a
+  caixa da tensão do `0` segurado de fábrica, que a ação 33 ainda limpava: a limpeza saiu, e a lista se desenha antes de
+  esperar a tecla soltar.
+- **A lista volta com o cursor no último destino**, e não mais no primeiro: pelo EXIT da pasta e ao abrir de novo.
+- **A luz não apagava** com a lista aberta, e apagava no EXIT, com o tempo já vencido: quem apaga é o laço do sinal,
+  parado enquanto a lista roda. Agora a lista apaga a luz no tempo do BACKLIGHT TIME, a primeira tecla com ela apagada
+  só a acende, e cada tecla recarrega o tempo.
+- **TOOLS > FLASHLIGHT, NOAA e RADIO:** o OK fecha o menu e faz o que a lateral faria (a lanterna de tela, que o EXIT ou
+  o PF3 apagam; o NOAA; o rádio AM/FM/SSB). Entram também no QUICK ACCESS, depois das 19 pastas; as vagas que tinham uma
+  tela da TOOLS na v198 precisam ser escolhidas de novo (os números mudaram).
+- **Achado na leitura do código, sem teste no rádio:** o SPECTRUM aberto pelo QUICK ACCESS voltava à lista no EXIT
+  que fecha o menu, em vez de abrir; e o SPECTRUM pelo menu deixava o BEEP PROMPT gravado desligado até a gravação
+  seguinte dos ajustes (o fechar do menu gravava com o bipe calado). Os dois estão consertados.
+- **O UV-17L** ganha o cursor no último destino, a FLASHLIGHT (a lanterna dele, que o OK acende ou apaga) e o FM RADIO
+  na TOOLS. O CHIRP e os dois Tempra Link mostram as opções novas das vagas.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `9504a21db43da50daf38bd110161739a001ed160058a402f64bf71b098ceec75`. Testado no PC (o build, as conferências,
+a pilha, os testes do firmware, do Tempra Link e do CHIRP, e a prévia); no rádio, não.
+[Seção 61](engenharia-reversa.md#61-os-defeitos-do-quick-access-e-o-radio-o-noaa-e-a-flashlight-na-tools-v199).
+
 ## v198 — 04/12 — o QUICK ACCESS, o SSTV na TOOLS e os ícones das pastas (a V4.6T, em teste)
 
 - **KEYS > QUICK ACCESS:** até 5 pastas do menu ou telas da TOOLS, na ordem escolhida. O `0` segurado (era a tensão) e

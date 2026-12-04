@@ -61,6 +61,8 @@ em ordem alfabética, numa janela que mostra o que tem dentro de cada uma antes 
   - o SCAN LAMP, que acende a luz quando a busca para;
   - o STOP BEEP, um bip-bip agudo nessa hora.
 - **TOOLS**, nova:
+  - FLASHLIGHT, NOAA e RADIO (desde a v199): o OK faz o que a lateral programada assim faria (a lanterna de tela, que
+    o EXIT, o PF2 ou o PF3 apagam; o NOAA; o rádio AM/FM/SSB), indo direto do menu à função (v200);
   - SIGNAL INFO: a força, a relação sinal/ruído, o desvio de frequência de quem transmite, o tom, os canais vizinhos,
     o TRACK, que corrige o desvio sozinho, e o `#` (SET SQL), que põe o THRESHOLD, o SNR LEVEL e o VOICE LEVEL logo
     abaixo do sinal da tela;
@@ -70,18 +72,31 @@ em ordem alfabética, numa janela que mostra o que tem dentro de cada uma antes 
   - SSTV: decodifica imagens de SSTV pelo microfone, com o som tocado perto do rádio (até a v197, a pasta SSTV).
 - **KEYS > QUICK ACCESS**, novo: até 5 pastas do menu ou telas da TOOLS, na ordem que você escolher, a um toque.
   - Segurar o `0` na tela principal abre a lista, e o PF2, o PF2 LONG, o PF3 e o PF3 LONG também, programados como
-    QUICK ACCESS. O número ou as setas e o OK abrem; o EXIT de uma pasta aberta por ela volta à lista.
+    QUICK ACCESS. O número ou as setas e o OK abrem; o EXIT de uma pasta aberta por ela volta à lista, com o cursor
+    no último destino. Sem tecla, ela fecha no MENU EXIT TIME, como os menus (v200).
   - No item, as 5 vagas: escolher numa vaga o que já está em outra troca as duas de lugar.
   - Com nada escolhido, a lista mostra uma ajuda, e o OK vai direto às vagas.
   - Segurar o `0` mostrava a tensão, que continua na barra de cima.
 - **Cada pasta tem um ícone próprio**, no título dela e nas listas do QUICK ACCESS.
+- **KEYS > PF2, PF2 LONG, PF3 e PF3 LONG** (desde a v200): as quatro laterais têm as mesmas 10 funções, RADIO, TX POWER,
+  SCAN, SEARCH, NOAA, SOS, SPECTRUM, MONITOR, FLASHLIGHT e QUICK ACCESS.
+  - O **PTTB**, só no PF2 LONG, e o **PTTC**, só no PF3 LONG: segurando a tecla, do tempo do toque longo até soltar, o
+    rádio transmite na vigia B ou na C, como com o PTT. O toque rápido faz a função do curto.
+  - Sem a vigia (a C no DUAL), eles transmitem no A; no SINGLE, no canal da tela. Com algum deles configurado, o PTT do
+    rádio transmite no A.
+  - As outras funções do longo agem uma vez, no tempo do toque longo.
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="../imagens/tela-quick-access.png" alt="A lista do QUICK ACCESS" width="260"> | <img src="../imagens/tela-tools.png" alt="A pasta TOOLS" width="260"> | <img src="../imagens/tela-menu-pf2.png" alt="O PF2 no QUICK ACCESS" width="260"> |
+| **A lista do QUICK ACCESS**, aberta pelo `0` segurado: as pastas e as telas escolhidas, com o ícone de cada uma | **A pasta TOOLS**, com a FLASHLIGHT, o NOAA e o RADIO (v199), que só as laterais faziam | **O PF2** com as funções novas: MONITOR, FLASHLIGHT e QUICK ACCESS, em todas as laterais (v200) |
 
 ### 🆕 O que a V3.0T trouxe ao menu
 
 | | | |
 |:---:|:---:|:---:|
 | <img src="../imagens/tela-audio.png" alt="A pasta AUDIO" width="260"> | <img src="../imagens/tela-eq.png" alt="O EQ BASS aberto" width="260"> | <img src="../imagens/tela-aprs.png" alt="A pasta APRS (SMS)" width="260"> |
-| **A pasta AUDIO:** o EQ, o EXPANDER, a NOISE GATE e a DE-EMPHASIS da recepção, com o SQUELCH e o TAIL CUT | **O EQ BASS aberto,** em +2 dB: os graves de −3 a +4 dB; os agudos, de −1 a +4 dB | **A pasta APRS (SMS)** (desde a V3.2T; o nome é da V3.6T): o indicativo, o DECODE, a tela MESSAGES, o PATH, o SSID e o destinatário (TO) |
+| **A pasta AUDIO:** o EQ, o EXPANDER, a NOISE GATE e a DE-EMPHASIS da recepção (o SQUELCH e o TAIL CUT foram para a pasta SQL depois da V4.5T) | **O EQ BASS aberto,** em +2 dB: os graves de −3 a +4 dB; os agudos, de −1 a +4 dB | **A pasta APRS (SMS)** (desde a V3.2T; o nome é da V3.6T): o indicativo, o DECODE, a tela MESSAGES, o PATH, o SSID e o destinatário (TO) |
 
 - **EQ BASS e EQ TREBLE:** na AUDIO valem para o que se ouve, na MIC para o que se transmite. DEFAULT é o de
   fábrica, que já corta 1 dB dos graves na recepção e um pouco dos agudos na transmissão.

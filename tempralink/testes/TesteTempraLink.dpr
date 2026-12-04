@@ -144,12 +144,18 @@ begin
           'menu: o THRESHOLD na pasta SCAN, de S1 a S9 (v167)');
   // v198: o QUICK ACCESS, as 5 vagas na KEYS (de NONE a WATERFALL, no registro de 0xDC000) e a opção das laterais
   It := Menu.Item('KEYS', 'QUICK ACCESS 5', '-');
-  Confere((It <> nil) and (Length(It.Valores) = 24) and (It.Valores[0].Texto = 'NONE') and
-          (It.Valores[22].Texto = 'SSTV') and (It.Valores[23].Texto = 'WATERFALL'),
-          'menu: as 5 vagas do QUICK ACCESS na KEYS (v198)');
+  Confere((It <> nil) and (Length(It.Valores) = 27) and (It.Valores[0].Texto = 'NONE') and
+          (It.Valores[20].Texto = 'FLASHLIGHT') and (It.Valores[26].Texto = 'WATERFALL'),
+          'menu: as 5 vagas do QUICK ACCESS na KEYS (v198; v199: a FLASHLIGHT, o NOAA e o RADIO)');
   It := Menu.Item('KEYS', 'PF3', '-');
-  Confere((It <> nil) and (Length(It.Valores) = 8) and (It.Valores[7].Texto = 'QUICK ACCESS'),
-          'menu: o QUICK ACCESS nas laterais (v198)');
+  Confere((It <> nil) and (Length(It.Valores) = 10) and (It.Valores[9].Texto = 'QUICK ACCESS'),
+          'menu: o QUICK ACCESS nas laterais (v198) e, na v200, todas as funções em todas');
+  It := Menu.Item('KEYS', 'PF3 LONG', '-');
+  Confere((It <> nil) and (Length(It.Valores) = 11) and (It.Valores[0].Texto = 'RADIO') and
+          (It.Valores[7].Texto = 'MONITOR') and (It.Valores[10].Texto = 'PTTC') and
+          (Menu.Item('KEYS', 'PF2 LONG', '-') <> nil) and
+          (Menu.Item('KEYS', 'PF2 LONG', '-').Valores[10].Texto = 'PTTB'),
+          'menu: os longos com as funções das outras laterais e o PTTB e o PTTC (v200)');
   Confere((Menu.Vfos[0] = $8000) and (Menu.Vfos[2] = $D3004) and (Length(Menu.Registros) = 5) and
           (Length(Menu.Textos) = 4), 'menu: os VFOs, os registros e os textos');
 end;

@@ -677,11 +677,28 @@ NA_LIVRE_COD static void zera_envio(void)
 }
 
 void extra_carrega(void);                  /* ajustes.c (v190) */
+/* v200: o PTT das laterais e so dos longos (rapido.c): o PTTB de fabrica (o 7 no PF2) e o PTT curto de uma previa da v200
+ * (o 11 no PF2 ou no PF3) vao para o longo da mesma tecla, e o curto fica no RADIO (o 0). Na partida e nos ajustes pelo
+ * cabo. */
+#define PF_BYTE(n)  (*(volatile u8 *)(0x00014BD7 + (n)))
+NA_LIVRE_COD static void laterais_migra(void)
+{
+    if (PF_BYTE(0) == 7 || PF_BYTE(0) == 11) {
+        PF_BYTE(0) = 0;
+        PF_BYTE(1) = 11;
+    }
+    if (PF_BYTE(2) == 11) {
+        PF_BYTE(2) = 0;
+        PF_BYTE(3) = 2;
+    }
+}
+
 void gancho_partida(void)
 {
     FIM_DA_CARGA();
     IDIOMA = 0;
     zera_envio();
+    laterais_migra();
     aplica_audio();                        /* por cima da copia da calibracao e do init do chip (MIC e AUDIO) */
     aplica_cristal();                      /* idem (CRYSTAL FINE) */
     aplica_eq();                           /* por cima do EQ da partida de fabrica (v108) */
@@ -2266,6 +2283,7 @@ NA_LIVRE_COD void brilho_grava(void)
 NA_LIVRE_COD void gancho_ajustes(void)
 {
     zera_envio();
+    laterais_migra();
     if (watch_vista() == WATCH_SINGLE)     /* o RESET (VFO e ALL) poe o TDR de fabrica, 1 (a tabela de
                                             * 0x01E607B1), e o CHIRP pode liga-lo: no SINGLE fica em 0 (v82) */
         TDR = 0;
@@ -2279,7 +2297,7 @@ NA_LIVRE_COD void gancho_ajustes(void)
 }
 
 /* ---------- a luz no espectro (v49) ----------
- * O laco do sinal apaga a luz quando a contagem do ABR (h[0x14F80], que o tique desce nos modos 0, 2,
+ * O laco do sinal apaga a luz quando a contagem do ABR (h[0x15380], que o tique desce nos modos 0, 2,
  * 3, 11 e 20 - 0x01E41876 e 0x01E41A0C) chega a 0: 0x01E394D6(0) em 0x01E46578, o unico lugar que
  * apaga (a marca da luz, b[0x15386], so vai a 0 dentro dela; os outros tres chamadores acendem). No
  * espectro (modo 20, so a entrada por tecla o grava, 0x01E4CF7E) ela fica acesa. Nada e gravado: ao
@@ -2330,17 +2348,23 @@ NA_LIVRE_COD void gancho_luz(unsigned acende)
  *  - as duas destrocas (0x01E411AE e 0x01E473EE) passam por gancho_tx_volta: zera a marca, devolve a
  *    potencia, a sombra do B a corrente (0x01E3FD9E) e o registro de tela do B, e volta ao A com a troca de
  *    fabrica se foi ela que o tirou de evidencia; sem a marca, a destroca de fabrica. O firmware zera a
- *    marca logo depois delas, e a partida tambem (0x01E56B3A). */
+ *    marca logo depois delas, e a partida tambem (0x01E56B3A).
+ * v200: o PTTB e o PTTC (o PF2 LONG e o PF3 LONG, rapido.c e remoto.c) escolhem aqui a letra, B ou C, e o PTT do radio,
+ * com algum deles nas laterais, o A, como o PTTB de fabrica fazia; sem a C (no DUAL), o PTTC vai ao A. No SINGLE (a dupla
+ * escuta desligada, e este trecho nao roda) todos transmitem no lado da tela. */
 #define TX_ABC         (*(volatile u8 *)0x00014B7F)
 DADO_NA_LIVRE const char titulo_txabc[] = "TX SIDE";
 DADO_NA_LIVRE const char *const txabc_opcoes[4] = {"OFF", "A", "B", "C"};
 
+unsigned ptt_lateral(void);              /* remoto.c (v200) */
 NA_LIVRE_COD unsigned gancho_tx_abc(void)
 {
-    unsigned t = TX_ABC;                     /* 0 OFF, 1 A, 2 B, 3 C */
+    unsigned t = TX_ABC, p = ptt_lateral();  /* 0 OFF, 1 A, 2 B, 3 C */
     struct vigia v;
 
     le_vigia(&v);
+    if (p)                                   /* v200: o PTTB, o PTTC (sem a C, o A) e, com eles, o PTT no A */
+        t = p == 3 && v.modo != WATCH_TRIPLE ? 1 : p;
     if (t > 3 || (t == 3 && v.modo != WATCH_TRIPLE))
         return 0;                            /* fora do TRIPLE nao ha C */
     if (v.modo != WATCH_TRIPLE || t < 2)

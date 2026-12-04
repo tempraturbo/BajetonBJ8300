@@ -1,0 +1,333 @@
+"""Confere as laterais da v200 (firmware/src/rapido.c e o ptt_lateral do remoto.c) no PC: as rotinas saem dos proprios
+fontes e rodam sobre uma imitacao da maquina de teclas de fabrica (docs/engenharia-reversa.md, secao 62), a cada 10 ms:
+a leitura (o gancho_teclas, com a lateral_ptt, a TECLA_PRESA e a laterais_tecla, na ordem do mensagem.c) entra no
+historico de tres leituras (b[0x146F0..0x146F2]); com as tres iguais a fabrica aceita: a tecla nova (b[0x7030], a
+conta b[0x14680] em 1), a mesma (a conta sobe, e na 100a manda o codigo longo) ou a soltura (manda o curto, a nao ser
+depois do longo). Confere que a funcao de cada lateral age no curto ou no segurado, e a fabrica nao manda nada; o
+menu e o alarme ficam com a fabrica, e a TX cala as laterais; a trava e a luz apagada barram os eventos de 16 em diante
+(com o bipe), como o leitor de fabrica (0x01E464E4); o PTTB e o PTTC nos longos (o toque rapido faz a funcao do curto,
+e segurada a tecla transmite do tempo do longo ate soltar, tambem no menu); a letra do gancho_tx_abc; a passagem do PTT
+antigo para o longo (bancos.c); e os gets e sets das quatro.
+Precisa do zig (pip install ziglang). Uso: python -I tests/teste_laterais.py
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(RAIZ, 'firmware', 'src')
+rapido = open(os.path.join(SRC, 'rapido.c'), encoding='utf-8').read()
+remoto = open(os.path.join(SRC, 'remoto.c'), encoding='utf-8').read()
+bancos = open(os.path.join(SRC, 'bancos.c'), encoding='utf-8').read()
+cabeca = open(os.path.join(SRC, 'rapido.h'), encoding='utf-8').read()
+
+bloco = rapido[rapido.index('/* As laterais (v200'):rapido.index('/* Embaixo do item, no "L"')]
+i = remoto.index('/* v200: o PTT das laterais')
+bloco += remoto[i:remoto.index('volatile u32 *ptt_c(unsigned n)', i)]
+# a letra do PTT (bancos.c): o gancho_tx_abc, com a vigia, a troca de lados e a terceira imitadas
+bloco += re.search(r'struct vigia \{.*?\n\};', bancos, re.S).group(0) + '\n'
+bloco += ''.join(re.search(r'^#define %s\b.*$' % n, bancos, re.M).group(0) + '\n'
+                 for n in ('WATCH_DUAL', 'WATCH_SINGLE', 'WATCH_TRIPLE', 'LADO_B', 'TX_TROCA', 'TX_TERCEIRA', 'TX_NO_B',
+                           'TX_TROCOU', 'TX_ABC'))
+bloco += '''
+static struct vigia vigia_falsa;
+static unsigned terceira_falsa, trocas;
+#define le_vigia(v) (*(v) = vigia_falsa)
+static unsigned terceira_de(const struct vigia *v) { (void)v; return terceira_falsa; }
+static void TROCA_AB(unsigned n) { (void)n; trocas++; LADO_B ^= 1; }
+#define NA_LIVRE_COD
+'''
+i = bancos.index('NA_LIVRE_COD unsigned gancho_tx_abc(void)')
+bloco += bancos[i:bancos.index('NA_LIVRE_COD void gancho_tx_desarma', i)]
+i = bancos.index('#define PF_BYTE(n)')
+bloco += bancos[i:bancos.index('void gancho_partida(void)', i)]
+bloco = re.sub(r'\b0x(000[01][0-9A-Fa-f]{4})u?\b', r'(RAMB + 0x\1)', bloco)
+
+C = r'''
+#include <stdio.h>
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+static u8 ram[0x20000];
+static u32 porta21[2] = {0, 32};          /* o +4: o bit 5 em 1, o PF2 solto */
+#define RAMB ((unsigned long long)ram)
+#define RAM(tipo, endereco) (*(volatile tipo *)(endereco))
+#define FIRMWARE(nome, endereco)
+#define B(a) (*(volatile u8 *)(ram + (a)))
+static int eventos[64], n_eventos, bipes, lanternas;
+void POSTA_EVENTO(u8 *e) { eventos[n_eventos++] = e[1]; }
+void BIPE(unsigned n) { (void)n; bipes++; }
+void lanterna_acende(void) { lanternas++; }
+volatile u32 *PORTA(unsigned n) { return n == 21 ? porta21 : 0; }
+''' + cabeca + bloco + r'''
+/* a fabrica: o que ela mandou (o curto e o longo de cada tecla crua) */
+static int fab_curto, fab_longo;
+static void zera(void) { n_eventos = bipes = lanternas = fab_curto = fab_longo = 0; }
+
+/* o gancho_teclas, so o que toca as laterais, na ordem dele */
+static unsigned gancho(unsigned k)
+{
+    lateral_ptt(k);
+    if (B(0x14BF1)) {
+        B(0x14BF1) = k == 255 ? B(0x14BF1) - 1 : 5;
+        k = 255;
+    }
+    if (laterais_tecla(k))
+        return 255;
+    return k;
+}
+
+/* uma volta do laco: o historico anda (0x01E46270), a leitura e a aceitacao de fabrica (0x01E46280..0x01E462F8) */
+static void volta(unsigned crua)
+{
+    unsigned r, a;
+
+    B(0x146F2) = B(0x146F1);
+    B(0x146F1) = B(0x146F0);
+    r = gancho(crua);
+    B(0x146F0) = (u8)r;
+    if (B(0x146F1) != r || B(0x146F2) != r)
+        return;
+    a = B(0x7030);
+    if (r == 255) {
+        if (a != 255 && !B(0x146F4))
+            fab_curto++;
+        B(0x7030) = 255;
+        B(0x14680) = 0;
+        B(0x146F4) = 0;
+    } else if (a == 255) {
+        B(0x7030) = (u8)r;
+        B(0x14680) = 1;
+    } else if (a != r) {
+        if (!B(0x146F4))
+            fab_curto++;
+        B(0x7030) = 255;
+        B(0x14680) = 0;
+        B(0x146F4) = 0;
+    } else if (++B(0x14680) == 100) {
+        fab_longo++;
+        B(0x146F4) = 1;
+    }
+}
+
+static void aperta(unsigned crua, int voltas)
+{
+    while (voltas--)
+        volta(crua);
+    for (int i = 0; i < 10; i++)
+        volta(255);
+}
+
+static int falhas;
+static void confere(const char *nome, int ok)
+{
+    printf("%s %s\n", ok ? "ok    " : "FALHOU", nome);
+    falhas += !ok;
+}
+
+int main(void)
+{
+    for (int i = 0x146F0; i <= 0x146F2; i++)
+        B(i) = 255;
+    B(0x7030) = 255;
+    B(0x15386) = 1;                        /* a luz acesa */
+
+    /* os gets e sets: a posicao do menu e o byte; o PTT so nos longos */
+    static const u8 bytes_pf[11] = {0, 1, 2, 3, 4, 5, 6, 9, 10, 8, 11};
+    static const u8 bytes_longo[11] = {9, 10, 11, 12, 13, 14, 15, 0, 8, 1, 2};
+    int ok = 1;
+    for (int p = 0; p < 11; p++) {
+        RAM(u16, RAMB + 0x14BFC) = (u16)p;
+        pf2_longo_grava();
+        pf3_longo_grava();
+        ok &= B(0x14BD8) == bytes_pf[p] && pf2_longo_le() == p && B(0x14BDA) == bytes_longo[p] &&
+              pf3_longo_le() == p;
+        if (p < 10) {
+            pf2_grava();
+            pf3_grava();
+            ok &= B(0x14BD7) == bytes_pf[p] && pf2_le() == p && B(0x14BD9) == bytes_pf[p] && pf3_le() == p;
+        }
+    }
+    confere("menu: as 10 posicoes do PF2 e do PF3 e as 11 dos longos (com o PTTB e o PTTC), ida e volta", ok);
+    B(0x14BDA) = 0;
+    ok = pf3_longo_le() == LAT_MONITOR;
+    B(0x14BDA) = 8;
+    ok &= pf3_longo_le() == LAT_LANTERNA;
+    B(0x14BDA) = 1;
+    ok &= pf3_longo_le() == LAT_RAPIDO;
+    B(0x14BDA) = 8 | 0x80 | 0x30;          /* a lanterna acesa: os bits 3:0 */
+    ok &= pf3_longo_le() == LAT_LANTERNA;
+    confere("menu: o PF3 LONG le os valores de antes (0 MONITOR, 1 QUICK, 8 FLASHLIGHT, e acesa)", ok);
+    B(0x14BD7) = 11;
+    confere("menu: o PTT gravado num curto aparece como RADIO", pf2_le() == 0);
+
+    /* o curto e o segurado, com a fabrica calada */
+    B(0x14BD7) = 0; B(0x14BD8) = 9; B(0x14BD9) = 6; B(0x14BDA) = 15;
+    zera(); aperta(0, 20);
+    confere("PF2 curto (RADIO): o evento 7, e a fabrica nada", n_eventos == 1 && eventos[0] == 7 && !fab_curto && !fab_longo);
+    zera(); aperta(0, 150);
+    confere("PF2 segurado (MONITOR): o evento 5, uma vez, e a fabrica nada",
+            n_eventos == 1 && eventos[0] == 5 && !fab_curto && !fab_longo);
+    zera(); aperta(1, 20);
+    confere("PF3 curto (SPECTRUM): o evento 36", n_eventos == 1 && eventos[0] == 36 && !fab_curto);
+    zera(); aperta(1, 150);
+    confere("PF3 segurado (SPECTRUM, o 15): o evento 36", n_eventos == 1 && eventos[0] == 36 && !fab_longo && !fab_curto);
+    zera(); aperta(0, 2);
+    confere("toque de 2 leituras (a fabrica nao aceita): nada", n_eventos == 0 && !fab_curto);
+    zera();
+    for (int i = 0; i < 30; i++) volta(i == 15 ? 255 : 0);
+    for (int i = 0; i < 10; i++) volta(255);
+    confere("rebote de uma leitura no meio do toque: um curto so", n_eventos == 1 && !fab_curto);
+    zera();
+    for (int i = 0; i < 20; i++) volta(0);
+    for (int i = 0; i < 20; i++) volta(5);    /* o EXIT apertado sem soltar o PF2 */
+    for (int i = 0; i < 10; i++) volta(255);
+    confere("PF2 solto direto em outra tecla: o curto dele, e a outra segue para a fabrica",
+            n_eventos == 1 && eventos[0] == 7 && fab_curto == 1);
+
+    /* a lanterna e o QUICK ACCESS, so na tela principal */
+    B(0x14BD7) = 10; B(0x14BD9) = 8;
+    zera(); aperta(0, 20);
+    confere("PF2 em FLASHLIGHT: acende, sem evento", lanternas == 1 && n_eventos == 0);
+    zera(); aperta(1, 20);
+    confere("PF3 em QUICK ACCESS: o evento 33", n_eventos == 1 && eventos[0] == 33);
+    B(0x1533D) = 20;                       /* o espectro */
+    zera(); aperta(0, 20); aperta(1, 20);
+    confere("fora da tela principal, a lanterna e o QUICK ACCESS nao agem (e a fabrica nada)",
+            lanternas == 0 && n_eventos == 0 && !fab_curto);
+    B(0x14BD7) = 0;
+    zera(); aperta(0, 20);
+    confere("fora da tela principal, o RADIO vai (como a fabrica faria)", n_eventos == 1 && eventos[0] == 7);
+    B(0x1533D) = 0;
+
+    /* a trava, a luz, o menu, o alarme e a TX */
+    B(0x14BD7) = 2; B(0x14BD9) = 4; B(0x14B87) = 1;
+    zera(); aperta(0, 20); aperta(1, 20);
+    confere("travado: o SCAN (28) so bipa, o NOAA (12) vai", n_eventos == 1 && eventos[0] == 12 && bipes == 1);
+    B(0x14B87) = 0; B(0x15386) = 0;
+    zera(); aperta(0, 20);
+    confere("luz apagada: o SCAN so bipa", n_eventos == 0 && bipes == 1);
+    B(0x15386) = 1; B(0x1533D) = 1;
+    zera(); aperta(0, 20);
+    confere("no menu: a fabrica", n_eventos == 0 && fab_curto == 1);
+    B(0x1533D) = 0; B(0x14950) = 1;
+    zera(); aperta(0, 20);
+    confere("no alarme: a fabrica (que o para)", n_eventos == 0 && fab_curto == 1);
+    B(0x14950) = 0; B(0x1533C) = 1;
+    zera(); aperta(0, 20); aperta(0, 150);
+    confere("transmitindo: nada, nem a fabrica", n_eventos == 0 && !fab_curto && !fab_longo);
+    B(0x1533C) = 0;
+
+    /* o PTTB e o PTTC, nos longos: o curto faz a funcao dele, e segurada a tecla transmite ate soltar */
+    B(0x14BD7) = 6; B(0x14BD8) = 11; B(0x14BD9) = 4; B(0x14BDA) = 2;
+    confere("ptt_lateral: com os dois no PTT e nada segurado, 1", ptt_lateral() == 1);
+    zera(); porta21[1] = 0; aperta(0, 20); porta21[1] = 32;
+    confere("PF2 rapido (SPECTRUM, com o PTTB no longo): o espectro, e sem TX",
+            n_eventos == 1 && eventos[0] == 36 && ptt_lateral() == 1 && !fab_curto && !fab_longo);
+    zera(); porta21[1] = 0;
+    for (int i = 0; i < 95; i++) volta(0);
+    ok = ptt_lateral() == 1;               /* antes do tempo do longo, nada */
+    for (int i = 0; i < 100; i++) volta(0);
+    ok &= ptt_lateral() == 2 && (B(0x14BF2) & 64);
+    porta21[1] = 32;
+    volta(255);
+    ok &= ptt_lateral() > 1;               /* o rebote: segue */
+    for (int i = 0; i < 10; i++) volta(255);
+    confere("PF2 segurado (PTTB): nada antes do longo, o B do longo ate soltar (e 5 leituras), sem evento",
+            ok && ptt_lateral() == 1 && !(B(0x14BF2) & 64) && n_eventos == 0 && !fab_curto && !fab_longo);
+    zera(); aperta(1, 20);
+    confere("PF3 rapido (NOAA, com o PTTC no longo): o NOAA, e sem TX", n_eventos == 1 && eventos[0] == 12);
+    zera();
+    for (int i = 0; i < 150; i++) volta(1);
+    ok = ptt_lateral() == 3;
+    for (int i = 0; i < 10; i++) volta(255);
+    confere("PF3 segurado (PTTC): a C ate soltar", ok && ptt_lateral() == 1 && n_eventos == 0 && !fab_longo);
+    B(0x1533D) = 1;                        /* no menu */
+    zera(); aperta(0, 20);
+    ok = fab_curto == 1 && n_eventos == 0;
+    zera(); porta21[1] = 0;
+    for (int i = 0; i < 150; i++) volta(0);
+    ok &= ptt_lateral() == 2 && !fab_longo;
+    porta21[1] = 32;
+    for (int i = 0; i < 10; i++) volta(255);
+    confere("no menu: o rapido e da fabrica, e o PTTB segurado transmite", ok);
+    B(0x1533D) = 0;
+    B(0x14BD8) = 4;                        /* o NOAA no PF2 LONG */
+    zera(); aperta(0, 150);
+    confere("PF2 LONG em NOAA: o NOAA uma vez, no tempo do longo, e sem TX",
+            n_eventos == 1 && eventos[0] == 12 && !(B(0x14BF2) & 64));
+    B(0x14BDA) = 0;
+    confere("ptt_lateral: sem nenhum no PTT, 0", ptt_lateral() == 0);
+    B(0x14BF2) = 3;
+    B(0x14BD8) = 11;
+    zera(); porta21[1] = 0;
+    for (int i = 0; i < 150; i++) volta(0);
+    porta21[1] = 32;
+    for (int i = 0; i < 10; i++) volta(255);
+    confere("o PTT poe e tira o bit 6 sem tocar nos da tela MESSAGES", !(B(0x14BF2) & 64) && (B(0x14BF2) & 3) == 3);
+    B(0x14BF2) = 0;
+
+    /* a letra (gancho_tx_abc, que a ida do PTT so chama com a dupla escuta ligada: no DUAL e no TRIPLE) */
+    B(0x14BD8) = 11; B(0x14BDA) = 2; B(0x14B7F) = 0;
+    vigia_falsa.modo = WATCH_DUAL;
+    B(0x14BF2) = 64; porta21[1] = 0;
+    ok = gancho_tx_abc() == 2;
+    porta21[1] = 32;
+    ok &= gancho_tx_abc() == 1;            /* o PTTC, sem a C: o A */
+    B(0x14BF2) = 0;
+    ok &= gancho_tx_abc() == 1;
+    confere("DUAL: o PTTB no B, o PTTC sem a C no A, e o PTT do radio no A", ok);
+    B(0x14BD8) = 0; B(0x14BDA) = 0; B(0x14B7F) = 2;
+    confere("DUAL sem PTT nas laterais: o TX SIDE de antes (B)", gancho_tx_abc() == 2);
+    B(0x14B7F) = 0;
+    confere("DUAL sem PTT nas laterais e TX SIDE OFF: o lado da tela", gancho_tx_abc() == 0);
+    B(0x14BDA) = 2;
+    B(0x14BF2) = 64;
+    confere("so o PTTC no PTT: segurado, a C (no DUAL, o A)", ptt_lateral() == 3 && gancho_tx_abc() == 1);
+    B(0x14BF2) = 0;
+
+    B(0x14BD8) = 11; B(0x14BDA) = 2;
+    vigia_falsa.modo = WATCH_TRIPLE;
+    vigia_falsa.c_no_b = 0;
+    terceira_falsa = 5;
+    B(0x14BF2) = 64; porta21[1] = 0;
+    ok = gancho_tx_abc() == 2;             /* o B esta no lado B */
+    porta21[1] = 32;
+    B(0x15384) = 0; B(0x15E04) = 0; trocas = 0;
+    ok &= gancho_tx_abc() == 0 && B(0x15384) == (TX_TERCEIRA | TX_TROCOU) && trocas == 1 && B(0x15E04) == 1;
+    confere("TRIPLE com o B no lado B: o PTTB no B; o PTTC pela terceira, trocando ao lado B", ok);
+    vigia_falsa.c_no_b = 1;
+    ok = gancho_tx_abc() == 2;             /* a C esta no lado B */
+    B(0x15384) = 0; B(0x15E04) = 1; trocas = 0;
+    porta21[1] = 0;
+    ok &= gancho_tx_abc() == 0 && B(0x15384) == TX_TERCEIRA && trocas == 0;
+    porta21[1] = 32;
+    confere("TRIPLE com a C no lado B: o PTTC no B; o PTTB pela terceira, ja no lado B", ok);
+    B(0x15384) = 0; B(0x14BF2) = 0;
+
+    /* a passagem do PTT antigo para o longo (bancos.c, na partida e nos ajustes pelo cabo) */
+    B(0x14BD7) = 7; B(0x14BD8) = 4; B(0x14BD9) = 3; B(0x14BDA) = 0;
+    laterais_migra();
+    ok = B(0x14BD7) == 0 && B(0x14BD8) == 11 && B(0x14BD9) == 3 && B(0x14BDA) == 0;
+    B(0x14BD7) = 11; B(0x14BD9) = 11; B(0x14BDA) = 8;
+    laterais_migra();
+    ok &= B(0x14BD7) == 0 && B(0x14BD8) == 11 && B(0x14BD9) == 0 && B(0x14BDA) == 2;
+    B(0x14BD7) = 6; B(0x14BD8) = 9; B(0x14BD9) = 4; B(0x14BDA) = 15;
+    laterais_migra();
+    ok &= B(0x14BD7) == 6 && B(0x14BD8) == 9 && B(0x14BD9) == 4 && B(0x14BDA) == 15;
+    confere("o PTTB de fabrica e o PTT curto da previa vao ao longo; o resto fica", ok);
+
+    printf(falhas ? "%d teste(s) falharam\n" : "todos os testes passaram\n", falhas);
+    return falhas != 0;
+}
+'''
+
+with tempfile.TemporaryDirectory() as pasta:
+    fonte = os.path.join(pasta, 'teste.c')
+    exe = os.path.join(pasta, 'teste.exe')
+    open(fonte, 'w', encoding='utf-8').write(C)
+    subprocess.run([sys.executable, '-m', 'ziglang', 'cc', '-O1', '-Wall', '-Wno-unused-function', fonte, '-o', exe],
+                   check=True)
+    sys.exit(subprocess.run([exe]).returncode)

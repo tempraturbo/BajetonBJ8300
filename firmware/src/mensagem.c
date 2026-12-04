@@ -1327,11 +1327,15 @@ unsigned remoto_retrato(unsigned);  /* remoto.c (v162): o retrato da tela penden
 void luz_aplica(void);              /* tela.c: a luz na hora (v164: a tela apagada pelo controle remoto, remoto.c) */
 void cabo_vigia(void);              /* bancos.c (v178): a velocidade do cabo escolhida no CABLE SPEED */
 unsigned espectro_injeta(unsigned); /* medidores.c (v194): o TOOLS > SPECTRUM fechando o menu */
+void lateral_ptt(unsigned k);       /* rapido.c (v200): o PF2 em PTTB e o PF3 em PTTC */
+unsigned laterais_tecla(unsigned k); /* rapido.c (v200): as funcoes das laterais */
 #else
 #define remoto_retrato(k) (k)
 #define luz_aplica()
 #define cabo_vigia()
 #define espectro_injeta(k) (k)
+#define lateral_ptt(k)
+#define laterais_tecla(k) 0
 #endif
 FIRMWARE(COLUNAS, 0x01E43CF4);     void COLUNAS(unsigned);    /* o laco repoe as colunas com 60 */
 FIRMWARE(DESARMA_DW, 0x01E3FDE4);  void DESARMA_DW(void);     /* a dupla escuta no lado em evidencia */
@@ -1367,6 +1371,7 @@ NA_RESERVA static void espera_soltar(void)
 #define TECLA_ZERO   13
 #define TECLA_CERQUILHA 17
 #define TECLA_PF3    1
+#define TECLA_PF2    0                     /* v200: a lanterna apaga tambem pelo PF2 */
 
 /* O EXIT segurado no editor de texto sai sem salvar (v72). No uso normal a fabrica manda o toque curto
  * de uma tecla so quando ela e solta (o laco do sinal, 0x01E46372: apertar nao manda nada; segurar 1 s
@@ -1485,36 +1490,27 @@ NOS_MORTOS(28) static unsigned volta_fim(void)
     return f;
 }
 
-/* O PF3 LONG e a lanterna de tela (v152). A fabrica manda o codigo longo a 1 s de tecla, e a leitura o toma antes, na 98a
- * volta. O byte e o quarto dos PF (0x14BDA, que a partida aceita ate 8 e a fabrica nao usa): 0 o MO, 8 a lanterna, e acesa o
- * bit 7 e, nos bits 6:4, o BRIGHTNESS de antes. Ela e um estado, e nao um laco: o laco do sinal segue, e o PTT transmite. */
+/* A lanterna de tela (v152; v200: em qualquer lateral, rapido.c). O estado mora no quarto byte dos PF (0x14BDA, o PF3
+ * LONG, que a fabrica nao usa): acesa, o bit 7 e, nos bits 6:4, o BRIGHTNESS de antes; nos bits 3:0 fica o que o PF3 LONG
+ * faz. Ela e um estado, e nao um laco: o laco do sinal segue, e o PTT transmite. */
 #define PF3_LONGO     RAM(u8, 0x00014BDA)
 #define LANTERNA_PF   8u
-#define RAPIDO_PF     1u                    /* v198: o QUICK ACCESS (rapido.c), pelo evento 33 do 0 segurado */
 static void lanterna(unsigned liga);
-FIRMWARE(POSTA_EVENTO, 0x01E43E84);   void POSTA_EVENTO(u8 *);
 
 /* Devolve 1 se a tecla foi dela: a fabrica nao ve nada. */
 __attribute__((noinline)) NO_FIM static unsigned lanterna_tecla(unsigned k)
 {
     if (PF3_LONGO >> 7) {                  /* acesa: so o PTT, que nao passa por aqui, e a saida */
         LUZ_ABR();                         /* o tempo da luz nao corre */
-        if (k == TECLA_EXIT || k == TECLA_PF3) {
+        if (k == TECLA_EXIT || k == TECLA_PF3 || k == TECLA_PF2) {   /* v200: e o PF2, que tambem a acende */
+            k = PF3_LONGO & 15u;           /* v199: o que o PF3 LONG faz (a TOOLS > FLASHLIGHT a acende com qualquer) */
             lanterna(0);
+            PF3_LONGO = (u8)k;
             TECLA_PRESA = 5;
         }
         return 1;
     }
-    if (k != TECLA_PF3 || CONTA_TECLA < 98 || (PF3_LONGO != LANTERNA_PF && PF3_LONGO != RAPIDO_PF) || MODO_TELA)
-        return 0;
-    if (PF3_LONGO == RAPIDO_PF) {          /* v198: o evento do 0 segurado, que abre a lista do QUICK ACCESS */
-        u8 ev[2] = {0, 33};
-        POSTA_EVENTO(ev);
-    } else
-        lanterna(1);
-    RAM(u8, 0x00007030) = 255;             /* a fabrica nao ve a tecla soltar, nem o toque curto */
-    TECLA_PRESA = 5;
-    return 1;
+    return 0;                              /* v200: apagada, as laterais (laterais_tecla, rapido.c) */
 }
 
 /* O QUICK ACCESS (v198, rapido.c): a pasta ou a tela da TOOLS que a lista escolheu, pelos OK injetados como os da volta
@@ -1532,7 +1528,7 @@ NO_FIM static unsigned rapido_fim(unsigned k)
 {
     BEEP_PROMPT = INJETA >> 7;
     INJETA = 0;
-    RAPIDO_ESTADO &= R_DA_LISTA;
+    RAPIDO_ESTADO &= R_DA_LISTA | R_DESTINO;   /* v199: o destino fica: a lista volta com o cursor nele */
     return k;
 }
 
@@ -1567,6 +1563,7 @@ unsigned gancho_teclas(void)
     cabo_vigia();                          /* v178: a serial na velocidade do CABLE SPEED, uma vez depois da partida */
     luz_aplica();                          /* v164: o PC apaga e acende a tela na hora; aqui, e nao no remoto_retrato, */
     k = remoto_retrato(k);                 /* fora do quadro dele, que a pilha do laco nao comporta */
+    lateral_ptt(k);                        /* v200: o PF2 em PTTB e o PF3 em PTTC (rapido.c) */
     if (TECLA_PRESA) {                     /* a tecla que ja agiu segurada: nada passa ate soltar de vez */
         TECLA_PRESA = k == 255 ? TECLA_PRESA - 1 : 5;
         k = 255;
@@ -1575,11 +1572,11 @@ unsigned gancho_teclas(void)
         TECLA_PRESA = 5;
         k = 255;
     }
-    if (t & 32)                            /* v194: o TOOLS > SPECTRUM (medidores.c, o ESPECTRO_PEDIDO) */
+    if (t & 32)                            /* v194: o TOOLS > SPECTRUM (v199: e o RADIO, o NOAA e a FLASHLIGHT) */
         return espectro_injeta(k);
     if (RAPIDO_ESTADO & R_INJETA)          /* v198: a pasta ou a tela que o QUICK ACCESS escolheu */
         return rapido_injeta(k);
-    if (lanterna_tecla(k))
+    if (lanterna_tecla(k) || laterais_tecla(k))
         return 255;
     if ((t & CAIXA) && !editor) {          /* a caixa fechou pelo EXIT (o OK ja pos a volta): sintoniza de */
         TELA_APRS = t = (t & (FILTRO_OFF | TELA_MORSE)) | VOLTA;   /* novo, como o OK de fabrica (0x01E49A86) */
@@ -1793,18 +1790,16 @@ __attribute__((noinline)) NOS_MORTOS(2) static void lanterna(unsigned liga)
 static void lanterna(unsigned liga) { (void)liga; }
 #endif
 
-const char titulo_pf3_longo[] = "PF3 LONG";
-const char *const pf3_longo_opcoes[3] = {"MONITOR", "FLASHLIGHT", "QUICK ACCESS"};
-
-u16 pf3_longo_le(void)
+/* v199: a TOOLS > FLASHLIGHT (medidores.c, depois de o menu fechar): a lanterna do PF3 LONG; o EXIT ou o PF3 apagam.
+ * Acesa, os bits 3:0 guardam o que o PF3 LONG faz (0, 1 ou 8), que a lanterna_tecla devolve ao apagar. */
+NO_FIM void lanterna_acende(void)
 {
-    return PF3_LONGO == RAPIDO_PF ? 2 : PF3_LONGO >> 3;
+    unsigned c = PF3_LONGO;
+
+    lanterna(1);                           /* ela poe a da lanterna (8) nos bits 3:0; a do PF3 LONG volta ali */
+    PF3_LONGO = (u8)((PF3_LONGO & 0xF0u) | c);
 }
 
-void pf3_longo_grava(void)
-{
-    PF3_LONGO = VALOR == 2 ? RAPIDO_PF : VALOR * LANTERNA_PF;
-}
 
 
 /* No lugar do roger, no fim da TX que o gancho_ida_ptt ligou, e o fim de fabrica com o roger zerado - que

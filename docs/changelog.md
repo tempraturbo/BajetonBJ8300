@@ -5,6 +5,59 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v200 — Dec 4 — every function on every side key, PTTB and PTTC, and QUICK ACCESS on the menu time (V4.6T, in testing)
+
+The owner tested v199 and asked for:
+
+- **Every function on the four side keys:** PF2, PF2 LONG, PF3 and PF3 LONG have the same 10 (RADIO, TX POWER, SCAN,
+  SEARCH, NOAA, SOS, SPECTRUM, MONITOR, FLASHLIGHT and QUICK ACCESS). Before, MONITOR and FLASHLIGHT were PF3 LONG's
+  only, and the stock ones only the other three's.
+- **PTTB on PF2 LONG and PTTC on PF3 LONG:** with the key held, from the long-press time until release, the radio
+  transmits on watch B or C, as with PTT. A quick press does the short function (PF2 on SPECTRUM opens the spectrum and
+  does not transmit). Without that watch (C in DUAL), A; in SINGLE, the channel on screen. With either one set, the
+  radio's PTT transmits on A, as the stock PTTB did. The stock PTTB (on the PF2 short press) moves to PF2 LONG by itself
+  at boot.
+- **QUICK ACCESS on the menu time:** the list, opened by `0`, a side key or in KEYS, closes at MENU EXIT TIME, and the
+  backlight goes off BACKLIGHT TIME later, as in the menus. v199 read the light's time at the wrong address and never
+  turned it off.
+- **TOOLS without the steps in between:** FLASHLIGHT, NOAA, RADIO and SPECTRUM, from the menu, go straight to the
+  function, without passing through the groups and the watch screen; from QUICK ACCESS, they do not even open the menu.
+- **Entering the menu without the flash:** the black screen with a white line before the menu is gone.
+- **The flashlight** also turns off with PF2.
+- **The UV-17L** gets PTTB on PF2 LONG and PTTC on PF3 LONG and QUICK ACCESS on MENU EXIT TIME; its side keys already had
+  every function on every key. CHIRP and both Tempra Links show the new lists.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `c54238c11bbc95c787afc29c095ba03fdd4ed6d19b04611daf6dd88ec867a3ea`. Tested on the PC (the build, the checks,
+the stack, the firmware tests, with the new `teste_laterais.py`, Tempra Link and CHIRP); not on the radio.
+[Section 62](reverse-engineering.md#62-every-function-on-every-side-key-pttb-and-pttc-and-quick-access-on-the-menu-time-v200).
+
+## v199 — Dec 4 — the four QUICK ACCESS bugs, and RADIO, NOAA and FLASHLIGHT in TOOLS (V4.6T, in testing)
+
+Testing v198 on the radio found four bugs, and the owner asked for TOOLS items doing what only the side keys did:
+
+- **Holding an arrow** in QUICK ACCESS (the list, the slots and the choice) did not repeat: it now repeats as in the
+  menus, from 0.8 s, every 0.15 s.
+- **The black screen with a white line** before the list (until release on PF3 LONG; a flash on PF3) was the stock
+  voltage box of holding `0`, which action 33 still cleared: the clearing is gone, and the list is drawn before
+  waiting for the key to be released.
+- **The list comes back with the cursor on the last destination**, no longer on the first one: through a folder's
+  EXIT and when opened again.
+- **The backlight never went off** with the list open, and went off on EXIT, its time long gone: the signal loop turns
+  it off, and it stands still while the list runs. Now the list turns it off at the BACKLIGHT TIME, the first key with
+  it off only turns it on, and every key reloads the time.
+- **TOOLS > FLASHLIGHT, NOAA and RADIO:** OK closes the menu and does what the side key would (the screen flashlight,
+  which EXIT or PF3 turn off; NOAA; the AM/FM/SSB radio). They also enter QUICK ACCESS, after the 19 folders; slots
+  holding a TOOLS screen in v198 must be picked again (the numbers changed).
+- **Found by reading the code, not tested on the radio:** SPECTRUM opened by QUICK ACCESS went back to the list on the
+  EXIT that closes the menu, instead of opening; and SPECTRUM from the menu left BEEP PROMPT stored as off until the
+  next settings write (closing the menu wrote it with the beep muted). Both are fixed.
+- **The UV-17L** gets the cursor on the last destination, FLASHLIGHT (its LED, which OK turns on or off) and FM RADIO
+  in TOOLS. CHIRP and both Tempra Links show the slots' new options.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `9504a21db43da50daf38bd110161739a001ed160058a402f64bf71b098ceec75`. Tested on the PC (the build, the checks,
+the stack, the firmware, Tempra Link and CHIRP tests, and the preview); not on the radio.
+[Section 61](reverse-engineering.md#61-the-quick-access-bugs-and-radio-noaa-and-flashlight-in-tools-v199).
+
 ## v198 — Dec 4 — QUICK ACCESS, SSTV in TOOLS and the folder icons (V4.6T, in testing)
 
 - **KEYS > QUICK ACCESS:** up to 5 menu folders or TOOLS screens, in the chosen order. Holding `0` (it was the voltage)

@@ -44,9 +44,29 @@ with redirect_stdout(io.StringIO()):
 qf, cf, rotina_de = g['quadro'], g['chamadas'], g['rotina_de']
 sys.setrecursionlimit(100000)
 
+def tamanhos(elf):
+    """v200: o tamanho de cada rotina (STT_FUNC no .symtab), pelo endereco. O desmontado junta a ela os dados que vem
+    depois (os textos do .rodata, sem simbolo), e um byte deles lido como desvio para o comeco de outra rotina virava
+    chamada: o rapido_exibe "chamava" o laterais_tecla pelos textos do ROGER, e o menu passava de 740 B."""
+    e = open(elf, 'rb').read()
+    shoff = struct.unpack_from('<I', e, 0x20)[0]
+    tam, quantas = struct.unpack_from('<HH', e, 0x2E)
+    secoes = [struct.unpack_from('<10I', e, shoff + i * tam) for i in range(quantas)]
+    t = {}
+    for s in secoes:
+        if s[1] != 2:                                     # SHT_SYMTAB
+            continue
+        for o in range(s[4], s[4] + s[5], 16):
+            _, valor, tamanho, info = struct.unpack_from('<IIIB', e, o)
+            if info & 15 == 2 and tamanho:                # STT_FUNC
+                t[valor] = tamanho
+    return t
+
+
 # o nosso grafo
 LIN = re.compile(r'^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2} )+)\s*\t?(.*)$')
 qn, cn, ini, atual, conta = {}, {}, {}, None, {}
+tam_rotina = tamanhos(os.path.join(BUILD, 'bancos.elf'))
 for l in open(nosso_dis, encoding='utf-8', errors='replace').read().splitlines():
     m = re.match(r'^([\w.]+):$', l.strip())
     if m:
@@ -59,8 +79,10 @@ for l in open(nosso_dis, encoding='utf-8', errors='replace').read().splitlines()
         continue
     if atual == 'radio_ajustes_fabrica' and conta.get(atual, 0) >= 2:    # depois dos 2, e o .rodata
         continue
-    conta[atual] = conta.get(atual, 0) + 1
     a, n, t = int(m.group(1), 16), len(m.group(2).split()), m.group(3)
+    if atual in ini and ini[atual] in tam_rotina and a >= ini[atual] + tam_rotina[ini[atual]]:
+        continue                                           # passou do fim da rotina: dados
+    conta[atual] = conta.get(atual, 0) + 1
     ini.setdefault(atual, a)
     if re.search(r'\[--sp\] = rets', t):
         qn[atual] += 4
