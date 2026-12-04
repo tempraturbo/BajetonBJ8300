@@ -84,6 +84,7 @@ FIRMWARE(DECODIFICA, 0x01E3900A);   void DECODIFICA(void);
 FIRMWARE(VOLTA_DW, 0x01E3FD9E);     void VOLTA_DW(void);          /* sombra do lado em evidencia -> corrente, e decodifica */
 FIRMWARE(PARA_DW, 0x01E3FDE4);      void PARA_DW(void);           /* desarma a dupla escuta, no lado em evidencia */
 FIRMWARE(TROCA_AB, 0x01E40E52);     void TROCA_AB(unsigned);      /* troca o lado em evidencia (a tecla A/B passa 1) */
+FIRMWARE(TX_RECUSADA, 0x01E40DC0);  void TX_RECUSADA(unsigned);   /* o aviso da TX recusada: 1 o liga; 0, com o PTT solto, o cala */
 /* v49, o VFO da C: o registro de VFO do lado (0 A, 1 B) recebe os 32 B do VFO corrente (0x15E80) e,
  * se mudou, vai para o log 0x8000 do chip; e os ajustes (0x14B6C.., com o modo de cada lado em
  * 0x14B86) vao para o log 0x9000 - a tecla VFO/MR os grava assim (0x01E4DCB6). */
@@ -1303,11 +1304,14 @@ NA_LIVRE_COD void mdf_c_grava(void)
 #define EVIDENCIA_VFO  ((const u8 *)0x00015EA4)              /* a sombra do VFO do lado em evidencia */
 /* A marca da troca de lado do PTT (b[0x15384]; o firmware poe 1 quando troca para o TX-A/B) com os bits
  * do TX-A/B/C (mais abaixo): a TX vai a terceira, ela ja esta no lado B, o A estava em evidencia; bits
- * 0..3, a potencia do lado B. */
+ * 0..3, a potencia do lado B. O bit 4 (v203) so vale durante a troca do A ao lado B a caminho da terceira: a
+ * tela principal nao se desenha (b_tela, tela.c). */
 #define TX_TROCA       (*(volatile u8 *)0x00015384)
 #define TX_TERCEIRA    0x80u
 #define TX_NO_B        0x40u
 #define TX_TROCOU      0x20u
+#define TX_CALA        0x10u
+#define TX_ESTADO      (*(volatile u8 *)0x0001533C)          /* 0 parado, 1 TX, 2 recusada */
 #define TX_VIRTUAL     ((TX_TROCA & (TX_TERCEIRA | TX_NO_B)) == (TX_TERCEIRA | TX_NO_B))
 
 /* Os VFOs da C so valem com o setor dela gravado: sem ele, a C fica em canal, como ate a v48. So a
@@ -2349,31 +2353,51 @@ NA_LIVRE_COD void gancho_luz(unsigned acende)
  *    potencia, a sombra do B a corrente (0x01E3FD9E) e o registro de tela do B, e volta ao A com a troca de
  *    fabrica se foi ela que o tirou de evidencia; sem a marca, a destroca de fabrica. O firmware zera a
  *    marca logo depois delas, e a partida tambem (0x01E56B3A).
- * v200: o PTTB e o PTTC (o PF2 LONG e o PF3 LONG, rapido.c e remoto.c) escolhem aqui a letra, B ou C, e o PTT do radio,
- * com algum deles nas laterais, o A, como o PTTB de fabrica fazia; sem a C (no DUAL), o PTTC vai ao A. No SINGLE (a dupla
- * escuta desligada, e este trecho nao roda) todos transmitem no lado da tela. */
+ * v200: o PTTB e o PTTC (o PF2 LONG e o PF3 LONG, rapido.c e remoto.c), segurados, escolhem aqui a letra, B ou C, por
+ * cima do TX SIDE.
+ * v201: o PTT do radio segue o TX SIDE (OFF, o lado em evidencia), tenha ou nao o PTTB e o PTTC nas laterais (a v200 o
+ * mandava ao A); a vigia que nao existe vai ao A (no SINGLE so ha o A, no DUAL nao ha a C, e no TRIPLE a terceira sem
+ * canal); e a ida do PTT chama este gancho tambem com o MULTI WATCH (o TDR) em OFF: o "if (TDR != 1)" de fabrica
+ * (0x01E43F8E, AJUSTES_REMENDOS do montar.py) virou nop. A troca de lados e a terceira nao dependem da dupla escuta: o
+ * PTTB de fabrica ja trocava os lados com ela desligada, e a volta da terceira le a sombra do lado em evidencia, que os
+ * carregadores mantem.
+ * v202: a vigia que nao existe cai no PTT do radio, e nao mais no A (pedido do dono): sem a do PTTB ou do PTTC, o TX
+ * SIDE; sem a do TX SIDE, ou com ele em OFF, o lado em evidencia.
+ * v203 (pedido do dono): a ida a terceira com o A em evidencia nao mostra o B no caminho (TX_CALA), e a TX recusada
+ * fica no lado dela ate o PTT soltar (gancho_tx_recusada, no lugar da destroca de 0x01E411AE). */
 #define TX_ABC         (*(volatile u8 *)0x00014B7F)
 DADO_NA_LIVRE const char titulo_txabc[] = "TX SIDE";
 DADO_NA_LIVRE const char *const txabc_opcoes[4] = {"OFF", "A", "B", "C"};
 
+/* O lado da letra t (1 A, 2 B, 3 C) na ida do PTT: 1 ou 2, 3 para a terceira, e 0 se t nao e letra ou se a vista nao
+ * tem essa vigia (no SINGLE so ha o A, no DUAL nao ha a C, e a terceira sem canal nao vale). */
+NA_LIVRE_COD static unsigned tx_lado(unsigned t, const struct vigia *v)
+{
+    if (t == 1)
+        return 1;
+    if ((t != 2 && t != 3) || v->modo == WATCH_SINGLE || (t == 3 && v->modo != WATCH_TRIPLE))
+        return 0;
+    if (v->modo != WATCH_TRIPLE || (t == 3) == (v->c_no_b != 0))
+        return 2;                            /* o B no DUAL, ou a letra no lado B */
+    return terceira_de(v) == 0xFFFF ? 0 : 3;
+}
+
 unsigned ptt_lateral(void);              /* remoto.c (v200) */
 NA_LIVRE_COD unsigned gancho_tx_abc(void)
 {
-    unsigned t = TX_ABC, p = ptt_lateral();  /* 0 OFF, 1 A, 2 B, 3 C */
     struct vigia v;
+    unsigned t;
 
     le_vigia(&v);
-    if (p)                                   /* v200: o PTTB, o PTTC (sem a C, o A) e, com eles, o PTT no A */
-        t = p == 3 && v.modo != WATCH_TRIPLE ? 1 : p;
-    if (t > 3 || (t == 3 && v.modo != WATCH_TRIPLE))
-        return 0;                            /* fora do TRIPLE nao ha C */
-    if (v.modo != WATCH_TRIPLE || t < 2)
-        return t;
-    if ((t == 3) == (v.c_no_b != 0))         /* a letra esta no lado B */
-        return 2;
-    if (TX_TROCA != 0 || terceira_de(&v) == 0xFFFF)
+    t = tx_lado(ptt_lateral(), &v);          /* o PTTB e o PTTC segurados (2 e 3) */
+    if (!t)
+        t = tx_lado(TX_ABC, &v);             /* senao o PTT do radio: o TX SIDE (0 OFF, 1 A, 2 B, 3 C) */
+    if (t < 3)
+        return t;                            /* 0: o lado em evidencia */
+    if (TX_TROCA != 0)
         return 0;
-    if (LADO_B == 0) {                       /* o lado B em evidencia, pela troca de fabrica */
+    if (LADO_B == 0) {                       /* o lado B em evidencia, pela troca de fabrica, sem ir a tela (v203): */
+        TX_TROCA = TX_CALA;                  /* ela mostrava o B ate o gancho_tx_desarma desenhar a terceira */
         TROCA_AB(0);
         TX_TROCA = TX_TERCEIRA | TX_TROCOU;
     } else {
@@ -2418,6 +2442,20 @@ NA_LIVRE_COD void gancho_tx_volta(unsigned r0)
         TROCA_AB(0);                         /* de volta ao A (a troca redesenha) */
     else if ((m & TX_NO_B) && MODO_TELA == 0)
         TELA_INTEIRA();
+}
+
+/* v203: a TX recusada (o NO TX, um canal sem TX como o da aviacao) fica no lado da TX ate o PTT soltar, com o aviso, e
+ * nao volta logo: a destroca de fabrica da recusa (0x01E411AE) e o zerar da marca (0x01E411B2) viraram nop
+ * (AJUSTES_REMENDOS do montar.py). Com a TX recusada (b[0x1533C] = 2), o laco do sinal so chama o aviso com 0
+ * (0x01E4676E, aqui), que cala o aviso e zera o b[0x1533C] quando o PTT solta (0x01E40E2A; o PTT pelo ptt_c, o do radio, o
+ * do remoto e o das laterais). Zerado, a marca volta como no fim da TX. */
+NA_LIVRE_COD void gancho_tx_recusada(unsigned r0)
+{
+    TX_RECUSADA(r0);
+    if (!TX_ESTADO && TX_TROCA) {
+        gancho_tx_volta(0);
+        TX_TROCA = 0;
+    }
 }
 
 /* ---------- scramble: 8 frequencias de inversao, de 2700 a 3400 Hz ----------
@@ -2628,7 +2666,7 @@ DADO_NA_LIVRE const char nome_tx_power[] = "TX POWER";
 DADO_NA_LIVRE const char nome_tx_shift[] = "TX SHIFT";
 DADO_NA_LIVRE const char nome_tx_ctcss[] = "TX CTCSS";
 DADO_NA_LIVRE const char nome_scan_resume[] = "SCAN RESUME";
-DADO_NA_LIVRE const char nome_triple_watch[] = "TRIPLE WATCH";
+DADO_NA_LIVRE const char nome_multi_watch[] = "MULTI WATCH";
 const char nome_tail_cut[] = "TAIL CUT";
 const char nome_busy_lock[] = "BUSY LOCK";
 const char nome_bandwidth[] = "BANDWIDTH";

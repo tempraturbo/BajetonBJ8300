@@ -461,6 +461,14 @@ def main():
     sim.gravacoes_estendidas = []
     sobe(radio11, sim)
     confere('8h. de novo, sem mudanca: nada gravado', sim.gravacoes_estendidas, [])
+    # o RX WAKE (v204): o bit 3 do byte 9 e o OFF, e o registro sem ele le ON, como a fabrica
+    confere('8i. o RX WAKE le ON com o bit 3 zerado', str(real.ajuste_de(radio11, 'rx_wake').value), 'ON')
+    real.muda_ajustes(radio11, rx_wake='OFF')
+    sim.gravacoes_estendidas = []
+    sobe(radio11, sim)
+    confere('8j. o RX WAKE em OFF grava o bit 3 do byte 9, e a luz da busca (bit 1) fica',
+            (sim.gravacoes_estendidas, sim.chip[0x0DC009] & 0x0E), ([0x0DC000], 8 | 2))
+    confere('8k. e le de volta OFF', str(real.ajuste_de(baixa(sim), 'rx_wake').value), 'OFF')
 
     # ---------- 9. a velocidade (v157, v160): 460800, 115200 e 57600 com os firmwares de antes ----------
     novo = RadioSimulado(True, espaco_de_fabrica(0), chip_com_bancos())

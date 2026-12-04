@@ -125,6 +125,7 @@ VOICE_LEVELS = ['%d dB' % n for n in range(25, 71, 5)]    # v197: its AUDIO, the
 HANG_TIMES = ['OFF', '0.5 S', '1 S', '2 S', '3 S']
 RESUME_TIMES = ['1 S', '2 S', '3 S', '5 S', '8 S', '10 S', '15 S']   # the radio's RESUME TIME; 5 s is the stock one
 SCAN_LAMP, SCAN_BEEP = 2, 4                     # bits of the scan flags byte
+RX_WAKE_OFF = 8                                 # and RX WAKE (v204), set for OFF: a zeroed record keeps the stock ON
 MORSE_WPM = list(range(5, 41))                  # the radio's MORSE > SPEED, 15 by default
 MORSE_TONES = list(range(40, 121, 5))           # MORSE > TONE in tens of Hz (400 to 1200), 70 by default
 APRS_PATHS = ['WIDE1-1', 'WIDE1-1,WIDE2-1', 'None']
@@ -1096,9 +1097,10 @@ TXABC_OPTIONS = ['Off', 'A', 'B', 'C']                  # the radio's TX SIDE it
 def _txabc_setting(value):
     rs = MemSetting('settings.dualtx', 'TX SIDE', RadioSettingValueList(
         TXABC_OPTIONS, current_index=int(value) if int(value) < 4 else 0))
-    rs.set_doc('With TRIPLE WATCH on, the side PTT transmits on: A, B or C (C only in TRIPLE). Off: the one '
-               'in focus. C needs firmware V2.6T or later; on earlier firmware leave it on Off, A '
-               'or B.')
+    rs.set_doc('The side PTT transmits on: A, B or C. Off: the one in focus. From firmware V4.6T it also works '
+               'with MULTI WATCH off, and a side the WATCH mode does not have (C outside TRIPLE; B and C in '
+               'SINGLE) transmits on the one in focus; before, only with MULTI WATCH on, and C only in TRIPLE. '
+               'C needs firmware V2.6T or later; on earlier firmware leave it on Off, A or B.')
     return rs
 
 
@@ -1468,17 +1470,19 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
         rs.set_apply_callback(apply)
         return rs
 
-    def _flag_setting(self, name, label, offset, bit, doc):
-        """An OFF/ON kept in one bit of a record byte (the other bits stay)."""
-        rs = RadioSetting(name, label, RadioSettingValueList(
-            ['OFF', 'ON'], current_index=1 if _extra_store(self).record()[offset] & bit else 0))
+    def _flag_setting(self, name, label, offset, bit, doc, on_when_set=True):
+        """An OFF/ON kept in one bit of a record byte (the other bits stay); on_when_set=False for a bit that means
+        OFF, so that a zeroed record reads ON."""
+        on = bool(_extra_store(self).record()[offset] & bit) == on_when_set
+        rs = RadioSetting(name, label, RadioSettingValueList(['OFF', 'ON'], current_index=1 if on else 0))
         rs.set_doc(doc)
 
         def apply(setting):
             if setting.value.changed():
                 s = _extra_store(self)
                 rec = s.record()
-                rec[offset] = rec[offset] | bit if str(setting.value) == 'ON' else rec[offset] & ~bit & 0xFF
+                set_bit = (str(setting.value) == 'ON') == on_when_set
+                rec[offset] = rec[offset] | bit if set_bit else rec[offset] & ~bit & 0xFF
                 s.write(rec)
         rs.set_apply_callback(apply)
         return rs
@@ -1585,17 +1589,25 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
         if ttr is None:
             LOG.warning('TDR setting not found in the base class')
         else:
-            ttr.set_shortname('TRIPLE WATCH')     # the stock TDR menu item
+            ttr.set_shortname('MULTI WATCH')     # the stock TDR menu item
             ttr.set_doc('On: the radio listens to every frequency on the screen, each for the same '
                         'time (A and B in DUAL; A, B and C in TRIPLE). Off: only the one in focus. '
                         'In SINGLE it stays off (the upload turns it off).')
             _put(abc, ttr, after='watch_mode')
-        # TX SIDE (firmware v50): the stock TX-A/B (0x9013) gets C, as the radio's menu item; it
-        # only works with TRIPLE WATCH on, so it comes right after it
+        # TX SIDE (firmware v50): the stock TX-A/B (0x9013) gets C, as the radio's menu item; up to
+        # v200 it only worked with MULTI WATCH on, so it comes right after it
         if _take(settings, 'settings_dualtx') is None:
             LOG.warning('TX-A/B setting not found in the base class')
         else:
             _put(abc, _txabc_setting(self._memobj.settings.dualtx), after='settings_tdr')
+        # RX WAKE (firmware v204): bit 3 of the scan flags byte of the new-settings record, set for OFF; right after
+        # MULTI WATCH, as in the radio's WATCH folder
+        _put(abc, self._flag_setting(
+            'rx_wake', 'RX wake (RX WAKE)', 9, RX_WAKE_OFF,
+            'WATCH > RX WAKE. ON (stock): a signal turns the screen on when it is off. OFF: the screen stays off on RX '
+            '(the green LED shows it) until a key, PTT included, turns it on. With the screen on, it stays on during '
+            'RX either way, and BACKLIGHT TIME does not change. Needs firmware V4.6T.', on_when_set=False),
+            after='settings_tdr')
         for side in 'ab':
             block = abc['%schannel' % side] if '%schannel' % side in abc else None
             mdf = _take(settings, 'settings_mdf' + side) if block is not None else None
@@ -1755,9 +1767,9 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
         rs = RadioSetting('watch_mode', 'Watch (WATCH)', RadioSettingValueList(
             WATCH_OPTIONS, current_index=WATCH_VALUES.index(store.mode())))
         rs.set_doc('How many frequencies the main screen shows. SINGLE: only the one in focus, full '
-                   'screen, and the watch stays off (the upload turns TRIPLE WATCH off). DUAL: A and B, as '
+                   'screen, and the watch stays off (the upload turns MULTI WATCH off). DUAL: A and B, as '
                    'stock. TRIPLE: A, B and a third one, C (VFO C Channel, below); the A/B key '
-                   'goes A, B, C. In DUAL and TRIPLE, TRIPLE WATCH on listens to all of them, each for '
+                   'goes A, B, C. In DUAL and TRIPLE, MULTI WATCH on listens to all of them, each for '
                    'the same time, and off only to the one in focus. Needs firmware v46 or later.')
         rs.set_apply_callback(self._apply_watch_mode)
         return rs

@@ -422,10 +422,10 @@ def main():
             ['Basic Settings', 'DTMF Settings', 'BJ8300_v4.5TEMPRA Specific', 'VFO A/B/C Channel',
              'FM/AM/SSB Modulation', 'APRS (SMS)', 'Morse', 'SQL and scan', 'Banks'])
     abc = aj['abblock']
-    confere('10c2. o WATCH e o TRIPLE WATCH primeiro no VFO A/B/C Channel, e um bloco para cada lado',
+    confere('10c2. o WATCH e o MULTI WATCH primeiro no VFO A/B/C Channel, e um bloco para cada lado',
             (abc.keys()[:2], abc['settings_tdr'].get_shortname(), 'settings_tdr' in aj['spec'],
              [k for k, e in abc.items() if isinstance(e, settings.RadioSettingSubGroup)]),
-            (['watch_mode', 'settings_tdr'], 'TRIPLE WATCH', False,
+            (['watch_mode', 'settings_tdr'], 'MULTI WATCH', False,
              ['achannel', 'bchannel', 'cchannel']))
     # o NOISE REDUCTION: o cabo entrega o 0x9000 da RAM (0x01E43A94), e o item do radio guarda em
     # b[0x14BDE] (get 0x01E3D0E0), que la cai em 0x9032 - e nao em 0x9031, onde a base o le
@@ -539,10 +539,10 @@ def main():
     aj = r.get_settings()
     abc = aj['abblock']
     tx = {s.get_name(): s for s in aj.walk()}['settings_dualtx']
-    confere('10s. TX SIDE no VFO A/B/C Channel, logo depois do TRIPLE WATCH, com as 4 opcoes',
-            (abc.keys()[abc.keys().index('settings_tdr') + 1], tx.get_shortname(),
-             list(tx.value.get_options())),
-            ('settings_dualtx', 'TX SIDE', ['Off', 'A', 'B', 'C']))
+    i = abc.keys().index('settings_tdr')
+    confere('10s. o RX WAKE (v204) e o TX SIDE no VFO A/B/C Channel, logo depois do MULTI WATCH, com as 4 opcoes',
+            (abc.keys()[i + 1:i + 3], tx.get_shortname(), list(tx.value.get_options())),
+            (['rx_wake', 'settings_dualtx'], 'TX SIDE', ['Off', 'A', 'B', 'C']))
     r._mmap[0x9013] = bytes([0xFC])                 # os 6 bits de cima, do driver de base, ficam
     aj = r.get_settings()
     {s.get_name(): s for s in aj.walk()}['settings_dualtx'].value.set_value('C')

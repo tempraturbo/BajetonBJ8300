@@ -1135,6 +1135,10 @@ cada PTT, então a leitura vira `call gancho_tx_abc` + nop:
 | B | como de fábrica | lado B, ou a terceira se a C está no lado B |
 | C | nada (como OFF) | lado B se a C está nele, senão a terceira |
 
+Desde a v201 ([seção 63](#63-o-ptt-do-rádio-no-tx-side-v201)) o gancho roda também com a escuta desligada, e desde a
+v202 ([seção 64](#64-o-fallback-no-ptt-do-rádio-e-o-multi-watch-v202)) a vigia que não existe (o C no DUAL, e o B e o
+C no SINGLE) cai no PTT do rádio.
+
 A terceira fica em evidência enquanto o PTT está apertado, como o A e o B, e nada é gravado (v51;
 na v50 a TX saía nela sem ela aparecer). `gancho_tx_abc` põe o lado B em evidência com a troca de
 fábrica (`0x01E40E52(0)`) se o A estava nela, marca `b[0x15384]` com o bit 7 (e o 5, se trocou; só se
@@ -3042,7 +3046,7 @@ UV-17L. Os itens seguem em ordem alfabética, então vários mudaram de número 
 | AL-MOD, SAVE (da SYSTEM) | ALARM MODE, BATTERY SAVE |
 | R-CTCSS, R-DCS, T-CTCSS, T-DCS | RX CTCSS, RX DCS, TX CTCSS, TX DCS |
 | TOT | TX TIMEOUT |
-| TTR, TX-A/B/C | TRIPLE WATCH (v142), TX SIDE |
+| TTR, TX-A/B/C | TRIPLE WATCH (v142; MULTI WATCH desde a v202), TX SIDE |
 
 A pasta dos grupos não tem texto próprio: o nome é a chave do `GRUPOS` do `montar.py`, gravada no `menu_textos`, e por isso o
 `APRS (SMS)` passou a ser a chave também no `MENU_MARCAS`, no `conferir.py` e na prévia. O vetor foi a 536 B na v143 (eram 528),
@@ -5080,6 +5084,7 @@ controle remoto).
   - com algum deles configurado, o PTT do rádio vai ao A;
   - com os dois configurados, o pino do PF2 diz qual tecla está segurada;
   - no SINGLE a dupla escuta está desligada e o gancho não roda: tudo transmite no lado da tela.
+- A v201 mudou o terceiro e o quinto item ([seção 63](#63-o-ptt-do-rádio-no-tx-side-v201)).
 
 **O QUICK ACCESS no tempo do menu.** A lista é um laço dentro da interface, e o laço do sinal (que apaga a luz e fecha
 o menu, `0x01E46B14`) fica parado.
@@ -5101,7 +5106,8 @@ o menu, `0x01E46B14`) fica parado.
 **A entrada no menu sem o traço.** A ação que abre o menu chama `LIMPA(2)` (`0x01E4CBAE`: preto de 16 a 128 e o traço
 branco em y 55) e só desenha o menu depois do bipe do OK. Logo antes do motor do menu, `0x01E3C7AA` desenha a bateria,
 apaga de novo abaixo da barra (`LIMPA(5)`) e redesenha a tela (`0x01E3C132(1)`). O `gancho_limpa_volta`, que desde a
-v114 pulava o primeiro só na volta da tela MESSAGES, pula sempre.
+v114 pulava o primeiro só na volta da tela MESSAGES, pula sempre. A v203 achou o traço também no `LIMPA(5)`
+([seção 65](#65-a-entrada-no-menu-sem-o-traço-a-ida-à-terceira-direta-e-o-no-tx-à-vista-v203)).
 
 **O `pilha.py`.** O desmontado junta a cada rotina os dados que vêm depois dela (os textos do `.rodata`, sem símbolo).
 Um byte desses lido como desvio para o começo do `laterais_tecla` virava chamada: o `rapido_exibe` aparecia com 784 B,
@@ -5121,3 +5127,187 @@ soltar, também no menu), a letra no DUAL e no TRIPLE, e a passagem do PTT antig
 `BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `c54238c11bbc95c787afc29c095ba03fdd4ed6d19b04611daf6dd88ec867a3ea`. Testado no PC: o build e as conferências
 (o remendo da partida, `4u`), a pilha, os testes do firmware, do Tempra Link e dos dois drivers do CHIRP. No rádio,
 nada.
+
+## 63. O PTT do rádio no TX SIDE (v201)
+
+O dono testou a v200 (04/12): com o PTTB ou o PTTC em alguma lateral, o PTT do rádio transmitia sempre no A. A regra
+que ele pediu é a do TX SIDE para o PTT do rádio, com o A no lugar de toda vigia que não existe:
+
+| | SINGLE | DUAL | TRIPLE |
+|---|---|---|---|
+| TX SIDE em OFF | a vigia em evidência | a vigia em evidência | a vigia em evidência |
+| TX SIDE em A | A | A | A |
+| TX SIDE em B | A | B | B |
+| TX SIDE em C | A | A | C (a terceira sem canal: A) |
+| PTTB segurado | A | B | B |
+| PTTC segurado | A | A | C (a terceira sem canal: A) |
+
+A v202 trocou o A pelo PTT do rádio na vigia que não existe ([seção 64](#64-o-fallback-no-ptt-do-rádio-e-o-multi-watch-v202)).
+
+**A causa.** Sem a tecla segurada, o `ptt_lateral` (`remoto.c`) devolvia 1 com algum dos dois nas laterais, e o
+`gancho_tx_abc` tomava o 1 por cima do TX SIDE: era a cópia do PTTB de fábrica, que manda o PTT do rádio ao A
+(`0x01E43ECA`: com o PF2 em 7, `b[0x15383]` = o pino do PF2). Agora ele devolve 0 sem a tecla, e o gancho lê o TX SIDE.
+
+**O gancho.** O `gancho_tx_abc` (`bancos.c`) toma a letra do PTTB ou do PTTC segurado, senão a do TX SIDE; com 0 (ou
+acima de 3), devolve 0, e a ida do PTT fica no lado em evidência. Fora do TRIPLE, devolve 2 só para o B no DUAL, e 1
+(o A) para o resto. No TRIPLE, a terceira sem canal (`terceira_de` = `0xFFFF`) devolve 1, e não mais 0.
+
+**O TRIPLE WATCH em OFF.** A ida do PTT (`0x01E43E8A`) só lê o TX SIDE com o TDR em 1:
+
+```
+0x01E43F86  r0 = 1264              ; b[0x14B70], o TDR
+0x01E43F8A  r0 = b[r4+r0] (u)
+0x01E43F8E  if (r0 != 1) goto 46   ; para 0x01E43FC0, depois do bloco do TX SIDE
+0x01E43F92  call gancho_tx_abc     ; v50: a leitura do TX SIDE
+```
+
+Com o TRIPLE WATCH (o item do TDR) em OFF no DUAL ou no TRIPLE, nem o TX SIDE nem o PTTB e o PTTC saíam na vigia
+certa. O `if` vira nop (`80f81702` → `00000000`, nos `AJUSTES_REMENDOS` do `montar.py`; o `conferir.py` confere em
+`4u`). O gancho escreve o r0 que o `if` testava. A troca de lados e a terceira não dependem da dupla escuta:
+- o PTTB de fábrica já troca os lados com ela desligada: o trecho de `0x01E43EE8..0x01E43F82` não lê o TDR;
+- o `0x01E3FDE4` (que o início da TX chama sempre) só devolve a sombra se a escuta estava no outro lado
+  (`b[0x15378]` = 1);
+- a volta da terceira (`gancho_tx_volta`) lê pelo `0x01E3FD9E` a sombra do lado em evidência (`0x15E58` do canal e
+  `0x15EA4` do VFO), que a fábrica grava junto com a corrente sem olhar o TDR: o carregador de canal (`0x01E3A650`) e
+  a digitação do VFO (`0x01E39FB6`, os 36 B de `0x15E80` para `0x15EA4`).
+
+No SINGLE o TDR fica em 0, e agora o gancho roda: o A está sempre em evidência (v78), e só o rádio que liga no SINGLE
+com o B em evidência troca para o A durante a TX.
+
+**O UV-17L.** O `lado_tx` (`radio.c`) segue a mesma tabela: o PTTB e o PTTC segurados, senão o TX-A/B/C, e o lado em
+evidência com OFF. No SINGLE só o A conta, e no DUAL não há a C. O TX SIDE dele já não dependia do TDR. No SINGLE do UV,
+a tecla EXIT ainda troca o lado em evidência (no BJ, não desde a v78), e com o TX SIDE em OFF ele transmite no lado
+mostrado.
+
+**Os testes.** O `tests/teste_laterais.py` tem 38 casos. Os três novos são o TX SIDE com o PTTB e o PTTC nas laterais
+no DUAL, no SINGLE e no TRIPLE, com a terceira sem canal. Rodando com o `bancos.c` e o `remoto.c` da v200, 8 falham.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `e132f9030c8ff71ef02fe7ccb670ecafe7023c53daac2bbc2a06cdcdaee3425f`. Testado no PC: o build e as conferências
+(o remendo novo, `4u`), a pilha e os testes do firmware. No rádio, nada.
+
+## 64. O fallback no PTT do rádio e o MULTI WATCH (v202)
+
+O dono testou a v201 (04/12) e pediu duas mudanças: a vigia que não existe cai no PTT do rádio, e não mais no A; e o
+TRIPLE WATCH vira MULTI WATCH, porque o item liga a escuta no DUAL e no TRIPLE.
+
+| | SINGLE | DUAL | TRIPLE |
+|---|---|---|---|
+| TX SIDE em OFF | a vigia em evidência | a vigia em evidência | a vigia em evidência |
+| TX SIDE em A | A | A | A |
+| TX SIDE em B | a vigia em evidência | B | B (a terceira sem canal: a vigia em evidência) |
+| TX SIDE em C | a vigia em evidência | a vigia em evidência | C (a terceira sem canal: a vigia em evidência) |
+| PTTB segurado | o PTT do rádio | B | B (a terceira sem canal: o PTT do rádio) |
+| PTTC segurado | o PTT do rádio | o PTT do rádio | C (a terceira sem canal: o PTT do rádio) |
+
+"O PTT do rádio" é a linha do TX SIDE na mesma coluna. No SINGLE do BJ a vigia em evidência é sempre o A (v78).
+
+**O gancho.** O `gancho_tx_abc` passa por um auxiliar, o `tx_lado(t, v)`, que devolve o lado da letra t (1 o A, 2 o B,
+3 a terceira) ou 0 se a vista não tem essa vigia: no SINGLE só há o A, no DUAL não há a C, e a terceira sem canal
+(`terceira_de` = `0xFFFF`) não vale. O gancho tenta a letra do PTTB ou do PTTC segurado, depois a do TX SIDE, e com 0
+nas duas devolve 0, o lado em evidência. O registro do WATCH (14 B do chip de dados) é lido em toda ida do PTT, como na
+v50.
+
+**O nome.** O `nome_multi_watch` (`bancos.c`, no `RENOMES` e no `RAPIDA_NOMES` do `montar.py`) e a ordem da pasta
+(`GRUPOS`): MULTI WATCH, TX SIDE e WATCH, a mesma de antes. Na letra grande do título do item aberto, MULTI WATCH cabe
+(a prévia conferida com a cena do título longo). Das cenas da prévia, só a `42-menu-grupos-watch` mostra o nome, e
+nenhuma foto da `docs/imagens` vem dela. Mudam junto o driver do CHIRP (o rótulo e os textos de ajuda), o Tempra Link (o
+`gera_menu.py`, o `menu-bj8300.txt` e a tela do controle remoto em `tempralink/tela`, que desenha os nomes do `GRUPOS`)
+e a wiki.
+
+**O UV-17L.** O `lado_tx` (`radio.c`) segue a mesma tabela: a letra do PTTB ou do PTTC se a vista a tem, senão a do
+TX-A/B/C se a vista a tem, senão o lado em evidência. O item vira MULTI WATCH (`ui_tela.c`), e mudam o menu do Tempra
+Link, o driver do CHIRP, as READMEs e a tela 46 da prévia.
+
+**Os testes.** O `tests/teste_laterais.py` segue com 38 casos, agora com a vigia que não existe caindo no PTT do rádio
+no DUAL, no SINGLE e no TRIPLE (a terceira sem canal).
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `c8e65caf8233194d9298958c90dceafdebe76ef9576206c305612e2bed4f44f9`. Testado no PC: o build e as
+conferências, a pilha, e os testes do firmware, do Tempra Link (com o layout) e do driver do CHIRP. No rádio, nada.
+
+## 65. A entrada no menu sem o traço, a ida à terceira direta e o NO TX à vista (v203)
+
+O dono testou a v202 (04/12) e achou três coisas.
+
+**A entrada no menu.** Pelo OK, nos vigias, a tela preta com o traço ainda aparecia antes do menu. A v200 tirou o
+`LIMPA(2)` de `0x01E4CBAE`, mas a seção 62 leu errado o `LIMPA(5)` do `0x01E3C7AA`, que a entrada chama logo antes do
+motor do menu: o caso 5 do `tbb` de `0x01E3ACBA` (`0x01E3ACFC`) pinta de preto de 16 a 55 e de 56 a 128, e o traço
+branco em y 55, como o 2. No modo do menu, o redesenho que vem depois (`0x01E3C132(1)`, o `b_tela`) não desenha nada, e
+o traço ficava até o motor do menu desenhar.
+- Os chamadores do `0x01E3C7AA` são as quatro entradas de menu: `0x01E4CC04` (a do OK), `0x01E49070`, `0x01E4B408` (a
+  dos menus rápidos) e `0x01E4C3D4`. Todas põem o modo de tela em 1 e seguem para o motor do menu, e cada uma começa
+  por um `LIMPA(2)` (`0x01E4CBAE`, `0x01E49004`, `0x01E4B3BE` e `0x01E4C392`).
+- O `LIMPA(5)` (`0x01E3C7B4`) e os três `LIMPA(2)` que faltavam passam pelo `gancho_limpa_volta`, que não faz nada.
+- O menu se desenha inteiro pela tela B (o `telas_modo` só olha o modo): na janela de pasta, o título pinta de baixo
+  da barra até o fim; no item aberto, o resumo, o título e as três linhas cobrem de 16 a 128.
+- O QUICK ACCESS não piscava porque não passa pelo `0x01E3C7AA`.
+
+**A ida à terceira.** Com o A em evidência e a TX na C (o TX SIDE em C ou o PTTC), o `gancho_tx_abc` põe o lado B em
+evidência pela troca de fábrica (`0x01E40E52`, que redesenha no fim por `0x01E3C290`), e o `gancho_tx_desarma` desenha a
+C depois: a tela ia do A ao B e do B à C. Agora a troca corre com o bit 4 da marca (`TX_CALA` em `b[0x15384]`; a troca
+de fábrica não lê nem escreve esse byte), e o `b_tela` não desenha com ele. A tela vai do A direto à C. A volta já era
+um passo só: a C sai do lado B sem redesenho, e a troca ao A redesenha.
+
+**O NO TX à vista.** Na TX recusada (o canal sem TX, como o da aviação), o início da TX (`0x01E4118C..0x01E411CC`) liga
+o aviso (`0x01E40DC0(1)`), desfazia a troca na hora (`0x01E411AE`), zerava a marca (`0x01E411B2`) e põe o estado de TX
+(`b[0x1533C]`) em 2.
+- Com o 2, o laço do sinal só chama o aviso com 0 (`0x01E4676E`), que cala o aviso e zera o estado quando o PTT solta
+  (`0x01E40E2A`; o PTT lido pelo `ptt_c` em `0x01E40DEA`: o do rádio, o do remoto e o das laterais).
+- A ida do PTT não roda com o 2 (`0x01E43EB8`), e a interface ignora as teclas (`0x01E4B8DC`).
+- Agora a destroca e o zerar viram nops (8 B, nos `AJUSTES_REMENDOS`), e a chamada de `0x01E4676E` passa pelo
+  `gancho_tx_recusada`: depois do aviso, com o estado em 0 e a marca posta, ele desfaz a troca pelo `gancho_tx_volta`,
+  como o fim da TX, e zera a marca.
+- O lado da TX (e a etiqueta da terceira, que lê a marca) fica à vista com o aviso até o PTT soltar.
+- A outra saída do laço com o PTT solto (`0x01E46E76`) é a do corte da TX, que já passou pelo fim da TX.
+
+**O UV-17L.** O UV não troca o lado em evidência para transmitir: o medidor do lado da TX fica vermelho, e a recusa
+mostra NO TX na barra até o PTT soltar. A entrada no menu dele é desenho nosso, sem a limpeza de fábrica. Os três itens
+não valem lá.
+
+**Os testes.** O `tests/teste_laterais.py` tem 40 casos. Os dois novos conferem o `TX_CALA` durante a troca e o
+`gancho_tx_recusada`: o lado fica com o PTT apertado e volta uma vez quando ele solta.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `25dc8ec1b303d037fcde815845f1a4a79111bdc2a520111e1d47a96eca6192a2`. Testado no PC: o build e as
+conferências (os cinco sítios novos em `4r` e o remendo em `4u`), a pilha (o laço do sinal segue em 620 B), e os testes
+do firmware, do Tempra Link (refeito, porque o `tela.c` mudou) e do driver do CHIRP. No rádio, nada.
+
+## 66. O RX WAKE (v204)
+
+O dono pediu um item na pasta WATCH: em ON, a tela apagada acende com um RX, como de fábrica; em OFF, ela fica apagada
+(o LED verde mostra o RX) até uma tecla, o PTT incluído, a acender. Com a tela acesa, ela fica acesa durante o RX e
+depois apaga no BACKLIGHT TIME, nos dois casos. O tempo da luz não muda.
+
+**Onde o RX acende a luz.** A luz pelo ABR (`0x01E3951C`) recarrega `h[0x15380]` e chama `0x01E394D6(1)`.
+- Dos chamadores dela, o único do RX é a abertura dele no laço do sinal, `0x01E47E02`, logo antes de o estado da
+  recepção (`b[0x15367]`) ir a 4.
+- Os outros são a tecla (`0x01E46538`), a ida do PTT (`0x01E43FC0`), a partida, o set do ABR, duas caixas de aviso
+  (`0x01E41654`, `0x01E4334E`) e o espectro (`0x01E4A7FE`, `0x01E4AF9E`).
+- O fim do RX não acende. O laço só apaga fora do estado 4 (`0x01E4655A`), e é isso que segura a luz acesa durante o
+  RX.
+- Do nosso código, só o SCAN LAMP (`busca_parou`) acende a tela por um sinal. Ele é um ajuste próprio e fica como está.
+
+**O gancho.** A chamada de `0x01E47E02` passa pelo `gancho_rx_luz` (`ajustes.c`), que acende pelo ABR como antes, a
+não ser com o RX WAKE em OFF e a luz apagada (`b[0x15386]` em 0). Com a tela acesa, o tempo recarrega como antes.
+
+**O ajuste.** O bit 3 do byte 9 do registro dos ajustes novos (`0xDC000`, as flags da busca: o bit 1 é o SCAN LAMP e o
+2 o STOP BEEP) guarda o OFF, e o registro zerado, ou sem marca, vale ON, como a fábrica. O item vai na pasta WATCH
+(`GRUPOS`: MULTI WATCH, RX WAKE, TX SIDE e WATCH), com o molde do TDR, a lista OFF/ON e o get e o set no `ajustes.c`
+(`rx_luz_le`, `rx_luz_grava`). O TX SIDE passa a ser o item 3 da pasta, e a foto `tela-menu-txabc.png` foi refeita.
+
+**O CHIRP e o Tempra Link.** O driver mostra o RX WAKE em VFO A/B/C Channel, logo depois do MULTI WATCH (o
+`_flag_setting` ganhou o bit que vale OFF), e o `menu-bj8300.txt` o leva (`DC009/08`: 08 OFF, 00 ON).
+
+**O UV-17L.**
+- A opção `RX_LUZ` entra no fim da lista, com ON de fábrica: os ajustes gravados antes dela têm 0xFF ali e caem no
+  padrão. O item vai na pasta WATCH.
+- O laço principal acendia a luz a cada mudança do rádio com o squelch aberto. Agora só acende com o RX WAKE em ON ou a
+  luz já acesa.
+- O PTT recusado passa a acender a tela, como no BJ: antes, só o que transmitia acendia.
+- O menu do Tempra Link, a tabela do CHIRP (o byte 56 dos ajustes) e a tela 46 da prévia foram refeitos.
+
+**Os testes.** O `teste_clonagem.py` confere o bit pelo cabo: ON com o registro de antes, e o OFF grava o bit 3 sem
+mexer no SCAN LAMP e lê de volta. O `teste_chirp_real.py` confere a ordem na pasta, e os testes dos dois Tempra Link, o
+item e a contagem.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `09ffc0f069b5c809abdec76dbff64672d6a2f103b18c3d5b6672ac7bc3c25b00`. Testado no PC: o build e as
+conferências (o sítio novo em `4r`), a pilha, e os testes do firmware, dos dois Tempra Link e dos dois drivers. No
+rádio, nada.

@@ -53,7 +53,7 @@ void grava_registro(u32, void *, unsigned);      /* bancos.c: so em setor apagad
 #include "rapido.h"
 
 /* O registro no chip de dados: 32 B, a marca "XTR1" (bancos.c, marca_de), os ajustes e a soma. Zerado vale o padrao:
- * NORMAL, os niveis no meio (5), o HANG TIME em OFF e o resto desligado. */
+ * NORMAL, os niveis no meio (5), o HANG TIME em OFF e o resto desligado, menos o RX WAKE (v204), cujo bit e o do OFF. */
 struct extra {
     u16 marca[2];
     u8 sql_modo, snr_nivel, voz_nivel, espera;        /* espera: o HANG TIME */
@@ -502,4 +502,34 @@ u16 busca_bipe_le(void)
 void busca_bipe_grava(void)
 {
     bit_grava(CAMPO(busca_flags), BUSCA_BIPE);
+}
+
+/* ---------- o RX WAKE (v204, pasta WATCH) ----------
+ * A abertura do RX no laco do sinal (0x01E47E02, logo antes de o estado da recepcao ir a 4) acende a luz pelo ABR
+ * (0x01E3951C): a tela apagada acende sozinha, e a acesa recarrega o tempo. Em OFF, a apagada fica apagada (o LED verde
+ * mostra o RX) ate uma tecla, o PTT incluido, a acender; a acesa recarrega como antes, e o laco nao a apaga durante o
+ * RX (o estado 4, 0x01E4655A). O tempo da luz nao muda. O bit 3 das flags da busca guarda o OFF: zerado, o registro vale
+ * ON, como a fabrica. */
+#define RX_ESCURO    8u
+#define LUZ_ACESA    RAM(u8, 0x00015386)   /* a marca da luz (0x01E394D6) */
+
+void gancho_rx_luz(void)
+{
+    if (EXTRA.magia != MAGIA || !(EXTRA.busca_flags & RX_ESCURO) || LUZ_ACESA)
+        LUZ_ABR();
+}
+
+const char titulo_rx_luz[] = "RX WAKE";
+
+u16 rx_luz_le(void)
+{
+    return !bit_le(CAMPO(busca_flags), RX_ESCURO);
+}
+
+void rx_luz_grava(void)
+{
+    struct extra e;
+
+    extra_le(&e);
+    extra_muda(CAMPO(busca_flags), VALOR ? e.busca_flags & ~RX_ESCURO : e.busca_flags | RX_ESCURO);
 }

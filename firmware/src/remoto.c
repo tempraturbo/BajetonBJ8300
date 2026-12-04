@@ -281,22 +281,26 @@ static const u32 portas_falsas[3] = {0, 0, 0x1000};   /* +0: o +4 em 0 (apertado
 
 /* v200: o PTT das laterais (rapido.c), o PTTB no PF2 LONG e o PTTC no PF3 LONG: com o bit 6 do 0x9046 (a tecla segurada
  * desde o tempo do longo), 2 o PTTB e 3 o PTTC (com os dois no PTT, o pino do PF2, PORTA(21) bit 5, diz qual); sem ele,
- * 1 com algum dos dois no PTT, e 0 sem nenhum. O gancho_tx_abc (bancos.c) escolhe a letra por ele. */
+ * 0. O gancho_tx_abc (bancos.c) escolhe a letra por ele. v201: so com a tecla segurada; antes, com algum dos dois nas
+ * laterais, o 1 mandava o PTT do radio ao A. */
 unsigned ptt_lateral(void)
 {
     volatile u32 *p;
-    unsigned b = RAM(u8, 0x00014BD8) == 11u, c = (RAM(u8, 0x00014BDA) & 15u) == 2u;
 
-    if (RAM(u8, 0x00014BF2) & 64)
-        return b && (!c || ((p = PORTA(21)) != 0 && !(p[1] & 32))) ? 2 : 3;
-    return b || c;
+    if (!(RAM(u8, 0x00014BF2) & 64))
+        return 0;
+    if (RAM(u8, 0x00014BD8) != 11u)
+        return 3;
+    if ((RAM(u8, 0x00014BDA) & 15u) != 2u)
+        return 2;
+    return (p = PORTA(21)) != 0 && !(p[1] & 32) ? 2 : 3;
 }
 
 volatile u32 *ptt_c(unsigned n)
 {
     unsigned r = remoto_vivo();
 
-    if ((r & PTT) || ptt_lateral() > 1)
+    if ((r & PTT) || ptt_lateral())
         return (volatile u32 *)portas_falsas;
     return r && !PELO_BLE ? (volatile u32 *)portas_falsas + 1 : PORTA(n);
 }

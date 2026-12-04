@@ -1591,7 +1591,7 @@ end;
 { A gravação }
 
 { As regras que o driver do CHIRP aplica antes de toda gravação (sync_out): o rádio sem zonas (Full Channel, 0x9028 =
-  1), sem o TRIPLE WATCH quando o WATCH é SINGLE, e sem banco ligado que não tenha canal (o rádio recusa esses). }
+  1), sem o MULTI WATCH quando o WATCH é SINGLE, e sem banco ligado que não tenha canal (o rádio recusa esses). }
 procedure TMemoriaBJ8300.PreparaGravacao;
 var
   K, V: Integer;

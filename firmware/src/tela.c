@@ -50,6 +50,7 @@ FIRMWARE(ENVIA, 0x01E3ADBC);   void ENVIA(void);
 #define MODO_ZONA        RAM(u8, 0x00014BD4)             /* 0 = navega por zona */
 #define ZONA(lado)       RAM(u8, 0x00014BDB + (lado))
 #define EM_TX            RAM(u8, 0x00014685)             /* 2 = transmitindo (0x01E40F1C) */
+#define TX_CALA          (RAM(u8, 0x00015384) & 16u)     /* v203: a troca de lado a caminho da terceira (bancos.c) */
 #define DIGITADOS        RAM(u8, 0x00014A35)             /* quantos digitos ja digitados */
 #define DIGITOS          0x00014A3Au                     /* os digitos, em ASCII */
 #define VOX              RAM(u8, 0x00014B6E)
@@ -1751,10 +1752,11 @@ static unsigned no_menu(void)
 }
 
 /* 0x01E3C132(0): a tela inteira. Ela zera o estado de TX (0x01E3C1D4); o gancho tambem. Com 1 e a
- * tela de um VFO, que fica a de fabrica e nao mexe no estado de TX (0x01E3C152 pula 0x01E3C1D4). */
+ * tela de um VFO, que fica a de fabrica e nao mexe no estado de TX (0x01E3C152 pula 0x01E3C1D4). v203: com o TX_CALA, a
+ * troca de lados que o PTT faz a caminho da terceira, tambem nada: a tela vai do A direto a ela (gancho_tx_desarma). */
 u32 b_tela(u32 um_vfo)
 {
-    if (no_menu()) {
+    if (no_menu() || TX_CALA) {
         if (!um_vfo)
             EM_TX = 0;
         return 1;
@@ -2242,8 +2244,11 @@ void gancho_limpa(unsigned modo)
 /* No lugar da limpeza da entrada do menu (0x01E4CBAE, LIMPA(2): preto embaixo da barra e o traco branco em y
  * 55): nada. Na v114, so com a tela MESSAGES voltando (o menu calado nao desenha por cima, e o traco ficava a vista ate
  * a tela voltar). v200: sempre - o traco ficava a vista durante o bipe do OK e o resto da entrada, a piscada que o dono
- * via ao abrir o menu, e ela e de sobra: logo antes do motor do menu, 0x01E3C7AA desenha a bateria, apaga de novo tudo
- * abaixo da barra (LIMPA(5)) e redesenha a tela (0x01E3C132(1)). */
+ * via ao abrir o menu. v203: o LIMPA(5) de 0x01E3C7AA, que a entrada chama logo antes do motor do menu (a bateria, a
+ * limpeza e 0x01E3C132(1)), tambem pinta o traco (0x01E3ACFC: preto de 16 a 55 e de 56 a 128, e o branco em y 55), e a
+ * piscada seguia; ele e os LIMPA(2) das outras tres entradas de menu (0x01E49004, 0x01E4B3BE nos menus rapidos e
+ * 0x01E4C392) passam por aqui. O menu se desenha inteiro pela tela B (telas_modo so olha o modo): na janela de pasta o
+ * titulo pinta de baixo da barra ao fim, e no item aberto o resumo, o titulo e as tres linhas cobrem de 16 a 128. */
 void gancho_limpa_volta(unsigned modo)
 {
     (void)modo;

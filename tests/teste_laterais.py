@@ -30,17 +30,21 @@ bloco += remoto[i:remoto.index('volatile u32 *ptt_c(unsigned n)', i)]
 bloco += re.search(r'struct vigia \{.*?\n\};', bancos, re.S).group(0) + '\n'
 bloco += ''.join(re.search(r'^#define %s\b.*$' % n, bancos, re.M).group(0) + '\n'
                  for n in ('WATCH_DUAL', 'WATCH_SINGLE', 'WATCH_TRIPLE', 'LADO_B', 'TX_TROCA', 'TX_TERCEIRA', 'TX_NO_B',
-                           'TX_TROCOU', 'TX_ABC'))
+                           'TX_TROCOU', 'TX_CALA', 'TX_ABC'))   # o TX_ESTADO vem do rapido.c
 bloco += '''
 static struct vigia vigia_falsa;
-static unsigned terceira_falsa, trocas;
+static unsigned terceira_falsa, trocas, marca_na_troca, voltas, ptt_solto;
 #define le_vigia(v) (*(v) = vigia_falsa)
 static unsigned terceira_de(const struct vigia *v) { (void)v; return terceira_falsa; }
-static void TROCA_AB(unsigned n) { (void)n; trocas++; LADO_B ^= 1; }
+static void TROCA_AB(unsigned n) { (void)n; trocas++; marca_na_troca = TX_TROCA; LADO_B ^= 1; }
+static void TX_RECUSADA(unsigned n) { if (!n && ptt_solto) TX_ESTADO = 0; }   /* 0x01E40DC0: solto, o estado vai a 0 */
+static void gancho_tx_volta(unsigned n) { (void)n; voltas++; }
 #define NA_LIVRE_COD
 '''
-i = bancos.index('NA_LIVRE_COD unsigned gancho_tx_abc(void)')
+i = bancos.index('NA_LIVRE_COD static unsigned tx_lado(')
 bloco += bancos[i:bancos.index('NA_LIVRE_COD void gancho_tx_desarma', i)]
+i = bancos.index('NA_LIVRE_COD void gancho_tx_recusada(')
+bloco += bancos[i:bancos.index('\n}\n', i) + 3]
 i = bancos.index('#define PF_BYTE(n)')
 bloco += bancos[i:bancos.index('void gancho_partida(void)', i)]
 bloco = re.sub(r'\b0x(000[01][0-9A-Fa-f]{4})u?\b', r'(RAMB + 0x\1)', bloco)
@@ -222,13 +226,13 @@ int main(void)
 
     /* o PTTB e o PTTC, nos longos: o curto faz a funcao dele, e segurada a tecla transmite ate soltar */
     B(0x14BD7) = 6; B(0x14BD8) = 11; B(0x14BD9) = 4; B(0x14BDA) = 2;
-    confere("ptt_lateral: com os dois no PTT e nada segurado, 1", ptt_lateral() == 1);
+    confere("ptt_lateral: com os dois no PTT e nada segurado, 0", ptt_lateral() == 0);
     zera(); porta21[1] = 0; aperta(0, 20); porta21[1] = 32;
     confere("PF2 rapido (SPECTRUM, com o PTTB no longo): o espectro, e sem TX",
-            n_eventos == 1 && eventos[0] == 36 && ptt_lateral() == 1 && !fab_curto && !fab_longo);
+            n_eventos == 1 && eventos[0] == 36 && ptt_lateral() == 0 && !fab_curto && !fab_longo);
     zera(); porta21[1] = 0;
     for (int i = 0; i < 95; i++) volta(0);
-    ok = ptt_lateral() == 1;               /* antes do tempo do longo, nada */
+    ok = ptt_lateral() == 0;               /* antes do tempo do longo, nada */
     for (int i = 0; i < 100; i++) volta(0);
     ok &= ptt_lateral() == 2 && (B(0x14BF2) & 64);
     porta21[1] = 32;
@@ -236,14 +240,14 @@ int main(void)
     ok &= ptt_lateral() > 1;               /* o rebote: segue */
     for (int i = 0; i < 10; i++) volta(255);
     confere("PF2 segurado (PTTB): nada antes do longo, o B do longo ate soltar (e 5 leituras), sem evento",
-            ok && ptt_lateral() == 1 && !(B(0x14BF2) & 64) && n_eventos == 0 && !fab_curto && !fab_longo);
+            ok && ptt_lateral() == 0 && !(B(0x14BF2) & 64) && n_eventos == 0 && !fab_curto && !fab_longo);
     zera(); aperta(1, 20);
     confere("PF3 rapido (NOAA, com o PTTC no longo): o NOAA, e sem TX", n_eventos == 1 && eventos[0] == 12);
     zera();
     for (int i = 0; i < 150; i++) volta(1);
     ok = ptt_lateral() == 3;
     for (int i = 0; i < 10; i++) volta(255);
-    confere("PF3 segurado (PTTC): a C ate soltar", ok && ptt_lateral() == 1 && n_eventos == 0 && !fab_longo);
+    confere("PF3 segurado (PTTC): a C ate soltar", ok && ptt_lateral() == 0 && n_eventos == 0 && !fab_longo);
     B(0x1533D) = 1;                        /* no menu */
     zera(); aperta(0, 20);
     ok = fab_curto == 1 && n_eventos == 0;
@@ -269,23 +273,51 @@ int main(void)
     confere("o PTT poe e tira o bit 6 sem tocar nos da tela MESSAGES", !(B(0x14BF2) & 64) && (B(0x14BF2) & 3) == 3);
     B(0x14BF2) = 0;
 
-    /* a letra (gancho_tx_abc, que a ida do PTT so chama com a dupla escuta ligada: no DUAL e no TRIPLE) */
+    /* a letra (gancho_tx_abc, que a ida do PTT chama desde a v201 tambem com o MULTI WATCH em OFF): a vigia que nao
+     * existe cai no PTT do radio (v202), o TX SIDE, e sem a dele (ou em OFF) o lado em evidencia */
     B(0x14BD8) = 11; B(0x14BDA) = 2; B(0x14B7F) = 0;
     vigia_falsa.modo = WATCH_DUAL;
     B(0x14BF2) = 64; porta21[1] = 0;
     ok = gancho_tx_abc() == 2;
     porta21[1] = 32;
-    ok &= gancho_tx_abc() == 1;            /* o PTTC, sem a C: o A */
+    ok &= gancho_tx_abc() == 0;            /* o PTTC, sem a C: o PTT do radio, com o TX SIDE em OFF */
     B(0x14BF2) = 0;
+    ok &= gancho_tx_abc() == 0;            /* o PTT do radio, com o TX SIDE em OFF: o lado em evidencia */
+    confere("DUAL: o PTTB no B, e o PTTC sem a C e o PTT do radio no TX SIDE (OFF: o lado em evidencia)", ok);
+    B(0x14B7F) = 1;
+    ok = gancho_tx_abc() == 1;
+    B(0x14BF2) = 64;
+    ok &= gancho_tx_abc() == 1;            /* o PTTC, sem a C: o TX SIDE em A */
+    B(0x14BF2) = 0; B(0x14B7F) = 2;
+    ok &= gancho_tx_abc() == 2;
+    B(0x14B7F) = 3;
+    ok &= gancho_tx_abc() == 0;            /* no DUAL nao ha a C: o lado em evidencia */
+    B(0x14BF2) = 64; porta21[1] = 0;
+    ok &= gancho_tx_abc() == 2;            /* o PTTB segurado ganha do TX SIDE */
+    porta21[1] = 32; B(0x14BF2) = 0;
+    confere("DUAL: o PTT do radio no TX SIDE (A, B; a C no lado em evidencia), o PTTB no B e o PTTC no TX SIDE", ok);
+    vigia_falsa.modo = WATCH_SINGLE;
+    ok = gancho_tx_abc() == 0;             /* o TX SIDE em C */
+    B(0x14B7F) = 2;
+    ok &= gancho_tx_abc() == 0;
+    B(0x14B7F) = 1;
     ok &= gancho_tx_abc() == 1;
-    confere("DUAL: o PTTB no B, o PTTC sem a C no A, e o PTT do radio no A", ok);
+    B(0x14BF2) = 64; porta21[1] = 0;
+    ok &= gancho_tx_abc() == 1;            /* o PTTB, sem o B: o TX SIDE em A */
+    B(0x14B7F) = 0;
+    ok &= gancho_tx_abc() == 0;
+    porta21[1] = 32;
+    ok &= gancho_tx_abc() == 0;
+    B(0x14BF2) = 0;
+    confere("SINGLE: o TX SIDE em A no A, em B, C ou OFF no lado em evidencia; o PTTB e o PTTC no TX SIDE", ok);
+    vigia_falsa.modo = WATCH_DUAL;
     B(0x14BD8) = 0; B(0x14BDA) = 0; B(0x14B7F) = 2;
     confere("DUAL sem PTT nas laterais: o TX SIDE de antes (B)", gancho_tx_abc() == 2);
     B(0x14B7F) = 0;
     confere("DUAL sem PTT nas laterais e TX SIDE OFF: o lado da tela", gancho_tx_abc() == 0);
     B(0x14BDA) = 2;
     B(0x14BF2) = 64;
-    confere("so o PTTC no PTT: segurado, a C (no DUAL, o A)", ptt_lateral() == 3 && gancho_tx_abc() == 1);
+    confere("so o PTTC no PTT: segurado, a C (no DUAL, o PTT do radio)", ptt_lateral() == 3 && gancho_tx_abc() == 0);
     B(0x14BF2) = 0;
 
     B(0x14BD8) = 11; B(0x14BDA) = 2;
@@ -298,6 +330,7 @@ int main(void)
     B(0x15384) = 0; B(0x15E04) = 0; trocas = 0;
     ok &= gancho_tx_abc() == 0 && B(0x15384) == (TX_TERCEIRA | TX_TROCOU) && trocas == 1 && B(0x15E04) == 1;
     confere("TRIPLE com o B no lado B: o PTTB no B; o PTTC pela terceira, trocando ao lado B", ok);
+    confere("a troca a caminho da terceira com a tela calada (TX_CALA, v203)", marca_na_troca == TX_CALA);
     vigia_falsa.c_no_b = 1;
     ok = gancho_tx_abc() == 2;             /* a C esta no lado B */
     B(0x15384) = 0; B(0x15E04) = 1; trocas = 0;
@@ -306,6 +339,30 @@ int main(void)
     porta21[1] = 32;
     confere("TRIPLE com a C no lado B: o PTTC no B; o PTTB pela terceira, ja no lado B", ok);
     B(0x15384) = 0; B(0x14BF2) = 0;
+    ok = gancho_tx_abc() == 0;             /* o TX SIDE em OFF: o lado em evidencia, com o PTTB e o PTTC nas laterais */
+    B(0x14B7F) = 1;
+    ok &= gancho_tx_abc() == 1;
+    B(0x14B7F) = 2;                        /* com a C no lado B, o B e a terceira */
+    terceira_falsa = 0xFFFF; trocas = 0;
+    ok &= gancho_tx_abc() == 0 && trocas == 0 && B(0x15384) == 0;
+    B(0x14B7F) = 1; B(0x14BF2) = 64; porta21[1] = 0;
+    ok &= gancho_tx_abc() == 1 && trocas == 0 && B(0x15384) == 0;   /* o PTTB, terceira sem canal: o TX SIDE em A */
+    porta21[1] = 32; B(0x14BF2) = 0;
+    terceira_falsa = 5; B(0x14B7F) = 0;
+    confere("TRIPLE: o PTT do radio no TX SIDE (OFF, o lado em evidencia); a terceira sem canal cai no PTT do radio", ok);
+
+    /* a TX recusada (v203): a troca fica ate o PTT soltar */
+    B(0x1533C) = 2; B(0x15384) = 1; voltas = 0; ptt_solto = 0;
+    gancho_tx_recusada(0);
+    ok = voltas == 0 && B(0x15384) == 1 && B(0x1533C) == 2;
+    ptt_solto = 1;
+    gancho_tx_recusada(0);
+    ok &= voltas == 1 && B(0x15384) == 0 && B(0x1533C) == 0;
+    B(0x1533C) = 2; ptt_solto = 1;
+    gancho_tx_recusada(0);
+    ok &= voltas == 1 && B(0x1533C) == 0;
+    confere("TX recusada: o lado da TX fica com o PTT apertado, e volta (uma vez) quando ele solta", ok);
+    ptt_solto = 0;
 
     /* a passagem do PTT antigo para o longo (bancos.c, na partida e nos ajustes pelo cabo) */
     B(0x14BD7) = 7; B(0x14BD8) = 4; B(0x14BD9) = 3; B(0x14BDA) = 0;

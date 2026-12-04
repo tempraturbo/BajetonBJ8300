@@ -87,7 +87,7 @@ CHIRP shows the *"Experimental driver"* notice, with the module's instructions: 
 
   A bank with no programmed channel **cannot be turned on**: if you tick it, CHIRP unticks it right
   away. And removing a bank's last channel turns it off by itself.
-- **Settings → VFO A/B/C Channel:** **WATCH** (SINGLE, DUAL or TRIPLE), **TRIPLE WATCH** and **TX SIDE** at
+- **Settings → VFO A/B/C Channel:** **WATCH** (SINGLE, DUAL or TRIPLE), **MULTI WATCH**, **RX WAKE** and **TX SIDE** at
   the top, and a block for each side (A, B and C), each with its SHOW and scramble. **VFO C** has the same fields
   as A and B, plus Work Mode and C's channel (**CH-C**). With C in focus on the radio, blocks B and C are
   read only: change them on the radio, or press A/B on it and download again.
@@ -121,7 +121,7 @@ family, and adds:
 - WATCH, CH-C, SHOW C and VFO C, written to the WATCH record (`0xD2000`) and to C's VFO sector
   (`0xD3000`). The upload only writes what changes and checks it by reading it back, and the
   radio's state (C on side B, and B's channel, mode and VFO) comes from the radio, not from the
-  image. SINGLE turns TRIPLE WATCH off, as in the firmware.
+  image. SINGLE turns MULTI WATCH off, as in the firmware.
 - **Noise reduction** read and written at the byte the radio uses (`0x9032`; the base driver uses
   `0x9031`), and **VFO A's Voice Privacy**, which the base driver did not write.
 - **Mic Gain** at byte `0x9033` of the settings block, the same one the radio's MIC GAIN item uses

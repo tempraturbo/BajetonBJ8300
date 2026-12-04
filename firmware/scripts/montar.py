@@ -307,7 +307,8 @@ PRECISA = ('gancho_cabo', 'gancho_scan', 'gancho_envia', 'gancho_limpa', 'gancho
            'watch_le', 'watch_grava', 'watch_opcoes', 'titulo_watch', 'tdr_grava',
            'mdf_c_le', 'mdf_c_grava', 'titulo_mdf_c', 'menu_tabela', 'gancho_troca_dw',
            'gancho_volta_dw', 'gancho_ab', 'gancho_menu_fecha', 'gancho_luz', 'mic_le', 'mic_grava', 'mic_exibe', 'titulo_mic',
-           'gancho_ajustes', 'gancho_tx_abc', 'gancho_tx_desarma', 'gancho_tx_volta', 'titulo_txabc', 'txabc_opcoes',
+           'gancho_ajustes', 'gancho_tx_abc', 'gancho_tx_desarma', 'gancho_tx_volta', 'gancho_tx_recusada',
+           'titulo_txabc', 'txabc_opcoes',
            'scramble_le', 'scramble_grava', 'scramble_freqs', 'scramble_valor', 'scramble_posicao',
            'scramble_opcoes', 'gancho_partida',
            'titulo_ativo', 'titulo_canais', 'titulo_nome') + TELA_SIMBOLOS + ('radio_ajustes_fabrica',) + ENVIA_GANCHOS
@@ -433,18 +434,18 @@ GRUPOS = {
     'SYSTEM': ('ALARM MODE', 'BATTERY SAVE', 'BLUETOOTH', 'CABLE SPEED', 'MEMORY', 'RESET', 'VERSION'),   # v178: o CABLE SPEED; v187: o MEMORY
     'TONES': ('RX CTCSS', 'RX DCS', 'TX CTCSS', 'TX DCS'),
     'TX': ('ROGER', 'TX TIMEOUT', 'VOX', 'VOX DELAY'),
-    'WATCH': ('TRIPLE WATCH', 'TX SIDE', 'WATCH'),
+    'WATCH': ('MULTI WATCH', 'RX WAKE', 'TX SIDE', 'WATCH'),   # v204: o RX WAKE (ajustes.c)
 }
 # v141: os nomes claros, os mesmos do UV-17L, no lugar dos de fabrica: o indice do item e o simbolo do nome novo
 # (bancos.c), que o GRUPOS lista. RAPIDA_NOMES: os menus rapidos que mostram um deles, a tabela e o simbolo.
-RENOMES = {0: 'nome_squelch', 2: 'nome_tx_power', 5: 'nome_bandwidth', 6: 'nome_backlight', 7: 'nome_triple_watch',
+RENOMES = {0: 'nome_squelch', 2: 'nome_tx_power', 5: 'nome_bandwidth', 6: 'nome_backlight', 7: 'nome_multi_watch',
            8: 'nome_key_beep', 9: 'nome_tx_timeout', 14: 'nome_rx_ctcss', 15: 'nome_rx_dcs', 16: 'nome_tx_ctcss',
            17: 'nome_tx_dcs', 23: 'nome_busy_lock', 24: 'nome_scan_resume', 26: 'nome_pf2_long', 29: 'nome_tx_shift',
            31: 'nome_dtmf_group', 33: 'nome_dtmf_sidetone', 36: 'nome_tone_burst', 37: 'nome_dtmf_delay',
            40: 'nome_rpt_tail_cut', 41: 'nome_rpt_tail_delay', 42: 'nome_show_a', 43: 'nome_show_b',
            45: 'nome_tail_cut', 46: 'nome_alarm_mode'}
 RAPIDA_NOMES = ((0x01E5E574, 'nome_scan_resume'), (0x01E5E61C, 'nome_tx_power'), (0x01E5E654, 'nome_squelch'),
-                (0x01E5E68C, 'nome_triple_watch'), (0x01E5E6C4, 'nome_tx_ctcss'), (0x01E5E6FC, 'nome_tx_shift'))
+                (0x01E5E68C, 'nome_multi_watch'), (0x01E5E6C4, 'nome_tx_ctcss'), (0x01E5E6FC, 'nome_tx_shift'))
 ITENS_POR_GRUPO = 8       # o maior grupo (o APRS, v76); a janela de pasta mostra 6 linhas e rola o resto (telas.c, pasta_cena)
 # v55: as marcas de cada item (grupo, nome), no menu_textos: SEM_VALOR nao mostra o "L" do valor na
 # janela de pasta (acoes, e a lista dos canais do banco); VARIOS continua editando depois do OK, para
@@ -726,9 +727,11 @@ GOTOS_LIVRE = ((0x01E43A50, AJUSTES_ERA, 'gancho_ajustes', 'ajustes pelo cabo: o
 # (b[0x15341]); as duas destrocas do PTT, 0x01E40E52(0) na TX recusada (0x01E411AE) e no fim da TX
 # (0x01E473EE), so acontecem com a marca b[0x15384], que o firmware zera logo depois delas.
 TX_TROCA_ERA = 0x01E40E52
+# v203: a destroca da TX recusada (0x01E411AE) saiu (AJUSTES_REMENDOS): ela acontece quando o PTT solta, pelo
+# gancho_tx_recusada, na chamada do aviso que o laco do sinal faz com a TX recusada (0x01E4676E, 0x01E40DC0(0)).
 CHAMADAS_LIVRE += ((0x01E410EA, 0x01E3FDE4, 'gancho_tx_desarma', 'TX-A/B/C: a terceira no inicio da TX'),
-                   (0x01E411AE, TX_TROCA_ERA, 'gancho_tx_volta', 'TX-A/B/C: a destroca na TX recusada'),
-                   (0x01E473EE, TX_TROCA_ERA, 'gancho_tx_volta', 'TX-A/B/C: a destroca no fim da TX'))
+                   (0x01E473EE, TX_TROCA_ERA, 'gancho_tx_volta', 'TX-A/B/C: a destroca no fim da TX'),
+                   (0x01E4676E, 0x01E40DC0, 'gancho_tx_recusada', 'TX recusada: a destroca quando o PTT solta'))
 # v172: a entrada do espectro (0x01E4CF82, o PARA_DW logo depois de o modo virar 20 em 0x01E4CF7E) poe o limite no
 # padrao de fabrica antes de a janela (0x01E4CFBC) converte-lo em altura (bancos.c, gancho_espectro_entra).
 CHAMADAS_LIVRE += ((0x01E4CF82, 0x01E3FDE4, 'gancho_espectro_entra', 'espectro: a linha volta ao padrao na entrada'),)
@@ -904,7 +907,8 @@ PRECISA += MENU_SIMBOLOS
 NA_LIVRE += ('watch_le', 'watch_grava', 'watch_opcoes', 'titulo_watch', 'tdr_grava',
              'mdf_c_le', 'mdf_c_grava', 'titulo_mdf_c', 'gancho_troca_dw', 'gancho_volta_dw', 'gancho_ab',
              'gancho_menu_fecha', 'gancho_luz', 'mic_le', 'mic_grava', 'mic_exibe', 'titulo_mic', 'gancho_ajustes',
-             'gancho_tx_abc', 'gancho_tx_desarma', 'gancho_tx_volta', 'titulo_txabc', 'txabc_opcoes')
+             'gancho_tx_abc', 'gancho_tx_desarma', 'gancho_tx_volta', 'gancho_tx_recusada', 'titulo_txabc',
+             'txabc_opcoes')
 # v59: a pasta MIC e a CALIBRATION, no .livre como o MIC GAIN
 MIC_CAL = ('compressor_le', 'compressor_grava', 'compressor_opcoes', 'titulo_compressor', 'agc_le',
            'agc_grava', 'agc_opcoes', 'titulo_agc', 'cristal_le', 'cristal_grava', 'cristal_exibe',
@@ -1109,10 +1113,15 @@ ITENS_DEPOIS[ROGER_ITEM] += [
          titulo='titulo_busca_luz', exibe='liga_opcoes', opcoes_cn='liga_opcoes'),
     dict(nome='STOP BEEP', molde=TDR_ITEM, flags=0, maximo=2, get='busca_bipe_le', set='busca_bipe_grava',
          titulo='titulo_busca_bipe', exibe='liga_opcoes', opcoes_cn='liga_opcoes'),
+    # v204: o RX WAKE, na pasta WATCH (o bit 3 das flags da busca, ajustes.c)
+    dict(nome='RX WAKE', molde=TDR_ITEM, flags=0, maximo=2, get='rx_luz_le', set='rx_luz_grava',
+         titulo='titulo_rx_luz', exibe='liga_opcoes', opcoes_cn='liga_opcoes'),
 ]
 PRECISA += ('retomada_le', 'retomada_grava', 'titulo_retomada', 'retomada_opcoes', 'busca_luz_le', 'busca_luz_grava',
             'titulo_busca_luz', 'liga_opcoes', 'busca_bipe_le', 'busca_bipe_grava', 'titulo_busca_bipe',
-            'retomada_tempo', 'busca_parou')
+            'retomada_tempo', 'busca_parou', 'rx_luz_le', 'rx_luz_grava', 'titulo_rx_luz', 'gancho_rx_luz')
+# v204: o RX WAKE: a luz que a abertura do RX acende (0x01E47E02, "call 0x01E3951C") passa pelo gancho_rx_luz (ajustes.c)
+CHAMADAS_LIVRE += ((0x01E47E02, 0x01E3951C, 'gancho_rx_luz', 'RX WAKE: a abertura do RX so acende a tela apagada em ON'),)
 PRECISA += ('roger_som', 'som_bloco')   # v192: o ROGER em som (som.c), do gancho do fim da TX e do microfone
 CHAMADAS_NO_LUGAR += tuple((s_, bytes.fromhex('4832c860'), 'retomada_tempo', 'busca: o RESUME TIME na retomada')
                            for s_ in (0x01E46EB2, 0x01E46ECC, 0x01E46F4E, 0x01E46F68))
@@ -1135,7 +1144,14 @@ CHAMADAS_LIVRE += ((0x01E46540, 0x01E43E8A, 'gancho_ida_ptt', 'Morse e APRS: o e
                    # v114: a entrada do menu limpa embaixo da barra (LIMPA(2), com o traco em y 55); com a tela
                    # MESSAGES voltando, nao: o menu calado nao desenha por cima. v200: nunca (tela.c): o 0x01E3C7AA
                    # limpa de novo logo antes do motor do menu, e o traco piscava a cada entrada no menu
-                   (0x01E4CBAE, 0x01E3ACBA, 'gancho_limpa_volta', 'a entrada do menu nao limpa a tela (o traco)'))
+                   (0x01E4CBAE, 0x01E3ACBA, 'gancho_limpa_volta', 'a entrada do menu nao limpa a tela (o traco)'),
+                   # v203: a limpeza do 0x01E3C7AA (LIMPA(5), que tambem pinta o traco) e as das outras tres entradas
+                   # de menu: as quatro entradas chamam o 0x01E3C7AA e seguem para o motor do menu, que a tela B
+                   # desenha inteiro (tela.c, gancho_limpa_volta)
+                   (0x01E3C7B4, 0x01E3ACBA, 'gancho_limpa_volta', 'a entrada do menu nao limpa a tela (o LIMPA(5))'),
+                   (0x01E49004, 0x01E3ACBA, 'gancho_limpa_volta', 'a entrada do menu de 0x01E49000 nao limpa a tela'),
+                   (0x01E4B3BE, 0x01E3ACBA, 'gancho_limpa_volta', 'o menu rapido nao limpa a tela'),
+                   (0x01E4C392, 0x01E3ACBA, 'gancho_limpa_volta', 'a entrada do menu de 0x01E4C388 nao limpa a tela'))
 EDITOR_REMENDOS += ((0x01E4A0F0, bytes.fromhex('02fc041c'), bytes.fromhex('02fc0448'),
                      'o limite fixo da insercao vai de 15 a 37 letras'),
                     # v112: a saida do editor no EXIT que cancela (call 0x01E3C7AA) vira nop: o gancho_limpa_caixa,
@@ -1153,12 +1169,22 @@ EDITOR_REMENDOS += ((0x01E4A0F0, bytes.fromhex('02fc041c'), bytes.fromhex('02fc0
 # depois do buffer (0x14E02 + 64 = 0x14E42), onde o 'W' do 0x8000, que o CHIRP grava logo antes, deixa o VFO
 # A: o 0x9040..0x9046 recebia os 7 primeiros bytes dele (a frequencia em BCD). Com 32 so os 32 B que chegam
 # vao para os ajustes, e o 0x9040..0x9046 (o envio armado e o EXIT segurado, mensagem.c) fica como estava.
+# v201: a ida do PTT (0x01E43E8A) so le o TX SIDE com o TDR em 1 ("r0 = b[0x14B70]; if (r0 != 1) goto 0x01E43FC0", em
+# 0x01E43F86..0x01E43F8E), e com o MULTI WATCH em OFF o PTTB e o PTTC nao saiam no B nem na C. O "if" vira nop: o
+# gancho_tx_abc (bancos.c), logo depois, roda sempre, e o r0 do TDR ele sobrescreve.
+# v203: na TX recusada (0x01E4118C..0x01E411CC), a destroca ("call 0x01E40E52", que era o gancho_tx_volta) e o zerar
+# da marca ("b[0x15384] = 0") viram nop: o lado da TX fica a vista ate o PTT soltar, com a marca, e o
+# gancho_tx_recusada destroca (CHAMADAS_LIVRE, 0x01E4676E). O "if (marca == 0)" de antes so pula os nops.
 AJUSTES_REMENDOS = ((0x01E55D30, bytes.fromhex('4120'), bytes.fromhex('0000'),
                      'NOISE GATE: a partida nao zera mais o 0x9031'),
                     (0x01E55D18, bytes.fromhex('35e90900'), bytes.fromhex('35e91000'),
                      'as laterais: a partida zera os quatro PF de 16 em diante, e nao de 9 (v200, rapido.c)'),
                     (0x01E43A48, bytes.fromhex('4a27'), bytes.fromhex('4a20'),
-                     "o 'W' do bloco 0x9000 pelo cabo copia so os 32 B que chegam (r2 = 39 -> 32)"))
+                     "o 'W' do bloco 0x9000 pelo cabo copia so os 32 B que chegam (r2 = 39 -> 32)"),
+                    (0x01E43F8E, bytes.fromhex('80f81702'), NOP,
+                     'TX SIDE: a ida do PTT o le tambem com o MULTI WATCH em OFF (o "if (TDR != 1)" vira nop; v201)'),
+                    (0x01E411AE, bytes.fromhex('bfea50fed8ee4167'), NOP + NOP,
+                     'TX recusada: a destroca e o zerar da marca viram nop, e a troca fica ate o PTT soltar (v203)'))
 # v109: o medidor S (tela.c, b_sinal) 4 vezes por segundo. O laco do sinal (0x01E4622A, a cada 10 ms) poe
 # o contador lento b[0x14614] de 0 a 9, um passo a cada 10 voltas, e escolhe a tarefa dele no tbh de
 # 0x01E46A38 (r0 = lento - 1; acima de 7, nenhuma): 1 e 6 em 0x01E46A4A, 2 e 7 em 0x01E46C72, 3 e 8 no

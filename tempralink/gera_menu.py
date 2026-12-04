@@ -92,7 +92,8 @@ MENU = [
      por_lado('TX CTCSS', 'txtone', 'ctcss', True) + por_lado('TX DCS', 'txtone', 'dcs', True)),
     ('TX', [('ROGER', '-', 'settings_roger', None), ('TX TIMEOUT', '-', 'settings_tot', None),
             ('VOX', '-', 'settings_vox', None), ('VOX DELAY', '-', 'settings_voxd', None)]),
-    ('WATCH', [('TRIPLE WATCH', '-', 'settings_tdr', None), ('TX SIDE', '-', 'settings_dualtx', None),
+    ('WATCH', [('MULTI WATCH', '-', 'settings_tdr', None), ('RX WAKE', '-', 'rx_wake', None),   # v204
+               ('TX SIDE', '-', 'settings_dualtx', None),
                ('WATCH', '-', 'watch_mode', None)]),
 ]
 # O texto que o rádio mostra (as listas do firmware, lidas do app.bin da V3.7T com o montar.py): entra no lugar do

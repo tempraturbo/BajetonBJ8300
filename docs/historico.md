@@ -5,6 +5,70 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v204 — 04/12 — o RX WAKE (a V4.6T, em teste)
+
+O dono pediu um item novo na pasta WATCH, o **RX WAKE**:
+
+- **ON** (de fábrica, como era): o RX acende a tela apagada.
+- **OFF**: com a tela apagada, o RX não a acende (o LED verde mostra que está recebendo); só uma tecla, o PTT
+  incluído, a acende.
+- **Nos dois:** com a tela acesa, ela fica acesa durante o RX e depois apaga no BACKLIGHT TIME. O tempo da luz não
+  muda.
+- **O CHIRP, os dois Tempra Link e o UV-17L** ganham o item.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `09ffc0f069b5c809abdec76dbff64672d6a2f103b18c3d5b6672ac7bc3c25b00`. Testado no PC (o build, as conferências,
+a pilha, e os testes do firmware, dos dois Tempra Link e dos dois drivers do CHIRP); no rádio, o dono testou e
+aprovou.
+[Seção 66](engenharia-reversa.md#66-o-rx-wake-v204).
+
+## v203 — 04/12 — o menu sem o traço, a ida à C direta e o NO TX à vista (a V4.6T, em teste)
+
+O dono testou a v202 e achou três coisas:
+
+- **O menu pelo OK** ainda mostrava a tela preta com o traço antes de aparecer (o QUICK ACCESS, não). Era a segunda
+  limpeza da entrada, que a v200 não tirou: agora nenhuma das entradas de menu limpa a tela antes do desenho dele.
+- **A TX na C com o A em evidência** (o TX SIDE em C ou o PTTC) mostrava o B no caminho, do A ao B e do B à C. Agora a
+  tela vai do A direto à C.
+- **Num canal sem TX** (como o da aviação), o rádio ia ao lado da TX, tocava o aviso e voltava na hora. Agora o lado
+  fica à vista com o aviso até soltar o PTT (ou o PTTB e o PTTC), e só então volta.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `25dc8ec1b303d037fcde815845f1a4a79111bdc2a520111e1d47a96eca6192a2`. Testado no PC (o build, as conferências,
+a pilha, e os testes do firmware, com 40 casos no `teste_laterais.py`, do Tempra Link e do CHIRP); no rádio, o
+dono testou e aprovou.
+[Seção 65](engenharia-reversa.md#65-a-entrada-no-menu-sem-o-traço-a-ida-à-terceira-direta-e-o-no-tx-à-vista-v203).
+
+## v202 — 04/12 — a vigia que não existe no PTT do rádio, e o MULTI WATCH (a V4.6T, em teste)
+
+O dono testou a v201 e pediu:
+
+- **A vigia que não existe cai no PTT do rádio**, e não mais no A: o PTTB e o PTTC sem a vigia deles (a C no DUAL, e o
+  B e a C no SINGLE) transmitem como o PTT do rádio, que segue o TX SIDE; e o TX SIDE numa vigia que não existe
+  transmite na vigia em evidência, como em OFF.
+- **O TRIPLE WATCH vira MULTI WATCH**, porque o item liga a escuta no DUAL e no TRIPLE. O nome muda também no CHIRP,
+  nos dois Tempra Link e na wiki.
+- **O UV-17L** ganha os dois.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `c8e65caf8233194d9298958c90dceafdebe76ef9576206c305612e2bed4f44f9`. Testado no PC (o build, as conferências,
+a pilha, e os testes do firmware, do Tempra Link e do CHIRP); no rádio, não.
+[Seção 64](engenharia-reversa.md#64-o-fallback-no-ptt-do-rádio-e-o-multi-watch-v202).
+
+## v201 — 04/12 — o PTT do rádio no TX SIDE, com o PTTB e o PTTC nas laterais (a V4.6T, em teste)
+
+O dono testou a v200: com o PTTB ou o PTTC em alguma lateral, o PTT do rádio transmitia sempre no A. A regra que ele
+pediu:
+
+- **O PTT do rádio segue o TX SIDE**, tenha ou não o PTTB e o PTTC nas laterais: em OFF, transmite na vigia em
+  evidência; em A, B ou C, direto nela, qualquer que seja a vigia em evidência.
+- **A vigia que não existe vai ao A**, no TX SIDE e no PTTB e no PTTC: no SINGLE só há o A, e no DUAL não há a C. Antes,
+  o TX SIDE em C no DUAL transmitia na vigia em evidência.
+- **Com o TRIPLE WATCH em OFF** o TX SIDE de fábrica não valia, e o PTTB e o PTTC transmitiam na vigia em evidência:
+  agora valem com ele desligado também.
+- **O UV-17L** ganha a mesma regra.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `e132f9030c8ff71ef02fe7ccb670ecafe7023c53daac2bbc2a06cdcdaee3425f`. Testado no PC (o build, as conferências,
+com o remendo novo, a pilha, e os testes do firmware, com 38 casos no `teste_laterais.py`); no rádio, não.
+[Seção 63](engenharia-reversa.md#63-o-ptt-do-rádio-no-tx-side-v201).
+
 ## v200 — 04/12 — as laterais com todas as funções, o PTTB e o PTTC, e o QUICK ACCESS no tempo do menu (a V4.6T, em teste)
 
 O dono testou a v199 e pediu:

@@ -46,7 +46,7 @@ alphabetical order, in a window that shows what is inside each one before you op
 | 14 SYSTEM | ALARM MODE, BATTERY SAVE, BLUETOOTH, CABLE SPEED, MEMORY (after V4.5T, not released yet), RESET, VERSION |
 | 15 TONES | RX CTCSS, RX DCS, TX CTCSS, TX DCS |
 | 16 TX | ROGER, TX TIMEOUT, VOX, VOX DELAY |
-| 17 WATCH | TRIPLE WATCH, TX SIDE, WATCH |
+| 17 WATCH | MULTI WATCH, RX WAKE, TX SIDE, WATCH |
 
 **After V4.5T (not released yet), there are 19 folders**, and the numbers of the ones after SCAN change:
 
@@ -85,8 +85,8 @@ alphabetical order, in a window that shows what is inside each one before you op
   SCAN, SEARCH, NOAA, SOS, SPECTRUM, MONITOR, FLASHLIGHT and QUICK ACCESS.
   - **PTTB**, only on PF2 LONG, and **PTTC**, only on PF3 LONG: with the key held, from the long-press time until release,
     the radio transmits on watch B or C, as with PTT. A quick press does the short function.
-  - Without that watch (C in DUAL), they transmit on A; in SINGLE, on the channel on screen. With either one set, the
-    radio's PTT transmits on A.
+  - Without that watch (C in DUAL, and B and C in SINGLE), they transmit as the radio's PTT does. The radio's PTT
+    follows `TX SIDE`, with or without them set (since v201).
   - The other long-press functions act once, at the long-press time.
 
 | | | |
@@ -217,7 +217,7 @@ this before.
 
 - **The `WATCH` menu** picks how many frequencies the main screen shows: **SINGLE** (side A only,
   full screen: the A/B key does not switch), **DUAL** (the usual A/B) or **TRIPLE**.
-- **The watch (`TRIPLE WATCH`, formerly TDR)** goes through all three, A → B → C → A, with the same time
+- **The watch (`MULTI WATCH`, formerly TDR and, up to v201, TRIPLE WATCH)** goes through all three, A → B → C → A, with the same time
   on each. When it is off, only the one in focus receives. When it is on, the top bar shows **DW** with two
   sides and **TW** with three.
 - **The A/B key** goes from A to B, from B to C and from C to A. With C in focus, everything applies
@@ -225,9 +225,16 @@ this before.
 - **C is a full side**, on a VFO or a channel, with the same options as A and B. Its channel is
   picked with C in focus (A/B key), as on the other sides, and what its strip shows (name,
   frequency or channel) is `SHOW C`.
-- **`TX SIDE`** (the stock TX-A/B, with C) picks the side PTT transmits on with the watch on. On C,
-  C comes into focus while PTT is pressed, as A and B do, even when it is on neither side; on
+- **`TX SIDE`** (the stock TX-A/B, with C) picks the side PTT transmits on: on OFF, the side in
+  focus; on A, B or C, that one, whichever side is in focus. A watch that does not exist (C in
+  DUAL, and B and C in SINGLE) stays on the side in focus. Since v201 it also works with
+  `MULTI WATCH` off. On a channel with no TX, the TX side stays in view with the warning until PTT
+  is released (v203). On C, C
+  comes into focus while PTT is pressed, as A and B do, even when it is on neither side; on
   release, everything goes back as it was.
+- **`RX WAKE`** (since v204): on ON, as stock, RX turns the screen on when it is off; on OFF, the screen
+  stays off on RX (the green LED shows it) until a key, PTT included, turns it on. With the screen on, it
+  stays on during RX in both cases, and BACKLIGHT TIME does not change.
 - **In CHIRP**, all of this is under **Settings → VFO A/B/C Channel**.
 
 ## 📺 The new look
@@ -257,9 +264,9 @@ drawing code that goes into the radio.
 | <a id="eq"></a>🎚️ **EQ**<ul><li>**EQ BASS** and **EQ TREBLE** in the AUDIO folder (what you hear) and in MIC (what you transmit).</li><li>Bass from −3 to +4 dB and treble from −1 to +4 dB, through the radio chip's own equalizer.</li><li>DEFAULT is the stock one. CHIRP sets them too.</li></ul> | <img src="../imagens/tela-eq.png" alt="EQ BASS" width="300"> |
 | 📶 **S-meter**<ul><li>Each side's meter became a **24-segment** S-meter: 2 per S from S1 to S9 and 1 per 10 dB above, up to S9+60.</li><li>The S written next to it: green up to S3, yellow up to S8 and red from S9 up.</li><li>S1 starts at each band's hiss, by the factory calibration, and it reads 4 times a second.</li><li>In SINGLE, in DUAL (on the compact side too) and in TRIPLE (on the receiving strip, in place of the channel).</li><li>While transmitting it shows the microphone level, with MIC.</li></ul> | <img src="../imagens/tela-barra-s.png" alt="S-meter" width="300"> |
 | 🔊 **AUDIO folder**<ul><li>**EXPANDER** (OFF, LOW, MID, HIGH): the received audio expander, which the chip has and the factory left off.</li><li>**NOISE GATE** (OFF, LOW, DEFAULT, MID, HIGH): mutes the audio below a level; DEFAULT is the stock one.</li><li>**DE-EMPHASIS**: ON, the stock one, or OFF.</li><li>With SQUELCH, TAIL CUT and the EQ.</li></ul> | <img src="../imagens/tela-audio.png" alt="AUDIO folder" width="300"> |
-| 🔺 **WATCH: SINGLE, DUAL and TRIPLE**<ul><li>New menu item.</li><li>**SINGLE** shows only side A, full screen (the A/B key does not switch): the frequency in large type, a wide bar and, with an offset, the transmit frequency below (the watch stays off).</li><li>**DUAL** is the usual A/B.</li><li>**TRIPLE** adds a third side, C, and the watch goes through all three ([see above](#-triple-the-bj-8300-listening-to-three-frequencies)).</li><li>With the watch on, the **TRIPLE WATCH** item, the top bar shows **DW** with two sides and **TW** with three.</li></ul> | <img src="../imagens/tela-single.png" alt="SINGLE" width="300"> |
+| 🔺 **WATCH: SINGLE, DUAL and TRIPLE**<ul><li>New menu item.</li><li>**SINGLE** shows only side A, full screen (the A/B key does not switch): the frequency in large type, a wide bar and, with an offset, the transmit frequency below (the watch stays off).</li><li>**DUAL** is the usual A/B.</li><li>**TRIPLE** adds a third side, C, and the watch goes through all three ([see above](#-triple-the-bj-8300-listening-to-three-frequencies)).</li><li>With the watch on, the **MULTI WATCH** item, the top bar shows **DW** with two sides and **TW** with three.</li></ul> | <img src="../imagens/tela-single.png" alt="SINGLE" width="300"> |
 | 📡 **Side C**<ul><li>A full side, on a VFO or a channel, with the same options as A and B.</li><li>The A/B key goes A → B → C → A, and with C in focus it transmits and changes like the others, channel included.</li><li>New menu item: `SHOW C` (how its strip shows: name, frequency or channel).</li></ul> | <img src="../imagens/tela-triple-c.png" alt="C in focus" width="300"> |
-| 📤 **TX SIDE**<ul><li>The stock `TX-A/B` (which side PTT transmits on with the watch on) becomes `TX SIDE`: OFF, A, B and C.</li><li>In TRIPLE, on C, C comes into focus while PTT is pressed, as A and B do, even though it is outside the two sides.</li><li>On release everything goes back as it was, saving nothing.</li></ul> | <img src="../imagens/tela-menu-txabc.png" alt="TX SIDE" width="300"> |
+| 📤 **TX SIDE**<ul><li>The stock `TX-A/B` (which side PTT transmits on with the watch on) becomes `TX SIDE`: OFF, A, B and C.</li><li>Since v201 it also works with the watch off, and a watch that does not exist stays on the side in focus.</li><li>In TRIPLE, on C, C comes into focus while PTT is pressed, as A and B do, even though it is outside the two sides.</li><li>On release everything goes back as it was, saving nothing.</li></ul> | <img src="../imagens/tela-menu-txabc.png" alt="TX SIDE" width="300"> |
 | 🎙️ **MIC folder**<ul><li>**MIC GAIN** with **HIGH** (31), **MID** (25), **LOW** (19) and **DEFAULT**, the radio's own calibration, in value order among them.</li><li>TX audio **COMPRESSOR** (OFF, LOW, MID and HIGH: 1.33:1, 2:1 and 4:1), which the chip has and the factory left off.</li><li>**MIC AGC**: ON, the stock one, or OFF.</li><li>**NOISE REDUCTION** with levels: OFF, LOW, MID, DEFAULT and HIGH; DEFAULT is the stock ON.</li><li>The transmit EQ.</li></ul> | <img src="../imagens/tela-menu-mic.png" alt="MIC folder" width="300"> |
 | 🎯 **CALIBRATION folder**<ul><li>**CRYSTAL FINE**: crystal fine tuning, from −2000 to +2000 Hz at 435.5 MHz, in 10 Hz steps, proportional to the frequency and added to the factory calibration.</li><li>**LIGHT PWM**: the frequency of the PWM that dims the light (240 Hz to 25 kHz), to take the interference away from a receiver held nearby.</li><li>**MODEM GAIN**: the gain of the modem the MESSAGES screen uses.</li><li>**RX GAIN**: the receiver's five AGC steps, at **DEFAULT** (the stock ones: −2, −17, −40, −57 and −71 dB, from the weakest signal to the strongest) or **MAX** (0, −6, −15, −30 and −50 dB), with more gain on every step; the top one is already the chip's maximum.</li></ul> | <img src="../imagens/tela-calibration.png" alt="CALIBRATION folder" width="300"> |
 | 🔆 **BRIGHTNESS**<ul><li>In the DISPLAY folder: the screen light at 100% (the stock one), 60%, 35%, 20% or 10%, by PWM.</li><li>At 100% and with the light off the pin stays as stock, with no PWM.</li></ul> | <img src="../imagens/tela-brilho.png" alt="BRIGHTNESS" width="300"> |
@@ -323,7 +330,7 @@ a font of its own:
 | 🟩 **The side in focus stands out** | The active side sits in a green-bordered card, with the big frequency and the S-meter; the other one is compact |
 | 📻 **FM/AM/SSB radio** | Switching modulation became ~2.5 s faster, and the saved settings (step, bandwidth, LNA, BFO and the memories) are checked on entry and on each switch: a value outside the menu limits goes back to the default |
 | ↕️ **Menu arrows swapped** | The up arrow now moves up the list, instead of stepping the value |
-| 🔤 **English texts revised** | 25 strings fixed and made consistent (e.g. `VOICEPRI` → `ENCRYPT`), `TDR` became `TRIPLE WATCH`, because with TRIPLE the watch is triple, and `TX-A/B` became `TX SIDE`. The `VERSION` menu shows `Firmware: V4.5T` |
+| 🔤 **English texts revised** | 25 strings fixed and made consistent (e.g. `VOICEPRI` → `ENCRYPT`), `TDR` became `TRIPLE WATCH`, because with TRIPLE the watch is triple (since v202, `MULTI WATCH`), and `TX-A/B` became `TX SIDE`. The `VERSION` menu shows `Firmware: V4.5T` |
 | 🏷️ **Clear menu names** | The short stock names became names that say what the item does, the same as the Baofeng UV-17L's: `SQL` is `SQUELCH`, `STE` is `TAIL CUT`, `BCL` is `BUSY LOCK`, `TXP` is `TX POWER`, `W/N` is `BANDWIDTH`, `TOT` is `TX TIMEOUT` and `MDF-A` is `SHOW A`, among others. The [folder table](#-a-new-menu-everything-in-folders) has them all, and [section 35](../reverse-engineering.md#35-the-menu-names-since-v141) lists each old name |
 | 📶 **Bluetooth during TX** | The stock firmware turns Bluetooth off on every PTT, and the phone lost the remote control. With a link open, it now stays on; with no link, it is as stock |
 | 📶 **Bluetooth name** | The radio shows up as **BJ8300-TEMPRA**, in place of the stock walkie-talkie, and Tempra Link on the PC and on the phone look only for that name (since V4.3T) |

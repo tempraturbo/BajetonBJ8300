@@ -49,7 +49,7 @@ backup.
   todos os bancos com canais, que a etiqueta mostra como `ALL`, e o bit 3 de marca feita. O rádio a refaz na partida e
   quando os bancos mudam pelo menu; o programa a copia como está. O de 10 bytes, com a soma do fim errada, vale com os do A nas três (o `Vista`); o `Sela` põe as
   duas somas. A grade dos bancos tem uma coluna de ativo por vigia.
-- **As regras do driver** antes de gravar (`sync_out`): o rádio sem zonas (`0x9028` = 1), sem o TRIPLE WATCH quando o
+- **As regras do driver** antes de gravar (`sync_out`): o rádio sem zonas (`0x9028` = 1), sem o MULTI WATCH quando o
   WATCH é SINGLE, e sem banco ligado que não tenha canal.
 - **O backup** (`.tempra`) é o mesmo formato do UV-17L, com o modelo `BJ-8300`: um recusa o do outro.
 

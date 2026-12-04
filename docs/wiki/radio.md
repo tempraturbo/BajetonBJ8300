@@ -44,7 +44,7 @@ em ordem alfabética, numa janela que mostra o que tem dentro de cada uma antes 
 | 14 SYSTEM | ALARM MODE, BATTERY SAVE, BLUETOOTH, CABLE SPEED, MEMORY (depois da V4.5T, ainda sem release), RESET, VERSION |
 | 15 TONES | RX CTCSS, RX DCS, TX CTCSS, TX DCS |
 | 16 TX | ROGER, TX TIMEOUT, VOX, VOX DELAY |
-| 17 WATCH | TRIPLE WATCH, TX SIDE, WATCH |
+| 17 WATCH | MULTI WATCH, RX WAKE, TX SIDE, WATCH |
 
 **Depois da V4.5T (ainda sem release), as pastas passam a 19**, e os números das que vêm depois da SCAN mudam:
 
@@ -82,8 +82,8 @@ em ordem alfabética, numa janela que mostra o que tem dentro de cada uma antes 
   SCAN, SEARCH, NOAA, SOS, SPECTRUM, MONITOR, FLASHLIGHT e QUICK ACCESS.
   - O **PTTB**, só no PF2 LONG, e o **PTTC**, só no PF3 LONG: segurando a tecla, do tempo do toque longo até soltar, o
     rádio transmite na vigia B ou na C, como com o PTT. O toque rápido faz a função do curto.
-  - Sem a vigia (a C no DUAL), eles transmitem no A; no SINGLE, no canal da tela. Com algum deles configurado, o PTT do
-    rádio transmite no A.
+  - Sem a vigia (a C no DUAL, e o B e a C no SINGLE), eles transmitem como o PTT do rádio. O PTT do rádio segue o
+    `TX SIDE`, com eles configurados ou não (desde a v201).
   - As outras funções do longo agem uma vez, no tempo do toque longo.
 
 | | | |
@@ -212,7 +212,7 @@ firmware do BJ-8300 fazia isso.
 
 - **O menu `WATCH`** escolhe quantas frequências a tela principal mostra: **SINGLE** (só o lado A,
   em tela cheia: a tecla A/B não troca), **DUAL** (o A/B de sempre) ou **TRIPLE**.
-- **A escuta (`TRIPLE WATCH`, o antigo TDR)** passa pelas três, A → B → C → A, com o mesmo tempo em
+- **A escuta (`MULTI WATCH`, o antigo TDR e, até a v201, TRIPLE WATCH)** passa pelas três, A → B → C → A, com o mesmo tempo em
   cada uma. Desligada, só a que está em evidência recebe. Ligada, a barra de cima mostra **DW** com dois
   lados e **TW** com três.
 - **A tecla A/B** vai de A para B, de B para C e de C para A. Com a C em evidência, tudo vale para
@@ -220,9 +220,15 @@ firmware do BJ-8300 fazia isso.
 - **A C é um lado completo**, em VFO ou em canal, com as mesmas opções do A e do B. O canal dela se
   escolhe com ela em evidência (tecla A/B), como nos outros lados, e o que a faixa mostra (nome,
   frequência ou canal) é o `SHOW C`.
-- **O `TX SIDE`** (o TX-A/B de fábrica, com o C) escolhe em que lado o PTT transmite com a escuta
-  ligada. Em C, a C fica em evidência enquanto o PTT está apertado, como o A e o B ficam, mesmo
-  estando fora dos dois lados; ao soltar, tudo volta como estava.
+- **O `TX SIDE`** (o TX-A/B de fábrica, com o C) escolhe em que lado o PTT transmite: em OFF, no
+  lado em evidência; em A, B ou C, nele, qualquer que seja o lado em evidência. A vigia que não
+  existe (a C no DUAL, e o B e a C no SINGLE) fica no lado em evidência. Desde a v201 vale também
+  com o `MULTI WATCH` em OFF. Num canal sem TX, o lado da TX fica à vista com o aviso até soltar o
+  PTT (v203). Em C, a C fica em evidência enquanto o PTT está apertado, como o A e o B
+  ficam, mesmo estando fora dos dois lados; ao soltar, tudo volta como estava.
+- **O `RX WAKE`** (desde a v204): em ON, como de fábrica, o RX acende a tela apagada; em OFF, a tela
+  apagada fica apagada no RX (o LED verde mostra) até uma tecla, o PTT incluído, a acender. Com a tela
+  acesa, ela fica acesa durante o RX nos dois casos, e o BACKLIGHT TIME não muda.
 - **No CHIRP**, tudo isso fica em **Settings → VFO A/B/C Channel**.
 
 ## 📺 A cara nova
@@ -252,9 +258,9 @@ desenho que vai para o rádio.
 | <a id="eq"></a>🎚️ **EQ**<ul><li>**EQ BASS** e **EQ TREBLE** na pasta AUDIO (o que se ouve) e na MIC (o que se transmite).</li><li>Graves de −3 a +4 dB e agudos de −1 a +4 dB, pelo equalizador do próprio chip de rádio.</li><li>DEFAULT é o de fábrica. O CHIRP também os ajusta.</li></ul> | <img src="../imagens/tela-eq.png" alt="EQ BASS" width="300"> |
 | 📶 **Barra S**<ul><li>O medidor de cada lado virou uma barra S de **24 segmentos**: 2 por S do S1 ao S9 e 1 por 10 dB acima, até S9+60.</li><li>O S escrito ao lado: verde até o S3, amarelo até o S8 e vermelho do S9 para cima.</li><li>O S1 começa no chiado de cada faixa, pela calibração de fábrica, e a leitura é 4 vezes por segundo.</li><li>No SINGLE, no DUAL (também no lado compacto) e no TRIPLE (na faixa de quem recebe, no lugar do canal).</li><li>Transmitindo, mostra o nível do microfone, com MIC.</li></ul> | <img src="../imagens/tela-barra-s.png" alt="Barra S" width="300"> |
 | 🔊 **Pasta AUDIO**<ul><li>**EXPANDER** (OFF, LOW, MID, HIGH): o expansor do áudio recebido, que o chip tem e a fábrica deixava desligado.</li><li>**NOISE GATE** (OFF, LOW, DEFAULT, MID, HIGH): corta o áudio abaixo de um nível; DEFAULT é o de fábrica.</li><li>**DE-EMPHASIS**: ON, a de fábrica, ou OFF.</li><li>Com o SQUELCH, o TAIL CUT e o EQ.</li></ul> | <img src="../imagens/tela-audio.png" alt="Pasta AUDIO" width="300"> |
-| 🔺 **WATCH: SINGLE, DUAL e TRIPLE**<ul><li>Item novo do menu.</li><li>**SINGLE** mostra só o lado A, em tela cheia (a tecla A/B não troca): a frequência em tamanho grande, uma barra larga e, com deslocamento, a frequência de transmissão embaixo (a escuta fica desligada).</li><li>**DUAL** é o A/B de sempre.</li><li>**TRIPLE** põe um terceiro lado, a C, e a escuta passa pelas três ([veja acima](#-triple-o-bj-8300-escutando-três-frequências)).</li><li>Com a escuta ligada, o item **TRIPLE WATCH**, a barra de cima mostra **DW** com dois lados e **TW** com três.</li></ul> | <img src="../imagens/tela-single.png" alt="SINGLE" width="300"> |
+| 🔺 **WATCH: SINGLE, DUAL e TRIPLE**<ul><li>Item novo do menu.</li><li>**SINGLE** mostra só o lado A, em tela cheia (a tecla A/B não troca): a frequência em tamanho grande, uma barra larga e, com deslocamento, a frequência de transmissão embaixo (a escuta fica desligada).</li><li>**DUAL** é o A/B de sempre.</li><li>**TRIPLE** põe um terceiro lado, a C, e a escuta passa pelas três ([veja acima](#-triple-o-bj-8300-escutando-três-frequências)).</li><li>Com a escuta ligada, o item **MULTI WATCH**, a barra de cima mostra **DW** com dois lados e **TW** com três.</li></ul> | <img src="../imagens/tela-single.png" alt="SINGLE" width="300"> |
 | 📡 **O lado C**<ul><li>Um lado completo, em VFO ou em canal, com as mesmas opções do A e do B.</li><li>A tecla A/B passa por A → B → C → A, e com a C em evidência ela transmite e muda como os outros, canal incluído.</li><li>Menu novo: `SHOW C` (como a faixa dela aparece: nome, frequência ou canal).</li></ul> | <img src="../imagens/tela-triple-c.png" alt="A C em evidência" width="300"> |
-| 📤 **TX SIDE**<ul><li>O `TX-A/B` de fábrica (em que lado o PTT transmite com a escuta ligada) vira `TX SIDE`: OFF, A, B e C.</li><li>No TRIPLE, em C, a C fica em evidência enquanto o PTT está apertado, como o A e o B ficam, mesmo estando fora dos dois lados.</li><li>Ao soltar, tudo volta como estava, sem gravar nada.</li></ul> | <img src="../imagens/tela-menu-txabc.png" alt="TX SIDE" width="300"> |
+| 📤 **TX SIDE**<ul><li>O `TX-A/B` de fábrica (em que lado o PTT transmite com a escuta ligada) vira `TX SIDE`: OFF, A, B e C.</li><li>Desde a v201 vale também com a escuta desligada, e a vigia que não existe fica no lado em evidência.</li><li>No TRIPLE, em C, a C fica em evidência enquanto o PTT está apertado, como o A e o B ficam, mesmo estando fora dos dois lados.</li><li>Ao soltar, tudo volta como estava, sem gravar nada.</li></ul> | <img src="../imagens/tela-menu-txabc.png" alt="TX SIDE" width="300"> |
 | 🎙️ **Pasta MIC**<ul><li>**MIC GAIN** com **HIGH** (31), **MID** (25), **LOW** (19) e **DEFAULT**, a calibração do próprio rádio, em ordem de valor entre eles.</li><li>**COMPRESSOR** do áudio de TX (OFF, LOW, MID e HIGH: 1,33:1, 2:1 e 4:1), que o chip tem e a fábrica deixava desligado.</li><li>**MIC AGC**: ON, o de fábrica, ou OFF.</li><li>**NOISE REDUCTION** com níveis: OFF, LOW, MID, DEFAULT e HIGH; DEFAULT é o ON de fábrica.</li><li>O EQ da transmissão.</li></ul> | <img src="../imagens/tela-menu-mic.png" alt="Pasta MIC" width="300"> |
 | 🎯 **Pasta CALIBRATION**<ul><li>**CRYSTAL FINE**: o ajuste fino do cristal, de −2000 a +2000 Hz em 435,5 MHz, de 10 em 10, proporcional à frequência e somado à calibração de fábrica.</li><li>**LIGHT PWM**: a frequência do PWM que escurece a luz (240 Hz a 25 kHz), para tirar a interferência de um receptor encostado.</li><li>**MODEM GAIN**: o ganho do modem que a tela MESSAGES usa.</li><li>**RX GAIN**: os cinco degraus do AGC do receptor, em **DEFAULT** (os de fábrica: −2, −17, −40, −57 e −71 dB, do sinal mais fraco para o mais forte) ou **MAX** (0, −6, −15, −30 e −50 dB), com mais ganho em cada degrau; o de cima já é o máximo do chip.</li></ul> | <img src="../imagens/tela-calibration.png" alt="Pasta CALIBRATION" width="300"> |
 | 🔆 **BRIGHTNESS**<ul><li>Na pasta DISPLAY: a luz da tela em 100% (a de fábrica), 60%, 35%, 20% ou 10%, por PWM.</li><li>A 100% e com a luz apagada o pino fica como de fábrica, sem PWM.</li></ul> | <img src="../imagens/tela-brilho.png" alt="BRIGHTNESS" width="300"> |
@@ -318,7 +324,7 @@ etiquetas coloridas e uma fonte própria:
 | 🟩 **Lado em evidência destacado** | O lado ativo fica num cartão de borda verde, com a frequência grande e a barra S; o outro fica compacto |
 | 📻 **Rádio FM/AM/SSB** | A troca de modulação ficou ~2,5 s mais rápida, e os ajustes salvos (passo, largura, LNA, BFO e as memórias) são conferidos ao entrar e a cada troca: valor fora dos limites dos menus volta ao padrão |
 | ↕️ **Setas do menu invertidas** | A seta de cima passa a subir na lista, em vez de avançar o valor |
-| 🔤 **Textos em inglês revisados** | 25 cadeias corrigidas e padronizadas (ex.: `VOICEPRI` → `ENCRYPT`), o `TDR` virou `TRIPLE WATCH`, porque com o TRIPLE a escuta é tripla, e o `TX-A/B` virou `TX SIDE`. O menu `VERSION` mostra `Firmware: V4.5T` |
+| 🔤 **Textos em inglês revisados** | 25 cadeias corrigidas e padronizadas (ex.: `VOICEPRI` → `ENCRYPT`), o `TDR` virou `TRIPLE WATCH`, porque com o TRIPLE a escuta é tripla (desde a v202, `MULTI WATCH`), e o `TX-A/B` virou `TX SIDE`. O menu `VERSION` mostra `Firmware: V4.5T` |
 | 🏷️ **Nomes claros no menu** | Os nomes curtos de fábrica viraram nomes que dizem o que o item faz, iguais aos do Baofeng UV-17L: `SQL` é `SQUELCH`, `STE` é `TAIL CUT`, `BCL` é `BUSY LOCK`, `TXP` é `TX POWER`, `W/N` é `BANDWIDTH`, `TOT` é `TX TIMEOUT` e `MDF-A` é `SHOW A`, entre outros. A [tabela das pastas](#-menu-novo-tudo-em-pastas) traz todos, e a [seção 35](../engenharia-reversa.md#35-os-nomes-do-menu-desde-a-v141) lista o nome antigo de cada um |
 | 📶 **Bluetooth no TX** | O de fábrica desliga o Bluetooth a cada PTT, e o celular perdia o controle remoto. Com uma ligação aberta, ele agora fica ligado; sem ligação, é como de fábrica |
 | 📶 **Nome no Bluetooth** | O rádio aparece como **BJ8300-TEMPRA**, no lugar do walkie-talkie de fábrica, e o Tempra Link do PC e o do celular procuram só esse nome (desde a V4.3T) |

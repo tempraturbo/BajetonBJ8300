@@ -5,6 +5,70 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v204 — Dec 4 — RX WAKE (V4.6T, in testing)
+
+The owner asked for a new item in the WATCH folder, **RX WAKE**:
+
+- **ON** (stock, as before): RX turns the screen on when it is off.
+- **OFF**: with the screen off, RX does not turn it on (the green LED shows it is receiving); only a key, PTT
+  included, turns it on.
+- **Both:** with the screen on, it stays on during RX and then goes off after BACKLIGHT TIME. The light's time does
+  not change.
+- **CHIRP, both Tempra Links and the UV-17L** get the item.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `09ffc0f069b5c809abdec76dbff64672d6a2f103b18c3d5b6672ac7bc3c25b00`. Tested on the PC (the build, the checks,
+the stack, and the firmware, both Tempra Links' and both CHIRP drivers' tests); on the radio, the owner tested
+and approved it.
+[Section 66](reverse-engineering.md#66-rx-wake-v204).
+
+## v203 — Dec 4 — the menu without the line, straight to C, and NO TX in view (V4.6T, in testing)
+
+The owner tested v202 and found three things:
+
+- **The menu from OK** still showed the black screen with the line before appearing (QUICK ACCESS did not). It was the
+  entry's second clear, which v200 did not remove: now none of the menu entries clears the screen before drawing it.
+- **TX on C with A in focus** (TX SIDE on C or PTTC) showed B on the way, from A to B and from B to C. Now the screen
+  goes from A straight to C.
+- **On a channel with no TX** (such as an airband one), the radio went to the TX side, played the warning and came
+  straight back. Now the side stays in view with the warning until PTT (or PTTB and PTTC) is released, and only then
+  goes back.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `25dc8ec1b303d037fcde815845f1a4a79111bdc2a520111e1d47a96eca6192a2`. Tested on the PC (the build, the checks,
+the stack, and the firmware tests, with 40 cases in `teste_laterais.py`, Tempra Link and CHIRP); on the radio, the
+owner tested and approved it.
+[Section 65](reverse-engineering.md#65-entering-the-menu-without-the-line-straight-to-the-third-and-no-tx-in-view-v203).
+
+## v202 — Dec 4 — a watch that does not exist on the radio's PTT, and MULTI WATCH (V4.6T, in testing)
+
+The owner tested v201 and asked for:
+
+- **A watch that does not exist falls back to the radio's PTT**, no longer to A: PTTB and PTTC without their watch (C
+  in DUAL, and B and C in SINGLE) transmit as the radio's PTT does, which follows TX SIDE; and TX SIDE on a watch that
+  does not exist transmits on the watch in focus, as on OFF.
+- **TRIPLE WATCH becomes MULTI WATCH**, because the item turns the watch on in DUAL and in TRIPLE. The name also
+  changes in CHIRP, both Tempra Links and the wiki.
+- **The UV-17L** gets both.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `c8e65caf8233194d9298958c90dceafdebe76ef9576206c305612e2bed4f44f9`. Tested on the PC (the build, the checks,
+the stack, and the firmware, Tempra Link and CHIRP tests); on the radio, not.
+[Section 64](reverse-engineering.md#64-the-fallback-to-the-radios-ptt-and-multi-watch-v202).
+
+## v201 — Dec 4 — the radio's PTT on TX SIDE, with PTTB and PTTC on the side keys (V4.6T, in testing)
+
+The owner tested v200: with PTTB or PTTC on a side key, the radio's PTT always transmitted on A. The rule they asked for:
+
+- **The radio's PTT follows TX SIDE**, whether or not PTTB and PTTC are on the side keys: on OFF, it transmits on the
+  watch in focus; on A, B or C, straight on that one, whichever watch is in focus.
+- **A watch that does not exist goes to A**, for TX SIDE and for PTTB and PTTC: SINGLE has only A, and DUAL has no C.
+  Before, TX SIDE on C in DUAL transmitted on the watch in focus.
+- **With TRIPLE WATCH off** the stock TX SIDE did not apply, and PTTB and PTTC transmitted on the watch in focus: now
+  they work with it off too.
+- **The UV-17L** gets the same rule.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `e132f9030c8ff71ef02fe7ccb670ecafe7023c53daac2bbc2a06cdcdaee3425f`. Tested on the PC (the build, the checks,
+with the new patch, the stack, and the firmware tests, with 38 cases in `teste_laterais.py`); on the radio, not.
+[Section 63](reverse-engineering.md#63-the-radios-ptt-on-tx-side-v201).
+
 ## v200 — Dec 4 — every function on every side key, PTTB and PTTC, and QUICK ACCESS on the menu time (V4.6T, in testing)
 
 The owner tested v199 and asked for:

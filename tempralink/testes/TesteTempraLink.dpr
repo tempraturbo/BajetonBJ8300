@@ -137,8 +137,11 @@ begin
         for W := V + 1 to High(It.Valores) do
           Ok := Ok and (It.Valores[V].Texto <> It.Valores[W].Texto);
     end;
-  Confere((Menu.Pastas.Count = 16) and (Itens = 101), Format('menu: %d pastas e %d itens', [Menu.Pastas.Count, Itens]));
+  Confere((Menu.Pastas.Count = 16) and (Itens = 102), Format('menu: %d pastas e %d itens', [Menu.Pastas.Count, Itens]));   { v204: o RX WAKE }
   Confere(Ok, 'menu: todo item com dois valores ou mais, de textos diferentes');
+  It := Menu.Item('WATCH', 'RX WAKE', '-');
+  Confere((It <> nil) and (Length(It.Valores) = 2) and (It.Valores[0].Texto = 'OFF') and (It.Valores[1].Texto = 'ON'),
+          'menu: o RX WAKE na pasta WATCH, OFF e ON (v204)');
   It := Menu.Item('SCAN', 'THRESHOLD', '-');
   Confere((Length(It.Valores) = 9) and (It.Valores[0].Texto = 'S1') and (It.Valores[8].Texto = 'S9'),
           'menu: o THRESHOLD na pasta SCAN, de S1 a S9 (v167)');
@@ -370,8 +373,8 @@ begin
     Confere(M.Canal(10).Existe and (M.Canal(10).Bancos = 1 or 1 shl 4 or 1 shl 15) and not M.Canal(2).Existe and
             (M.CanaisNoBanco(0) = 2) and (M.BancoNome(4) = 'NOVO'), 'gravação: o canal novo nos bancos, o apagado fora');
     M.PreparaGravacao;
-    Confere(Menu.Item('WATCH', 'TRIPLE WATCH').Valores[M.Valor(Menu.Item('WATCH', 'TRIPLE WATCH'))].Texto = 'OFF',
-            'gravação: com o WATCH em SINGLE, o TRIPLE WATCH desliga (a regra do driver)');
+    Confere(Menu.Item('WATCH', 'MULTI WATCH').Valores[M.Valor(Menu.Item('WATCH', 'MULTI WATCH'))].Texto = 'OFF',
+            'gravação: com o WATCH em SINGLE, o MULTI WATCH desliga (a regra do driver)');
     Confere(M.MudouBancos, 'gravação: mexeu nos bancos (o rádio pede para ser desligado)');
     R.Gravados.Clear;
     C.Sessao(T, procedure begin M.GravaNoRadio(C) end);

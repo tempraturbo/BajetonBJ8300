@@ -1153,6 +1153,10 @@ sides on every PTT, so the read becomes `call gancho_tx_abc` + nop:
 | B | as stock | side B, or the third if C is on side B |
 | C | nothing (as OFF) | side B if C is on it, else the third |
 
+Since v201 ([section 63](#63-the-radios-ptt-on-tx-side-v201)) the hook also runs with the watch off, and since v202
+([section 64](#64-the-fallback-to-the-radios-ptt-and-multi-watch-v202)) a watch that does not exist (C in DUAL, and B
+and C in SINGLE) falls back to the radio's PTT.
+
 The third comes into focus while PTT is pressed, as A and B do, and nothing is written (v51; in
 v50 TX went out on it without it showing). `gancho_tx_abc` brings side B into focus with the stock
 swap (`0x01E40E52(0)`) if A was in focus, sets bit 7 of `b[0x15384]` (and bit 5, if it swapped; only
@@ -3101,7 +3105,7 @@ UV-17L's. The items stay in alphabetical order, so several changed number inside
 | AL-MOD, SAVE (in SYSTEM) | ALARM MODE, BATTERY SAVE |
 | R-CTCSS, R-DCS, T-CTCSS, T-DCS | RX CTCSS, RX DCS, TX CTCSS, TX DCS |
 | TOT | TX TIMEOUT |
-| TTR, TX-A/B/C | TRIPLE WATCH (v142), TX SIDE |
+| TTR, TX-A/B/C | TRIPLE WATCH (v142; MULTI WATCH since v202), TX SIDE |
 
 A folder has no text of its own: its name is the key in `montar.py`'s `GRUPOS`, written to `menu_textos`, so `APRS (SMS)` also
 became the key in `MENU_MARCAS`, in `conferir.py` and in the preview. The vector grew to 536 B in v143 (it was 528), a multiple of
@@ -5186,6 +5190,7 @@ control's PTT).
   - with either one set, the radio's PTT goes to A;
   - with both set, the PF2 pin tells which key is held;
   - in SINGLE dual watch is off and the hook does not run: everything transmits on the side on screen.
+- v201 changed the third and fifth items ([section 63](#63-the-radios-ptt-on-tx-side-v201)).
 
 **QUICK ACCESS on the menu time.** The list is a loop inside the interface, and the signal loop (which turns the light
 off and closes the menu, `0x01E46B14`) stands still.
@@ -5207,7 +5212,8 @@ off and closes the menu, `0x01E46B14`) stands still.
 **Entering the menu without the line.** The action that opens the menu calls `LIMPA(2)` (`0x01E4CBAE`: black from 16
 to 128 and the white line at y 55) and only draws the menu after the OK beep. Right before the menu engine,
 `0x01E3C7AA` draws the battery, clears below the bar again (`LIMPA(5)`) and redraws the screen (`0x01E3C132(1)`).
-`gancho_limpa_volta`, which since v114 skipped the first one only on the way back from MESSAGES, now always skips it.
+`gancho_limpa_volta`, which since v114 skipped the first one only on the way back from MESSAGES, now always skips it. v203
+found the line in `LIMPA(5)` too ([section 65](#65-entering-the-menu-without-the-line-straight-to-the-third-and-no-tx-in-view-v203)).
 
 **`pilha.py`.** The disassembly attaches to each routine the data after it (the `.rodata` strings, with no symbol). One
 of those bytes read as a branch to the start of `laterais_tecla` became a call: `rapido_exibe` showed 784 B, over 740.
@@ -5227,3 +5233,192 @@ PTT.
 
 `BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `c54238c11bbc95c787afc29c095ba03fdd4ed6d19b04611daf6dd88ec867a3ea`. Tested on the PC: the build and the checks
 (the boot patch, `4u`), the stack, the firmware, Tempra Link and both CHIRP driver tests. On the radio, nothing.
+
+## 63. The radio's PTT on TX SIDE (v201)
+
+The owner tested v200 (Dec 4): with PTTB or PTTC on a side key, the radio's PTT always transmitted on A. The rule they
+asked for is TX SIDE's for the radio's PTT, with A in place of every watch that does not exist:
+
+| | SINGLE | DUAL | TRIPLE |
+|---|---|---|---|
+| TX SIDE on OFF | the watch in focus | the watch in focus | the watch in focus |
+| TX SIDE on A | A | A | A |
+| TX SIDE on B | A | B | B |
+| TX SIDE on C | A | A | C (the third with no channel: A) |
+| PTTB held | A | B | B |
+| PTTC held | A | A | C (the third with no channel: A) |
+
+v202 replaced A with the radio's PTT for a watch that does not exist ([section 64](#64-the-fallback-to-the-radios-ptt-and-multi-watch-v202)).
+
+**The cause.** Without the key held, `ptt_lateral` (`remoto.c`) returned 1 with either one on the side keys, and
+`gancho_tx_abc` took the 1 over TX SIDE: it copied the stock PTTB, which sends the radio's PTT to A (`0x01E43ECA`: with
+PF2 on 7, `b[0x15383]` = the PF2 pin). It now returns 0 without the key, and the hook reads TX SIDE.
+
+**The hook.** `gancho_tx_abc` (`bancos.c`) takes the letter of a held PTTB or PTTC, else TX SIDE's; on 0 (or above 3) it
+returns 0, and the PTT start stays on the side in focus. Outside TRIPLE it returns 2 only for B in DUAL, and 1 (A) for
+the rest. In TRIPLE, the third with no channel (`terceira_de` = `0xFFFF`) returns 1, no longer 0.
+
+**TRIPLE WATCH off.** The PTT start (`0x01E43E8A`) only reads TX SIDE with TDR at 1:
+
+```
+0x01E43F86  r0 = 1264              ; b[0x14B70], TDR
+0x01E43F8A  r0 = b[r4+r0] (u)
+0x01E43F8E  if (r0 != 1) goto 46   ; to 0x01E43FC0, past the TX SIDE block
+0x01E43F92  call gancho_tx_abc     ; v50: the TX SIDE read
+```
+
+With TRIPLE WATCH (TDR's item) off in DUAL or TRIPLE, neither TX SIDE nor PTTB and PTTC went to the right watch. The
+`if` becomes nop (`80f81702` → `00000000`, in `montar.py`'s `AJUSTES_REMENDOS`; `conferir.py` checks it at `4u`). The
+hook writes the r0 the `if` tested. The side swap and the third do not depend on dual watch:
+- the stock PTTB already swaps the sides with it off: the code at `0x01E43EE8..0x01E43F82` does not read TDR;
+- `0x01E3FDE4` (which TX start always calls) only restores the shadow if the watch was on the other side
+  (`b[0x15378]` = 1);
+- the way back from the third (`gancho_tx_volta`) reads, through `0x01E3FD9E`, the shadow of the side in focus
+  (`0x15E58` for the channel and `0x15EA4` for the VFO), which the stock code writes along with the current one
+  without reading TDR: the channel loader (`0x01E3A650`) and VFO entry (`0x01E39FB6`, the 36 B from `0x15E80` to
+  `0x15EA4`).
+
+In SINGLE TDR stays at 0, and the hook now runs: A is always in focus (v78), and only a radio that boots in SINGLE with
+B in focus swaps to A during TX.
+
+**The UV-17L.** `lado_tx` (`radio.c`) follows the same table: a held PTTB or PTTC, else TX-A/B/C, and the side in focus
+on OFF. In SINGLE only A counts, and DUAL has no C. Its TX SIDE already did not depend on TDR. In the UV's SINGLE, the
+EXIT key still switches the side in focus (on the BJ, not since v78), and with TX SIDE off it transmits on the side
+shown.
+
+**The tests.** `tests/teste_laterais.py` has 38 cases. The three new ones are TX SIDE with PTTB and PTTC on the side
+keys in DUAL, in SINGLE and in TRIPLE, with the third having no channel. Run against v200's `bancos.c` and `remoto.c`,
+8 fail.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `e132f9030c8ff71ef02fe7ccb670ecafe7023c53daac2bbc2a06cdcdaee3425f`. Tested on the PC: the build and the checks
+(the new patch, `4u`), the stack and the firmware tests. On the radio, nothing.
+
+## 64. The fallback to the radio's PTT and MULTI WATCH (v202)
+
+The owner tested v201 (Dec 4) and asked for two changes: a watch that does not exist falls back to the radio's PTT, no
+longer to A; and TRIPLE WATCH becomes MULTI WATCH, because the item turns the watch on in DUAL and in TRIPLE.
+
+| | SINGLE | DUAL | TRIPLE |
+|---|---|---|---|
+| TX SIDE on OFF | the watch in focus | the watch in focus | the watch in focus |
+| TX SIDE on A | A | A | A |
+| TX SIDE on B | the watch in focus | B | B (the third with no channel: the watch in focus) |
+| TX SIDE on C | the watch in focus | the watch in focus | C (the third with no channel: the watch in focus) |
+| PTTB held | the radio's PTT | B | B (the third with no channel: the radio's PTT) |
+| PTTC held | the radio's PTT | the radio's PTT | C (the third with no channel: the radio's PTT) |
+
+"The radio's PTT" is the TX SIDE row in the same column. In the BJ's SINGLE the watch in focus is always A (v78).
+
+**The hook.** `gancho_tx_abc` goes through a helper, `tx_lado(t, v)`, which returns the side of letter t (1 A, 2 B, 3
+the third) or 0 if the screen does not have that watch: SINGLE has only A, DUAL has no C, and the third with no channel
+(`terceira_de` = `0xFFFF`) does not count. The hook tries the letter of a held PTTB or PTTC, then TX SIDE's, and with 0
+on both it returns 0, the side in focus. The WATCH record (14 B of the data chip) is read on every PTT start, as in v50.
+
+**The name.** `nome_multi_watch` (`bancos.c`, in `montar.py`'s `RENOMES` and `RAPIDA_NOMES`) and the folder order
+(`GRUPOS`): MULTI WATCH, TX SIDE and WATCH, the same as before. In the large type of the open item's title, MULTI WATCH
+fits (checked on the preview's long-title scene). Of the preview scenes, only `42-menu-grupos-watch` shows the name, and
+no picture in `docs/imagens` comes from it. Along with it change the CHIRP driver (the label and the help texts), Tempra
+Link (`gera_menu.py`, `menu-bj8300.txt` and the remote control screen in `tempralink/tela`, which draws `GRUPOS`' names)
+and the wiki.
+
+**The UV-17L.** `lado_tx` (`radio.c`) follows the same table: the PTTB or PTTC letter if the screen has it, else the
+TX-A/B/C one if the screen has it, else the side in focus. The item becomes MULTI WATCH (`ui_tela.c`), and the Tempra
+Link menu, the CHIRP driver, the READMEs and preview screen 46 change.
+
+**The tests.** `tests/teste_laterais.py` still has 38 cases, now with a watch that does not exist falling back to the
+radio's PTT in DUAL, SINGLE and TRIPLE (the third with no channel).
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `c8e65caf8233194d9298958c90dceafdebe76ef9576206c305612e2bed4f44f9`. Tested on the PC: the build and the
+checks, the stack, and the firmware, Tempra Link (with the layout) and CHIRP driver tests. On the radio, nothing.
+
+## 65. Entering the menu without the line, straight to the third, and NO TX in view (v203)
+
+The owner tested v202 (Dec 4) and found three things.
+
+**Entering the menu.** From OK, on the watch screen, the black screen with the line still showed before the menu. v200
+removed the `LIMPA(2)` at `0x01E4CBAE`, but section 62 misread the `LIMPA(5)` in `0x01E3C7AA`, which the entry calls
+right before the menu engine: case 5 of the `tbb` at `0x01E3ACBA` (`0x01E3ACFC`) paints black from 16 to 55 and from 56
+to 128, and the white line at y 55, as case 2 does. In menu mode, the redraw that comes after (`0x01E3C132(1)`,
+`b_tela`) draws nothing, and the line stayed until the menu engine drew.
+- The callers of `0x01E3C7AA` are the four menu entries: `0x01E4CC04` (the OK one), `0x01E49070`, `0x01E4B408` (the
+  quick menus) and `0x01E4C3D4`. All of them set the screen mode to 1 and go on to the menu engine, and each starts
+  with a `LIMPA(2)` (`0x01E4CBAE`, `0x01E49004`, `0x01E4B3BE` and `0x01E4C392`).
+- The `LIMPA(5)` (`0x01E3C7B4`) and the three remaining `LIMPA(2)` go through `gancho_limpa_volta`, which does nothing.
+- The menu is drawn whole by screen B (`telas_modo` only looks at the mode): in the folder window, the title paints
+  from below the bar to the end; in the open item, the summary, the title and the three lines cover 16 to 128.
+- QUICK ACCESS did not flash because it does not go through `0x01E3C7AA`.
+
+**Going to the third.** With A in focus and TX on C (TX SIDE on C or PTTC), `gancho_tx_abc` brings side B into focus
+with the stock swap (`0x01E40E52`, which redraws at the end through `0x01E3C290`), and `gancho_tx_desarma` draws C
+after: the screen went from A to B and from B to C. The swap now runs with bit 4 of the flag (`TX_CALA` in
+`b[0x15384]`; the stock swap neither reads nor writes that byte), and `b_tela` does not draw with it. The screen goes
+from A straight to C. The way back was already a single step: C leaves side B with no redraw, and the swap to A
+redraws.
+
+**NO TX in view.** On a refused TX (a channel with no TX, such as an airband one), TX start (`0x01E4118C..0x01E411CC`)
+turns the warning on (`0x01E40DC0(1)`), undid the swap at once (`0x01E411AE`), cleared the flag (`0x01E411B2`) and sets
+the TX state (`b[0x1533C]`) to 2.
+- With 2, the signal loop only calls the warning with 0 (`0x01E4676E`), which silences it and clears the state when PTT
+  is released (`0x01E40E2A`; PTT read through `ptt_c` at `0x01E40DEA`: the radio's, the remote's and the side keys').
+- The PTT start does not run with 2 (`0x01E43EB8`), and the interface ignores keys (`0x01E4B8DC`).
+- The swap back and the clearing now become nops (8 B, in `AJUSTES_REMENDOS`), and the call at `0x01E4676E` goes
+  through `gancho_tx_recusada`: after the warning, with the state at 0 and the flag set, it undoes the swap through
+  `gancho_tx_volta`, as at the end of TX, and clears the flag.
+- The TX side (and the third's label, which reads the flag) stays in view with the warning until PTT is released.
+- The loop's other exit on a released PTT (`0x01E46E76`) is the one for a cut-off TX, which already went through the
+  end of TX.
+
+**The UV-17L.** The UV does not switch the side in focus to transmit: the TX side's meter turns red, and a refusal
+shows NO TX on the bar until PTT is released. Its menu entry is our own drawing, with no stock clear. None of the three
+items applies there.
+
+**The tests.** `tests/teste_laterais.py` has 40 cases. The two new ones check `TX_CALA` during the swap and
+`gancho_tx_recusada`: the side stays while PTT is held and goes back once when it is released.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `25dc8ec1b303d037fcde815845f1a4a79111bdc2a520111e1d47a96eca6192a2`. Tested on the PC: the build and the
+checks (the five new sites at `4r` and the patch at `4u`), the stack (the signal loop stays at 620 B), and the
+firmware, Tempra Link (rebuilt, because `tela.c` changed) and CHIRP driver tests. On the radio, nothing.
+
+## 66. RX WAKE (v204)
+
+The owner asked for an item in the WATCH folder: on ON, a screen that is off turns on with RX, as stock; on OFF, it
+stays off (the green LED shows the RX) until a key, PTT included, turns it on. With the screen on, it stays on during RX
+and then goes off after BACKLIGHT TIME, in both cases. The light's time does not change.
+
+**Where RX turns the light on.** The light by ABR (`0x01E3951C`) reloads `h[0x15380]` and calls `0x01E394D6(1)`.
+- Of its callers, the only RX one is the RX opening in the signal loop, `0x01E47E02`, right before the reception state
+  (`b[0x15367]`) goes to 4.
+- The others are the key (`0x01E46538`), the PTT start (`0x01E43FC0`), boot, the ABR set, two warning boxes
+  (`0x01E41654`, `0x01E4334E`) and the spectrum (`0x01E4A7FE`, `0x01E4AF9E`).
+- The end of RX does not turn it on. The loop only turns the light off outside state 4 (`0x01E4655A`), and that is what
+  keeps it on during RX.
+- In our code, only SCAN LAMP (`busca_parou`) turns the screen on because of a signal. It is a setting of its own and
+  stays as it is.
+
+**The hook.** The call at `0x01E47E02` goes through `gancho_rx_luz` (`ajustes.c`), which turns the light on by ABR as
+before, unless RX WAKE is OFF and the light is off (`b[0x15386]` at 0). With the screen on, the time reloads as before.
+
+**The setting.** Bit 3 of byte 9 of the new-settings record (`0xDC000`, the scan flags: bit 1 is SCAN LAMP and 2 STOP
+BEEP) holds the OFF, and a zeroed record, or one with no magic, reads ON, as stock. The item goes in the WATCH folder
+(`GRUPOS`: MULTI WATCH, RX WAKE, TX SIDE and WATCH), with the TDR template, the OFF/ON list and the get and set in
+`ajustes.c` (`rx_luz_le`, `rx_luz_grava`). TX SIDE becomes the folder's item 3, and the picture `tela-menu-txabc.png`
+was redone.
+
+**CHIRP and Tempra Link.** The driver shows RX WAKE under VFO A/B/C Channel, right after MULTI WATCH (`_flag_setting`
+got the bit that means OFF), and `menu-bj8300.txt` carries it (`DC009/08`: 08 OFF, 00 ON).
+
+**The UV-17L.**
+- The `RX_LUZ` option goes at the end of the list, with ON as stock: the settings saved before it have 0xFF there and
+  fall back to the default. The item goes in the WATCH folder.
+- The main loop turned the light on at every radio change with the squelch open. It now does so only with RX WAKE on
+  ON or the light already on.
+- A refused PTT now turns the screen on, as on the BJ: before, only one that transmitted did.
+- The Tempra Link menu, the CHIRP table (byte 56 of the settings) and preview screen 46 were redone.
+
+**The tests.** `teste_clonagem.py` checks the bit over the cable: ON with the earlier record, and OFF writes bit 3
+without touching SCAN LAMP and reads back. `teste_chirp_real.py` checks the order in the folder, and both Tempra Links'
+tests the item and the count.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `09ffc0f069b5c809abdec76dbff64672d6a2f103b18c3d5b6672ac7bc3c25b00`. Tested on the PC: the build and the
+checks (the new site at `4r`), the stack, and the firmware, both Tempra Links' and both drivers' tests. On the radio,
+nothing.
