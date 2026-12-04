@@ -5,6 +5,43 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v198 — Dec 4 — QUICK ACCESS, SSTV in TOOLS and the folder icons (V4.6T, in testing)
+
+- **KEYS > QUICK ACCESS:** up to 5 menu folders or TOOLS screens, in the chosen order. Holding `0` (it was the voltage)
+  and the side keys set to QUICK ACCESS open the list, and EXIT in a folder it opened goes back to the list.
+- **SSTV** is a TOOLS item, and the SSTV folder goes: the folders are the UV-17L's 19.
+- **Each folder has an icon**, in its title and in the QUICK ACCESS lists.
+- **The UV-17L**, CHIRP and both Tempra Links get the same.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `5034ae7a484d1399154eeb29414a0222407143f0ccab4ecadd3fd8034ec16774`. Tested on the PC (the build, the checks, the stack, the firmware, Tempra Link and CHIRP tests,
+and the preview); not on the radio.
+[Section 60](reverse-engineering.md#60-quick-access-sstv-in-tools-and-the-folder-icons-v198).
+
+## v197 — Dec 3 — the SQL levels by the SIGNAL INFO numbers, and SET SQL (V4.6T, in testing)
+
+- **SNR LEVEL and VOICE LEVEL** have 10 positions, with the number the SIGNAL INFO screen shows: 25% to 70% of SNR,
+  and 25 to 70 dB of AUDIO for VOICE. What was already stored becomes the position of the same number.
+- **The SIGNAL INFO `#` key (SET SQL)** sets THRESHOLD, SNR LEVEL and VOICE LEVEL one step below the signal on the
+  screen (with HOLD, the frozen one), and shows what it stored for 2 s.
+- **The SIGNAL INFO S** is the main screen's: the same noise read S2 there and S7 here. AUDIO gets dB.
+- **The UV-17L**, CHIRP and both Tempra Links get the same.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,186,720 B, sha256 `887e045883b3936a122f6b20ebd5a8511ed8158cf597a5be21f612107192790e`. Tested on the PC (the build, the
+screen's disassembly, the firmware, Tempra Link and CHIRP tests, and the preview); not on the radio.
+[Section 59](reverse-engineering.md#59-the-sql-levels-by-the-signal-info-numbers-set-sql-and-the-main-screens-s-v197).
+
+## v196 — Dec 3 — the OFFSET that kept adding up without TRACK (V4.6T, in testing)
+
+- **The SIGNAL INFO OFFSET:** the owner left the screen on a repeater, without TRACK, and OFFSET climbed without
+  stopping (+8954 Hz in the photo); with TRACK on, it came down and settled. The chip's AFC only goes back to zero
+  when the receiver tunes again, and only TRACK tuned. Now the screen tunes on entry, every 5 s without a signal (with
+  the squelch closed, without a click) and as soon as the AFC goes past 12.5 kHz, beyond its reach.
+- **The UV-17L** gets the same.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,186,720 B, sha256 `9794245880e33b079030fb2319ad1d26f6c42f387789850cf6d69aec914f0a98`. Tested on the PC (the build, the
+firmware tests and the screen's disassembly); on the radio, not.
+[Section 54](reverse-engineering.md#54-the-meters-the-sql-folder-and-the-scan-times-v190).
+
 ## Tempra Link — Dec 3 — what the UV-17L's one had
 
 - **Undo** also brings back the ROGER CUSTOM notes on screen, as in the UV's Tempra Link (before, the tab did not
@@ -465,8 +502,8 @@ radio, nothing yet.
 
 The owner tested v182: one bank, several, all and none worked, but with only the banks that have channels on the label
 stayed `BK+`, and banks with no channels turned on. The count of banks with channels read each bank's map straight from
-flash, and a bank that was never written is an erased sector (`0xFF`), read as a map with every channel: the banks he
-never used counted as full. Now a bank whose record does not start with the `B` of the `BCO1` mark has no channel: the
+flash, and a bank that was never written is an erased sector (`0xFF`), read as a map with every channel: the banks the
+owner never used counted as full. Now a bank whose record does not start with the `B` of the `BCO1` mark has no channel: the
 label shows `ALL` with the real banks on, and ACTIVE refuses the never-written bank (`BANK EMPTY`), as it already
 refused a written one with no channels.
 
@@ -479,8 +516,8 @@ firmware tests. On the radio, nothing yet.
 
 ## v182 — Nov 29 — the bank label always, and blue (V4.4T, in test)
 
-The owner tested v181 on the radio: each watch's banks worked, but with his 6 banks on in all three the label did not
-show (the watches had the same banks), and it showed on all of them as soon as one changed. He asked for the label
+The owner tested v181 on the radio: each watch's banks worked, but with their 6 banks on in all three the label did not
+show (the watches had the same banks), and it showed on all of them as soon as one changed. They asked for the label
 always, with `ALL` also when every bank that has channels is on, and in a colour of its own.
 
 - **The label always**, right after the power, on a blue background (`#1d4f91`), outside the power colours: `BK03` with
@@ -717,7 +754,7 @@ have it.
 
 ## V4.3T — Nov 27 — the cable speed in the menu, the remote's screen over Bluetooth and the BJ8300-TEMPRA name
 
-v180 becomes **V4.3T**, at the owner's request, after he flashed it and saw the remote control's screen over the PC's
+v180 becomes **V4.3T**, at the owner's request, after they flashed it and saw the remote control's screen over the PC's
 Bluetooth. The release gets **SYSTEM > CABLE SPEED** (v178), the **BJ8300-TEMPRA** name over Bluetooth (v179) and the
 BLE output queue that carries the remote's screen (v180), with Tempra Link 1.1. The firmware is v180, which already had
 the version name: `firmware/releases/BJ8300_BANK_v4.3T.anc`, sha256 `eaba1c6a3d4a17ec3250b30ac45ca513d0870c0b899ea3a4afe3cea4780593ab`.
@@ -1606,7 +1643,7 @@ APRS up close; the network test, side by side with the UV, was under way at this
 - **The AGC locked in FILTER.** The pop every 60.50 ms heard with a strong signal, on any screen, was the BK4819's
   automatic AGC switching steps, not v124's re-arm (v126, below). With FILTER on, the AGC stays fixed on the top
   step, the same one it sits on with the network's weak signals; off and on exit, the factory one comes back. At
-  the owner's request, after he tested v126's states.
+  the owner's request, after they tested v126's states.
 - **The APRS RX loop, audited.** An independent audit of the loop, in a simulation faithful to the radio, found a
   serious defect in v124 to v127: reading the modem's flag every 20 ms, the almost-full alert born during the 4
   FIFO reads went stale, and the next check read the FIFO empty and fed garbage to the decoder. The packet

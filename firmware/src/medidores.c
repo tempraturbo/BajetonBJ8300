@@ -17,6 +17,17 @@
  * 5 s, o TRACK volta a frequencia da entrada e espera o proximo, de qualquer lado. Desde a v195 ele so sintoniza quando
  * a correcao muda, e da um passo de 5 kHz pelo vizinho quando o AFC nao enxerga o sinal (rastreio_passo).
  *
+ * O AFC so volta a zero quando o receptor sintoniza de novo (o 0x30 desligado e religado). Sem isso ele vai somando: o
+ * dono deixou a tela numa repetidora, sem o TRACK, e o OFFSET subiu sem parar (+8954 Hz na foto), e com o TRACK ligado,
+ * que sintoniza, baixou e assentou. Desde a v196 a tela sintoniza na entrada, a cada 5 s sem sinal (com o squelch
+ * fechado o alto-falante esta mudo e nao estala) e na hora em que o AFC passa do que alcanca (AFC_TETO).
+ *
+ * Desde a v197 o S e o da tela principal e do THRESHOLD (o RSSI acima do primeiro degrau de fabrica da faixa, que fica no
+ * chiado): a escala da IARU (S9 = -93 dBm) punha o chiado em S7 ou S8 aqui e em S2 la, porque este RSSI le o chiado em
+ * -115 a -100 dBm (a foto do dono: -101 dBm, S7 aqui). E o # e o SET SQL (sql_pela_tela): o THRESHOLD, o SNR LEVEL e o
+ * VOICE LEVEL um degrau abaixo do que a tela mostra (com o HOLD, o que ficou congelado); por 2 s a barra mostra o que
+ * gravou.
+ *
  * As leituras sao espacadas de proposito: o barramento do chip ocupado sem parar vazava para o audio demodulado (o
  * apito da v122, secao 24), e 25 ms por rodada (~5 ms de barramento) e o ritmo que o APRS RX usa desde entao.
  *
@@ -43,18 +54,26 @@ FIRMWARE(TEMPO_MENU, 0x01E484F8);      void TEMPO_MENU(void);
 FIRMWARE(AUDIO_DO_CHIP, 0x01E39E22);   void AUDIO_DO_CHIP(unsigned);
 FIRMWARE(PEDE_AMPLI, 0x01E39E2C);      void PEDE_AMPLI(unsigned);
 FIRMWARE(AMPLI, 0x01E39CFC);           void AMPLI(unsigned);
+FIRMWARE(COPIA_MEM, 0x021127A8);       void COPIA_MEM(void *, const void *, unsigned);   /* o memcpy da ROM (bancos.c) */
 unsigned remoto_tecla(void);           /* remoto.c: a varredura, ou a tecla do controle remoto */
 void tela_sinal(const struct medidas *m, unsigned congelado);   /* telas.c */
+void sql_niveis(unsigned snr, unsigned voz);                     /* ajustes.c: o SNR LEVEL e o VOICE LEVEL (1 a 10) */
 #define TIQUE_MS     RAM(u32, 0x00014810)
 #define SAVE         RAM(u8, 0x00014B6D)
 #define SQL_NIVEL    RAM(u8, 0x00014B6C)
+#define LIMIAR       RAM(u8, 0x00014BCE)   /* o THRESHOLD: 0xD0 + o S - 1 (bancos.c, limiar_grava) */
 #define ESTADO_RX    RAM(u8, 0x00015367)   /* 0 e 1 sintoniza, 2 espera, 3 vigia, 4 recebendo (mensagem.c) */
+/* O primeiro degrau de fabrica da faixa sintonizada, no 0x67: o S1 do medidor (bancos.c, segmentos_rssi) */
+#define FAIXA_MEDIDOR RAM(u8, 0x00015E42)
+#define S1_DA_FAIXA() (((const volatile u8 *)0x01E5EB8C)[(FAIXA_MEDIDOR < 5 ? FAIXA_MEDIDOR : 0) * 4 + 3])
 #define TECLA_OK     2
 #define TECLA_EXIT   5
 #define TECLA_ESTRELA 9
+#define TECLA_CERQUILHA 17
 #define TRACK_MAX    1500           /* +-15 kHz, em 10 Hz */
 #define SNR_SINAL    97             /* v191: o 0x61 que conta como sinal no TRACK, 50% (24 = 0%, 170 = 100%) */
-#define TRACK_VOLTA  5000           /* v191: ms sem sinal ate o TRACK voltar a frequencia da entrada */
+#define TRACK_VOLTA  5000           /* v191: ms sem sinal ate o TRACK voltar a frequencia da entrada (v196: e o AFC a zero) */
+#define AFC_TETO     12500          /* v196: Hz; alem disso o AFC nao alcanca (secao 53): ele se perdeu */
 
 /* As somas de uma janela de 250 ms. */
 struct janela {
@@ -124,6 +143,7 @@ static void fecha(struct janela *j, struct medidas *m, unsigned afc, unsigned ab
     s32 n = j->n, s = j->snr / n;
 
     m->dbm = (s16)((j->dbm / n - 320) / 2);
+    m->sobre_s1 = (s16)(j->dbm / n - S1_DA_FAIXA());   /* v197: o S da tela principal */
     m->snr = (s16)(s <= 24 ? 0 : s >= 170 ? 100 : (s - 24) * 100 / 146);
     m->desvio = afc && (aberto || s >= SNR_SINAL) ? (s16)(j->desvio / n * 615 / 100) : MEDIDA_NADA;
     m->tom = j->ntom * 2 > j->n ? (s16)(j->tom / j->ntom) : MEDIDA_NADA;
@@ -174,14 +194,33 @@ static s32 rastreio_passo(const struct medidas *m)
     return m->desvio / 20;
 }
 
+/* O SET SQL (a tecla #, v197): o THRESHOLD, o SNR LEVEL e o VOICE LEVEL um degrau abaixo do que a tela mostra, para o
+ * sinal medido passar com folga (a tela mostra a media de 250 ms, e o squelch le cada momento): o S de 6 dB abaixo, e
+ * a SNR e o AUDIO 5 abaixo, no numero da lista logo abaixo (AUDIO 51 da 45). O THRESHOLD vai para a RAM dos ajustes,
+ * que o menu grava ao fechar, como o set dele (limiar_grava); os dois niveis, para o registro (ajustes.c). */
+static unsigned nivel_abaixo(int v)
+{
+    v = (v - 5) / 5 - 4;                      /* 25 a 70 nas posicoes 1 a 10 */
+    return v < 1 ? 1 : v > 10 ? 10 : (unsigned)v;
+}
+
+static void sql_pela_tela(struct medidas *v)
+{
+    v->sql_s = (u8)S_DE(v->sobre_s1 - 12);
+    v->sql_snr = (u8)nivel_abaixo(v->snr);
+    v->sql_voz = (u8)nivel_abaixo(v->audio);
+    LIMIAR = (u8)(0xD0 + v->sql_s - 1);
+    sql_niveis(v->sql_snr, v->sql_voz);
+}
+
 /* O set do item SIGNAL INFO: a tela, ate o EXIT. */
 void sinal_grava(void)
 {
-    struct medidas m;
+    struct medidas m, vista;                  /* vista: o que a tela mostra (o HOLD a congela, o SET SQL a le) */
     struct janela j;
     unsigned k, antes = 255, congelado = 0, aberto = 2, v, era_save = SAVE;
     unsigned afc = !(REG_R(0x73) >> 4 & 1);   /* o bit 4 desliga o AFC interno; a fabrica o deixa ligado */
-    u32 t_le = TIQUE_MS, t_tela = TIQUE_MS, t_track = TIQUE_MS, t_sinal = TIQUE_MS;
+    u32 t_le = TIQUE_MS, t_tela = TIQUE_MS, t_track = TIQUE_MS, t_sinal = TIQUE_MS, t_set = 0;
     u32 base = REG_R(0x38) | REG_R(0x39) << 16;
     s32 corr = 0, novo;                       /* o quanto o TRACK andou, em 10 Hz */
     unsigned track = 0;
@@ -189,13 +228,16 @@ void sinal_grava(void)
     SAVE = 0;
     ACORDA();
     DESARMA_DW();
+    sintoniza(base);                          /* v196: o AFC a zero, como estiver o da escuta */
     espera_soltar();                          /* o OK que abriu */
     zera(&j);
     m.dbm = m.desvio = m.tom = MEDIDA_NADA;   /* a primeira tela, antes da primeira janela */
-    m.snr = m.audio = m.abaixo = m.acima = m.ruido = m.glitch = 0;
+    m.snr = m.audio = m.abaixo = m.acima = m.ruido = m.glitch = m.sobre_s1 = 0;
     m.aberto = m.rastreio = 0;
     m.afc_ligado = (u8)afc;
-    tela_sinal(&m, 0);
+    COPIA_MEM(&vista, &m, MEDIDAS_TAM);
+    vista.sql_s = 0;
+    tela_sinal(&vista, 0);
     for (;;) {
         WDT();
         k = tecla();
@@ -203,7 +245,14 @@ void sinal_grava(void)
             break;
         if (k != antes && k == TECLA_OK) {
             congelado ^= 1;
-            tela_sinal(&m, congelado);
+            if (!congelado)
+                COPIA_MEM(&vista, &m, MEDIDAS_TAM);
+            tela_sinal(&vista, congelado);
+        }
+        if (k != antes && k == TECLA_CERQUILHA && vista.dbm != MEDIDA_NADA) {
+            sql_pela_tela(&vista);
+            t_set = TIQUE_MS;
+            tela_sinal(&vista, congelado);
         }
         if (k != antes && k == TECLA_ESTRELA && afc) {
             track ^= 1;
@@ -225,12 +274,17 @@ void sinal_grava(void)
             t_tela = TIQUE_MS;
             fecha(&j, &m, afc, aberto);
             m.rastreio = (u8)track;
-            if (track && m.desvio == MEDIDA_NADA && corr && TIQUE_MS - t_sinal >= TRACK_VOLTA) {
-                corr = 0;                       /* sem sinal: de volta a frequencia da entrada */
+            if (m.desvio != MEDIDA_NADA && (m.desvio > AFC_TETO || m.desvio < -AFC_TETO)) {
+                m.desvio = MEDIDA_NADA;         /* v196: o AFC se perdeu: recomeca de zero, onde o TRACK esta */
+                sintoniza(base + (u32)corr);
+            } else if (afc && m.desvio == MEDIDA_NADA && TIQUE_MS - t_sinal >= TRACK_VOLTA) {
+                t_sinal = TIQUE_MS;             /* sem sinal, a cada 5 s: a frequencia da entrada e o AFC a zero */
+                corr = 0;
                 sintoniza(base);
             }
-            if (track && m.desvio != MEDIDA_NADA) {
+            if (m.desvio != MEDIDA_NADA)
                 t_sinal = TIQUE_MS;
+            if (track && m.desvio != MEDIDA_NADA) {
                 if (TIQUE_MS - t_track >= 2000) {   /* meio passo a cada 2 s */
                     t_track = TIQUE_MS;
                     novo = corr + rastreio_passo(&m);
@@ -242,8 +296,15 @@ void sinal_grava(void)
                 }
                 m.desvio = (s16)(m.desvio + corr * 10);   /* o total: o que andou + o que o AFC corrige */
             }
-            if (!congelado)
-                tela_sinal(&m, 0);
+            if (vista.sql_s && TIQUE_MS - t_set >= 2000) {   /* o aviso do SET SQL fica 2 s */
+                vista.sql_s = 0;
+                if (congelado)
+                    tela_sinal(&vista, 1);
+            }
+            if (!congelado) {
+                COPIA_MEM(&vista, &m, MEDIDAS_TAM);
+                tela_sinal(&vista, 0);
+            }
         }
         ESPERA_2MS(1);
     }
@@ -304,7 +365,6 @@ FIRMWARE(LIBERA, 0x01E1B43C);          void LIBERA(void *);
 FIRMWARE(MODO_AM, 0x01E440C4);         void MODO_AM(unsigned);
 unsigned cascata_le(void);                       /* ajustes.c: o passo (0 a 5) e, no bit 3, o AM */
 void cascata_guarda(unsigned passo, unsigned am);
-#define TECLA_CERQUILHA 17
 #define CASCATA_PONTOS 80u
 #define CASCATA_LINHAS 58u                       /* as que cabem na tela (telas.c, CASC_LINHAS) */
 #define CASCATA_DIGITOS 6u

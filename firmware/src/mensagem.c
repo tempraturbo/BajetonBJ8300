@@ -18,6 +18,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 typedef int s32;
+#include "rapido.h"                   /* v198: o QUICK ACCESS (rapido.c) */
 
 #if defined(TESTE_PC)
 #include "teste_mensagem.h"           /* REG_W, TOM e companhia, imitados */
@@ -1489,7 +1490,9 @@ NOS_MORTOS(28) static unsigned volta_fim(void)
  * bit 7 e, nos bits 6:4, o BRIGHTNESS de antes. Ela e um estado, e nao um laco: o laco do sinal segue, e o PTT transmite. */
 #define PF3_LONGO     RAM(u8, 0x00014BDA)
 #define LANTERNA_PF   8u
+#define RAPIDO_PF     1u                    /* v198: o QUICK ACCESS (rapido.c), pelo evento 33 do 0 segurado */
 static void lanterna(unsigned liga);
+FIRMWARE(POSTA_EVENTO, 0x01E43E84);   void POSTA_EVENTO(u8 *);
 
 /* Devolve 1 se a tecla foi dela: a fabrica nao ve nada. */
 __attribute__((noinline)) NO_FIM static unsigned lanterna_tecla(unsigned k)
@@ -1502,12 +1505,59 @@ __attribute__((noinline)) NO_FIM static unsigned lanterna_tecla(unsigned k)
         }
         return 1;
     }
-    if (k != TECLA_PF3 || CONTA_TECLA < 98 || PF3_LONGO != LANTERNA_PF || MODO_TELA)
+    if (k != TECLA_PF3 || CONTA_TECLA < 98 || (PF3_LONGO != LANTERNA_PF && PF3_LONGO != RAPIDO_PF) || MODO_TELA)
         return 0;
-    lanterna(1);
+    if (PF3_LONGO == RAPIDO_PF) {          /* v198: o evento do 0 segurado, que abre a lista do QUICK ACCESS */
+        u8 ev[2] = {0, 33};
+        POSTA_EVENTO(ev);
+    } else
+        lanterna(1);
     RAM(u8, 0x00007030) = 255;             /* a fabrica nao ve a tecla soltar, nem o toque curto */
     TECLA_PRESA = 5;
     return 1;
+}
+
+/* O QUICK ACCESS (v198, rapido.c): a pasta ou a tela da TOOLS que a lista escolheu, pelos OK injetados como os da volta
+ * da tela MESSAGES. Na tela principal o OK abre o menu; nos grupos o cursor vai a pasta do destino e o OK a abre; na
+ * TOOLS o cursor vai a tela e o OK a abre. Acaba com a pasta aberta, ou logo depois de apertar o OK da tela: o set dela
+ * roda na interface quando o OK solta, e o SPECTRUM comeca a injecao dele no mesmo INJETA. Uma tecla, o PTT ou 7
+ * ciclos sem chegar desistem. */
+#define RAPIDO_ESTADO  RAM(u8, 0x0000D4BF)   /* ajustes.c: o ultimo byte da copia na RAM */
+#define R_DESTINO      31u                   /* o destino (rapido.h): 1..19 a pasta, 20..23 a tela da TOOLS */
+#define R_OK_FEITO     32u                   /* o OK da tela ja foi apertado */
+#define R_INJETA       64u
+#define R_DA_LISTA     128u                  /* a pasta veio da lista: o EXIT dela volta (tela.c, b_menu_sai) */
+
+NO_FIM static unsigned rapido_fim(unsigned k)
+{
+    BEEP_PROMPT = INJETA >> 7;
+    INJETA = 0;
+    RAPIDO_ESTADO &= R_DA_LISTA;
+    return k;
+}
+
+__attribute__((noinline)) NO_FIM static unsigned rapido_injeta(unsigned k)
+{
+    unsigned e = RAPIDO_ESTADO, j = INJETA & 0x7F, v = e & R_DESTINO;
+
+    if (k != 255 || !PTT_SOLTO() || j >= 7 * 16 || ((e & R_OK_FEITO) && (j & 15) >= 5))
+        return rapido_fim(k);
+    if (ESTADO_MSG || TX_ESTADO || MODO_TELA > 1 || BIPE || ESTADO_RX < 2)
+        return k;                          /* o envio, um bipe ou a sintonia em curso, como na volta */
+    if (!(j & 15) && MODO_TELA) {
+        if (MENU_TABELA == MENU_BASE)
+            MENU_NUMERO = (u8)(v <= RAPIDO_PASTAS ? v - 1 : GRUPO_TOOLS);
+        else if (v <= RAPIDO_PASTAS)
+            return rapido_fim(k);          /* a pasta abriu */
+        else {
+            MENU_NUMERO = (u8)(v - 1 - RAPIDO_PASTAS);
+            VALOR = MENU_NUMERO;
+            MENU_TIPO = 0;
+            RAPIDO_ESTADO = (u8)(e | R_OK_FEITO);
+        }
+    }
+    INJETA = (u8)(INJETA + 1);
+    return (j & 15) < 5 && (j & 0x70) ? TECLA_OK : 255;   /* o primeiro ciclo, parado */
 }
 
 unsigned gancho_teclas(void)
@@ -1527,6 +1577,8 @@ unsigned gancho_teclas(void)
     }
     if (t & 32)                            /* v194: o TOOLS > SPECTRUM (medidores.c, o ESPECTRO_PEDIDO) */
         return espectro_injeta(k);
+    if (RAPIDO_ESTADO & R_INJETA)          /* v198: a pasta ou a tela que o QUICK ACCESS escolheu */
+        return rapido_injeta(k);
     if (lanterna_tecla(k))
         return 255;
     if ((t & CAIXA) && !editor) {          /* a caixa fechou pelo EXIT (o OK ja pos a volta): sintoniza de */
@@ -1742,17 +1794,18 @@ static void lanterna(unsigned liga) { (void)liga; }
 #endif
 
 const char titulo_pf3_longo[] = "PF3 LONG";
-const char *const pf3_longo_opcoes[2] = {"MONITOR", "FLASHLIGHT"};
+const char *const pf3_longo_opcoes[3] = {"MONITOR", "FLASHLIGHT", "QUICK ACCESS"};
 
 u16 pf3_longo_le(void)
 {
-    return PF3_LONGO >> 3;
+    return PF3_LONGO == RAPIDO_PF ? 2 : PF3_LONGO >> 3;
 }
 
 void pf3_longo_grava(void)
 {
-    PF3_LONGO = VALOR * LANTERNA_PF;
+    PF3_LONGO = VALOR == 2 ? RAPIDO_PF : VALOR * LANTERNA_PF;
 }
+
 
 /* No lugar do roger, no fim da TX que o gancho_ida_ptt ligou, e o fim de fabrica com o roger zerado - que
  * nao grava nada. O Morse usa o gerador de tom: o mesmo preparo e o mesmo desligar do roger BEEP

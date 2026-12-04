@@ -278,8 +278,7 @@ ENVIA_SITIOS = (
     (0x01E4A93C, 'gancho_dtmf', 'DTMF: os digitos'),
     # v38: a tensao na partida (0x01E55E9C, mensagem de partida em tensao)
     (0x01E55F40, 'gancho_tensao', 'tensao na partida'),
-    # v52: a caixa da tensao com o 0 segurado (acao 33 das teclas, 0x01E4CE96..0x01E4CF2C)
-    (0x01E4CF1C, 'gancho_tensao_tecla', 'tensao com o 0 segurado'),
+    # v52: a caixa da tensao com o 0 segurado (0x01E4CF1C) saiu na v198: a acao 33 abre o QUICK ACCESS (MENU_DESVIOS)
     # v38: a linha do texto do editor de nome ("%15s" em y 110), que o desvio do indicador ja desenhou
     (0x01E48FE0, 'gancho_editor_linha', 'editor de nome: a linha do texto'),
 )
@@ -972,7 +971,7 @@ ITENS_DEPOIS[ROGER_ITEM] = [
          set='aprs_rx_grava', titulo='titulo_aprs_rx', exibe='aprs_rx_opcoes', opcoes_cn='aprs_rx_opcoes'),
     # v76: os formatos decodificados (Mic-E, comprimida, tempo...) ou a info como veio; o 0x903F
     # v152: a PF3 segurada: o MO de fabrica ou a lanterna de tela
-    dict(nome='PF3 LONG', texto='PF3 LONG', molde=TDR_ITEM, flags=0, maximo=2, get='pf3_longo_le', set='pf3_longo_grava',
+    dict(nome='PF3 LONG', texto='PF3 LONG', molde=TDR_ITEM, flags=0, maximo=3, get='pf3_longo_le', set='pf3_longo_grava',
          titulo='titulo_pf3_longo', exibe='pf3_longo_opcoes', opcoes_cn='pf3_longo_opcoes'),
     dict(nome='APRS DECODE', texto='DECODE', molde=TDR_ITEM, flags=0, maximo=2, get='aprs_decode_le', set='aprs_decode_grava',
          titulo='titulo_aprs_decode', exibe='aprs_decode_opcoes', opcoes_cn='aprs_decode_opcoes'),
@@ -1003,14 +1002,13 @@ GRUPOS['MORSE'] = ('MORSE MESSAGES', 'MORSE SPEED', 'MORSE TONE')
 GRUPOS['APRS (SMS)'] = ('APRS CALLSIGN', 'APRS DECODE', 'APRS MESSAGES', 'APRS PATH', 'APRS SSID', 'APRS TO')
 MARCA_DIRETO = 128                         # v151: o OK ja executa, e o "OK TO LISTEN" fica na pasta, como no UV-17L
 MENU_MARCAS.update({('MORSE', 'MORSE MESSAGES'): MARCA_DIRETO, ('APRS (SMS)', 'APRS MESSAGES'): MARCA_DIRETO})
-# v188: o SSTV (src/sstv.c, no TEMPRA): a pasta SSTV com o RECEIVE, que abre a tela e decodifica pelo microfone a imagem
-# que o alto-falante toca; o OK ja executa, como o MESSAGES. Sem ajuste guardado: o get e o acao_le.
+# v188: o SSTV (src/sstv.c, no TEMPRA): o item que abre a tela e decodifica pelo microfone a imagem que o alto-falante
+# toca; o OK ja executa, como o MESSAGES. Sem ajuste guardado: o get e o acao_le. Ate a v197, o RECEIVE da pasta SSTV;
+# desde a v198, o SSTV da TOOLS (a pedido do dono: e uma ferramenta, e a pasta sozinha enchia o menu).
 ITENS_DEPOIS[ROGER_ITEM] += [
-    dict(nome='SSTV RECEIVE', texto='RECEIVE', molde=TDR_ITEM, flags=0, maximo=1, get='acao_le', set='sstv_grava',
+    dict(nome='SSTV', molde=TDR_ITEM, flags=0, maximo=1, get='acao_le', set='sstv_grava',
          titulo='titulo_sstv', exibe='sstv_opcoes', opcoes_cn='sstv_opcoes'),
 ]
-GRUPOS['SSTV'] = ('SSTV RECEIVE',)
-MENU_MARCAS[('SSTV', 'SSTV RECEIVE')] = MARCA_DIRETO
 PRECISA += ('sstv_grava', 'titulo_sstv', 'sstv_opcoes')
 # v190: a pasta TOOLS com a tela SIGNAL (src/medidores.c, no TEMPRA): tudo o que o BK4819 mede do sinal recebido. O OK
 # ja executa, como o MESSAGES e o SSTV; sem ajuste guardado: o get e o acao_le.
@@ -1028,12 +1026,41 @@ ITENS_DEPOIS[ROGER_ITEM] += [
     dict(nome='SPECTRUM', molde=TDR_ITEM, flags=0, maximo=1, get='acao_le', set='espectro_pede',
          titulo='titulo_espectro', exibe='espectro_opcoes', opcoes_cn='espectro_opcoes'),
 ]
-GRUPOS['TOOLS'] = ('SIGNAL INFO', 'SPECTRUM', 'WATERFALL')
+GRUPOS['TOOLS'] = ('SIGNAL INFO', 'SPECTRUM', 'SSTV', 'WATERFALL')
 MENU_MARCAS[('TOOLS', 'SPECTRUM')] = MARCA_DIRETO
+MENU_MARCAS[('TOOLS', 'SSTV')] = MARCA_DIRETO
 PRECISA += ('espectro_pede', 'titulo_espectro', 'espectro_opcoes', 'espectro_injeta')
 MENU_MARCAS[('TOOLS', 'SIGNAL INFO')] = MARCA_DIRETO
 MENU_MARCAS[('TOOLS', 'WATERFALL')] = MARCA_DIRETO
 PRECISA += ('sinal_grava', 'titulo_sinal', 'sinal_opcoes', 'cascata_grava', 'titulo_cascata', 'cascata_opcoes')
+# v198: o QUICK ACCESS (src/rapido.c): na KEYS, o item das 5 vagas, um numero com exibicao propria (as vagas usadas no
+# "L", rapido_exibe) e o OK que ja executa; o set e a tela das vagas.
+ITENS_DEPOIS[ROGER_ITEM] += [
+    dict(nome='QUICK ACCESS', molde=ZONE, flags=FLAGS_NUMERO, maximo=1, get='acao_le', set='rapido_grava',
+         titulo='titulo_rapido', exibe='rapido_exibe'),
+]
+GRUPOS['KEYS'] = tuple(GRUPOS['KEYS']) + ('QUICK ACCESS',)
+MENU_MARCAS[('KEYS', 'QUICK ACCESS')] = MARCA_DIRETO
+# As laterais de fabrica (o PF2, o PF2 LONG e o PF3, b[0x14BD7..0x14BD9]) ganham o QUICK ACCESS, o valor 8 no byte
+# (a partida aceita ate 8: AJUSTES_REMENDOS), com get e set nossos (mensagem.c): o get de fabrica le so os 3 bits de
+# baixo. No PF2 ele vem depois do PTTB (7, a 8a opcao de fabrica); no PF2 LONG e no PF3 e a 8a opcao, valor 8. O PF3
+# LONG (nosso, v152) ganha a 3a opcao, o valor 1.
+PF2_ITEM, PF2_LONGO_ITEM, PF3_ITEM = 25, 26, 27
+ITENS_MUDADOS.setdefault(PF2_ITEM, {}).update(maximo=9, get='pf2_le', set='pf2_grava', exibe='pf2_opcoes',
+                                              opcoes_cn='pf2_opcoes')
+ITENS_MUDADOS.setdefault(PF2_LONGO_ITEM, {}).update(maximo=8, get='pf2_longo_le', set='pf2_longo_grava',
+                                                    exibe='pf_opcoes', opcoes_cn='pf_opcoes')
+ITENS_MUDADOS.setdefault(PF3_ITEM, {}).update(maximo=8, get='pf3_le', set='pf3_grava', exibe='pf_opcoes',
+                                              opcoes_cn='pf_opcoes')
+PRECISA += ('rapido_grava', 'titulo_rapido', 'rapido_exibe', 'b_rapido_zero', 'desvio_rapido_zero', 'rapido_volta',
+            'pf2_le', 'pf2_grava', 'pf2_opcoes', 'pf2_longo_le', 'pf2_longo_grava', 'pf_opcoes', 'pf3_le', 'pf3_grava')
+# O 0 segurado (a acao 33 das teclas, 0x01E4CE96..0x01E4CF2C), que mostrava a tensao por 1 s: depois da limpeza
+# (LIMPA(5), 0x01E4CE98) e do "r0 = 1", o "r9 = 1" (0x01E4CE9E) vira o desvio para a lista do QUICK ACCESS, que segue
+# sempre para o redesenho da tela inteira (0x01E4CF28, que a tensao chamava depois de esperar).
+MENU_DESVIOS += ((0x01E4CE9E, bytes.fromhex('49e00100'), 'desvio_rapido_zero', 'b_rapido_zero', 0x01E4CF28,
+                  'o 0 segurado abre o QUICK ACCESS (era a tensao)'),)
+NA_LIVRE += ('desvio_rapido_zero',)       # o desvio mora no tela.c, como os do menu; o gancho, no TEMPRA
+
 # v190: a pasta SQL (src/ajustes.c, no TEMPRA): o MODE (NORMAL, SNR e VOICE), o NORMAL LEVEL (o SQUELCH de fabrica com o
 # nome novo, nome_squelch), o SNR LEVEL, o VOICE LEVEL, o HANG TIME e o TAIL CUT de fabrica. Os quatro novos guardam no
 # registro de 0xDC000 (ajustes.c), com copia na RAM; os modos entram na vigia (o estado 3) e na recepcao (os estados 4 e
@@ -1041,17 +1068,18 @@ PRECISA += ('sinal_grava', 'titulo_sinal', 'sinal_opcoes', 'cascata_grava', 'tit
 ITENS_DEPOIS[ROGER_ITEM] += [
     dict(nome='MODE', molde=TDR_ITEM, flags=0, maximo=3, get='sql_modo_le', set='sql_modo_grava',
          titulo='titulo_sql_modo', exibe='sql_modo_opcoes', opcoes_cn='sql_modo_opcoes'),
-    dict(nome='SNR LEVEL', molde=TDR_ITEM, flags=0, maximo=9, get='snr_nivel_le', set='snr_nivel_grava',
-         titulo='titulo_snr_nivel', exibe='nivel_opcoes', opcoes_cn='nivel_opcoes'),
-    dict(nome='VOICE LEVEL', molde=TDR_ITEM, flags=0, maximo=9, get='voz_nivel_le', set='voz_nivel_grava',
-         titulo='titulo_voz_nivel', exibe='nivel_opcoes', opcoes_cn='nivel_opcoes'),
+    # v197: 10 posicoes, com o numero da SIGNAL INFO (25 a 70: a SNR em % e o AUDIO em dB)
+    dict(nome='SNR LEVEL', molde=TDR_ITEM, flags=0, maximo=10, get='snr_nivel_le', set='snr_nivel_grava',
+         titulo='titulo_snr_nivel', exibe='snr_opcoes', opcoes_cn='snr_opcoes'),
+    dict(nome='VOICE LEVEL', molde=TDR_ITEM, flags=0, maximo=10, get='voz_nivel_le', set='voz_nivel_grava',
+         titulo='titulo_voz_nivel', exibe='voz_opcoes', opcoes_cn='voz_opcoes'),
     dict(nome='HANG TIME', molde=TDR_ITEM, flags=0, maximo=5, get='espera_le', set='espera_grava',
          titulo='titulo_espera', exibe='espera_opcoes', opcoes_cn='espera_opcoes'),
 ]
 GRUPOS['SQL'] = ('HANG TIME', 'MODE', 'NORMAL LEVEL', 'SNR LEVEL', 'TAIL CUT', 'VOICE LEVEL')
 PRECISA += ('sql_modo_le', 'sql_modo_grava', 'titulo_sql_modo', 'sql_modo_opcoes', 'snr_nivel_le', 'snr_nivel_grava',
-            'titulo_snr_nivel', 'nivel_opcoes', 'voz_nivel_le', 'voz_nivel_grava', 'titulo_voz_nivel', 'espera_le',
-            'espera_grava', 'titulo_espera', 'espera_opcoes', 'sql_abre', 'sql_fecha', 'extra_carrega')
+            'titulo_snr_nivel', 'snr_opcoes', 'voz_opcoes', 'voz_nivel_le', 'voz_nivel_grava', 'titulo_voz_nivel',
+            'espera_le', 'espera_grava', 'titulo_espera', 'espera_opcoes', 'sql_abre', 'sql_fecha', 'extra_carrega')
 SQL_ABERTO_DE_FABRICA, SQL_FECHOU_DE_FABRICA = 0x01E44818, 0x01E4487E
 # v190: a busca (o item 2 do relatorio de 01/12, ajustes.c): o RESUME TIME no lugar do "r0 = 50; h[r4+0] = r0" das
 # quatro retomadas, e o SCAN LAMP e o STOP BEEP no "r0 = 1270" do ponto em que a busca para num sinal (modos 3 e 11).
@@ -1143,6 +1171,17 @@ CHAMADAS_LIVRE += ((0x01E46F52, AVANCA_NOAA_ERA, 'noaa_avanca', 'busca: o canal 
 # modo 3 (0x01E4BD72, eventos 19 a 28) vai do caso que nao faz nada (0x395, 0x01E4C49E) ao da parada (0xA, 0x01E4BD88),
 # o mesmo da entrada seguinte, a do # curto (o conferir.py 4y confere as duas).
 TECLAS_REMENDOS = ((0x01E4BD7C, bytes.fromhex('9503'), bytes.fromhex('0a00'), 'busca: o * curto para, como o # curto'),)
+# v198: o leitor das teclas do laco do sinal (0x01E46478..0x01E464E2) troca a funcao da lateral por um evento pela tabela de
+# 0x01E5FDC5 (secao 57), e o valor acima de 7 vai a um evento fixo: 7 (RADIO) no PF2, 28 (SCAN) no PF2 LONG e 10 (TX
+# POWER) no PF3, cada um um "r1 = n" antes do "if (r0 > 7)". Os tres viram "r1 = 33", o evento do 0 segurado, que a
+# interface leva a acao 33 na tela principal: a lista do QUICK ACCESS. (sitio, antes, depois, o "if" de fabrica que vem
+# logo depois e fica, o que e; o conferir.py, 4z, confere os quatro.)
+LATERAIS_REMENDOS = ((0x01E46480, bytes.fromhex('4127'), bytes.fromhex('4921'), bytes.fromhex('00fc2e0e'),
+                      'PF2 em 8: o QUICK ACCESS (evento 33)'),
+                     (0x01E464B4, bytes.fromhex('412a'), bytes.fromhex('4921'), bytes.fromhex('80fc0f0e'),
+                      'PF3 em 8: o QUICK ACCESS (evento 33)'),
+                     (0x01E464D2, bytes.fromhex('413c'), bytes.fromhex('4921'), bytes.fromhex('00fc050e'),
+                      'PF2 LONG em 8: o QUICK ACCESS (evento 33)'))
 # v195: a leitura do RSSI da medida do espectro (0x01E4ACFC, que a varredura e o ponto parado chamam, de 0x01E4AF6E e
 # 0x01E4AED8) passa pelo espectro_rssi (medidores.c), que le de novo enquanto o valor sobe: com uma portadora forte, a
 # primeira leitura saia bem abaixo da do ponto parado. So r0 vai e volta, como na leitura de fabrica (0x01E407C0).
@@ -1659,6 +1698,7 @@ def main():
     escritas += [(s, len(a), f'ajustes: {d}') for s, a, _, d in AJUSTES_REMENDOS]
     escritas += [(s, len(a), f'laco do sinal: {d}') for s, a, _, d in SINAL_REMENDOS]
     escritas += [(s, len(a), f'teclas: {d}') for s, a, _, d in TECLAS_REMENDOS]
+    escritas += [(s, len(a), f'laterais: {d}') for s, a, _, _, d in LATERAIS_REMENDOS]
     escritas += [(s, len(a), f'barramento: {d}') for s, a, _, d in BARRAMENTO_REMENDOS]
     escritas += [(s, len(a), f'serial: {d}') for s, a, _, d in SERIAL_REMENDOS]
     escritas += [(s, len(a), f'bluetooth: {d}') for s, a, _, d in BLE_REMENDOS]
@@ -1774,6 +1814,7 @@ def main():
     # do editor de nome
     for rotulo, remendos in (('vozes', VOZES_REMENDOS), ('editor de nome', EDITOR_REMENDOS),
                              ('ajustes', AJUSTES_REMENDOS), ('laco do sinal', SINAL_REMENDOS), ('teclas', TECLAS_REMENDOS),
+                             ('laterais', tuple((s, a, d, o) for s, a, d, _, o in LATERAIS_REMENDOS)),
                              ('barramento', BARRAMENTO_REMENDOS), ('serial', SERIAL_REMENDOS),
                              ('bluetooth', BLE_REMENDOS)):
         for sitio, antes, depois, oque in remendos:

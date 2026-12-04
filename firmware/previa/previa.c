@@ -1066,6 +1066,28 @@ int main(int argc, char **argv)
         LINHA(2, 1, "460800");
         telas_b(1, 0);
         grava("60o-menu-cable-speed");
+        /* v198: o QUICK ACCESS na KEYS, com as vagas usadas no "L", o PF2 nele e a TOOLS com o SSTV */
+        menu_no("KEYS", "QUICK ACCESS");
+        LINHA(0, 0, "SQL, AUDIO, SCAN");
+        LINHA(1, 0, "");
+        LINHA(2, 0, "");
+        memoria[0x14C10] = 0;
+        memoria[0x14BF9] = 0;
+        telas_b(1, 0);
+        grava("60p-menu-keys-quick-access");
+        strcpy((char *)&memoria[0x15494], "PF2");
+        menu_no("KEYS", "PF2");
+        LINHA(0, 1, "PTTB");
+        LINHA(1, 2, "QUICK ACCESS");
+        LINHA(2, 0, "");
+        memoria[0x14C10] = 1;
+        memoria[0x14BF9] = 1;
+        telas_b(1, 0);
+        grava("60q-menu-pf2-quick-access");
+        memoria[0x14C10] = 0;
+        menu_em(NOS_GRUPOS, grupo("TOOLS"));
+        telas_b(1, 0);
+        grava("60r-menu-grupos-tools");
         BASE_TELAS();
         memoria[0x1533D] = 1;
         {
@@ -1090,20 +1112,30 @@ int main(int argc, char **argv)
             tela_sstv_ajuda();                            /* a ajuda, na tecla # */
             grava("63d-sstv-ajuda");
             {   /* v190: a tela SIGNAL, recebendo (um transmissor 125 Hz acima, com o tom de 1750) e no chiado */
-                struct medidas m = {-73, 72, 125, 1750, 96, 18, 70, 8, 0, 1, 1, 0};
+                /* o S pela regua da tela principal (v197): o 0x67 acima do S1 da faixa, 89 em UHF */
+                struct medidas m = {-73, 72, 125, 1750, 96, 18, 70, 8, 0, 174 - 89, 1, 1, 0, 0, 0, 0};
 
                 tela_sinal(&m, 0);
                 grava("64-signal");
+                m.sql_s = 7;                              /* v197: o SET SQL (#) acabou de gravar S7, 65% e 70 dB */
+                m.sql_snr = 9;
+                m.sql_voz = 10;
+                tela_sinal(&m, 0);
+                grava("64d-signal-set-sql");
+                m.sql_s = 0;
                 m.rastreio = 1;                           /* o TRACK ligado: o desvio total do transmissor */
                 m.desvio = 2480;
+                m.dbm = -56;
+                m.sobre_s1 = 208 - 89;                    /* S9+11 */
                 tela_sinal(&m, 0);
                 grava("64c-signal-track");
                 m.rastreio = 0;
                 m.desvio = 125;
-                m.dbm = -118;
-                m.snr = 24;
+                m.dbm = -101;                             /* o chiado da foto do dono (03/12): S7 na escala da IARU */
+                m.sobre_s1 = 118 - 89;
+                m.snr = 23;
                 m.desvio = m.tom = MEDIDA_NADA;
-                m.audio = 48;
+                m.audio = 73;
                 m.abaixo = 25;
                 m.acima = 40;
                 m.ruido = 46;
@@ -1368,13 +1400,33 @@ int main(int argc, char **argv)
         tensao_b(81);
         grava("26-tensao-na-partida");
 
-        /* o 0 segurado (acao 33 das teclas, v52): o mesmo cartao, por cima da tela principal */
+        /* v198: o QUICK ACCESS (rapido.c), no lugar da tensao do 0 segurado: a lista, vazia com a ajuda, as vagas e a
+         * escolha da vaga 4, no fim (as telas da TOOLS) e no meio (as pastas que ja estao em outra vaga, com o numero) */
         limpa();
         lado(0, 44105000, 44105000, "PIGAO 3", 102, 1, 0);
         lado(1, 46256250, 46256250, "BF888-10", 10, 0, 2);
-        tela_b();
-        tensao_tecla_b(81);              /* a mesma da barra (183 x 444 / 1000) */
-        grava("26b-tensao-com-o-0");
+        {
+            struct rapido_vista r = {RAPIDO_LISTA, 0, 3, 0, 4, {14, 2, 13, 20, 0}, {14, 2, 13, 20, 0}};
+
+            tela_rapido(&r);
+            grava("26b-quick-access");
+            r.n = 0;
+            tela_rapido(&r);
+            grava("26c-quick-access-vazio");
+            r.modo = RAPIDO_VAGAS;
+            r.cursor = 4;
+            tela_rapido(&r);
+            grava("26d-quick-access-vagas");
+            r.modo = RAPIDO_ESCOLHE;
+            r.cursor = 20;
+            r.inicio = 18;
+            tela_rapido(&r);
+            grava("26e-quick-access-escolha");
+            r.cursor = 14;
+            r.inicio = 12;
+            tela_rapido(&r);
+            grava("26f-quick-access-escolha-usadas");
+        }
     }
 
     /* a fonte inteira: as 64 letras e os icones em 1x, e os digitos em 2x */

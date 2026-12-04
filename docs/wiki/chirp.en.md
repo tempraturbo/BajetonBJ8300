@@ -70,7 +70,11 @@ CHIRP shows the *"Experimental driver"* notice, with the module's instructions: 
   Morse message, speed and tone. Both messages are the last one sent, which the `#` boxes open with. Writing APRS and Morse needs V3.0T, and the EQ, V3.1T.
 - **Settings → SQL and scan** (after V4.5T, not released yet): MODE, SNR LEVEL, VOICE LEVEL and HANG TIME from the SQL
   folder, and RESUME TIME, SCAN LAMP and STOP BEEP from SCAN. NORMAL LEVEL and TAIL CUT stay in Basic, as the stock
-  squelch and STE. An older firmware refuses to keep them, and CHIRP warns.
+  squelch and STE. An older firmware refuses to keep them, and CHIRP warns. Since v197, SNR LEVEL
+  and VOICE LEVEL show the SIGNAL INFO numbers (25% to 70% and 25 to 70 dB).
+- **QUICK ACCESS** (after V4.5T, not released yet): the 5 slots, **Quick access 1** to **5**, right after PF3 LONG,
+  and the **Quick Access** option in PF2, PF2 LONG, PF3 and PF3 LONG. The radio swaps two slots when one gets what the
+  other had; in CHIRP a choice may repeat, and the list then shows it twice.
 - **Settings → Banks:** one block per bank, from **BANK 1** to **BANK 16**:
 
   | Row | What it is |

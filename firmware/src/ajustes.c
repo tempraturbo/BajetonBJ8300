@@ -24,6 +24,10 @@
  * conta a janela nova do 0x6E (ele muda a cada ~20 ms): na v190 cada leitura repetida tirava um ponto, e a fala quase
  * nao abria (no radio do dono, so gritando e so no nivel 1).
  *
+ * Desde a v197 os dois niveis tem 10 posicoes com o numero que a SIGNAL INFO mostra, de 25 a 70 de 5 em 5: o SNR LEVEL
+ * e a SNR em %, e o VOICE LEVEL o piso do AUDIO (o 0x6F, em dB pela Beken). O registro guarda a posicao (1 a 10), e o
+ * que ja estava gravado (1 a 9) vale a posicao de mesmo numero. O SET SQL da SIGNAL INFO (a tecla #) grava os dois.
+ *
  * As leituras do chip no estado 4 vao a cada terceira chamada (30 ms): com o audio aberto, o barramento ocupado sem
  * parar vazava para o alto-falante (o apito da v122, secao 24). */
 typedef unsigned char u8;
@@ -46,6 +50,7 @@ void grava_registro(u32, void *, unsigned);      /* bancos.c: so em setor apagad
 #define VALOR        RAM(u16, 0x00014BFC)  /* o valor do item em edicao (o motor de menus) */
 
 #define SETOR_EXTRA  0x000DC000u
+#include "rapido.h"
 
 /* O registro no chip de dados: 32 B, a marca "XTR1" (bancos.c, marca_de), os ajustes e a soma. Zerado vale o padrao:
  * NORMAL, os niveis no meio (5), o HANG TIME em OFF e o resto desligado. */
@@ -55,7 +60,8 @@ struct extra {
     u8 busca_tempo, busca_flags, tx_aviso, tx_flags;
     u8 lead_in, prior_flags, prior_lo, prior_hi;
     u8 cascata_passo, cascata_am;                     /* v195: a WATERFALL; o passo + 1 (0: o padrao, 12,5 kHz) */
-    u8 reservado[12];
+    u8 rapido[5];                                     /* v198: as vagas do QUICK ACCESS (rapido.h), 0 a vazia */
+    u8 reservado[7];
     u16 soma;
 };
 typedef char confere_extra[sizeof(struct extra) == 32 ? 1 : -1];
@@ -72,28 +78,36 @@ struct ram_extra {
     u16 voz_bruto;                         /* v191: o 0x6E da ultima janela contada (o VOICE so conta a nova) */
     u16 prior_ate;
     u8 aberto;                             /* o que o sql_fecha respondeu por ultimo (0 aberto) */
-    u8 livre;
+    u8 rapido;                             /* v198: o estado do QUICK ACCESS (rapido.c e mensagem.c, em 0xD4BF) */
 };
 typedef char confere_ram[sizeof(struct ram_extra) == 24 ? 1 : -1];
+typedef char confere_rapido[__builtin_offsetof(struct ram_extra, rapido) == 0xD4BF - 0xD4A8 ? 1 : -1];
 #define EXTRA        (*(volatile struct ram_extra *)0x0000D4A8)
 #define MAGIA        0x5Eu
 
 enum { SQL_NORMAL, SQL_SNR, SQL_VOZ };
+#define NIVEIS          10u               /* v197: as posicoes do SNR LEVEL e do VOICE LEVEL */
+#define NIVEL_VALOR(n)  (20u + 5u * (n))  /* a posicao (1 a 10) no numero que o menu mostra: 25 a 70 */
 
 /* O registro, conferido; sem registro valido, o padrao. */
 static void extra_le(struct extra *e)
 {
+    unsigned k;
+
     if (!le_registro(SETOR_EXTRA, e, sizeof *e)) {
         e->snr_nivel = e->voz_nivel = 5;
     }
     if (e->sql_modo > SQL_VOZ)
         e->sql_modo = SQL_NORMAL;
-    if (e->snr_nivel < 1 || e->snr_nivel > 9)
+    if (e->snr_nivel < 1 || e->snr_nivel > NIVEIS)
         e->snr_nivel = 5;
-    if (e->voz_nivel < 1 || e->voz_nivel > 9)
+    if (e->voz_nivel < 1 || e->voz_nivel > NIVEIS)
         e->voz_nivel = 5;
     if (e->espera > 4)
         e->espera = 0;
+    for (k = 0; k < RAPIDAS; k++)
+        if (e->rapido[k] >= RAPIDO_OPCOES)
+            e->rapido[k] = 0;
 }
 
 /* A copia na RAM a partir do registro: na partida e quando o cabo grava os ajustes. */
@@ -118,7 +132,7 @@ void extra_carrega(void)
     EXTRA.voz_pontos = EXTRA.voz_tom = EXTRA.vez = 0;
     EXTRA.espera_ate = EXTRA.voz_bruto = EXTRA.prior_ate = 0;
     EXTRA.aberto = 0;
-    EXTRA.magia = MAGIA;
+    EXTRA.magia = MAGIA;                   /* o rapido fica: o zera_envio (bancos.c) o zera, e o menu o usa entre cargas */
 }
 
 /* Um campo do registro mudou pelo menu: grava o registro e refaz a copia. */
@@ -159,20 +173,86 @@ void cascata_guarda(unsigned passo, unsigned am)
     grava_registro(SETOR_EXTRA, &e, sizeof e);
 }
 
+/* ---------- o QUICK ACCESS (v198, rapido.c) ---------- */
+
+void rapido_vagas_le(u8 *v)
+{
+    struct extra e;
+    unsigned k;
+
+    extra_le(&e);
+    for (k = 0; k < RAPIDAS; k++)
+        v[k] = e.rapido[k];
+}
+
+/* As vagas mudadas pela tela: grava o registro so se mudou (cada gravacao reescreve o setor). */
+void rapido_vagas_grava(const u8 *v)
+{
+    struct extra e;
+    unsigned k, muda = 0;
+
+    extra_le(&e);
+    for (k = 0; k < RAPIDAS; k++) {
+        muda |= e.rapido[k] != v[k];
+        e.rapido[k] = v[k];
+    }
+    if (muda)
+        grava_registro(SETOR_EXTRA, &e, sizeof e);
+}
+
+/* O "L" do item: as vagas usadas, separadas por virgula, enquanto cabem nas 19 letras; depois, "..". */
+void rapido_resumo(char *s)
+{
+    struct extra e;
+    char nome[12], *p = s;
+    const char *n;
+    unsigned k, l;
+
+    extra_le(&e);
+    *p = 0;
+    for (k = 0; k < RAPIDAS; k++) {
+        if (!e.rapido[k])
+            continue;
+        n = rapido_nome(e.rapido[k], nome);
+        for (l = 0; n[l]; l++)
+            ;
+        if (p - s + 2 + l > 17) {
+            *p++ = '.';
+            *p++ = '.';
+            break;
+        }
+        if (p > s) {
+            *p++ = ',';
+            *p++ = ' ';
+        }
+        while (*n)
+            *p++ = *n++;
+    }
+    if (p == s) {
+        *p++ = 'N';
+        *p++ = 'O';
+        *p++ = 'N';
+        *p++ = 'E';
+    }
+    *p = 0;
+}
+
 /* ---------- o squelch ---------- */
 
-/* O limiar da SNR (o 0x61): o chiado fica perto de 59 e um sinal forte em 170 (secao 53). Nivel 1 a 9: 62 a 126 (v191:
- * o 4 da v190, 102, e o 6, pelo teste do dono; o 1 fica logo acima do chiado). */
+/* O limiar da SNR (o 0x61): o chiado fica perto de 59 e um sinal forte em 170 (secao 53). Desde a v197 o nivel e a SNR
+ * em % da SIGNAL INFO ((0x61 - 24) x 100 / 146), de 25% a 70%: o limiar e o primeiro 0x61 que a tela mostra com aquele %
+ * ou mais, de 61 a 127 (os 62 a 126 da v191 eram os niveis 1 a 9, 26% a 69%). */
 static unsigned limiar_snr(unsigned nivel)
 {
-    return 54 + 8 * nivel;
+    return 24 + (NIVEL_VALOR(nivel) * 146 + 99) / 100;
 }
 #define VOZ_SNR_MIN  72u   /* no VOICE, abaixo disso e chiado de todo e fecha (o limiar do nivel 1 da v190) */
+#define VOZ_PONTOS   5u    /* v197: os pontos para abrir, fixos (os do nivel 5 de antes); o nivel e so o piso do AUDIO */
 
 /* O VOICE: a janela nova do tom e o nivel do audio, e os pontos sobem com fala e descem com o resto. Devolve 1 com voz.
- * O piso do nivel e os pontos crescem com o VOICE LEVEL (v191, pelo teste do dono: na SIGNAL INFO a fala deu AUDIO 64
- * e a portadora muda 24): o 8 tem o piso (40) e os pontos (5) do nivel 1 da v190, e o 1 abre com quase qualquer fala.
- * v193, de novo pelo teste do dono: o 8 da v191 passa a ser o 4, com os mesmos passos para cima e para baixo. */
+ * O piso do AUDIO e o VOICE LEVEL, o mesmo numero da SIGNAL INFO (v197; no teste do dono a fala deu AUDIO 64, a
+ * portadora muda 24 e o chiado 73, que a SNR barra). Os pontos variavam de 3 a 7 com o nivel: cada janela com fala vale
+ * 3, e a diferenca era de 20 a 40 ms, entao ficaram fixos. */
 static unsigned voz_conta(void)
 {
     unsigned v = REG_R(0x6E), n = v >> 9 & 0x7F, r = v & 0x1FF, nv = EXTRA.voz_nivel, f, t, p = EXTRA.voz_pontos;
@@ -181,8 +261,8 @@ static unsigned voz_conta(void)
         EXTRA.voz_bruto = (u16)v;
         f = r ? n * 25390625u / r / 1000u : 0;
         t = f >> 4;                        /* em 16 Hz */
-        if ((REG_R(0x6F) & 0x7F) < 32 + 2 * nv || f < 150 || f > 2600)
-            p = p > 2 ? p - 2 : 0;         /* portadora muda, ou tom fora da faixa da voz: piso 34 (1) a 50 (9) */
+        if ((REG_R(0x6F) & 0x7F) < NIVEL_VALOR(nv) || f < 150 || f > 2600)
+            p = p > 2 ? p - 2 : 0;         /* portadora muda, ou tom fora da faixa da voz */
         else if (t + 1 < EXTRA.voz_tom || t > EXTRA.voz_tom + 1u)
             p = p < 60 ? p + 3 : 60;      /* o tom mudou de verdade: fala */
         else
@@ -190,7 +270,7 @@ static unsigned voz_conta(void)
         EXTRA.voz_tom = (u8)t;
         EXTRA.voz_pontos = (u8)p;
     }
-    return p >= (nv + 6) / 2;              /* 3 pontos no nivel 1 a 7 no 9 */
+    return p >= VOZ_PONTOS;
 }
 
 /* A vigia, no lugar de 0x01E44818: 1 = pode abrir. */
@@ -260,7 +340,9 @@ const char titulo_sql_modo[] = "MODE";
 const char *const sql_modo_opcoes[3] = {"NORMAL", "SNR", "VOICE"};
 const char titulo_snr_nivel[] = "SNR LEVEL";
 const char titulo_voz_nivel[] = "VOICE LEVEL";
-const char *const nivel_opcoes[9] = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
+const char *const snr_opcoes[NIVEIS] = {"25%", "30%", "35%", "40%", "45%", "50%", "55%", "60%", "65%", "70%"};
+const char *const voz_opcoes[NIVEIS] = {"25 DB", "30 DB", "35 DB", "40 DB", "45 DB", "50 DB", "55 DB", "60 DB", "65 DB",
+                                        "70 DB"};
 const char titulo_espera[] = "HANG TIME";
 const char *const espera_opcoes[5] = {"OFF", "0.5 S", "1 S", "2 S", "3 S"};
 
@@ -287,7 +369,7 @@ u16 snr_nivel_le(void)
 
 void snr_nivel_grava(void)
 {
-    extra_muda(CAMPO(snr_nivel), (VALOR < 9 ? VALOR : 4) + 1);
+    extra_muda(CAMPO(snr_nivel), (VALOR < NIVEIS ? VALOR : 4) + 1);
 }
 
 u16 voz_nivel_le(void)
@@ -300,7 +382,19 @@ u16 voz_nivel_le(void)
 
 void voz_nivel_grava(void)
 {
-    extra_muda(CAMPO(voz_nivel), (VALOR < 9 ? VALOR : 4) + 1);
+    extra_muda(CAMPO(voz_nivel), (VALOR < NIVEIS ? VALOR : 4) + 1);
+}
+
+/* O SET SQL da SIGNAL INFO (medidores.c, v197): o SNR LEVEL e o VOICE LEVEL (posicoes 1 a 10) numa gravacao so. */
+void sql_niveis(unsigned snr, unsigned voz)
+{
+    struct extra e;
+
+    extra_le(&e);
+    e.snr_nivel = (u8)snr;
+    e.voz_nivel = (u8)voz;
+    grava_registro(SETOR_EXTRA, &e, sizeof e);
+    extra_carrega();
 }
 
 u16 espera_le(void)

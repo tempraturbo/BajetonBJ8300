@@ -1211,13 +1211,27 @@ static void menu_vai(u32 t, unsigned n, unsigned i)
 /* No lugar do "r5 = menu_tabela" da entrada do menu (0x01E4CBB2, seguido de "r5 = r0"): a tabela dos
  * grupos. Se o menu foi fechado de dentro de um grupo (a tabela que ficou e a dele), reabre nele - a
  * entrada le o item de [+6] logo depois (0x01E4CBCA). */
+#define RAPIDO_ESTADO  RAM(u8, 0x0000D4BF)   /* v198: o QUICK ACCESS (rapido.c; ajustes.c, a copia na RAM) */
+#define R_INJETA       64u
+#define R_DA_LISTA     128u
+u32 rapido_volta(void);
 u32 menu_abre(void)
 {
     unsigned n = menu_nivel();
 
     if (n != 0 && n < RADIO_PASTAS)
         MENU_NUMERO = n - 1;
+    if (!(RAPIDO_ESTADO & R_INJETA))      /* v198: aberto pelo dono, o EXIT das pastas volta aos grupos */
+        RAPIDO_ESTADO = 0;
     return MENU_BASE;
+}
+
+/* v198: o menu na pasta g, no item, redesenhado (rapido.c: a volta do QUICK ACCESS abre a pasta escolhida). */
+u32 menu_rapido_pasta(unsigned g, unsigned item)
+{
+    TEMPO_MENU();
+    menu_vai(MENU_BASE + menu_inicio(g) * TAM_ITEM, MENU_ITENS(g), item);
+    return MOTOR_MENU();
 }
 
 /* No lugar da chamada do OK do menu (0x01E4C924, para 0x01E49996): nos grupos, abre o grupo no
@@ -1330,6 +1344,8 @@ u32 b_menu_sai(void)
         return b_menu_tempo();
     if (n == 0 || n == FORA)
         return 0;
+    if (n < RADIO_PASTAS && (RAPIDO_ESTADO & R_DA_LISTA))
+        return rapido_volta();            /* v198: a pasta veio do QUICK ACCESS: a lista de novo */
     TEMPO_MENU();
     if (n >= RADIO)
         menu_vai(RADIO_TAB_PASTAS, 2, n == RADIO_MEM);
@@ -1716,13 +1732,6 @@ void gancho_tensao(void)
     tensao_faixas(LE_TENSAO() * 444u / 1000, 0, 160, 0, 128);
 }
 
-/* No lugar do envia() da caixa da tensao com o 0 segurado (acao 33 das teclas, 0x01E4CF1C; a mesma
- * conta, 0x01E4CEA6..0x01E4CED2): so o cartao, por cima da tela no ar. Depois o firmware espera 1 s e
- * redesenha a tela inteira (0x01E4CF20..0x01E4CF28), como antes. */
-void gancho_tensao_tecla(void)
-{
-    tensao_faixas(LE_TENSAO() * 444u / 1000, TENSAO_X0, TENSAO_X1, TENSAO_Y0, TENSAO_Y1);
-}
 
 /* No lugar da limpeza de fabrica na entrada do espectro (0x01E4CFE2, LIMPA(0): a faixa de cima em
  * cinza e o resto em preto): o fundo e a barra de cima da tela B. */
@@ -2162,6 +2171,10 @@ DESVIO(desvio_editor_quadro, b_editor_quadro, 0x01E48660, "0x7e, 0x04, 0x29, 0x1
 /* O EXIT fora da edicao, no meio da interface: "r0 = 349" (0x01E4D54A) comeca a saida do menu; voltar
  * aos grupos segue para o bipe do EXIT (0x01E4D59A), onde a saida de fabrica tambem termina. */
 DESVIO_MEIO(desvio_menu_sai, b_menu_sai, 0x01E4D54E, 0x01E4D59A, "0x40, 0xe0, 0x5d, 0x01");
+/* v198: o 0 segurado (a acao 33 das teclas, 0x01E4CE96): "r9 = 1" (0x01E4CE9E), depois da limpeza (LIMPA(5)) e antes
+ * da leitura da tensao, abre a lista do QUICK ACCESS (rapido.c); o gancho devolve sempre 1, e o desvio segue para o
+ * redesenho da tela inteira (0x01E4CF28), que a tensao fazia depois de 1 s. */
+DESVIO_MEIO(desvio_rapido_zero, b_rapido_zero, 0x01E4CEA2, 0x01E4CF28, "0x49, 0xe0, 0x01, 0x00");
 /* v176: o menu fechando pelo tempo: "r0 = 349" (0x01E46B2C) le a tabela para compara-la com as do radio de fabrica. O
  * gancho devolve sempre 0, e o "feito" e a propria volta. */
 DESVIO_MEIO(desvio_menu_tempo, b_menu_tempo, 0x01E46B30, 0x01E46B30, "0x40, 0xe0, 0x5d, 0x01");

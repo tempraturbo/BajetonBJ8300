@@ -46,9 +46,10 @@ em ordem alfabética, numa janela que mostra o que tem dentro de cada uma antes 
 | 16 TX | ROGER, TX TIMEOUT, VOX, VOX DELAY |
 | 17 WATCH | TRIPLE WATCH, TX SIDE, WATCH |
 
-**Depois da V4.5T (ainda sem release), as pastas passam a 20**, e os números das que vêm depois da SCAN mudam:
+**Depois da V4.5T (ainda sem release), as pastas passam a 19**, e os números das que vêm depois da SCAN mudam:
 
-- **SQL**, nova: HANG TIME, MODE, NORMAL LEVEL, SNR LEVEL, TAIL CUT, VOICE LEVEL.
+- **SQL**, nova: HANG TIME, MODE, NORMAL LEVEL, SNR LEVEL, TAIL CUT, VOICE LEVEL. O SNR LEVEL (25% a 70%) e o VOICE
+  LEVEL (25 a 70 dB) usam os números da SIGNAL INFO.
   - O NORMAL LEVEL é o antigo SQUELCH.
   - O MODE escolhe o squelch: NORMAL, o de fábrica; SNR, pela relação sinal/ruído; VOICE, só com fala.
   - O HANG TIME segura o áudio aberto de 0,5 a 3 s depois que o sinal some.
@@ -59,13 +60,21 @@ em ordem alfabética, numa janela que mostra o que tem dentro de cada uma antes 
   - o RESUME TIME, de 1 a 15 s, o tempo até a busca voltar a andar (5 s é o de fábrica);
   - o SCAN LAMP, que acende a luz quando a busca para;
   - o STOP BEEP, um bip-bip agudo nessa hora.
-- **SSTV**, nova: RECEIVE, que decodifica imagens de SSTV pelo microfone, com o som tocado perto do rádio.
 - **TOOLS**, nova:
-  - SIGNAL INFO: a força, a relação sinal/ruído, o desvio de frequência de quem transmite, o tom, os canais vizinhos
-    e o TRACK, que corrige o desvio sozinho;
+  - SIGNAL INFO: a força, a relação sinal/ruído, o desvio de frequência de quem transmite, o tom, os canais vizinhos,
+    o TRACK, que corrige o desvio sozinho, e o `#` (SET SQL), que põe o THRESHOLD, o SNR LEVEL e o VOICE LEVEL logo
+    abaixo do sinal da tela;
   - SPECTRUM: abre o espectro, que antes só abria por uma tecla lateral programada como SPECTRUM;
   - WATERFALL: a cascata em volta da frequência, com as teclas do espectro (o OK troca o passo, o `*` o
-    FM e AM, os números digitam o centro) e o `#`, que congela.
+    FM e AM, os números digitam o centro) e o `#`, que congela;
+  - SSTV: decodifica imagens de SSTV pelo microfone, com o som tocado perto do rádio (até a v197, a pasta SSTV).
+- **KEYS > QUICK ACCESS**, novo: até 5 pastas do menu ou telas da TOOLS, na ordem que você escolher, a um toque.
+  - Segurar o `0` na tela principal abre a lista, e o PF2, o PF2 LONG, o PF3 e o PF3 LONG também, programados como
+    QUICK ACCESS. O número ou as setas e o OK abrem; o EXIT de uma pasta aberta por ela volta à lista.
+  - No item, as 5 vagas: escolher numa vaga o que já está em outra troca as duas de lugar.
+  - Com nada escolhido, a lista mostra uma ajuda, e o OK vai direto às vagas.
+  - Segurar o `0` mostrava a tensão, que continua na barra de cima.
+- **Cada pasta tem um ícone próprio**, no título dela e nas listas do QUICK ACCESS.
 
 ### 🆕 O que a V3.0T trouxe ao menu
 
@@ -283,7 +292,7 @@ etiquetas coloridas e uma fonte própria:
 | **Rádio FM/AM/SSB** | Medidor S de 9 degraus, a banda numa etiqueta, a **frequência grande** com a unidade, um cartão com o número e o nome da memória (sem nome, `NO NAME`, no lugar do `Unknow`) ou, no modo frequência, a etiqueta `VFO` e `FREQUENCY MODE`, e **STEP, BW, LNA e BFO em quatro cartões**, o que está sendo mudado em âmbar. O `SEEK...` e a espera da partida (`RADIO STARTING...`) também no tema novo, e o menu dele em duas pastas, na janela do menu |
 | **Espectro** | A frequência que roda em tamanho grande, pontos e passo em etiquetas, o **pico da passada em verde** com o dBm, o gráfico num painel com grade, a coluna medida em branco, a **linha do limite tracejada em âmbar** e as pontas da janela embaixo |
 | **Scan QT** (EXIT segurado) | O título, o que ele procura (CTCSS / DCS) e o estado: SCANNING num cartão verde, STOP em âmbar e, desde a V4.5T, o tom achado no mesmo cartão, em âmbar (`136.5` no CTCSS, `D023N` no DCS) |
-| **Tensão** | Na partida (com a mensagem de partida em tensão) e segurando o `0` na tela inicial, a tensão aparece num cartão, em volts |
+| **Tensão** | Na partida (com a mensagem de partida em tensão) e segurando o `0` na tela inicial, a tensão aparece num cartão, em volts. Depois da V4.5T, o `0` segurado abre o QUICK ACCESS, e a tensão fica na barra de cima |
 
 ### ⚡ Melhorias
 

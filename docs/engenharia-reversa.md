@@ -4387,6 +4387,12 @@ desde então.
     passaria pela correção do cristal de novo.
   - O OFFSET passa a mostrar o total: o que a sintonia andou mais o que o AFC ainda corrige.
   - O canal gravado não muda e o TX fica na frequência nominal. O `*` de novo volta à frequência da entrada.
+- **O AFC a zero (v196):** o AFC do chip só volta a zero quando o receptor sintoniza de novo (o `0x30` desligado e
+  religado). A tela não sintonizava sem o TRACK, e o AFC ia somando: o dono a deixou numa repetidora e o OFFSET subiu
+  sem parar (+8954 Hz na foto, com −70 dBm e a SNR em só 44%); ligando o TRACK, que sintoniza, ele baixou e assentou.
+  Agora a tela sintoniza na entrada, a cada 5 s sem sinal (com o squelch fechado o alto-falante está mudo e não estala;
+  com o TRACK, é a volta à frequência da entrada, que já existia) e na hora em que o AFC passa de 12,5 kHz, além do
+  que ele alcança (aí no ponto em que o TRACK está). Com o SQL em OFF o squelch nunca fecha, e só a última vale.
 
 ### TOOLS > WATERFALL
 
@@ -4821,3 +4827,124 @@ passa a ter a tecla numa etiqueta escura, como o do BJ.
 
 `BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.186.720 B, sha256 `1784c52cdd3c97afa736d0d11f7f846dd4e6e8e629381fde0671ac576f2f1991`. Testado no PC (o build, com a pilha de
 fábrica, e os testes do firmware e do driver do CHIRP); no rádio, não.
+
+## 59. Os níveis do SQL pelo número da SIGNAL INFO, o SET SQL e o S da tela principal (v197)
+
+O dono perguntou (03/12) como o SNR e o VOICE se calibravam e propôs trocar os níveis de 1 a 9 por valores que a SIGNAL
+INFO mostra, em 10 posições, para escolher o limite olhando o sinal que se quer filtrar. Pediu também uma tecla na SIGNAL
+INFO que pusesse o SQL logo abaixo do sinal da tela, e o dB no AUDIO. E mostrou, com duas fotos, que o mesmo chiado dava
+S2 na tela principal e S7 na SIGNAL INFO.
+
+**Os níveis** (`ajustes.c`):
+- O SNR LEVEL e o VOICE LEVEL têm 10 posições, de 25 a 70 de 5 em 5. O SNR LEVEL é em %, a SNR da SIGNAL INFO
+  ((`0x61` − 24) × 100 / 146). O VOICE LEVEL é em dB, o piso do AUDIO: o `0x6F`, que a lista da Beken dá em dB; a escala
+  não foi conferida no rádio.
+- O limiar do SNR é o primeiro `0x61` que a tela mostra com aquele % ou mais, `24 + ⌈% × 146 / 100⌉`: de 61 (25%) a 127
+  (70%). Aberto, ele fecha como antes, 6 abaixo do limiar ou abaixo de 60.
+- O VOICE abre com 5 pontos fixos. Eles iam de 3 a 7 com o nível, mas cada janela com fala vale 3, e a diferença era de
+  20 a 40 ms. A SNR mínima dele segue em 72 (~32%).
+- O registro guarda a posição, de 1 a 10, e o que já estava gravado (1 a 9) vale a posição de mesmo número: o SNR 5 de
+  antes (47%) vira 45%, e o VOICE 4 da v193 (o piso 40) segue em 40.
+- Na foto do dono o chiado deu AUDIO 73, acima da voz do dono (64): no VOICE, quem barra o chiado é a SNR mínima e o tom,
+  não o AUDIO.
+
+**O S da SIGNAL INFO.** A tela usava a escala da IARU (S9 = −93 dBm, 6 dB por S), e este RSSI lê o chiado em −115 a
+−100 dBm: na foto, −101 dBm deram S7. A tela principal ([seção 27](#27-o-equalizador-e-o-medidor-s-v108-a-v110)) e o
+THRESHOLD contam do primeiro degrau de fábrica da faixa (a tabela `0x01E5EB8C`, pela faixa em `b[0x15E42]`), que fica
+no chiado. A SIGNAL INFO passa a fazer a mesma conta (`sobre_s1`: o `0x67` médio menos esse degrau, em 0,5 dB): S n de
+12 × (n − 1) em diante, S9 de 96, e acima do S9 o S9+dB. O dBm não muda.
+
+**O SET SQL** (a tecla `#`, `sql_pela_tela` no `medidores.c`):
+- Grava o THRESHOLD, o SNR LEVEL e o VOICE LEVEL um degrau abaixo do que a tela mostra: o S de 6 dB abaixo, e a SNR e o
+  AUDIO 5 abaixo, no número da lista logo abaixo (AUDIO 51 dá 45). A tela mostra a média de 250 ms, e o squelch lê cada
+  momento: o degrau é a folga.
+- Com o HOLD, vale o que ficou congelado. A tela desenha uma cópia das medidas (`vista`), que só recebe as novas sem o
+  HOLD, e o `#` lê dela.
+- O THRESHOLD vai para a RAM dos ajustes (`b[0x14BCE]`, `0xD0` + o S − 1), que o menu grava ao fechar, como o set dele
+  (`limiar_grava`). O SNR LEVEL e o VOICE LEVEL vão numa gravação só do registro `XTR1` (`sql_niveis`).
+- Por 2 s a barra de cima mostra o que gravou, em verde (`SQL S7 65% 70 DB`). O MODE não muda.
+
+**A tela:** o AUDIO leva o `DB`, e o rodapé ganha o `# SET SQL`.
+
+**O UV-17L** recebe o mesmo. No rodapé dele, de 148 px, o vão entre as teclas passou de 4 para 2 px.
+
+**O CHIRP e o Tempra Link** mostram as listas novas, nos dois drivers e nos dois menus (o do BJ gerado do driver, o do
+UV do firmware). Os bytes gravados são os mesmos.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.186.720 B, sha256 `887e045883b3936a122f6b20ebd5a8511ed8158cf597a5be21f612107192790e`. Testado no PC: o build (com a pilha de
+fábrica), o desmontado da tela (a cópia de 23 B, o `0x14BCE`, a tabela da faixa e os 2 s do aviso), os testes do
+firmware, do Tempra Link e dos dois drivers do CHIRP, a prévia das telas e, no UV, os limiares nas pontas (o SNR de 25%
+abre em 61 e o de 70% em 127; o VOICE em 25 e em 70). No rádio, nada.
+
+## 60. O QUICK ACCESS, o SSTV na TOOLS e os ícones das pastas (v198)
+
+O dono pediu (03/12) o SSTV dentro da TOOLS, sem pasta própria, e um acesso rápido: até 5 menus escolhidos, abertos
+por uma tecla lateral ou pelo 0 segurado, no lugar da tensão. Aprovou a prévia das telas e, ao vê-la, pediu um ícone em
+cada pasta.
+
+**O SSTV** é o item `SSTV` da TOOLS, com o set `sstv_grava` de sempre. A pasta SSTV sai, e as 19 pastas ficam as do
+UV-17L, com os mesmos números.
+
+**Os ícones** (`fonte/fonte_b.txt`): 19 ícones de 7 linhas, um por pasta, na ordem do menu, e o raio do QUICK ACCESS.
+- O título da pasta (`pasta_cena`) e o cabeçalho do item aberto mostram o da pasta (`icone_grupo`).
+- O menu do rádio FM/AM/SSB fica com a pasta de sempre.
+- O `fonte.py` cerca as tabelas com `FONTE_B_SO_ICONES`, para o overlay do UV-17L usar só os códigos.
+
+**A lista e as vagas** (`rapido.c`, e o desenho em `tela_rapido`, no `telas.c`):
+- A tela é parada, como a SIGNAL INFO: o alto-falante segue o squelch, e na saída o rádio sintoniza de novo.
+- A lista mostra as vagas usadas, numeradas, com o ícone da pasta. O número, ou as setas e o OK, abrem, e o EXIT sai.
+  Vazia, ela mostra uma ajuda, e o OK vai às vagas.
+- Nas vagas, o número, ou as setas e o OK, escolhem a vaga. A escolha mostra NONE, as 19 pastas e as 4 telas da TOOLS.
+  O que já está em outra vaga mostra o número dela, e escolhê-lo troca as duas de lugar: é assim que a ordem muda.
+- As 5 vagas moram no registro `XTR1` (`0xDC000`), nos bytes 18 a 22 (`rapido[5]`, tirados dos 12 reservados): 0 é a
+  vazia, 1 a 19 a pasta e 20 a 23 a tela. O registro só é gravado quando elas mudam, e o setor sujo se apaga desde a v191
+  ([seção 55](#55-o-setor-sujo-dos-ajustes-o-squelch-recalibrado-e-o-track-pela-snr-v191)).
+- O item KEYS > QUICK ACCESS é um número com exibição própria (o molde do ZONE): o `L` mostra as vagas usadas, enquanto
+  cabem (`rapido_exibe`).
+
+**O 0 segurado** (a ação 33 das teclas, `0x01E4CE96..0x01E4CF2C`) mostrava a tensão por 1 s e redesenhava a tela.
+- O `r9 = 1` de `0x01E4CE9E`, depois do `LIMPA(5)` e do `r0 = 1`, vira o `desvio_rapido_zero`. Ele abre a lista
+  (`b_rapido_zero`) e segue sempre para o redesenho da tela inteira (`0x01E4CF28`, que chama `0x01E3C290`, que põe o
+  próprio `r0`).
+- O gancho da caixa da tensão (`0x01E4CF1C`, v52) saiu. A tensão segue na barra de cima.
+
+**As laterais:**
+- O leitor das teclas (`0x01E46478..0x01E464E2`, [seção 57](#57-tools--spectrum-v194)) leva o valor acima de 7 a um
+  evento fixo, um `r1 = n` antes do `if (r0 > 7)`: 7 no PF2 (`0x01E46480`), 28 no PF2 LONG (`0x01E464D2`) e 10 no PF3
+  (`0x01E464B4`). Os três viram `r1 = 33` (`49 21`, a codificação de `0x01E2EE98`), e o PF em 8 manda o evento do 0
+  segurado. A partida zera esses bytes só de 9 em diante.
+- O get de fábrica lê só os 3 bits de baixo (`0x01E3CD34`), e os três itens ganham get e set nossos. No PF2, a lista de
+  fábrica tem o PTTB (7), e o QUICK ACCESS vem depois, no 8. No PF2 LONG e no PF3, sem o PTTB, o QUICK ACCESS é a 8ª
+  opção e o valor 8.
+- O PF3 LONG (nosso, v152) ganha a 3ª opção, o valor 1: a `lanterna_tecla` põe o evento 33 na fila (`0x01E43E84`), como
+  o SPECTRUM faz.
+
+**O que a lista escolhe abre pelo menu,** onde as telas da TOOLS já rodam:
+- Da tela principal, pelos OK injetados na leitura das teclas (`rapido_injeta`, no `mensagem.c`), como a volta da tela
+  MESSAGES. O OK abre o menu; nos grupos, o cursor vai à pasta do destino, e o OK a abre; na TOOLS, o cursor vai à tela,
+  e o OK a abre.
+- A injeção acaba com a pasta aberta, ou depois de apertar o OK da tela e antes de soltá-lo: o set da tela roda na
+  interface quando o OK solta, e o SPECTRUM começa a injeção dele no mesmo `INJETA`. Uma tecla, o PTT ou 7 ciclos
+  desistem.
+- O estado mora no último byte da cópia dos ajustes na RAM (`0xD4BF`, o que sobrava do `ram_extra`): o destino (bits
+  4:0), o OK da tela já apertado (5), a injeção correndo (6) e a pasta que veio da lista (7). O `zera_envio` o zera na
+  partida e nos ajustes pelo cabo, e a entrada do menu sem injeção (`menu_abre`) também.
+- O EXIT numa pasta que veio da lista (`b_menu_sai`) abre a lista de novo (`rapido_volta`). A pasta escolhida abre
+  direto (`menu_rapido_pasta`), a tela da TOOLS pelo OK injetado, e o EXIT da lista fecha o menu.
+
+**O espaço e a pilha:**
+- O código novo foi para o TEMPRA (22.982 B), que passou de 5 para 6 setores. O `.anc` cresce 24 KB (6 imagens × 4 KB),
+  dentro dos 53 setores da [seção 51](#51-o-arquivo-tempra-o-logo-pelo-cabo-e-o-system--memory-v187-a-v46t-em-teste), e
+  o Tempra Link 1.6 o aceita.
+- A tela B tem 1.055 B livres.
+- A pilha da interface, do laço do sinal, da partida e dos menus continua a de fábrica: o `pilha.py` segue o desvio da
+  ação 33 e o do EXIT.
+
+**O UV-17L** recebe o mesmo: o QUICK ACCESS como a quarta tela do overlay (`overlay/rapido.c`), as vagas em `r.op`, o 0
+segurado (era o NORMAL LEVEL do SQL), a opção 11 das laterais e os ícones. O `struct item` do menu dele passou de 36
+para 28 B, com os três bytes juntos no fim, e isso liberou 752 B do firmware principal.
+
+**O CHIRP e o Tempra Link** mostram as 5 vagas e a opção nas laterais, nos dois drivers e nos dois menus.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `5034ae7a484d1399154eeb29414a0222407143f0ccab4ecadd3fd8034ec16774`. Testado no PC: o build e as conferências (as três laterais e o desvio da ação 33), a pilha, os
+testes do firmware, do Tempra Link e dos dois drivers do CHIRP, e a prévia das telas. No rádio, nada.

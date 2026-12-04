@@ -145,8 +145,8 @@ def monta():
                         ('aprs_to', 'APRS'), ('aprs_message', 'Ola, mundo!'), ('morse_message', 'CQ CQ DE N0CALL'),
                         ('pttid/0.code', '123A'), ('pttid/14.code', '*#0'), ('vfo.a.freq', '145.500000'),
                         ('vfoc_freq', '438.500000'), ('vfoc_offset', '5.000000'), ('vfo.b.offset', '0.600000'),
-                        ('settings_unused_9022', 'S3'), ('sql_mode', 'SNR'), ('snr_level', '7'),
-                        ('hang_time', '1 S'), ('stop_beep', 'ON')):   # v190: o registro XTR1
+                        ('settings_unused_9022', 'S3'), ('sql_mode', 'SNR'), ('snr_level', '55%'),
+                        ('hang_time', '1 S'), ('stop_beep', 'ON')):   # v190: o registro XTR1 (v197: 55%, a posicao 7)
         ajuste(radio, nome, valor)
     fm, am, hf = sub_radios(radio)
     for sub, n, freq, nome in ((fm, 1, 101100000, 'RADIO X'), (fm, 3, 89100000, 'CBN SP'), (fm, 15, 107900000, ''),
@@ -291,8 +291,8 @@ def confere():
                        ('aprs_path', 'None'), ('aprs_callsign', 'NOCALL'), ('morse_message', 'TESTE 73'),
                        ('vfo.a.freq', '145.550000'), ('vfoc_freq', '433.000000'), ('vfoc_offset', '0.600000'),
                        ('pttid/1.code', '9876'), ('noise_gate', 'High'), ('modem_gain', 'Low'),
-                       ('settings_unused_9022', 'S6'), ('sql_mode', 'VOICE'), ('voice_level', '3'),
-                       ('snr_level', '7'), ('hang_time', '1 S'), ('resume_time', '10 S'), ('scan_lamp', 'ON'),
+                       ('settings_unused_9022', 'S6'), ('sql_mode', 'VOICE'), ('voice_level', '35 dB'),
+                       ('snr_level', '55%'), ('hang_time', '1 S'), ('resume_time', '10 S'), ('scan_lamp', 'ON'),
                        ('stop_beep', 'ON')):
         v = gm.acha(arvore, nome).value
         visto = bool(v) if isinstance(v, settings.RadioSettingValueBoolean) else (

@@ -37,8 +37,9 @@ compila sstv          # v188: o SSTV, no TEMPRA
 compila medidores     # v190: a tela SIGNAL, no TEMPRA
 compila ajustes       # v190: os ajustes novos e a pasta SQL, no TEMPRA
 compila som           # v192: o ROGER em som, no TEMPRA
+compila rapido        # v198: o QUICK ACCESS, no TEMPRA
 "$B/pi32v2-ld.exe" -T src/bancos.ld -o build/bancos.elf build/bancos.o build/tela.o build/mensagem.o build/remoto.o \
-    build/sstv.o build/medidores.o build/ajustes.o build/som.o
+    build/sstv.o build/medidores.o build/ajustes.o build/som.o build/rapido.o
 "$B/llvm-objcopy.exe" -O binary -j .text build/bancos.elf build/bancos.bin
 
 "$B/llvm-nm.exe" -n build/bancos.elf > build/simbolos.txt

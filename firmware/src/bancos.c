@@ -673,6 +673,7 @@ NA_LIVRE_COD static void zera_envio(void)
     *(volatile u16 *)0x00014BEE = 0;      /* o remoto e a volta da tela MESSAGES */
     *(volatile u16 *)0x00014BF0 = 0;      /* o envio e o EXIT segurado (mensagem.c, gancho_teclas) */
     *(volatile u16 *)0x00014BF2 = 0;      /* e, v141, o banco aberto no CHANNELS (mensagem.c) */
+    *(volatile u8 *)0x0000D4BF = 0;       /* v198: o estado do QUICK ACCESS (ajustes.c, rapido.c) */
 }
 
 void extra_carrega(void);                  /* ajustes.c (v190) */

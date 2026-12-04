@@ -70,7 +70,9 @@ def main():
                 f'#define FONTE_B_LETRAS    {LETRAS}\n#define FONTE_B_ICONES    {len(icones)}\n')
         for i, (nome, _) in enumerate(icones):
             f.write(f'#define ICONE_{nome.upper():12s} "\\x{PRIMEIRO_ICONE + i:02X}"\n')
-        f.write('\n/* comeco da letra em fonte_b_colunas (<< 3) | largura; as letras e depois os icones */\n')
+        # v198: o overlay do UV-17L (a tela do QUICK ACCESS) so usa os codigos dos icones; as tabelas ficam no firmware
+        f.write('\n#ifndef FONTE_B_SO_ICONES\n')
+        f.write('/* comeco da letra em fonte_b_colunas (<< 3) | largura; as letras e depois os icones */\n')
         f.write(f'static const u16 fonte_b_letra[{total}] = {{\n')
         for i in range(0, total, 8):
             f.write('    ' + ', '.join(f'0x{v:04X}' for v in indice[i:i + 8]) + ',\n')
@@ -84,7 +86,7 @@ def main():
         f.write(f'static const u8 fonte_b_media[{len(bits)}] = {{\n')
         for i in range(0, len(bits), 12):
             f.write('    ' + ', '.join(f'0x{v:02X}' for v in bits[i:i + 12]) + ',\n')
-        f.write('};\n')
+        f.write('};\n#endif\n')
     print(f'{os.path.normpath(DESTINO)}: {LETRAS} letras, {len(icones)} icones, {len(colunas)} colunas')
 
 

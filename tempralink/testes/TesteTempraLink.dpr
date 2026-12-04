@@ -137,11 +137,19 @@ begin
         for W := V + 1 to High(It.Valores) do
           Ok := Ok and (It.Valores[V].Texto <> It.Valores[W].Texto);
     end;
-  Confere((Menu.Pastas.Count = 16) and (Itens = 96), Format('menu: %d pastas e %d itens', [Menu.Pastas.Count, Itens]));
+  Confere((Menu.Pastas.Count = 16) and (Itens = 101), Format('menu: %d pastas e %d itens', [Menu.Pastas.Count, Itens]));
   Confere(Ok, 'menu: todo item com dois valores ou mais, de textos diferentes');
   It := Menu.Item('SCAN', 'THRESHOLD', '-');
   Confere((Length(It.Valores) = 9) and (It.Valores[0].Texto = 'S1') and (It.Valores[8].Texto = 'S9'),
           'menu: o THRESHOLD na pasta SCAN, de S1 a S9 (v167)');
+  // v198: o QUICK ACCESS, as 5 vagas na KEYS (de NONE a WATERFALL, no registro de 0xDC000) e a opção das laterais
+  It := Menu.Item('KEYS', 'QUICK ACCESS 5', '-');
+  Confere((It <> nil) and (Length(It.Valores) = 24) and (It.Valores[0].Texto = 'NONE') and
+          (It.Valores[22].Texto = 'SSTV') and (It.Valores[23].Texto = 'WATERFALL'),
+          'menu: as 5 vagas do QUICK ACCESS na KEYS (v198)');
+  It := Menu.Item('KEYS', 'PF3', '-');
+  Confere((It <> nil) and (Length(It.Valores) = 8) and (It.Valores[7].Texto = 'QUICK ACCESS'),
+          'menu: o QUICK ACCESS nas laterais (v198)');
   Confere((Menu.Vfos[0] = $8000) and (Menu.Vfos[2] = $D3004) and (Length(Menu.Registros) = 5) and
           (Length(Menu.Textos) = 4), 'menu: os VFOs, os registros e os textos');
 end;
@@ -305,7 +313,7 @@ begin
   M.PoeBancoAtivo(2, True, 2);
   Escolhe(M, 'SQL', 'NORMAL LEVEL', '-', '7');
   Escolhe(M, 'SQL', 'MODE', '-', 'VOICE');        // v190: o registro XTR1 (0xDC000)
-  Escolhe(M, 'SQL', 'VOICE LEVEL', '-', '3');
+  Escolhe(M, 'SQL', 'VOICE LEVEL', '-', '35 DB'); // v197: a posição 3, o mesmo byte do "3" de antes
   Escolhe(M, 'SCAN', 'RESUME TIME', '-', '10 S');
   Escolhe(M, 'SCAN', 'SCAN LAMP', '-', 'ON');     // o mesmo byte do STOP BEEP, que fica ligado
   Escolhe(M, 'TX', 'TX TIMEOUT', '-', '30S');

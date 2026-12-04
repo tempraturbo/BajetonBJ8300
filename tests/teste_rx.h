@@ -251,6 +251,7 @@ static void ACORDA(void) {}
 static void DESARMA_DW(void) {}
 static void IDA_PTT(void) {}
 static void LUZ_ABR(void) {}
+static void POSTA_EVENTO(u8 *ev) { (void)ev; }   /* v198: o PF3 LONG no QUICK ACCESS (o evento 33) */
 static void INICIO_TX(void) {}
 static void FIM_TX(void) {}
 static void GERADOR(unsigned x) { (void)x; }

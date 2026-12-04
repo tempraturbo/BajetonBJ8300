@@ -69,7 +69,9 @@ MENU = [
      por_lado('DTMF GROUP', 'scode') + [('DTMF SIDETONE', '-', 'settings_dtmfst', None)]),
     ('KEYS', [('AUTOLOCK', '-', 'settings_autolk', None), ('KEY BEEP', '-', 'settings_beep', None),
               ('PF2', '-', 'settings_skey2_sp1', None), ('PF2 LONG', '-', 'settings_skey2_lp', None),
-              ('PF3', '-', 'settings_skey3_sp', None), ('PF3 LONG', '-', 'settings_topkey_sp', None)]),
+              ('PF3', '-', 'settings_skey3_sp', None), ('PF3 LONG', '-', 'settings_topkey_sp', None)]
+             # v198: as 5 vagas do QUICK ACCESS (no radio, a tela do item; aqui, uma lista por vaga)
+             + [('QUICK ACCESS %d' % k, '-', 'quick_%d' % k, None) for k in range(1, 6)]),
     ('MIC', [('COMPRESSOR', '-', 'settings_unknown_9035', None), ('EQ BASS', '-', 'eq_tx_bass', None),
              ('EQ TREBLE', '-', 'eq_tx_treble', None), ('MIC AGC', '-', 'settings_unknown_9036', None),
              ('MIC GAIN', '-', 'settings_unknown_9033', None),
@@ -105,9 +107,9 @@ TEXTOS_DO_RADIO = {
     'ROGER': ['OFF', 'BEEP 1', 'BEEP 2', 'COIN', 'TONE1200', 'CUSTOM 1', 'CUSTOM 2', 'CUSTOM 3', 'SOUND 1', 'SOUND 2',
               'SOUND 3'],   # v192
     'SCAN RESUME': ['TO', 'CO', 'SE'],
-    'PF2': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'PTTB'],
-    'PF2 LONG': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM'],
-    'PF3': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM'],
+    'PF2': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'PTTB', 'QUICK ACCESS'],   # v198
+    'PF2 LONG': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'QUICK ACCESS'],
+    'PF3': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'QUICK ACCESS'],
     'TX SHIFT': ['OFF', '+', '-'],
     'POWER-ON MSG': ['LOGO', 'VOLTAGE'],
     'DTMF CODE': ['OFF', 'BOT', 'EOT', 'BOTH'],

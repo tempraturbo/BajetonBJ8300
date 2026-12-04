@@ -3746,7 +3746,7 @@ mapped above (38 checks). On the radio, not yet.
 **Why.** GitHub issue #1 (a BJ-8300 V01T32 that came with V0.13): with V4.2T neither Tempra Link nor CHIRP talked over
 the cable, and no byte came back at any of the three speeds; the same cable worked at 57600 (the stock CPS, with V0.12)
 and at 115200 (flashing, in UPDATE mode); over Bluetooth the radio accepted the magic and answered the `F`. The only
-thing only V4.2T's cable had was the UART at 460800 (section 38, v160). A hypothesis, not proven on his radio.
+thing only V4.2T's cable had was the UART at 460800 (section 38, v160). A hypothesis, not proven on that radio.
 
 **Boot.** The board setup (`0x01E546E8`, called at `0x01E574A2` by the boot `0x01E57472`) clears the serial
 configuration (`0x01E4335A`: the routines of the configuration at `0x1475C` become the empty ones and the flags
@@ -4473,6 +4473,13 @@ window and draws it. Reads closer together would keep the bus busy non-stop, and
   - OFFSET then shows the total: how far the tuning has moved plus what the AFC is still correcting.
   - The stored channel does not change, and TX stays on the nominal frequency. `*` again goes back to the entry
     frequency.
+- **The AFC back to zero (v196):** the chip's AFC only goes back to zero when the receiver tunes again (`0x30`
+  turned off and on). Without TRACK the screen never tuned, and the AFC kept adding up: the owner left it on a
+  repeater and OFFSET climbed without stopping (+8954 Hz in the photo, at −70 dBm with SNR at only 44%); turning TRACK
+  on, which tunes, brought it down and it settled. Now the screen tunes on entry, every 5 s without a signal (with the
+  squelch closed the speaker is muted and does not click; with TRACK this is the return to the entry frequency, which
+  already existed) and as soon as the AFC goes past 12.5 kHz, beyond its reach (then at the point TRACK is on). With
+  SQL OFF the squelch never closes, and only the last one applies.
 
 ### TOOLS > WATERFALL
 
@@ -4881,7 +4888,7 @@ firmware tests); not on the radio.
 ## 58. The new WATERFALL, TRACK at the channel edge and the spectrum reading (v195)
 
 The owner tested v194 and sent photos (Dec 3): TRACK did not correct a transmitter 12.5 kHz below, clicked every ~2 s
-and flashed TONE, and the spectrum bar, sweeping, did not rise past half on a strong carrier. He also asked for a
+and flashed TONE, and the spectrum bar, sweeping, did not rise past half on a strong carrier. They also asked for a
 WATERFALL with the spectrum's keys.
 
 **WATERFALL** (`medidores.c`, `cascata_grava`; the screen in `telas.c`, `tela_cascata`):
@@ -4922,3 +4929,127 @@ has the key in a dark label, like the BJ's.
 
 `BJ8300_BANK.anc` (outside `firmware/releases/`): 4,186,720 B, sha256 `1784c52cdd3c97afa736d0d11f7f846dd4e6e8e629381fde0671ac576f2f1991`. Tested on the PC (the build, with the
 factory stack, and the firmware and CHIRP driver tests); not on the radio.
+
+## 59. The SQL levels by the SIGNAL INFO numbers, SET SQL and the main screen's S (v197)
+
+The owner asked (Dec 3) how SNR and VOICE were calibrated and suggested replacing the levels 1 to 9 with values the
+SIGNAL INFO screen shows, in 10 positions, so the limit can be picked by looking at the signal to be filtered. The owner
+also asked for a key on SIGNAL INFO that puts the SQL just below the signal on the screen, and for dB on AUDIO, and
+showed, with two photos, that the same noise read S2 on the main screen and S7 on SIGNAL INFO.
+
+**The levels** (`ajustes.c`):
+- SNR LEVEL and VOICE LEVEL have 10 positions, 25 to 70 in steps of 5. SNR LEVEL is in %, the SIGNAL INFO SNR
+  ((`0x61` − 24) × 100 / 146). VOICE LEVEL is in dB, the AUDIO floor: `0x6F`, which Beken's register list gives in dB;
+  the scale was not checked on the radio.
+- The SNR threshold is the first `0x61` the screen shows with that % or more, `24 + ⌈% × 146 / 100⌉`: 61 (25%) to 127
+  (70%). Once open, it closes as before, 6 below the threshold or below 60.
+- VOICE opens with a fixed 5 points. They went from 3 to 7 with the level, but each speech window is worth 3, and the
+  difference was 20 to 40 ms. Its minimum SNR stays at 72 (~32%).
+- The record keeps the position, 1 to 10, and what was already stored (1 to 9) becomes the position of the same number:
+  the old SNR 5 (47%) becomes 45%, and v193's VOICE 4 (floor 40) stays at 40.
+- In the owner's photo the noise read AUDIO 73, above their voice (64): in VOICE, what keeps the noise out is the minimum
+  SNR and the tone, not AUDIO.
+
+**The SIGNAL INFO S.** The screen used the IARU scale (S9 = −93 dBm, 6 dB per S), and this RSSI reads the noise at −115
+to −100 dBm: in the photo, −101 dBm gave S7. The main screen ([section 27](#27-the-equalizer-and-the-s-meter-v108-to-v110))
+and THRESHOLD count from the band's first stock step (the `0x01E5EB8C` table, by the band in `b[0x15E42]`), which sits
+in the noise. SIGNAL INFO now does the same sum (`sobre_s1`: the average `0x67` minus that step, in 0.5 dB): S n from
+12 × (n − 1) on, S9 from 96, and above S9, S9+dB. The dBm does not change.
+
+**SET SQL** (the `#` key, `sql_pela_tela` in `medidores.c`):
+- It stores THRESHOLD, SNR LEVEL and VOICE LEVEL one step below what the screen shows: the S 6 dB below, and the SNR and
+  AUDIO 5 below, at the list number just below (AUDIO 51 gives 45). The screen shows the 250 ms average, and the squelch
+  reads each moment: the step is the margin.
+- With HOLD, the frozen values count. The screen draws a copy of the readings (`vista`), which only takes the new ones
+  without HOLD, and `#` reads from it.
+- THRESHOLD goes to the settings RAM (`b[0x14BCE]`, `0xD0` + S − 1), which the menu saves on closing, like its set
+  (`limiar_grava`). SNR LEVEL and VOICE LEVEL go in a single write of the `XTR1` record (`sql_niveis`).
+- For 2 s the top bar shows what it stored, in green (`SQL S7 65% 70 DB`). MODE does not change.
+
+**The screen:** AUDIO gets `DB`, and the footer gets `# SET SQL`.
+
+**The UV-17L** gets the same. On its 148 px footer, the gap between keys went from 4 to 2 px.
+
+**CHIRP and Tempra Link** show the new lists, in both drivers and both menus (the BJ's generated from the driver, the
+UV's from the firmware). The stored bytes are the same.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,186,720 B, sha256 `887e045883b3936a122f6b20ebd5a8511ed8158cf597a5be21f612107192790e`. Tested on the PC: the build (with the
+stock stack), the screen's disassembly (the 23 B copy, `0x14BCE`, the band table and the notice's 2 s), the firmware,
+Tempra Link and both CHIRP driver tests, the screen preview and, on the UV, the thresholds at the ends (SNR 25% opens at
+61 and 70% at 127; VOICE at 25 and at 70). Nothing on the radio.
+
+## 60. QUICK ACCESS, SSTV in TOOLS and the folder icons (v198)
+
+The owner asked (Dec 3) for SSTV inside TOOLS, without a folder of its own, and for a quick access: up to 5 chosen menus,
+opened by a side key or by holding 0, instead of the voltage. They approved the preview of the screens and, on seeing
+it, asked for an icon on each folder.
+
+**SSTV** is the `SSTV` item of TOOLS, with the usual `sstv_grava` set. The SSTV folder goes, and the 19 folders are the
+UV-17L's, with the same numbers.
+
+**The icons** (`fonte/fonte_b.txt`): 19 icons of 7 rows, one per folder, in menu order, and the QUICK ACCESS bolt.
+- The folder title (`pasta_cena`) and the open item's header show the folder's (`icone_grupo`).
+- The FM/AM/SSB radio menu keeps the usual folder.
+- `fonte.py` wraps the tables in `FONTE_B_SO_ICONES`, so the UV-17L overlay uses only the codes.
+
+**The list and the slots** (`rapido.c`, drawn by `tela_rapido` in `telas.c`):
+- The screen is a loop of its own, like SIGNAL INFO: the speaker follows the squelch, and on the way out the radio tunes
+  again.
+- The list shows the slots in use, numbered, with the folder icon. The number, or the arrows and OK, open one, and EXIT
+  leaves. Empty, it shows a help, and OK goes to the slots.
+- In the slots, the number, or the arrows and OK, pick a slot. The choice shows NONE, the 19 folders and the 4 TOOLS
+  screens. What another slot already has shows that slot's number, and picking it swaps the two: that is how the order
+  changes.
+- The 5 slots live in the `XTR1` record (`0xDC000`), bytes 18 to 22 (`rapido[5]`, taken from the 12 reserved ones): 0 is
+  empty, 1 to 19 a folder and 20 to 23 a screen. The record is only written when they change, and the dirty sector is
+  erased since v191 ([section 55](#55-the-dirty-settings-sector-the-recalibrated-squelch-and-track-by-snr-v191)).
+- The KEYS > QUICK ACCESS item is a number with its own display (the ZONE template): the `L` shows the slots in use,
+  while they fit (`rapido_exibe`).
+
+**Holding 0** (action 33 of the keys, `0x01E4CE96..0x01E4CF2C`) showed the voltage for 1 s and redrew the screen.
+- The `r9 = 1` at `0x01E4CE9E`, after `LIMPA(5)` and `r0 = 1`, becomes `desvio_rapido_zero`. It opens the list
+  (`b_rapido_zero`) and always goes on to the whole-screen redraw (`0x01E4CF28`, which calls `0x01E3C290`, which sets
+  its own `r0`).
+- The voltage box hook (`0x01E4CF1C`, v52) is gone. The voltage stays in the top bar.
+
+**The side keys:**
+- The key reader (`0x01E46478..0x01E464E2`, [section 57](#57-tools--spectrum-v194)) turns a value above 7 into a fixed
+  event, an `r1 = n` before the `if (r0 > 7)`: 7 for PF2 (`0x01E46480`), 28 for PF2 LONG (`0x01E464D2`) and 10 for PF3
+  (`0x01E464B4`). All three become `r1 = 33` (`49 21`, the encoding at `0x01E2EE98`), so a PF at 8 sends the event of
+  holding 0. Power-up only zeroes these bytes from 9 up.
+- The stock get reads only the low 3 bits (`0x01E3CD34`), and the three items get our own get and set. On PF2 the stock
+  list has PTTB (7), and QUICK ACCESS comes after it, at 8. On PF2 LONG and PF3, without PTTB, QUICK ACCESS is the 8th
+  option and the value 8.
+- PF3 LONG (ours, v152) gets a 3rd option, the value 1: `lanterna_tecla` queues event 33 (`0x01E43E84`), as SPECTRUM
+  does.
+
+**What the list picks opens through the menu,** where the TOOLS screens already run:
+- From the main screen, by OK presses injected into the key reading (`rapido_injeta`, in `mensagem.c`), like the
+  MESSAGES screen's way back. OK opens the menu; on the groups, the cursor goes to the target folder and OK opens it; in
+  TOOLS, the cursor goes to the screen and OK opens it.
+- The injection ends with the folder open, or after pressing the screen's OK and before releasing it: the screen's set
+  runs in the interface when OK is released, and SPECTRUM starts its own injection in the same `INJETA`. A key, PTT or 7
+  cycles give up.
+- The state lives in the last byte of the RAM copy of the settings (`0xD4BF`, what was left of `ram_extra`): the target
+  (bits 4:0), the screen's OK already pressed (5), the injection running (6) and the folder that came from the list
+  (7). `zera_envio` zeroes it at power-up and on settings from the cable, and so does entering the menu without an
+  injection (`menu_abre`).
+- EXIT in a folder that came from the list (`b_menu_sai`) opens the list again (`rapido_volta`). The chosen folder opens
+  directly (`menu_rapido_pasta`), a TOOLS screen by the injected OK, and EXIT on the list closes the menu.
+
+**Room and stack:**
+- The new code went into TEMPRA (22,982 B), which grew from 5 to 6 sectors. The `.anc` grows 24 KB (6 images × 4 KB),
+  within the 53 sectors of [section 51](#51-the-tempra-file-the-logo-over-the-cable-and-system--memory-v187-v46t-in-testing),
+  and Tempra Link 1.6 accepts it.
+- Screen B has 1,055 B free.
+- The interface, signal loop, power-up and menu stacks are still the stock ones: `pilha.py` follows the action 33 detour
+  and the EXIT one.
+
+**The UV-17L** gets the same: QUICK ACCESS as the overlay's fourth screen (`overlay/rapido.c`), the slots in `r.op`,
+holding 0 (it was SQL's NORMAL LEVEL), option 11 of the side keys and the icons. Its menu `struct item` went from 36 to
+28 B, with the three bytes together at the end, which freed 752 B of the main firmware.
+
+**CHIRP and Tempra Link** show the 5 slots and the side key option, in both drivers and both menus.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `5034ae7a484d1399154eeb29414a0222407143f0ccab4ecadd3fd8034ec16774`. Tested on the PC: the build and the checks (the three side keys and the action 33 detour), the
+stack, the firmware, Tempra Link and both CHIRP drivers' tests, and the screens' preview. On the radio, nothing.

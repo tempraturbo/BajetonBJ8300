@@ -5,6 +5,43 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v198 — 04/12 — o QUICK ACCESS, o SSTV na TOOLS e os ícones das pastas (a V4.6T, em teste)
+
+- **KEYS > QUICK ACCESS:** até 5 pastas do menu ou telas da TOOLS, na ordem escolhida. O `0` segurado (era a tensão) e
+  as laterais programadas como QUICK ACCESS abrem a lista, e o EXIT de uma pasta aberta por ela volta à lista.
+- **O SSTV** é um item da TOOLS, e a pasta SSTV sai: as pastas ficam as 19 do UV-17L.
+- **Cada pasta tem um ícone**, no título e nas listas do QUICK ACCESS.
+- **O UV-17L**, o CHIRP e os dois Tempra Link ganham o mesmo.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `5034ae7a484d1399154eeb29414a0222407143f0ccab4ecadd3fd8034ec16774`. Testado no PC (o build, as conferências, a pilha, os testes do
+firmware, do Tempra Link e do CHIRP, e a prévia); no rádio, não.
+[Seção 60](engenharia-reversa.md#60-o-quick-access-o-sstv-na-tools-e-os-ícones-das-pastas-v198).
+
+## v197 — 03/12 — os níveis do SQL pelo número da SIGNAL INFO, e o SET SQL (a V4.6T, em teste)
+
+- **O SNR LEVEL e o VOICE LEVEL** têm 10 posições, com o número que a SIGNAL INFO mostra: 25% a 70% de SNR, e 25 a
+  70 dB de AUDIO para o VOICE. O que já estava gravado vale a posição de mesmo número.
+- **O `#` da SIGNAL INFO (SET SQL)** põe o THRESHOLD, o SNR LEVEL e o VOICE LEVEL um degrau abaixo do sinal da tela
+  (com o HOLD, o que ficou congelado), e por 2 s mostra o que gravou.
+- **O S da SIGNAL INFO** é o da tela principal: o mesmo chiado dava S2 lá e S7 aqui. O AUDIO leva o DB.
+- **O UV-17L**, o CHIRP e os dois Tempra Link ganham o mesmo.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.186.720 B, sha256 `887e045883b3936a122f6b20ebd5a8511ed8158cf597a5be21f612107192790e`. Testado no PC (o build, o desmontado
+da tela, os testes do firmware, do Tempra Link e do CHIRP, e a prévia); no rádio, não.
+[Seção 59](engenharia-reversa.md#59-os-níveis-do-sql-pelo-número-da-signal-info-o-set-sql-e-o-s-da-tela-principal-v197).
+
+## v196 — 03/12 — o OFFSET que somava sem o TRACK (a V4.6T, em teste)
+
+- **O OFFSET do SIGNAL INFO:** o dono deixou a tela numa repetidora, sem o TRACK, e o OFFSET subiu sem parar (+8954 Hz
+  na foto); com o TRACK ligado, ele baixou e assentou. O AFC do chip só volta a zero quando o receptor sintoniza de
+  novo, e só o TRACK sintonizava. Agora a tela sintoniza na entrada, a cada 5 s sem sinal (com o squelch fechado, sem
+  estalo) e na hora em que o AFC passa de 12,5 kHz, além do que ele alcança.
+- **O UV-17L** ganha o mesmo.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.186.720 B, sha256 `9794245880e33b079030fb2319ad1d26f6c42f387789850cf6d69aec914f0a98`. Testado no PC (o build, os testes do
+firmware e o desmontado da tela); no rádio, não.
+[Seção 54](engenharia-reversa.md#54-os-medidores-a-pasta-sql-e-os-tempos-da-busca-v190).
+
 ## Tempra Link — 03/12 — o que o do UV-17L tinha
 
 - **O Desfazer** volta também as notas do ROGER CUSTOM na tela, como no Tempra Link do UV (antes a aba não as

@@ -110,7 +110,9 @@ APRS_BASE = MORSE_BASE + EXT_BLOCK
 # --- the new settings (firmware v190; struct extra in ajustes.c): the SQL folder (MODE, SNR LEVEL, VOICE LEVEL, HANG
 # TIME) and the scan times (RESUME TIME, SCAN LAMP, STOP BEEP), in a record of their own because the settings block
 # the cable moves is full. A zeroed field reads as the radio's default: NORMAL, levels 5, HANG TIME OFF, RESUME TIME
-# 5 s, lamp and beep off. Firmwares before v190 ignore the write (and still acknowledge it). ---
+# 5 s, lamp and beep off. Firmwares before v190 ignore the write (and still acknowledge it). Since v197 the two
+# levels have 10 positions (the byte is still the position, 1 to 10) showing the SIGNAL INFO numbers: SNR in %, and
+# the minimum AUDIO for VOICE in dB, 25 to 70 in steps of 5. ---
 EXTRA_SECTOR = 0x0DC000
 EXTRA_MAGIC = b'XTR1'
 EXTRA_LEN = 32             # magic, mode, SNR level, voice level, hang, resume, scan flags, (TX and priority:
@@ -118,7 +120,8 @@ EXTRA_LEN = 32             # magic, mode, SNR level, voice level, hang, resume, 
 EXTRA_BASE = APRS_BASE + EXT_BLOCK
 IMAGE_SIZE = EXTRA_BASE + EXT_BLOCK
 SQL_MODES = ['NORMAL', 'SNR', 'VOICE']
-SQL_LEVELS = [str(n) for n in range(1, 10)]
+SNR_LEVELS = ['%d%%' % n for n in range(25, 71, 5)]       # v197: the SNR the SIGNAL INFO screen shows
+VOICE_LEVELS = ['%d dB' % n for n in range(25, 71, 5)]    # v197: its AUDIO, the minimum for VOICE
 HANG_TIMES = ['OFF', '0.5 S', '1 S', '2 S', '3 S']
 RESUME_TIMES = ['1 S', '2 S', '3 S', '5 S', '8 S', '10 S', '15 S']   # the radio's RESUME TIME; 5 s is the stock one
 SCAN_LAMP, SCAN_BEEP = 2, 4                     # bits of the scan flags byte
@@ -731,9 +734,9 @@ class _RogerSetting(MemSetting):
 
 # KEYS > PF3 LONG (V3.7T): 0x902E, the byte after PF3, which the radio keeps from 0 to 8 and the stock firmware does not
 # use (the base class calls it topkey_sp, an RT-470L key). 0 is the stock long press, which opens the squelch; 8 is the
-# flashlight screen.
-PF3_LONG_OPTIONS = ['MONITOR', 'FLASHLIGHT']
-PF3_LONG_VALUES = [0, 8]
+# flashlight screen; 1 (v198) the QUICK ACCESS list.
+PF3_LONG_OPTIONS = ['MONITOR', 'FLASHLIGHT', 'QUICK ACCESS']
+PF3_LONG_VALUES = [0, 8, 1]
 
 
 class _Pf3LongSetting(MemSetting):
@@ -744,11 +747,48 @@ class _Pf3LongSetting(MemSetting):
 
 
 def _pf3_long_setting(value):
+    value = int(value)
     rs = _Pf3LongSetting('settings.topkey_sp', 'PF3 Key (Long Press)', RadioSettingValueList(
-        PF3_LONG_OPTIONS, current_index=int(int(value) == PF3_LONG_VALUES[1])))
+        PF3_LONG_OPTIONS, current_index=PF3_LONG_VALUES.index(value) if value in PF3_LONG_VALUES else 0))
     rs.set_doc("The radio's KEYS > PF3 LONG: MONITOR opens the squelch of the frequency in focus; FLASHLIGHT turns the "
-               'screen white at full brightness, until PF3 or EXIT, and PTT still transmits. Needs V3.7T or later.')
+               'screen white at full brightness, until PF3 or EXIT, and PTT still transmits (V3.7T or later); QUICK '
+               'ACCESS opens the quick access list (firmware v198 or later).')
     return rs
+
+
+# KEYS > PF2, PF2 LONG and PF3 (v198): QUICK ACCESS is the value 8, which the radio's key reader turns into the event of
+# holding 0, the quick access list. PF2's list has PTTB (7) before it; PF2 LONG and PF3 have no PTTB, so QUICK ACCESS
+# is their 8th option, still stored as 8. The stock options are written out here (the radio's, as the base class RT920
+# lists them today), so the lists do not change with the base class.
+PF_QUICK = 8
+PF_OPTIONS = ['Radio', 'TX Power', 'Scan', 'Search', 'NOAA', 'SOS', 'Spectrum', 'Quick Access']
+PF2_OPTIONS = PF_OPTIONS[:7] + ['PTTB', 'Quick Access']
+
+
+class _PfSetting(MemSetting):
+    """PF2 LONG and PF3: the 8th option stores 8."""
+
+    def apply_to_memobj(self, memobj):
+        i = int(self.value)
+        setattr(memobj.settings, self.campo, PF_QUICK if i == len(PF_OPTIONS) - 1 else i)
+
+
+def _pf_setting(field, label, value):
+    value = int(value)
+    rs = _PfSetting('settings.' + field, label, RadioSettingValueList(
+        PF_OPTIONS, current_index=len(PF_OPTIONS) - 1 if value == PF_QUICK else value if value < 7 else 0))
+    rs.campo = field
+    rs.set_doc('Set what %s will do. Quick Access opens the quick access list (firmware v198 or later).' % label)
+    return rs
+
+
+# KEYS > QUICK ACCESS (v198): the 5 slots of the quick access list, in the extra record (bytes 18 to 22): 0 empty, 1 to
+# 19 the radio's menu folders, 20 to 23 the TOOLS screens. The radio swaps two slots when one gets the other's choice;
+# here a choice may repeat, and the list then shows it twice.
+QUICK_OPTIONS = (['None', 'APRS (SMS)', 'AUDIO', 'BANKS', 'CALIBRATION', 'CH MEMORY', 'CHANNEL', 'DISPLAY', 'DTMF', 'KEYS',
+                  'MIC', 'MORSE', 'REPEATER', 'SCAN', 'SQL', 'SYSTEM', 'TONES', 'TOOLS', 'TX', 'WATCH']
+                 + ['SIGNAL INFO', 'SPECTRUM', 'SSTV', 'WATERFALL'])
+QUICK_SLOT = 18
 
 
 # SCRAMBLE (firmware v25/v1.0T onwards): OFF and 2700 to 3400 Hz in 100 Hz steps, in ascending
@@ -1135,6 +1175,7 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
     VENDOR = 'Bajeton'
     MODEL = 'BJ8300_v4.5TEMPRA'        # its own name: it only works with the modified firmware
     VARIANT = ''
+    SKEY_SP_LIST = PF2_OPTIONS          # v198: PF2 in 8 (PF_QUICK)
 
     # the channel scramble with the firmware's options, in menu order (see SCRAMBLE_OPTIONS)
     _scramble_map = [(name, v << 2) for name, v in zip(SCRAMBLE_OPTIONS, SCRAMBLE_VALUES)]
@@ -1343,6 +1384,18 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
             LOG.warning('PF3 setting not found in the base class')
         else:
             _put(keys, _pf3_long_setting(self._memobj.settings.topkey_sp), after='settings_skey3_sp')
+            _replace_setting(settings, 'settings_skey2_lp',
+                             lambda old: _pf_setting('skey2_lp', 'PF2 Key (Long Press)', self._memobj.settings.skey2_lp))
+            _replace_setting(settings, 'settings_skey3_sp',
+                             lambda old: _pf_setting('skey3_sp', 'PF3 Key (Short Press)', self._memobj.settings.skey3_sp))
+            depois = 'settings_topkey_sp'
+            for k in range(5):
+                _put(keys, self._record_list(
+                    'quick_%d' % (k + 1), 'Quick access %d' % (k + 1), _extra_store, QUICK_SLOT + k, QUICK_OPTIONS,
+                    lambda b: b if b < len(QUICK_OPTIONS) else 0, lambda i: i,
+                    'KEYS > QUICK ACCESS: what the quick access list (holding 0, or a PF key set to Quick Access) shows '
+                    'in place %d: a menu folder or a TOOLS screen (firmware v198 or later).' % (k + 1)), after=depois)
+                depois = 'quick_%d' % (k + 1)
         # EXPANDER and NOISE GATE (firmware v79), the radio's AUDIO folder, right after it
         _put(parent, self._expander_setting(), after='settings_unknown_9032')
         _put(parent, self._noise_gate_setting(), after='expander')
@@ -1449,13 +1502,15 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
             'SQL > MODE: NORMAL is the stock squelch (NORMAL LEVEL); SNR opens by the chip\'s signal-to-noise ratio; '
             'VOICE only opens with speech.'))
         group.append(self._record_list(
-            'snr_level', 'SNR level', _extra_store, 5, SQL_LEVELS,
-            lambda b: b - 1 if 1 <= b <= 9 else 4, lambda i: i + 1,
-            'SQL > SNR LEVEL: 1 opens with weak signals, 9 only with clean ones.'))
+            'snr_level', 'SNR level', _extra_store, 5, SNR_LEVELS,
+            lambda b: b - 1 if 1 <= b <= 10 else 4, lambda i: i + 1,
+            'SQL > SNR LEVEL: the lowest SNR that opens, as the radio\'s TOOLS > SIGNAL INFO screen shows it; '
+            'lower opens with weaker signals. Its # key (SET SQL) sets it from the signal on the screen.'))
         group.append(self._record_list(
-            'voice_level', 'Voice level', _extra_store, 6, SQL_LEVELS,
-            lambda b: b - 1 if 1 <= b <= 9 else 4, lambda i: i + 1,
-            'SQL > VOICE LEVEL: 1 opens quickly, 9 needs clearer speech.'))
+            'voice_level', 'Voice level', _extra_store, 6, VOICE_LEVELS,
+            lambda b: b - 1 if 1 <= b <= 10 else 4, lambda i: i + 1,
+            'SQL > VOICE LEVEL: the lowest speech AUDIO that opens, as TOOLS > SIGNAL INFO shows it; lower opens '
+            'with quieter voices. Its # key (SET SQL) sets it from the signal on the screen.'))
         group.append(self._record_list(
             'hang_time', 'Hang time', _extra_store, 7, HANG_TIMES,
             lambda b: b if b < 5 else 0, lambda i: i,

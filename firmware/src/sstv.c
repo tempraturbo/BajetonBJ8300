@@ -845,6 +845,6 @@ void sstv_grava(void)
     SAVE = era_save;
 }
 
-const char titulo_sstv[] = "RECEIVE";
+const char titulo_sstv[] = "SSTV";      /* v198: o item da TOOLS (ate a v197, o RECEIVE da pasta SSTV) */
 const char *const sstv_opcoes[1] = {"OK TO RECEIVE"};
 #endif

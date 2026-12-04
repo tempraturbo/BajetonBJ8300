@@ -30,7 +30,12 @@ FORA = {
     '23-radio-seek': 'a busca (RADIO_BUSCANDO) vem do gancho do SEEK, sem marca na RAM',
     '17-radio-iniciando': 'a espera da partida do radio (TELA_INICIO_RADIO) vem do gancho da partida',
     '26-tensao-na-partida': 'a tensao da partida vem do gancho da partida',
-    '26b-tensao-com-o-0': 'o cartao da tensao com o 0 segurado vem da acao da tecla, por cima da tela',
+    # v198: o QUICK ACCESS, um laco proprio como a SIGNAL INFO, no lugar da tensao do 0 segurado
+    '26b-quick-access': 'o QUICK ACCESS desenha as vagas da pilha dele (rapido.c)',
+    '26c-quick-access-vazio': 'o QUICK ACCESS desenha as vagas da pilha dele (rapido.c)',
+    '26d-quick-access-vagas': 'o QUICK ACCESS desenha as vagas da pilha dele (rapido.c)',
+    '26e-quick-access-escolha': 'o QUICK ACCESS desenha as vagas da pilha dele (rapido.c)',
+    '26f-quick-access-escolha-usadas': 'o QUICK ACCESS desenha as vagas da pilha dele (rapido.c)',
     '30-espectro': 'as colunas do espectro vem das rotinas dele (o app mostra o quadro sem elas)',
     '31-espectro-digitando-am': 'as colunas do espectro vem das rotinas dele',
     '32-espectro-pelos-ganchos': 'as colunas do espectro vem das rotinas dele',
@@ -45,6 +50,7 @@ FORA = {
     '64-signal': 'a SIGNAL INFO desenha as medidas da pilha dela (medidores.c)',
     '64b-signal-chiado': 'a SIGNAL INFO desenha as medidas da pilha dela (medidores.c)',
     '64c-signal-track': 'a SIGNAL INFO desenha as medidas da pilha dela (medidores.c)',
+    '64d-signal-set-sql': 'a SIGNAL INFO desenha as medidas da pilha dela (medidores.c)',
     '65-waterfall': 'a WATERFALL desenha o historico do malloc dela (medidores.c)',
     '65b-waterfall-hold': 'a WATERFALL desenha o historico do malloc dela (medidores.c)',
     '65c-waterfall-digitando': 'a WATERFALL desenha o historico do malloc dela (medidores.c)',
@@ -130,6 +136,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as pasta:
     grava(os.path.join(pasta, 'tela.c'), t)
     grava(os.path.join(pasta, 'telas.c'), le(os.path.join(SRC, 'telas.c')))
     grava(os.path.join(pasta, 'medidores.h'), le(os.path.join(SRC, 'medidores.h')))   # v190: o telas.c o inclui
+    grava(os.path.join(pasta, 'rapido.h'), le(os.path.join(SRC, 'rapido.h')))         # v198: e o do QUICK ACCESS
     grava(os.path.join(pasta, 'maquina.c'), troca(le(os.path.join(PREVIA, 'maquina.c')), '#include "../src/tela.c"',
                                                   '#include "tela.c"', 'o maquina.c'))
     p = troca(le(os.path.join(PREVIA, 'previa.c')), 'static void grava(const char *nome)\n{\n', r'''static int med_estado = -1, med_nivel, med_lado;

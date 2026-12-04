@@ -48,9 +48,10 @@ alphabetical order, in a window that shows what is inside each one before you op
 | 16 TX | ROGER, TX TIMEOUT, VOX, VOX DELAY |
 | 17 WATCH | TRIPLE WATCH, TX SIDE, WATCH |
 
-**After V4.5T (not released yet), there are 20 folders**, and the numbers of the ones after SCAN change:
+**After V4.5T (not released yet), there are 19 folders**, and the numbers of the ones after SCAN change:
 
-- **SQL**, new: HANG TIME, MODE, NORMAL LEVEL, SNR LEVEL, TAIL CUT, VOICE LEVEL.
+- **SQL**, new: HANG TIME, MODE, NORMAL LEVEL, SNR LEVEL, TAIL CUT, VOICE LEVEL. SNR LEVEL (25% to 70%) and VOICE
+  LEVEL (25 to 70 dB) use the SIGNAL INFO numbers.
   - NORMAL LEVEL is the old SQUELCH.
   - MODE picks the squelch: NORMAL, the stock one; SNR, by the signal-to-noise ratio; VOICE, only on speech.
   - HANG TIME keeps the audio open for 0.5 to 3 s after the signal goes.
@@ -61,14 +62,22 @@ alphabetical order, in a window that shows what is inside each one before you op
   - RESUME TIME, from 1 to 15 s, how long until the scan moves on again (5 s is the stock one);
   - SCAN LAMP, which lights the backlight when the scan stops;
   - STOP BEEP, a high beep-beep at that moment.
-- **SSTV**, new: RECEIVE, which decodes SSTV pictures through the microphone, with the sound played next to the
-  radio.
 - **TOOLS**, new:
   - SIGNAL INFO: the strength, the signal-to-noise ratio, the transmitter's frequency offset, the tone, the adjacent
-    channels and TRACK, which corrects the offset by itself;
+    channels, TRACK, which corrects the offset by itself, and `#` (SET SQL), which sets THRESHOLD, SNR LEVEL and
+    VOICE LEVEL just below the signal on the screen;
   - SPECTRUM: opens the spectrum, which used to open only from a side key set to SPECTRUM;
   - WATERFALL: the waterfall around the frequency, with the spectrum's keys (OK changes the step, `*`
-    FM and AM, the digits type the centre) and `#`, which freezes it.
+    FM and AM, the digits type the centre) and `#`, which freezes it.;
+  - SSTV: decodes SSTV pictures through the microphone, with the sound played next to the radio (until v197, the SSTV
+    folder).
+- **KEYS > QUICK ACCESS**, new: up to 5 menu folders or TOOLS screens, in the order you pick, one key away.
+  - Holding `0` on the main screen opens the list, and so do PF2, PF2 LONG, PF3 and PF3 LONG set to QUICK ACCESS. The
+    number, or the arrows and OK, open one; EXIT in a folder it opened goes back to the list.
+  - In the item, the 5 slots: picking in a slot what another one has swaps the two.
+  - With nothing picked, the list shows a help, and OK goes straight to the slots.
+  - Holding `0` used to show the voltage, which stays in the top bar.
+- **Each folder has its own icon**, in its title and in the QUICK ACCESS lists.
 
 ### 🆕 What V3.0T brought to the menu
 
@@ -288,7 +297,7 @@ a font of its own:
 | **FM/AM/SSB radio** | A 9-step S meter, the band in a label, the **big frequency** with its unit, a card with the memory's number and name (with no name, `NO NAME`, instead of `Unknow`) or, in frequency mode, the `VFO` label and `FREQUENCY MODE`, and **STEP, BW, LNA and BFO in four cards**, the one being changed in amber. `SEEK...` and the start-up wait (`RADIO STARTING...`) are in the new theme too, and its menu is in two folders, in the menu window |
 | **Spectrum** | The running frequency in large type, points and step in labels, the **sweep peak in green** with the dBm, the graph in a gridded panel, the measured column in white, the **dashed amber threshold line** and the window's edges below |
 | **QT scan** (EXIT held) | The title, what it looks for (CTCSS / DCS) and the state: SCANNING in a green card, STOP in amber and, since V4.5T, the tone found in the same card, in amber (`136.5` for CTCSS, `D023N` for DCS) |
-| **Voltage** | At power-up (with the power-on message set to voltage) and holding `0` on the main screen, the voltage shows in a card, in volts |
+| **Voltage** | At power-up (with the power-on message set to voltage) and holding `0` on the main screen, the voltage shows in a card, in volts. After V4.5T, holding `0` opens QUICK ACCESS, and the voltage stays in the top bar |
 
 ### ⚡ Improvements
 

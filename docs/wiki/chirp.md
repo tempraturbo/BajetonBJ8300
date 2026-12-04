@@ -72,7 +72,11 @@ depois **OK** para ler.
   a mensagem, a velocidade e o tom do Morse. As duas mensagens são a última enviada, com que as caixas do `#` abrem. Gravar o APRS e o Morse precisa da V3.0T, e o EQ, da V3.1T.
 - **Settings → SQL and scan** (depois da V4.5T, ainda sem release): o MODE, o SNR LEVEL, o VOICE LEVEL e o HANG TIME da
   pasta SQL, e o RESUME TIME, o SCAN LAMP e o STOP BEEP da SCAN. O NORMAL LEVEL e o TAIL CUT seguem no Basic, como o
-  squelch e o STE de fábrica. Um firmware de antes recusa guardá-los, e o CHIRP avisa.
+  squelch e o STE de fábrica. Um firmware de antes recusa guardá-los, e o CHIRP avisa. Desde a v197, o
+  SNR LEVEL e o VOICE LEVEL mostram os números da SIGNAL INFO (25% a 70% e 25 a 70 dB).
+- **O QUICK ACCESS** (depois da V4.5T, ainda sem release): as 5 vagas, de **Quick access 1** a **5**, logo depois do
+  PF3 LONG, e a opção **Quick Access** no PF2, no PF2 LONG, no PF3 e no PF3 LONG. O rádio troca duas vagas quando uma
+  recebe o que a outra tinha; no CHIRP a mesma escolha pode se repetir, e a lista a mostra duas vezes.
 - **Settings → Banks:** um bloco por banco, de **BANK 1** a **BANK 16**:
 
   | Linha | O que é |

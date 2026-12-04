@@ -54,7 +54,8 @@ dados, entradas, chave, app = partes(novo)
 dados_velhos, entradas_velhas, _, app_velho = partes(original)
 fonte = ''.join(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', f),
                      encoding='utf-8').read() for f in ('bancos.c', 'tela.c', 'telas.c', 'mensagem.c', 'remoto.c',
-                                                        'sstv.c', 'medidores.c', 'ajustes.c', 'som.c'))   # v188, v190, v192
+                                                        'sstv.c', 'medidores.c', 'ajustes.c', 'som.c',
+                                                        'rapido.c'))   # v188, v190, v192, v198
 declaradas = {int(e, 16): n for n, e in re.findall(r'^FIRMWARE\((\w+), (0x[0-9A-Fa-f]+)\)', fonte, re.M)}
 
 
@@ -1017,6 +1018,16 @@ for sitio, antes, depois, oque in montar.TECLAS_REMENDOS:
     if not ok:
         erros.append(f'teclas: remendo errado em {sitio:#x}')
 previsto_tela += [(s_, s_ + len(a_) - 1, 'teclas: ' + d_) for s_, a_, _, d_ in montar.TECLAS_REMENDOS]
+# 4y. as laterais no QUICK ACCESS (v198): o "r1 = n" do evento fixo do valor acima de 7 vira "r1 = 33", e o "if (r0 > 7)"
+# (ou "<= 7") de fabrica logo depois fica.
+for sitio, antes, depois, seguinte, oque in montar.LATERAIS_REMENDOS:
+    o = sitio - montar.BASE_APP
+    ok = (bytes(app_velho[o:o + len(antes)]) == antes and bytes(app[o:o + len(antes)]) == depois
+          and bytes(app_velho[o + 2:o + 6]) == seguinte == bytes(app[o + 2:o + 6]))
+    print(f'4y. laterais {sitio:#x}: {oque}: ' + ('ok' if ok else 'FALHOU'))
+    if not ok:
+        erros.append(f'laterais: remendo errado em {sitio:#x}')
+previsto_tela += [(s_, s_ + len(a_) - 1, 'laterais: ' + d_) for s_, a_, _, _, d_ in montar.LATERAIS_REMENDOS]
 # 4w. o barramento do BK4819 (v125): as esperas de cada bit da escrita e da leitura vao de 7 a 1, e cada sitio e
 # o "r0 = 7" logo antes de uma chamada a espera 0x01E38554 (a instrucao seguinte, "call", de 4 bytes).
 for sitio, antes, depois, oque in montar.BARRAMENTO_REMENDOS:

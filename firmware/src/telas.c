@@ -172,6 +172,15 @@ extern const unsigned char menu_tabela[], menu_textos[];
 #define ITEM_FLAGS(t, i)  RAM(u8, (t) + (i) * TAM_ITEM)
 #endif
 
+/* v198: o icone do grupo g do menu (as pastas da fonte, na ordem dos grupos: montar.py confere), num texto de uma letra
+ * em s; FORA (o menu do radio) e qualquer outro, a pasta de sempre. */
+static const char *icone_grupo(unsigned g, char *s)
+{
+    s[0] = (char)(g < MENU_GRUPOS ? ICONE_PASTA_APRS[0] + g : ICONE_PASTA[0]);
+    s[1] = 0;
+    return s;
+}
+
 /* O nome do item i da tabela t: o ponteiro em +11. (Ate a v173, o item de memoria do radio tinha o titulo montado por
  * funcao, 0x01E3D20E, o "FMMEMCH"; a v174 o troca pelo NAME, o DELETE e o SAVE.) */
 static const char *item_nome(u32 t, unsigned i, char *s)
@@ -407,7 +416,8 @@ SEPARADA static void menu_cena(const struct menu_b *m)
             if (m->nivel == FORA)
                 numero(s, m->numero, 2);
             else {
-                x = texto(4, TOPO_MENU + 5, ICONE_PASTA, 1, COR_TEXTO_AMBAR) + 2;
+                x = texto(4, TOPO_MENU + 5, icone_grupo(m->nivel >= RADIO ? FORA : m->nivel - 1u, s), 1,
+                          COR_TEXTO_AMBAR) + 2;
                 numero(m->nivel >= RADIO ? s : junta(numero(s, m->nivel, 1), "-"), m->numero + 1, 1);
             }
             x = etiqueta(x, TOPO_MENU + 3, s, COR_CHIP_RX, COR_TEXTO_RX, 0);
@@ -567,7 +577,7 @@ SEPARADA static void pasta_cena(const struct menu_b *m)
     pinta(3, JANELA_Y, 157, JANELA_FIM, COR_TEXTO_AMBAR);
     pinta(4, JANELA_Y + 1, 156, JANELA_CORPO - 1, escolhendo ? COR_ESTADO : COR_CHIP_AMBAR);
     pinta(4, JANELA_CORPO, 156, JANELA_FIM - 1, COR_ESTADO);
-    texto(8, JANELA_Y + 3, ICONE_PASTA, 2, COR_TEXTO_AMBAR);
+    texto(8, JANELA_Y + 3, icone_grupo(radio ? FORA : g, s), 2, COR_TEXTO_AMBAR);
     if (radio) {                            /* "RADIO" e a banda, ou "CH MEMORY" */
         junta(junta(s, "RADIO "), bandas_radio[radio_banda()]);
         texto_menu(27, JANELA_Y + 4, g ? item_nome(RADIO_TAB_PASTAS, 1, s) : s, 100, escolhendo ? COR_CINZA : COR_BRANCO);
@@ -1462,9 +1472,11 @@ void tela_sstv_ajuda(void)
 #include "medidores.h"
 
 enum { T_SIGNAL, T_HOLD, T_OPEN, T_CLOSED, T_RSSI, T_SNR, T_OFFSET, T_TONE, T_AUDIO, T_NEAR, T_NOISE, T_GLITCH, T_DBM,
-       T_HZ, T_AFC_OFF, T_TRACO, T_DN, T_UP, T_OK, T_S9, T_S, T_POR_CENTO, T_TRACK, T_ESTRELA };
+       T_HZ, T_AFC_OFF, T_TRACO, T_DN, T_UP, T_OK, T_S9, T_S, T_POR_CENTO, T_TRACK, T_ESTRELA, T_DB, T_CERQUILHA,
+       T_SET_SQL, T_SQL_S, T_ESPACO };
 DADO_NO_TEMPRA static const char SINAL_TXT[] = "SIGNAL\0HOLD\0OPEN\0CLOSED\0RSSI\0SNR\0OFFSET\0TONE\0AUDIO\0NEAR\0NOISE\0"
-                                               "GLITCH\0 DBM\0 HZ\0AFC OFF\0-\0DN\0UP\0OK\0S9+\0S\0%\0TRACK\0*";
+                                               "GLITCH\0 DBM\0 HZ\0AFC OFF\0-\0DN\0UP\0OK\0S9+\0S\0%\0TRACK\0*\0 DB\0#\0"
+                                               "SET SQL\0SQL S\0 ";
 
 NO_TEMPRA static const char *sinal_txt(unsigned k)
 {
@@ -1498,32 +1510,39 @@ NO_TEMPRA static void sinal_barra(unsigned x0, unsigned x1, unsigned y, int p, u
 
 NO_TEMPRA void tela_sinal(const struct medidas *m, unsigned congelado)
 {
-    char s[24];                            /* o mais longo: "NOISE 127  GLITCH 255" */
+    char s[24], *p;                        /* o mais longo: "SQL S9 70% 70 DB" */
     const char *a;
     unsigned y, r, c;
     int v;
 
     for (y = 0; y < 128; y += 32) {
         janela_b(0, 160, y, y + 32, COR_FUNDO);
-        /* a barra: o SIGNAL e o squelch (ou o HOLD, ou o TRACK ligado) */
+        /* a barra: o SIGNAL e o squelch (ou o HOLD, ou o TRACK ligado); por 2 s depois do #, o que o SET SQL gravou */
         pinta(0, 0, 160, 17, COR_ESTADO);
         etiqueta(4, 3, sinal_txt(T_SIGNAL), COR_CHIP_AMBAR, COR_TEXTO_AMBAR, 0);
-        a = sinal_txt(congelado ? T_HOLD : m->rastreio ? T_TRACK : m->aberto ? T_OPEN : T_CLOSED);
-        texto(156 - largura(a, 1), 5, a, 1,
-              congelado || m->rastreio ? COR_TEXTO_AMBAR : m->aberto ? COR_VERDE : COR_CINZA);
+        if (m->sql_s) {
+            p = numero(junta(s, sinal_txt(T_SQL_S)), m->sql_s, 1);
+            p = junta(numero(junta(p, sinal_txt(T_ESPACO)), 20u + 5u * m->sql_snr, 1), sinal_txt(T_POR_CENTO));
+            junta(numero(junta(p, sinal_txt(T_ESPACO)), 20u + 5u * m->sql_voz, 1), sinal_txt(T_DB));
+            texto(156 - largura(s, 1), 5, s, 1, COR_VERDE);
+        } else {
+            a = sinal_txt(congelado ? T_HOLD : m->rastreio ? T_TRACK : m->aberto ? T_OPEN : T_CLOSED);
+            texto(156 - largura(a, 1), 5, a, 1,
+                  congelado || m->rastreio ? COR_TEXTO_AMBAR : m->aberto ? COR_VERDE : COR_CINZA);
+        }
         pinta(0, 17, 160, 18, COR_LINHA);
         for (r = 0; r < 8; r++)                 /* os rotulos: RSSI, SNR, OFFSET, TONE, AUDIO, NEAR, NOISE e GLITCH */
             texto(4, 22 + r * 12, sinal_txt(T_RSSI + r), 1, COR_CINZA);
-        /* a forca: dBm e S (S9 = -93 dBm, 6 dB por S; acima, S9+dB) */
+        /* a forca: dBm e S, o da tela principal (v197: S1 no chiado, 6 dB por S; acima do S9, S9+dB) */
         if (m->dbm == MEDIDA_NADA) {
             texto(52, 22, sinal_txt(T_TRACO), 1, COR_CINZA);
         } else {
             junta(sinal_numero(s, m->dbm), sinal_txt(T_DBM));
             texto(52, 22, s, 1, COR_TEXTO);
-            if (m->dbm >= -93)
-                numero(junta(s, sinal_txt(T_S9)), (unsigned)(m->dbm + 93), 1);
+            if (m->sobre_s1 >= 96)
+                numero(junta(s, sinal_txt(T_S9)), (unsigned)(m->sobre_s1 - 96) / 2, 1);
             else
-                numero(junta(s, sinal_txt(T_S)), m->dbm <= -147 ? 0 : (unsigned)(m->dbm + 147) / 6, 1);
+                numero(junta(s, sinal_txt(T_S)), (unsigned)S_DE(m->sobre_s1), 1);
             texto(156 - largura(s, 1), 22, s, 1, COR_TEXTO_AMBAR);
         }
         /* a relacao sinal/ruido, em barra e % */
@@ -1549,9 +1568,9 @@ NO_TEMPRA void tela_sinal(const struct medidas *m, unsigned congelado)
             junta(numero(s, (unsigned)m->tom, 1), sinal_txt(T_HZ));
             texto(52, 58, s, 1, COR_TEXTO);
         }
-        /* o nivel do audio (o 0x6F, em dB: o chiado fica perto de 50, a voz passa de 100) */
-        sinal_barra(52, 124, 71, m->audio * 100 / 110, COR_TEXTO_RX);
-        numero(s, (unsigned)m->audio, 1);
+        /* o nivel do audio (o 0x6F, em dB pela Beken; no radio do dono a voz deu 64, o chiado 73 e a portadora muda 24) */
+        sinal_barra(52, 112, 71, m->audio * 100 / 110, COR_TEXTO_RX);
+        junta(numero(s, (unsigned)m->audio, 1), sinal_txt(T_DB));
         texto(156 - largura(s, 1), 70, s, 1, COR_CINZA);
         /* os canais ao lado: ambar a partir de 55 (o vizinho transmitindo deu 65 a 75, o vazio 6 a 44) */
         for (r = 0; r < 2; r++) {
@@ -1565,12 +1584,13 @@ NO_TEMPRA void tela_sinal(const struct medidas *m, unsigned congelado)
         texto(52, 94, s, 1, COR_TEXTO);
         numero(s, (unsigned)m->glitch, 1);
         texto(52, 106, s, 1, COR_TEXTO);
-        /* o rodape numa linha so: sao duas teclas */
+        /* o rodape numa linha so: sao tres teclas */
         pinta(0, 115, 160, 116, COR_LINHA);
         pinta(0, 116, 160, 128, COR_SEG_FUNDO);
         c = sstv_tecla(3, 117, sinal_txt(T_OK), sinal_txt(T_HOLD));
         if (m->afc_ligado)                 /* o TRACK so com o AFC interno ligado */
-            sstv_tecla(c, 117, sinal_txt(T_ESTRELA), sinal_txt(T_TRACK));
+            c = sstv_tecla(c, 117, sinal_txt(T_ESTRELA), sinal_txt(T_TRACK));
+        sstv_tecla(c, 117, sinal_txt(T_CERQUILHA), sinal_txt(T_SET_SQL));
         ENVIA();
     }
 }
@@ -1665,6 +1685,153 @@ NO_TEMPRA void tela_cascata(const u8 *atual, const u8 *linhas, u32 centro, unsig
     }
 }
 
+/* ---------- QUICK ACCESS (v198) ----------
+ * A tela do rapido.c, como a do UV-17L: a janela de pasta (pasta_cena) embaixo da barra de estado, com o raio no titulo,
+ * o numero e o icone de cada pasta nas linhas e, embaixo, o OK e o EXIT. Na escolha, a vaga no titulo, a rolagem e o
+ * numero da vaga em que o destino ja esta. */
+#include "rapido.h"
+
+DADO_NO_TEMPRA static const char RAPIDO_TXT[] = "QUICK ACCESS\0NONE\0-\0OK\0EXIT\0OPEN\0BACK\0CHANGE\0DONE\0CHOOSE\0"
+                                                "NOTHING CHOSEN YET.\0PICK UP TO 5 MENUS IN\0KEYS > QUICK ACCESS.\0"
+                                                "PF2 OR PF3 CAN ALSO\0OPEN THIS SCREEN.\0"
+                                                "SIGNAL INFO\0SPECTRUM\0SSTV\0WATERFALL";
+enum { R_TITULO, R_NONE, R_TRACO, R_OK, R_EXIT, R_OPEN, R_BACK, R_CHANGE, R_DONE, R_CHOOSE, R_VAZIA, R_AJUDA,
+       R_TELAS = R_AJUDA + 4 };
+
+NO_TEMPRA static const char *rapido_txt(unsigned k)
+{
+    const char *a = RAPIDO_TXT;
+
+    while (k--)
+        while (*a++)
+            ;
+    return a;
+}
+
+/* O nome do destino v: NONE, o da pasta (o do menu) ou o da tela da TOOLS. */
+NO_TEMPRA const char *rapido_nome(unsigned v, char *s)
+{
+    if (!v)
+        return rapido_txt(R_NONE);
+    if (v <= RAPIDO_PASTAS)
+        return item_nome(MENU_BASE, v - 1, s);
+    return rapido_txt(R_TELAS + v - 1 - RAPIDO_PASTAS);
+}
+
+/* uma letra (um icone ou um algarismo) em ambar */
+NO_TEMPRA static unsigned rapido_letra(unsigned x, unsigned y, unsigned c, unsigned e)
+{
+    char s[2];
+
+    s[0] = (char)c;
+    s[1] = 0;
+    return texto(x, y, s, e, COR_TEXTO_AMBAR);
+}
+
+/* a janela, com o numero da vaga (1 a 5) no titulo na escolha */
+NO_TEMPRA static void rapido_janela(unsigned vaga)
+{
+    unsigned x = 27;
+
+    pinta(3, JANELA_Y, 157, JANELA_FIM, COR_TEXTO_AMBAR);
+    pinta(4, JANELA_Y + 1, 156, JANELA_CORPO - 1, COR_ESTADO);
+    pinta(4, JANELA_CORPO, 156, JANELA_FIM - 1, COR_ESTADO);
+    rapido_letra(10, JANELA_Y + 3, (u8)ICONE_RAIO[0], 2);
+    if (vaga)
+        x = rapido_letra(27, JANELA_Y + 5, '0' + vaga, MEDIA) + 5;
+    texto_menu(x, JANELA_Y + 4, rapido_txt(R_TITULO), 130 - x, COR_CINZA);
+}
+
+/* A linha k com o destino v: o numero num (0 nenhum) e o icone da pasta depois dele, ou so o icone; o nome, ou "-" na
+ * vaga vazia; e, na escolha, o numero da vaga em que ele ja esta (direita, 0 nenhuma). */
+NO_TEMPRA static void rapido_linha(unsigned k, unsigned num, unsigned v, unsigned cursor, unsigned direita)
+{
+    unsigned y = JANELA_CORPO + 3 + k * JANELA_PASSO, x = 20, fim = 138, vazia = num && !v;
+    char s[12];
+
+    if (cursor) {
+        pinta(5, y - 1, 148, y + ALTURA_MENU + 1, COR_CHIP_AMBAR);
+        rapido_letra(141, y + 2, (u8)ICONE_SETA[0], 1);
+    }
+    if (num)
+        rapido_letra(9, y + 2, '0' + num, 1);
+    if (v >= 1 && v <= RAPIDO_PASTAS) {
+        rapido_letra(num ? 18 : 8, y + 2, (u8)ICONE_PASTA_APRS[0] + v - 1, 1);
+        x = num ? 28 : 20;
+    }
+    if (direita) {
+        fim = (cursor ? 130 : 138) - 6;
+        rapido_letra(fim, y + 2, '0' + direita, 1);
+        fim -= 4;
+    }
+    texto_menu(x, y, vazia ? rapido_txt(R_TRACO) : rapido_nome(v, s), fim - x,
+               cursor ? COR_BRANCO : vazia ? COR_CINZA : COR_TEXTO);
+}
+
+/* embaixo: o OK e o EXIT em branco, e o que fazem em cinza */
+NO_TEMPRA static void rapido_rodape(unsigned ok, unsigned sai)
+{
+    unsigned y = JANELA_FIM - 13, x;
+
+    pinta(4, y - 3, 156, y - 2, COR_LINHA);
+    x = texto(texto(9, y, rapido_txt(R_OK), 1, COR_BRANCO) + 4, y, rapido_txt(ok), 1, COR_CINZA) + 10;
+    texto(texto(x, y, rapido_txt(R_EXIT), 1, COR_BRANCO) + 4, y, rapido_txt(sai), 1, COR_CINZA);
+}
+
+NO_TEMPRA static void rapido_escolha(const struct rapido_vista *v)
+{
+    unsigned topo = JANELA_CORPO + 7, altura = JANELA_LINHAS * JANELA_PASSO - 13, k, j, o, d, y;
+
+    rapido_janela(v->vaga + 1u);
+    for (k = 0; k < JANELA_LINHAS; k++) {
+        o = v->inicio + k;
+        for (j = d = 0; o && j < RAPIDAS; j++)
+            if (j != v->vaga && v->vagas[j] == o)
+                d = j + 1;
+        rapido_linha(k, 0, o, o == v->cursor, d);
+    }
+    if (v->inicio > 0)
+        triangulo(ROLA_X - 1, JANELA_CORPO + 2, 0, COR_TEXTO_AMBAR);
+    if (v->inicio + JANELA_LINHAS < RAPIDO_OPCOES)
+        triangulo(ROLA_X - 1, topo + altura + 2, 1, COR_TEXTO_AMBAR);
+    pinta(ROLA_X + 1, topo, ROLA_X + 2, topo + altura, COR_SEG_FUNDO);
+    k = altura * JANELA_LINHAS / RAPIDO_OPCOES;
+    y = topo + (altura - k) * v->inicio / (RAPIDO_OPCOES - JANELA_LINHAS);
+    pinta(ROLA_X, y, ROLA_X + 3, y + k, COR_TEXTO_AMBAR);
+}
+
+NO_TEMPRA void tela_rapido(const struct rapido_vista *v)
+{
+    struct estado e;
+    unsigned y, k;
+
+    le_estado(&e);
+    for (y = 0; y < 128; y += 32) {
+        janela_b(0, 160, y, y + 32, COR_FUNDO);
+        barra_estado(&e);
+        if (v->modo == RAPIDO_ESCOLHE)
+            rapido_escolha(v);
+        else {
+            rapido_janela(0);
+            if (v->modo == RAPIDO_VAGAS) {
+                for (k = 0; k < RAPIDAS; k++)
+                    rapido_linha(k, k + 1, v->vagas[k], k == v->cursor, 0);
+                rapido_rodape(R_CHANGE, R_DONE);
+            } else if (v->n) {
+                for (k = 0; k < v->n; k++)
+                    rapido_linha(k, k + 1, v->itens[k], k == v->cursor, 0);
+                rapido_rodape(R_OPEN, R_BACK);
+            } else {
+                texto(9, JANELA_CORPO + 4, rapido_txt(R_VAZIA), 1, COR_TEXTO_AMBAR);
+                for (k = 0; k < 4; k++)
+                    texto(9, JANELA_CORPO + 19 + k * 11, rapido_txt(R_AJUDA + k), 1, COR_TEXTO);
+                rapido_rodape(R_CHOOSE, R_BACK);
+            }
+        }
+        ENVIA();
+    }
+}
+
 #ifdef PREVIA
 /* O espectro inteiro, so na previa: no radio cada pedaco vem pela sua rotina. */
 struct espectro_previa {
@@ -1727,12 +1894,6 @@ void telas_b(unsigned modo, unsigned variante)
 void tensao_b(unsigned decimos)
 {
     tensao_faixas(decimos, 0, 160, 0, 128);
-}
-
-/* O cartao com o 0 segurado: por cima da tela que a previa desenhou antes. */
-void tensao_tecla_b(unsigned decimos)
-{
-    tensao_faixas(decimos, TENSAO_X0, TENSAO_X1, TENSAO_Y0, TENSAO_Y1);
 }
 
 /* A caixa da tela MESSAGES (v112): por cima da tela do RX que a previa desenhou antes, como no radio. */
