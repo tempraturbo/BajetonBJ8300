@@ -44,8 +44,9 @@ O "T" da versão é de **Tempra**.
 > (e os de antes) não o aceita nem o oferece. A primeira gravação da V4.6T tem de ser de um destes dois jeitos:
 >
 > 1. **✅ O recomendado: atualize o Tempra Link para o 1.6 e grave a V4.6T por ele.** Ao abrir, o Tempra Link 1.5
->    acha o 1.6 no GitHub e pergunta se atualiza (ou use o botão **Atualizar o Tempra Link**, na página Firmware, ou
->    baixe o `TempraLink-BJ8300_v1.6.exe` do [release V4.6T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)). Depois, **Baixar e gravar a V4.6T**.
+>    mostra no alto **Há um Tempra Link novo: a versão 1.6**: clique em **Atualizar...** e em **Sim**, e ele baixa o
+>    1.6, confere, põe no lugar dele e abre de novo (ou baixe o `TempraLink-BJ8300_v1.6.exe` do
+>    [release V4.6T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)). Depois, na página Firmware, **Baixar e gravar a V4.6T**.
 > 2. **Ou grave a V4.6T pelo BinTalk**, o gravador de fábrica, com o `BJ8300_BANK_v4.6T.anc` do release.
 >
 > Da V4.6T em diante, o Tempra Link 1.6 grava as versões seguintes normalmente.

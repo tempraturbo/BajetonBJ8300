@@ -18,7 +18,9 @@ as laterais com todas as funções e o **PTTB e o PTTC**, o **MULTI WATCH**, o T
 - **Tempra Link 1.6:** sai no release como `TempraLink-BJ8300_v1.6.exe` (sha256 `b388548ee0c0821c7cb8cef425d78d14c38b8bcc88cfe1a77c57a084b00b580f`), com a `FAIXA` da V3.8T à
   V4.6T. O `.anc` da V4.6T é maior (traz o arquivo TEMPRA), e o Tempra Link 1.5 não o aceita: quem vem da V4.5T grava a
   V4.6T pela primeira vez com o 1.6 (o recomendado; o 1.5 o acha no GitHub e se atualiza) ou pelo BinTalk. O README, a
-  gravação e as notas do release dizem isso em destaque.
+  gravação e as notas do release dizem isso em destaque. A atualização do 1.5 para o 1.6 foi testada no
+  PC contra o release já publicado: o 1.5 mostra no alto a faixa do Tempra Link novo, e o **Atualizar...** com
+  o **Sim** baixa o 1.6, confere, põe no lugar dele e abre de novo como 1.6 (o `.exe` que fica é o do release).
 - **Driver do CHIRP:** o módulo passa a `bj8300_v4.6TEMPRA.py` (modelo `BJ8300_v4.6TEMPRA`), com o da V4.5T no
   `MODEL_COMPAT`.
 - **A documentação:** o README e a wiki passam à V4.6T e ao Tempra Link 1.6. O README ganha duas linhas de telas (o

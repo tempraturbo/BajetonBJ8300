@@ -18,7 +18,9 @@ off, **RX WAKE**, the logo over the cable and **SYSTEM > MEMORY**. The firmware:
 - **Tempra Link 1.6:** goes out in the release as `TempraLink-BJ8300_v1.6.exe` (sha256 `b388548ee0c0821c7cb8cef425d78d14c38b8bcc88cfe1a77c57a084b00b580f`), with the `FAIXA` from
   V3.8T to V4.6T. The V4.6T `.anc` is bigger (it carries the TEMPRA file), and Tempra Link 1.5 does not accept it:
   coming from V4.5T, flash V4.6T the first time with 1.6 (recommended; 1.5 finds it on GitHub and updates itself) or
-  with BinTalk. The README, the flashing page and the release notes say so prominently.
+  with BinTalk. The README, the flashing page and the release notes say so prominently. The update from 1.5 to 1.6 was tested on the PC against the
+  published release: 1.5 shows the new Tempra Link band at the top, and **Update...** with **Yes** downloads
+  1.6, checks it, replaces itself with it and opens again as 1.6 (the `.exe` left is the release's).
 - **CHIRP driver:** the module becomes `bj8300_v4.6TEMPRA.py` (model `BJ8300_v4.6TEMPRA`), with V4.5T's in
   `MODEL_COMPAT`.
 - **The documentation:** the README and the wiki move to V4.6T and Tempra Link 1.6. The README gets two rows of screens

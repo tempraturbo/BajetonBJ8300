@@ -43,9 +43,10 @@ radio over the cable. The "T" in the version stands for **Tempra**.
 > **Coming from V4.5T or earlier? Read this before flashing V4.6T.** V4.6T's file is bigger, and Tempra Link 1.5 (and
 > earlier) neither accepts nor offers it. The first V4.6T flash has to be done one of these two ways:
 >
-> 1. **✅ Recommended: update Tempra Link to 1.6 and flash V4.6T with it.** When it opens, Tempra Link 1.5 finds 1.6 on
->    GitHub and asks whether to update (or use the **Update Tempra Link** button on the Firmware page, or download
->    `TempraLink-BJ8300_v1.6.exe` from the [V4.6T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)). Then, **Download and flash V4.6T**.
+> 1. **✅ Recommended: update Tempra Link to 1.6 and flash V4.6T with it.** When it opens, Tempra Link 1.5 shows
+>    **There is a new Tempra Link: version 1.6** at the top: click **Update...** and **Yes**, and it downloads 1.6,
+>    checks it, replaces itself with it and opens again (or download `TempraLink-BJ8300_v1.6.exe` from the
+>    [V4.6T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)). Then, on the Firmware page, **Download and flash V4.6T**.
 > 2. **Or flash V4.6T with BinTalk**, the stock flasher, with `BJ8300_BANK_v4.6T.anc` from the release.
 >
 > From V4.6T on, Tempra Link 1.6 flashes the following versions as usual.
