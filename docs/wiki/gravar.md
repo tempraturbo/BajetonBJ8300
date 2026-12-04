@@ -74,7 +74,7 @@ ela mostra *O rádio terminou a gravação.*
 o Tempra Link já lê e grava o rádio.
 
 Com o rádio já no TEMPRA, a página **Firmware** faz o mesmo: **Baixar e gravar** a versão nova, ou **Escolher...** um
-`.anc` do PC. [O manual](tempra-link.md#11-gravar-o-firmware) mostra a página inteira.
+`.anc` do PC. [O manual](tempra-link.md#101-gravar-o-firmware-passo-a-passo) mostra a página inteira.
 
 ## 🔧 Opção 2: pelo BinTalk, o gravador de fábrica
 

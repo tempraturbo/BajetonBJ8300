@@ -11,11 +11,11 @@ The full documentation of the TEMPRA V4.6T firmware and of Tempra Link. For a qu
 
 | | |
 |---|---|
-| 📻 **[Radio features](radio.en.md)** | the 19-folder menu, TRIPLE, APRS, Morse, the banks, the new screen and everything that changed from V0.12 |
-| 💻 **[Tempra Link](tempra-link.en.md)** | the manual, page by page, with the screens |
+| 📻 **[Radio features](radio.en.md)** | the radio's manual: the keypad and shortcuts, the main screen, the menu and every item of the 19 folders |
+| 💻 **[Tempra Link](tempra-link.en.md)** | the manual, in the order of the program's pages, with the screens |
 | 📥 **[Flashing the firmware](gravar.en.md)** | both ways, the cable driver, errors and going back to stock |
 | 🔌 **[CHIRP](chirp.en.md)** | the module, the banks in CHIRP and how the driver works |
-| 🗂️ **[Releases](versoes.en.md)** and **[changelog](../changelog.md)** | every version, what changed and why |
+| 🗂️ **[Releases](versoes.en.md)** and **[changelog](../changelog.md)** | every version, what changed and why, and everything that changed since V0.12 |
 | 🔬 **[Reverse engineering](../reverse-engineering.md)** | how the stock firmware was opened and modified |
 | 🛠️ **[Development](desenvolvimento.en.md)** | building, the cable tools, the space budget and the repository layout |
 

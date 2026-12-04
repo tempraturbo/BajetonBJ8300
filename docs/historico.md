@@ -5,6 +5,30 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Documentação — 04/12 — as funções do rádio e o Tempra Link como manuais, com o índice na lateral da wiki
+
+A pedido do dono, as duas páginas maiores da wiki viram manuais na ordem do que se vê:
+
+- **Funções do rádio:** o teclado e os atalhos, a tela principal, como usar o menu (com o editor de texto) e as 19 pastas,
+  na ordem do rádio, cada item com o número dele (`14-2`), o que faz, os valores e o de fábrica quando se sabe. As telas
+  que já havia ficam junto do item delas. O que estava organizado por versão (o que mudou da V0.12, o que a V4.6T e a
+  V3.0T trouxeram ao menu) passa à página **Versões**.
+- **Manual do Tempra Link:** na ordem das páginas do programa (Canais, Bancos, Rádio AM/FM/SSB, Ajustes, Logo de
+  abertura, Controle remoto, Firmware, Backup, Registro), cada página com as partes dela; o ROGER CUSTOM e o ROGER SOUND
+  entram em Ajustes, onde ficam no programa, e as versões do firmware e o Tempra Link mais novo, em Firmware.
+- **O índice:** no alto de cada manual e na lateral da wiki, com as seções abaixo do nome da página e os itens de cada
+  pasta abrindo e fechando. O `tools/gera_wiki.py` o tira dos títulos (`--indices` o refaz nas páginas), e a geração da
+  wiki para se ele estiver desatualizado.
+- **Os atalhos do teclado,** tirados do firmware de fábrica: a tabela dos toques longos (`0x01E6037B`) com a dos eventos
+  das laterais (`0x01E5FDC5`) mostra o `1` segurado no espectro (36) e o `*` segurado na busca (28), e os números de 2
+  a 9 segurados no menu rápido (51, pelo vetor `0x01E5E7A0`: SCAN RESUME, SAVE, STEP, TX POWER, NORMAL LEVEL, MULTI
+  WATCH, TX CTCSS, TX SHIFT, OFFSET). Qual número abre qual item, o `*` curto fora da busca e a função SEARCH das
+  laterais ficam para o dono conferir no rádio.
+- **Os links:** o README, a página de gravação e o índice da wiki apontam para as seções novas, e as âncoras antigas
+  continuam valendo no lugar novo de cada assunto (`<a id>`), para os links de fora.
+
+Conferido no PC: os links e as âncoras de todas as páginas, e a wiki gerada.
+
 ## V4.6T — 04/12 — a TOOLS, o SSTV, o QUICK ACCESS, a pasta SQL, o ROGER com sons e o Tempra Link 1.6
 
 A v204, que o dono testou e aprovou, vira a **V4.6T**: o mesmo código (o `VERSION` e o cabo já respondiam `V4.6T` desde

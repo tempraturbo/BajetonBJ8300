@@ -6,12 +6,18 @@ Apaga os .md da pasta e escreve uma página por arquivo de docs/wiki, com o _Sid
 título (o "# " do alto) sai, porque a wiki já mostra o nome da página; os links para outra página de docs/wiki viram o
 nome dela na wiki, as imagens de docs/imagens vão pelo raw.githubusercontent.com e o resto do repositório vai pelo
 github.com. Link para arquivo que não existe, ou para um .md de docs/wiki fora da tabela, para o script. Depois:
-git add -A, commit e push no clone da wiki."""
+git add -A, commit e push no clone da wiki.
+
+Os manuais (MANUAIS) têm o índice no alto, entre os marcadores INDICE_INI e INDICE_FIM, tirado dos títulos ## e ###,
+e o mesmo índice vai para a lateral. Mudou um título: python -I tools/gera_wiki.py --indices refaz os índices em
+docs/wiki; a geração para se algum estiver desatualizado."""
+import html
 import os
 import posixpath
 import re
 import subprocess
 import sys
+import unicodedata
 from urllib.parse import quote
 
 REPO = 'https://github.com/tempraturbo/BajetonBJ8300'
@@ -36,6 +42,83 @@ PAGINAS = {
     'versoes.en.md': ('Versions', '🗂️ Versions'),
     'desenvolvimento.en.md': ('Development', '🛠️ Development'),
 }
+
+
+# As páginas que são manuais: o índice delas vai no alto da própria página (entre os marcadores, refeito pelo
+# --indices) e na lateral da wiki, com as seções abaixo do nome da página e as subseções de cada uma abrindo e fechando.
+MANUAIS = ('radio.md', 'tempra-link.md', 'radio.en.md', 'tempra-link.en.md')
+INDICE_INI = '<!-- indice: gerado pelo tools/gera_wiki.py --indices; não editar à mão -->'
+INDICE_FIM = '<!-- /indice -->'
+INDICE = re.compile(re.escape(INDICE_INI) + r'\n.*?' + re.escape(INDICE_FIM), re.S)
+
+
+def slug(titulo):
+    """A âncora que o GitHub dá a um título: minúsculas, só letras, números, - e _, espaço vira -."""
+    t = titulo.strip().lower()
+    t = ''.join(c for c in t if c in '-_ ' or unicodedata.category(c)[0] in 'LN')
+    return t.replace(' ', '-')
+
+
+def secoes(texto):
+    """Os títulos ## e ### da página, fora dos blocos de código e sem o do próprio índice: [(título, âncora, [(título,
+    âncora)])]. O número do item ("14-2 MODE", "4.1 A grade") sai do nome do ###, que no índice fica abaixo da seção."""
+    saida, vistos = [], {}
+    fora = re.sub(r'^```.*?^```[ \t]*$', '', texto, flags=re.M | re.S)
+    for nivel, titulo in re.findall(r'^(#{2,3}) (.+?)[ \t]*$', fora, flags=re.M):
+        base = slug(titulo)
+        n = vistos.get(base, 0)
+        vistos[base] = n + 1
+        ancora = base if n == 0 else f'{base}-{n}'
+        if nivel == '##':
+            if not titulo.startswith('📑'):
+                saida.append((titulo, ancora, []))
+        elif saida:
+            saida[-1][2].append((re.sub(r'^\d+[-.]\d+ ', '', titulo), ancora))
+    return saida
+
+
+def indice_md(texto):
+    linhas = [INDICE_INI]
+    for titulo, ancora, filhos in secoes(texto):
+        sub = ' · '.join(f'[{t}](#{a})' for t, a in filhos)
+        linhas.append(f'- [{titulo}](#{ancora})' + (f': {sub}' if sub else ''))
+    return '\n'.join(linhas + [INDICE_FIM])
+
+
+def indices(gravar):
+    """Refaz (gravar) ou confere o índice no alto de cada manual. Devolve os que estavam desatualizados."""
+    velhos = []
+    for arq in MANUAIS:
+        caminho = os.path.join(RAIZ, 'docs', 'wiki', arq)
+        with open(caminho, encoding='utf-8', newline='') as f:
+            bruto = f.read()
+        nl = '\r\n' if '\r\n' in bruto else '\n'
+        texto = bruto.replace('\r\n', '\n')
+        if texto.count(INDICE_INI) != 1:
+            sys.exit(f'{arq}: sem o marcador do índice ({INDICE_INI})')
+        novo = INDICE.sub(lambda m: indice_md(texto), texto)
+        if novo != texto:
+            velhos.append(arq)
+            if gravar:
+                with open(caminho, 'w', encoding='utf-8', newline='') as f:
+                    f.write(novo.replace('\n', nl))
+    return velhos
+
+
+def lateral(arq, nome):
+    """O índice de um manual na lateral: as seções, e as subseções de cada uma num <details> que abre e fecha."""
+    with open(os.path.join(RAIZ, 'docs', 'wiki', arq), encoding='utf-8') as f:
+        texto = f.read().replace('\r\n', '\n')
+    url = f'{REPO}/wiki/{quote(nome)}#'
+    itens = []
+    for titulo, ancora, filhos in secoes(texto):
+        link = f'<a href="{url}{ancora}">{html.escape(titulo)}</a>'
+        if filhos:
+            sub = ''.join(f'<li><a href="{url}{a}">{html.escape(t)}</a></li>' for t, a in filhos)
+            itens.append(f'<li><details><summary>{link}</summary><ul>{sub}</ul></details></li>')
+        else:
+            itens.append(f'<li>{link}</li>')
+    return '<ul>' + ''.join(itens) + '</ul>'
 
 
 def converte(alvo):
@@ -66,8 +149,13 @@ def pagina(texto):
 
 
 def menu(idioma):
-    return '\n'.join(f'- [{titulo}]({quote(nome)})' for arq, (nome, titulo) in PAGINAS.items()
-                     if arq.endswith('.en.md') == (idioma == 'en'))
+    """As páginas de um idioma na lateral, em HTML (os <details> dos manuais não vão dentro de lista em Markdown)."""
+    itens = []
+    for arq, (nome, titulo) in PAGINAS.items():
+        if arq.endswith('.en.md') == (idioma == 'en'):
+            link = f'<a href="{REPO}/wiki/{quote(nome)}">{html.escape(titulo)}</a>'
+            itens.append(f'<li>{link}{lateral(arq, nome) if arq in MANUAIS else ""}</li>')
+    return '<ul>\n' + '\n'.join(itens) + '\n</ul>'
 
 
 def main(destino):
@@ -83,6 +171,9 @@ def main(destino):
     sobra = set(n for n in os.listdir(os.path.join(RAIZ, 'docs', 'wiki')) if n.endswith('.md')) - set(PAGINAS)
     if sobra:
         sys.exit(f'páginas de docs/wiki fora da tabela: {sorted(sobra)}')
+    velhos = indices(gravar=False)
+    if velhos:
+        sys.exit(f'índice desatualizado em {velhos}: rode python -I tools/gera_wiki.py --indices e commite')
     saida['_Sidebar'] = (f'**[🏠 Página do projeto / Project page]({REPO})**\n\n**Português**\n\n{menu("pt")}\n\n'
                          f'**English**\n\n{menu("en")}\n\n**[💚 Doar / Donate]({DOAR})**\n')
     saida['_Footer'] = (f'Esta wiki é gerada de [`docs/wiki`]({REPO}/tree/main/docs/wiki) (commit `{commit}`): as '
@@ -95,4 +186,7 @@ def main(destino):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    if sys.argv[1] == '--indices':
+        print('índices refeitos:', indices(gravar=True) or 'nenhum (já estavam em dia)')
+    else:
+        main(sys.argv[1])

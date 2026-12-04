@@ -5,6 +5,30 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Documentation — Dec 4 — the radio's features and Tempra Link as manuals, with the index in the wiki sidebar
+
+At the owner's request, the two largest wiki pages become manuals in the order of what you see:
+
+- **The radio's features:** the keypad and shortcuts, the main screen, using the menu (with the text editor) and the 19
+  folders, in the radio's order, each item with its number (`14-2`), what it does, its values and the stock one when
+  known. The existing screens sit with their items. What was organised by version (what changed from V0.12, what V4.6T
+  and V3.0T brought to the menu) moves to the **Releases** page.
+- **Tempra Link manual:** in the order of the program's pages (Channels, Banks, AM/FM/SSB radio, Settings, Boot logo,
+  Remote control, Firmware, Backup, Log), each page with its parts; ROGER CUSTOM and ROGER SOUND go under Settings, where
+  they are in the program, and the firmware versions and the newest Tempra Link under Firmware.
+- **The index:** at the top of each manual and in the wiki sidebar, with the sections under the page name and each
+  folder's items opening and closing. `tools/gera_wiki.py` takes it from the headings (`--indices` rewrites it in the
+  pages), and generating the wiki stops if it is out of date.
+- **The keypad shortcuts,** taken from the stock firmware: the long-press table (`0x01E6037B`) with the side-key event
+  table (`0x01E5FDC5`) shows holding `1` opening the spectrum (36) and holding `*` starting the scan (28), and holding the
+  digits 2 to 9 opening the quick menu (51, through the vector at `0x01E5E7A0`: SCAN RESUME, SAVE, STEP, TX POWER, NORMAL
+  LEVEL, MULTI WATCH, TX CTCSS, TX SHIFT, OFFSET). Which digit opens which item, a short `*` outside the scan and the
+  side keys' SEARCH function are left for the owner to check on the radio.
+- **The links:** the README, the flashing page and the wiki index point to the new sections, and the old anchors keep
+  working at each subject's new place (`<a id>`), for links from outside.
+
+Checked on the PC: the links and anchors of every page, and the generated wiki.
+
 ## V4.6T — Dec 4 — TOOLS, SSTV, QUICK ACCESS, the SQL folder, ROGER with sounds and Tempra Link 1.6
 
 v204, which the owner tested and approved, becomes **V4.6T**: the same code (`VERSION` and the cable already answered

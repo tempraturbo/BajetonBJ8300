@@ -11,11 +11,11 @@ A documentação completa do firmware TEMPRA V4.6T e do Tempra Link. Para começ
 
 | | |
 |---|---|
-| 📻 **[Funções do rádio](radio.md)** | o menu em 19 pastas, o TRIPLE, o APRS, o Morse, os bancos, a tela nova e tudo o que mudou da V0.12 |
-| 💻 **[Tempra Link](tempra-link.md)** | o manual, página por página, com as telas |
+| 📻 **[Funções do rádio](radio.md)** | o manual do rádio: o teclado e os atalhos, a tela principal, o menu e cada item das 19 pastas |
+| 💻 **[Tempra Link](tempra-link.md)** | o manual, na ordem das páginas do programa, com as telas |
 | 📥 **[Gravar o firmware](gravar.md)** | os dois caminhos, o driver do cabo, os erros e a volta ao de fábrica |
 | 🔌 **[CHIRP](chirp.md)** | o módulo, os bancos no CHIRP e como o driver funciona |
-| 🗂️ **[Versões](versoes.md)** e **[histórico](../historico.md)** | cada versão, o que mudou e por quê |
+| 🗂️ **[Versões](versoes.md)** e **[histórico](../historico.md)** | cada versão, o que mudou e por quê, e tudo o que mudou desde a V0.12 |
 | 🔬 **[Engenharia reversa](../engenharia-reversa.md)** | como o firmware de fábrica foi aberto e modificado |
 | 🛠️ **[Desenvolvimento](desenvolvimento.md)** | compilar, as ferramentas do cabo, o espaço e a estrutura do repositório |
 

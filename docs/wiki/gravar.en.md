@@ -73,7 +73,7 @@ flashed (about 2 minutes). At the end, it shows *The radio finished flashing.*
 Done: Tempra Link now reads and writes the radio.
 
 With the radio already on TEMPRA, the **Firmware** page does the same: **Download and flash** the new version, or
-**Browse...** for an `.anc` on the PC. [The manual](tempra-link.en.md#11-flashing-the-firmware) shows the whole page.
+**Browse...** for an `.anc` on the PC. [The manual](tempra-link.en.md#101-flashing-the-firmware-step-by-step) shows the whole page.
 
 ## 🔧 Option 2: with BinTalk, the factory flasher
 
