@@ -29,7 +29,8 @@ as laterais com todas as funções e o **PTTB e o PTTC**, o **MULTI WATCH**, o T
   `tela-sstv.png` e `tela-memory.png`, das cenas 64, 65, 63b e 48b da prévia). As fotos do manual do Tempra Link foram
   refeitas com a V4.6T e o Tempra Link 1.6, em português e em inglês.
 - **A licença:** a parte própria passa da 0BSD à **MIT**. Continua livre para usar, copiar, modificar e distribuir,
-  e quem redistribuir mantém o aviso de copyright, que dá o crédito ao projeto. O repositório ganha o
+  e quem redistribuir mantém o aviso de copyright, que dá o crédito ao projeto. O `LICENSE` fica só com o texto da MIT (assim o GitHub a
+  reconhece), e o que ela não cobre, as partes de terceiros, vai para o `NOTICE`. O repositório ganha o
   `.github/FUNDING.yml`, com o PayPal do projeto no botão Sponsor.
 
 Testado no PC: o build ("tudo certo"), os testes do firmware, os do driver do CHIRP e os do Tempra Link, com o de

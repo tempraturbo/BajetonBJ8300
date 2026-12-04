@@ -194,7 +194,7 @@ um café para o projeto. Qualquer valor ajuda: é tempo para novas funções, eq
   Trimble; 2024 Pavel Moravec, OK2MOP; 2023 Jim Unroe), distribuído sob **GPL-2.0-or-later** — a
   mesma licença se aplica a ele.
 - O firmware de fábrica (e a parte dele dentro das releases `.anc`), o gravador BinTe, o driver
-  CH340 (WCH) e o logo `bajeton` são dos respectivos fabricantes e estão aqui só para
+  CH340 (WCH), o compilador da JieLi (`tools/jl-toolchain-2.5.3`) e o logo `bajeton` são dos respectivos fabricantes e estão aqui só para
   reprodutibilidade e recuperação.
 - Os documentos de `docs/referencias/` (os manuais da Beken e da Skyworks, um trecho de firmware do
   fagci e o app de SSTV do armel, este sob **Apache-2.0**) são dos fabricantes e dos autores, cada
@@ -202,6 +202,6 @@ um café para o projeto. Qualquer valor ajuda: é tempo para novas funções, eq
 - O restante (código dos bancos, scripts, ferramentas, o Tempra Link e a documentação) é de **tempraturbo**, sob a
   licença **[MIT](LICENSE)** (até a V4.5T, a 0BSD): use, copie, modifique e distribua para o que quiser, inclusive
   em projetos comerciais, **mantendo o aviso de copyright do [LICENSE](LICENSE)**, que dá o crédito a tempraturbo e
-  a este projeto.
+  a este projeto. O que a MIT não cobre está no [NOTICE](NOTICE).
 
 Sem garantia de espécie alguma. Você é responsável pelo que grava no seu rádio.

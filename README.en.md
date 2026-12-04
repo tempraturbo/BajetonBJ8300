@@ -195,7 +195,7 @@ helps: it means time for new features, gear to test on, and the next version com
   Trimble; 2024 Pavel Moravec, OK2MOP; 2023 Jim Unroe), distributed under **GPL-2.0-or-later** —
   the same licence applies to it.
 - The stock firmware (and its part inside the `.anc` releases), the BinTe flasher, the CH340
-  driver (WCH) and the `bajeton` logo belong to their makers and are kept here only for
+  driver (WCH), the JieLi compiler (`tools/jl-toolchain-2.5.3`) and the `bajeton` logo belong to their makers and are kept here only for
   reproducibility and recovery.
 - The documents in `docs/referencias/` (Beken's and Skyworks' manuals, an excerpt of fagci's
   firmware and armel's SSTV app, the latter under **Apache-2.0**) belong to their makers and
@@ -203,6 +203,6 @@ helps: it means time for new features, gear to test on, and the next version com
 - Everything else (bank code, scripts, tools, Tempra Link and documentation) is by **tempraturbo**, under the
   **[MIT](LICENSE)** licence (0BSD up to V4.5T): use, copy, modify and distribute it for any purpose, commercial
   ones included, **keeping the copyright notice in [LICENSE](LICENSE)**, which credits tempraturbo and this
-  project.
+  project. What MIT does not cover is listed in [NOTICE](NOTICE).
 
 No warranty of any kind. You are responsible for whatever you flash onto your radio.

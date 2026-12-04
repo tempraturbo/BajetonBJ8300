@@ -29,7 +29,8 @@ off, **RX WAKE**, the logo over the cable and **SYSTEM > MEMORY**. The firmware:
   `tela-sstv.png` and `tela-memory.png`, from preview scenes 64, 65, 63b and 48b). The Tempra Link manual photos were
   retaken with V4.6T and Tempra Link 1.6, in Portuguese and in English.
 - **The licence:** our own part moves from 0BSD to **MIT**. It is still free to use, copy, modify and distribute, and
-  whoever redistributes it keeps the copyright notice, which credits the project. The repository gets
+  whoever redistributes it keeps the copyright notice, which credits the project. `LICENSE` holds only MIT's text (so GitHub recognises it), and
+  what it does not cover, the third-party parts, goes to `NOTICE`. The repository gets
   `.github/FUNDING.yml`, with the project's PayPal on the Sponsor button.
 
 Tested on the PC: the build ("all good"), the firmware tests, the CHIRP driver's and Tempra Link's, with the layout one
