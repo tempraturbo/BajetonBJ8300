@@ -7,6 +7,7 @@
 uses
   FMX.Forms,
   FMX.Types,
+  CorrecoesFMX in 'CorrecoesFMX.pas',
   JanelaCelular in 'JanelaCelular.pas' {Janela},
   TelaConectar in 'TelaConectar.pas',
   TelaRadio in 'TelaRadio.pas',

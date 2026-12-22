@@ -20,7 +20,8 @@ A pedido do dono, para o lançamento do app:
 - **Mais seguro:** as mudanças não gravadas voltam se o Android fechar o app, só para o mesmo rádio, e trocar de rádio
   esvazia a memória do outro.
 - **Android 16:** `targetSdk` 36, com a janela entre as barras do sistema, e a correção do timer do FMX
-  (o `tempralink/celular/fmx/prepara.ps1` gera a unit corrigida a partir do Delphi instalado).
+  (a `tempralink/celular/CorrecoesFMX.pas` troca o serviço de timer dele; com o log do Looper ligado num Redmi,
+  nenhum timer já liberado voltou a ser chamado).
 
 **Anúncios e a compra que os tira** (a pedido do dono; o AdMob é o do JapaMala, em `tempralink/celular/play`):
 

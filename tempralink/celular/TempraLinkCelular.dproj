@@ -38,7 +38,7 @@
              dele, o rádio simulado dos testes (a demonstração) e a libtelabj.so, que o linker liga (TelaBJ.pas) -->
         <DCC_DcuOutput>..\dcu\$(Platform)\$(Config)</DCC_DcuOutput>
         <DCC_ExeOutput>.\$(Platform)\$(Config)</DCC_ExeOutput>
-        <DCC_UnitSearchPath>fmx;play;..;..\testes;..\tela;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_UnitSearchPath>play;..;..\testes;..\tela;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
         <DCC_Namespace>System;Xml;Data;Datasnap;Web;Soap;$(DCC_Namespace)</DCC_Namespace>
         <DCC_E>false</DCC_E>
         <DCC_N>false</DCC_N>
@@ -119,6 +119,7 @@
         <DelphiCompile Include="$(MainSource)">
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
+        <DCCReference Include="CorrecoesFMX.pas"/>
         <DCCReference Include="JanelaCelular.pas">
             <Form>Janela</Form>
             <FormType>fmx</FormType>

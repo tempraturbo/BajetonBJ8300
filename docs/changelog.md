@@ -20,7 +20,8 @@ At the owner's request, for the app's launch:
 - **Safer:** changes not written come back if Android closes the app, only for the same radio, and changing radios empties
   the other one's memory.
 - **Android 16:** `targetSdk` 36, with the window between the system bars, and the FMX timer fix
-  (`tempralink/celular/fmx/prepara.ps1` makes the fixed unit from the installed Delphi).
+  (`tempralink/celular/CorrecoesFMX.pas` replaces its timer service; with the Looper log on in a Redmi, no
+  freed timer was called again).
 
 **Ads, and the purchase that removes them** (at the owner's request; the AdMob port is JapaMala's, in
 `tempralink/celular/play`):

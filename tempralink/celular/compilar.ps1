@@ -8,8 +8,7 @@
   O .deployproj é o que põe no APK a libtelabj.so (a tela do rádio, compilada pelo firmware/previa/tela_pc.py), o
   menu do rádio (menu-bj8300.txt) e o rádio simulado da demonstração (testes/radio.bin e um retrato).
   As bibliotecas do Google (anúncios e compra) não ficam no repositório: o play\prepara.ps1 as baixa do Maven na
-  primeira vez, conferindo o SHA-256 de cada uma, e compila a ponte Java. A unit do timer do FMX também não: o
-  fmx\prepara.ps1 gera a corrigida a partir do fonte do Delphi instalado.
+  primeira vez, conferindo o SHA-256 de cada uma, e compila a ponte Java.
   Com -Windows, compila só o app para o PC (Win64\Debug\TempraLinkCelular.exe), que roda a demonstração com os
   arquivos da pasta do Tempra Link: é para testar as telas sem o celular.
 .EXAMPLE
@@ -39,7 +38,6 @@ function MsBuild([string]$Plataforma, [string]$Alvos, [string]$Caminho) {
 }
 
 $inicio = Get-Date
-& (Join-Path $PSScriptRoot 'fmx\prepara.ps1')
 if ($Windows) {
   MsBuild 'Win64' 'Build' "$bds\lib\Win64\release;$bds\lib\Win64\debug"
   Write-Host ("Windows em {0:n0} s: {1}" -f ((Get-Date) - $inicio).TotalSeconds,
