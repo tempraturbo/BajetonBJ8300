@@ -4,7 +4,8 @@
  * duas vezes seguidas:
  *   '~' 'R' tecla bits x x soma
  *     tecla  o codigo cru da varredura (a tabela 0x01E60357) segurado, ou 255 nenhuma: 0 PF2, 1 PF3, 2 OK, 3 cima,
- *            4 baixo, 5 EXIT, 6 '1', 7 '2', 8 '3', 9 '*', 10 '4', 11 '5', 12 '6', 13 '0', 14 '7', 15 '8', 16 '9', 17 '#'
+ *            4 baixo, 5 EXIT, 6 '1', 7 '2', 8 '3', 9 '*', 10 '4', 11 '5', 12 '6', 13 '0', 14 '7', 15 '8', 16 '9', 17 '#';
+ *            e as do KSUN HF123D (v207, teclado.h), so com o KEYPAD nele: 18 A/B, 19 VFO/MR
  *            (o PF2 por exclusao: e o unico fora da matriz)
  *     bits   1 o PTT, 2 o retrato da tela junto da resposta (v162; da v156 a v161 o espelho), 4 a tela do radio
  *            apagada (v164)
@@ -82,6 +83,7 @@ extern const unsigned char menu_tabela[];           /* tela.c: o menu principal,
 #define RAM(tipo, endereco)       (*(volatile tipo *)END(endereco))
 
 #include "retrato.h"
+#include "teclado.h"
 
 FIRMWARE(MAGIC, 0x01E3FD12);       unsigned MAGIC(void);           /* o PROGRAMBT11U: 1 abre a sessao */
 FIRMWARE(TECLAS, 0x01E43D50);      unsigned TECLAS(void);          /* codigo cru, 255 = nenhuma */
@@ -162,7 +164,7 @@ unsigned remoto_cabo(void)
             q = p + i;
     if (!q)
         return MAGIC();
-    REM = (q[2] < 18 ? q[2] + 1 : 0) | (q[3] & 3) << 5 | RESPONDER;
+    REM = (q[2] <= TECLA_VM ? q[2] + 1 : 0) | (q[3] & 3) << 5 | RESPONDER;
     CONTA = (CONTA & CONTA << 1 & ACORDADO) | (TIQUE_MS >> 6 & 31) | (q[3] & 4) << 4;   /* o ACORDADO, so no escuro */
     return 0;
 }
@@ -240,11 +242,17 @@ unsigned remoto_retrato(unsigned k)
     return k;
 }
 
+/* v207: as duas teclas do KSUN, do radio ou do PC, so com o KEYPAD nele: no BJ-8300 elas nada fazem. */
+static unsigned so_do_ksun(unsigned k)
+{
+    return TECLA_KSUN(k) && !KEYPAD_KSUN ? 255 : k;
+}
+
 /* No lugar da varredura das teclas (as duas leituras do mensagem.c): a tecla do remoto quando nenhuma esta
  * apertada, e a resposta pendente; o retrato, se o PC o pediu, fica pendente para o remoto_retrato. */
 unsigned remoto_tecla(void)
 {
-    unsigned k = TECLAS(), r = remoto_vivo();
+    unsigned k = so_do_ksun(TECLAS()), r = remoto_vivo();
     union {
         u8 b[12];
         u16 h;
@@ -268,7 +276,7 @@ unsigned remoto_tecla(void)
     if (k != 255)
         CONTA |= ACORDADO;                   /* a tecla do radio acende a tela apagada pelo PC (v164) */
     else if (r & TECLA)
-        k = (r & TECLA) - 1;
+        k = so_do_ksun((r & TECLA) - 1);
     return k;
 }
 

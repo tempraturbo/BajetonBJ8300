@@ -168,13 +168,18 @@ begin
         for W := V + 1 to High(It.Valores) do
           Ok := Ok and (It.Valores[V].Texto <> It.Valores[W].Texto);
     end;
-  Confere((Menu.Pastas.Count = 17) and (Itens = 105), Format('menu: %d pastas e %d itens', [Menu.Pastas.Count, Itens]));   { v206: a STYLE }
+  Confere((Menu.Pastas.Count = 17) and (Itens = 106), Format('menu: %d pastas e %d itens', [Menu.Pastas.Count, Itens]));   { v207: o KEYPAD }
   It := Menu.Item('STYLE', 'THEME', '-');
   Confere((It <> nil) and (Length(It.Valores) = 8) and (It.Valores[0].Texto = 'GREEN') and (It.Valores[7].Texto = 'NIGHT') and
           (Length(Menu.Item('STYLE', 'FREQ COLOR', '-').Valores) = 4) and
           (Menu.Item('STYLE', 'S-METER', '-').Valores[2].Texto = 'SOLID'),
           'menu: a pasta STYLE, com o THEME, o FREQ COLOR e o S-METER (v206)');
   Confere(Ok, 'menu: todo item com dois valores ou mais, de textos diferentes');
+  It := Menu.Item('SYSTEM', 'KEYPAD', '-');
+  Confere((It <> nil) and (Length(It.Valores) = 2) and (It.Valores[0].Texto = 'BJ-8300') and (It.Valores[1].Texto = 'HF123D') and
+          PerguntaDoItem(It, 'HF123D').Contains('HF123D') and PerguntaDoItem(It, 'BJ-8300').Contains('BJ-8300') and
+          (PerguntaDoItem(Menu.Item('SYSTEM', 'BLUETOOTH', '-'), 'ON') = ''),
+          'menu: o KEYPAD na pasta SYSTEM, BJ-8300 e HF123D, e só ele pergunta antes (v207)');
   It := Menu.Item('WATCH', 'RX WAKE', '-');
   Confere((It <> nil) and (Length(It.Valores) = 2) and (It.Valores[0].Texto = 'OFF') and (It.Valores[1].Texto = 'ON'),
           'menu: o RX WAKE na pasta WATCH, OFF e ON (v204)');
@@ -791,6 +796,11 @@ begin
   P := DesenhaRetrato(B, 12, Imagem);
   Confere((Codigo = TELA_BJ_ERRO_SOMA) and (N = TELA_BJ_ERRO_TAMANHO) and (P = TELA_BJ_ERRO_VERSAO) and Iguais(Imagem, Ultima),
           'tela: os erros (somas, tamanho, versão), e a imagem fica como estava');
+  Confere(not TecladoDoKsun, 'tela: o teclado das amostras é o do BJ-8300 (v207)');
+  Codigo := DesenhaRetrato(TFile.ReadAllBytes(TPath.Combine(Pasta, 'testes\retrato-ksun.bin')), 255, Imagem);
+  Confere((Codigo = TELA_BJ_INTEIRA) and TecladoDoKsun, 'tela: com o KEYPAD em HF123D, o teclado é o do KSUN (v207)');
+  DesenhaRetrato(RetMenu, 255, Imagem);
+  Confere(not TecladoDoKsun, 'tela: e volta ao do BJ-8300 com a tela seguinte');
 
   // o leitor: o estado e o retrato no meio do ruído, picados em pedaços, e um retrato estragado que se pula
   B := Copy(Ret);

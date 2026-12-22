@@ -281,6 +281,7 @@ type
     FConectado: Boolean;            // o controle remoto já ouviu o rádio
     FEstadoRemoto: TEstadoRadio;    // o último estado que ele mandou
     FBotaoPtt: TTecla;
+    FTeclas: TArray<TTecla>;       // as do rádio, na ordem do TECLAS_RADIO
     FRemotoPorCabo: Boolean;        // o controle remoto ligado pelo cabo: o PTT daqui não transmite (o TeclaSobe)
     FSegurado: TTimer;             // anda enquanto uma tecla ou o PTT está apertado: solta se o mouse soltou fora
     FTela: TBitmap;                 // a última tela do rádio que chegou
@@ -460,6 +461,7 @@ type
     function TecladoNoRemoto: Boolean;
     // a edição na célula
     function Celula(G: TStringGrid; Col, Lin: Integer; out Opcoes: TArray<string>; out Atual: string): TTipoCelula;
+    function PerguntaDoAjuste(Lin: Integer; const Valor: string): string;
     function Aplica(G: TStringGrid; Col, Lin: Integer; const Valor: string): Boolean;
     procedure AplicaCanal(Col, N: Integer; const Valor: string);
     procedure AplicaRadio(Col, K: Integer; const Valor: string);
@@ -479,6 +481,7 @@ type
   protected
     procedure CreateWnd; override;
   public
+    procedure MostraTeclado(Ksun: Boolean);  // v207: com as duas teclas do HF123D ou sem; o TesteLayout a usa
     procedure EscolheAbaRoger(K: Integer);   // v192: a aba do ROGER (0 a 2 CUSTOM, 3 a 5 SOUND); o TesteLayout a usa
   end;
 
@@ -677,15 +680,17 @@ type
   end;
 
 const
-  // a linha de cima, os algarismos em 4 linhas de 3 e as laterais; o código é o cru da varredura (firmware/src/remoto.c)
-  TECLAS_RADIO: array[0..17] of TTeclaRadio = (
+  // a linha de cima, os algarismos em 4 linhas de 3 e as laterais, com as duas do KSUN HF123D em volta delas
+  // (MostraTeclado); o código é o cru da varredura (firmware/src/remoto.c)
+  TECLAS_RADIO: array[0..19] of TTeclaRadio = (
     (Texto: 'MENU'; Letras: 'OK'; Codigo: TECLA_OK; Tipo: ttFuncao), (Texto: '▲'; Codigo: TECLA_CIMA; Tipo: ttFuncao),
     (Texto: '▼'; Codigo: TECLA_BAIXO; Tipo: ttFuncao), (Texto: 'EXIT'; Codigo: TECLA_EXIT; Tipo: ttFuncao),
     (Texto: '1'; Codigo: 6), (Texto: '2'; Letras: 'ABC'; Codigo: 7), (Texto: '3'; Letras: 'DEF'; Codigo: 8),
     (Texto: '4'; Letras: 'GHI'; Codigo: 10), (Texto: '5'; Letras: 'JKL'; Codigo: 11), (Texto: '6'; Letras: 'MNO'; Codigo: 12),
     (Texto: '7'; Letras: 'PQRS'; Codigo: 14), (Texto: '8'; Letras: 'TUV'; Codigo: 15), (Texto: '9'; Letras: 'WXYZ'; Codigo: 16),
     (Texto: '*'; Codigo: TECLA_ESTRELA), (Texto: '0'; Codigo: TECLA_ZERO), (Texto: '#'; Codigo: TECLA_CERQUILHA),
-    (Texto: 'PF2'; Codigo: TECLA_PF2; Tipo: ttFuncao), (Texto: 'PF3'; Codigo: TECLA_PF3; Tipo: ttFuncao));
+    (Texto: 'VFO/MR'; Codigo: TECLA_VFO_MR; Tipo: ttFuncao), (Texto: 'PF2'; Codigo: TECLA_PF2; Tipo: ttFuncao),
+    (Texto: 'PF3'; Codigo: TECLA_PF3; Tipo: ttFuncao), (Texto: 'A/B'; Codigo: TECLA_AB; Tipo: ttFuncao));
   // as durações das notas novas do ROGER, em ms
   DURACOES_NOVAS: array[0..7] of Integer = (30, 50, 80, 100, 150, 200, 300, 500);
   // em 96 dpi: o teclado tem a largura de 4 teclas de cima; os números, 3 por linha, na mesma largura
@@ -1077,11 +1082,11 @@ begin
                               LabelAvisoCabo.Width, MulDiv(112, CurrentPPI, 96));
   LabelTeclasRemoto.Caption := Tr(
     'Pelo teclado do PC, com esta página aberta: as setas são o ▲ e o ▼, o Enter é o MENU, o Backspace e o Esc são o ' +
-    'EXIT, os números, o * e o # são os do rádio, o F2 e o F3 são o PF2 e o PF3, e a barra de espaço é o PTT (só pelo ' +
-    'Bluetooth). Segurar a tecla segura a do rádio, e ela se solta sozinha se a janela perder o foco.',
+    'EXIT, os números, o * e o # são os do rádio, F2 e F3 são o PF2 e o PF3 (no HF123D, F4 é o VFO/MR e F5, o A/B), e a ' +
+    'barra de espaço é o PTT (só pelo Bluetooth). Segurar a tecla segura a do rádio, até a janela perder o foco.',
     'From the PC keyboard, with this page open: the arrows are ▲ and ▼, Enter is MENU, Backspace and Esc are EXIT, ' +
-    'the digits, * and # are the radio''s, F2 and F3 are PF2 and PF3, and the space bar is PTT (over Bluetooth only). ' +
-    'Holding a key holds the radio''s, and it releases by itself if the window loses focus.');
+    'the digits, * and # are the radio''s, F2 and F3 are PF2 and PF3 (on the HF123D, F4 is VFO/MR and F5 is A/B), and ' +
+    'the space bar is PTT (over Bluetooth only). Holding a key holds the radio''s, until the window loses focus.');
   LabelRemoto.Caption := '';
   LabelTelaRadio.Caption := Tr('Tela do rádio', 'Radio screen');
   FChaveTela := TChave.Create(Self);
@@ -1111,6 +1116,7 @@ begin
       T.Letras := TECLAS_RADIO[I].Letras;
       T.Tag := TECLAS_RADIO[I].Codigo;
       T.Tipo := TECLAS_RADIO[I].Tipo;
+      FTeclas := FTeclas + [T];
     end
     else
     begin
@@ -1124,9 +1130,8 @@ begin
     else if I < 16 then
       T.SetBounds((I - 4) mod 3 * (TECLADO_LARGURA - DIGITO_LARGURA) div 2,
                   (1 + (I - 4) div 3) * (TECLA_ALTURA + TECLA_VAO), DIGITO_LARGURA, TECLA_ALTURA)
-    else if I < 18 then
-      T.SetBounds((I - 16) * (TECLADO_LARGURA + TECLA_VAO) div 2, 5 * (TECLA_ALTURA + TECLA_VAO),
-                  (TECLADO_LARGURA - TECLA_VAO) div 2, TECLA_ALTURA)
+    else if I <= High(TECLAS_RADIO) then
+      T.SetBounds((I - 16) * (TECLA_LARGURA + TECLA_VAO), 5 * (TECLA_ALTURA + TECLA_VAO), TECLA_LARGURA, TECLA_ALTURA)
     else
       T.SetBounds(0, 6 * (TECLA_ALTURA + TECLA_VAO), TECLADO_LARGURA, TECLA_ALTURA);
     T.ScaleForPPI(CurrentPPI);
@@ -1140,6 +1145,7 @@ begin
     T.OnMouseDown := TeclaDesce;
     T.OnMouseUp := TeclaSobe;
   end;
+  MostraTeclado(False);
   FSegurado := TTimer.Create(Self);
   FSegurado.Enabled := False;
   FSegurado.Interval := 100;
@@ -2724,14 +2730,32 @@ begin
     KHz := F div 100;
 end;
 
+// a pergunta antes de pôr o valor na linha dos ajustes (o SYSTEM > KEYPAD, v207), ou ''
+function TFormPrincipal.PerguntaDoAjuste(Lin: Integer; const Valor: string): string;
+var
+  A: TLinhaAjuste;
+begin
+  Result := '';
+  A := FAjustes[Lin - 1];
+  if (A.Tipo = taItem) and (Valor <> ValorAjuste(FMemoria, A)) then
+    Result := PerguntaDoItem(A.Item, Valor);
+end;
+
 { O valor que saiu do editor, no lugar dele: nos canais, em todas as linhas escolhidas. Um valor que não serve não
-  muda nada e aparece embaixo. }
+  muda nada e aparece embaixo, e um que se pergunta antes e leva um não também não muda nada. }
 function TFormPrincipal.Aplica(G: TStringGrid; Col, Lin: Integer; const Valor: string): Boolean;
 var
   Primeira, Ultima, L, V: Integer;
   A: TLinhaAjuste;
   F: Cardinal;
+  Pergunta: string;
 begin
+  if G = GradeAjustes then
+  begin
+    Pergunta := PerguntaDoAjuste(Lin, Valor);
+    if (Pergunta <> '') and not Confirma(Pergunta) then
+      Exit(False);
+  end;
   Result := True;
   FMemoria.Guarda;
   try
@@ -2972,6 +2996,9 @@ begin
   G := FEdGrade;
   if (G = nil) or not FLista.Visible or (FLista.ItemIndex < 0) or
      (FLista.Items[FLista.ItemIndex] = G.Cells[FEdCol, FEdLin]) then
+    Exit;
+  // o que se pergunta antes vai quando a lista fecha (FechaEdicao): a pergunta por cima da lista aberta a fecharia no meio
+  if (G = GradeAjustes) and (PerguntaDoAjuste(FEdLin, FLista.Items[FLista.ItemIndex]) <> '') then
     Exit;
   if FEdAplicou then
     FMemoria.Desfaz;
@@ -3722,6 +3749,31 @@ begin
     Result := Buf[0];
 end;
 
+{ As laterais lado a lado, na largura do teclado; no KSUN HF123D (o SYSTEM > KEYPAD do rádio, v207), entre o VFO/MR e o
+  A/B, que ficam nas colunas do MENU e do EXIT, como nele. As medidas são as da linha de cima, já na escala da tela. }
+procedure TFormPrincipal.MostraTeclado(Ksun: Boolean);
+var
+  Pf2, Pf3: TTecla;
+  Direita, Meia: Integer;
+begin
+  FTeclas[16].Visible := Ksun;
+  FTeclas[19].Visible := Ksun;
+  Pf2 := FTeclas[17];
+  Pf3 := FTeclas[18];
+  if Ksun then
+  begin
+    Pf2.SetBounds(FTeclas[1].Left, Pf2.Top, FTeclas[1].Width, Pf2.Height);
+    Pf3.SetBounds(FTeclas[2].Left, Pf3.Top, FTeclas[2].Width, Pf3.Height);
+  end
+  else
+  begin
+    Direita := FTeclas[3].Left + FTeclas[3].Width;
+    Meia := (Direita - (FTeclas[1].Left - FTeclas[0].Width)) div 2;
+    Pf2.SetBounds(0, Pf2.Top, Meia, Pf2.Height);
+    Pf3.SetBounds(Direita - Meia, Pf3.Top, Meia, Pf3.Height);
+  end;
+end;
+
 // a tecla do rádio de uma tecla do PC, ou nil
 function TFormPrincipal.TeclaDoRemoto(Key: Word): TTecla;
 var
@@ -3744,6 +3796,10 @@ begin
       Codigo := TECLA_PF2;
     VK_F3:
       Codigo := TECLA_PF3;
+    VK_F4:
+      Codigo := TECLA_VFO_MR;
+    VK_F5:
+      Codigo := TECLA_AB;
   else
     Ch := CaractereDaTecla(Key);
     Codigo := -1;
@@ -3753,9 +3809,9 @@ begin
     if Codigo < 0 then
       Exit;
   end;
-  for I := 0 to PainelTeclado.ControlCount - 1 do
-    if (PainelTeclado.Controls[I] is TTecla) and (PainelTeclado.Controls[I].Tag = Codigo) then
-      Exit(TTecla(PainelTeclado.Controls[I]));
+  for var T in FTeclas do
+    if (T.Tag = Codigo) and T.Visible then
+      Exit(T);
 end;
 
 procedure TFormPrincipal.FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -4440,12 +4496,17 @@ begin
     end;
   R.OnTela :=
     procedure(Pixels: TBytes; Codigo: Integer)
+    var
+      Ksun: Boolean;
     begin
+      Ksun := R.TecladoDoKsun;   // aqui, na thread do remoto: na janela o R pode já não existir
       NaJanela(
         procedure
         var
           B: TBitmap;
         begin
+          if Ksun <> FTeclas[16].Visible then
+            MostraTeclado(Ksun);
           if Pixels <> nil then
           begin
             B := LogoParaBitmap(Pixels, TELA_LARGURA, TELA_ALTURA);

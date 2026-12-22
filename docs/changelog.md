@@ -38,6 +38,52 @@ At the owner's request, for the app's launch:
 Tested in the demo, on the app's PC build and on a Redmi K20 Pro with Android 16. Reading and writing over Bluetooth, on the
 radio, were never proven; a real purchase can only be proven with the app in the Play Console.
 
+## v208 (V4.7T) — Dec 22 — a faster WATERFALL and a lighter red (in testing)
+
+Asked for by the owner, who found the WATERFALL far too slow to draw. It only changed at the end of each 80-point pass, and
+it took 58 passes to fill the screen.
+
+- **The spectrum moves all the time:** 8 points at a time, during the pass.
+- **Each pass is 2 px tall:** 29 fill the screen, which keeps half the history it used to.
+- **The wait per point** went from 6 to 4 ms on the factory clock, which ticks in twos: 2 to 4 ms in practice (it was 4 to
+  6).
+- **Less work per point:** 4 BK4819 accesses instead of 6, and only the piece that changed goes to the screen.
+
+In the PC simulation, with the real code and the times already measured on the radio, a pass drops from 0.71 to 0.52 s and a
+full screen from 41 to 15 s. **The radio has yet to tell** whether the RSSI settles within the shorter wait: a weak signal that
+shows in SPECTRUM and is missing from the WATERFALL would mean it does not.
+
+**The red** of the tags (H, TX, NR, NO TX, CT), of the TX bar and of the low battery is lighter (#F87171, it was #EF4444): the
+contrast on the H went from 4.5 to 6.4. The owner chose between the two previews.
+
+The new test is `tests/teste_cascata.py`. How it works: `docs/reverse-engineering.md`, section 70. The UV-17L got the same.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,235,872 B, sha256 `e30b1e1657173b02a91129012c30da46fab1d4b6998a54a20c84f780cc83ebe5`. Tested on the PC (the build, the checks, the
+stack and 16 suites; the SSTV one did not run, for lack of its libraries), not on the radio.
+
+## v207 (V4.7T) — Dec 22 — SYSTEM > KEYPAD, for the KSUN HF123D, and screens with more room (in testing)
+
+At the owner's request. The **KSUN HF123D** is a BJ-8300 with the same circuit and two more front keys, **VFO/MR** and
+**A/B**. The firmware already ran on it, with the BJ's keys; now **SYSTEM > KEYPAD** says whose keypad it is:
+
+- **BJ-8300** (the default): everything as before.
+- **HF123D:** A/B changes the watch and, held, opens QUICK ACCESS; VFO/MR switches between VFO and channel and, held, opens
+  the spectrum; EXIT only goes back; 1 held is SCAN; 0 held, the FM radio; OK and \* held do nothing. It is as in its stock
+  firmware, except for A/B held, which does nothing there. In the menu, everything is as on the BJ.
+- **Changing it asks first,** on the radio, in Tempra Link and in CHIRP: the option is only for the radio with that name. OK
+  changes it, EXIT cancels.
+- **Tempra Link** (Windows and Android) shows the two keys in the remote control when the radio is on HF123D; on the PC
+  keyboard, F4 is VFO/MR and F5 is A/B.
+
+**The screens,** in a legibility review: the lines of the menu and of QUICK ACCESS are 1 px further apart, with the same six in
+view; the TOOLS screens get its icon in QUICK ACCESS, aligned with the folders; the name of an AM/FM/SSB memory no longer
+sits on the frame; and the APRS and Morse footer, on the edge.
+
+BJ only: the UV-17L has no clone with that keypad. How it works: `docs/reverse-engineering.md`, section 69.
+
+`BJ8300_BANK.anc` (not in `firmware/releases/`): 4,235,872 B, sha256 `45d09764605c1d69c738ee4ca29c49b3dcf8c8af9eb0b95e135eb77e363cd814`. Tested on the PC (the build and its checks, the
+stack and the tests); not on a radio, neither the BJ nor the KSUN.
+
 ## v206 (V4.7T) — Dec 22 — the STYLE folder (in testing)
 
 At the owner's request, a radio that looks the way you like. The **STYLE** folder (number 15, between SQL and SYSTEM):

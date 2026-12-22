@@ -26,6 +26,8 @@ type
     FTela: TPaintBox;
     FTeclas: TArray<TRectangle>;
     FModelos: TArray<TTeclaModelo>;
+    FLado: TRectF;           // onde vão as teclas do lado (ArrumaLado)
+    FKsun: Boolean;          // o rádio com o teclado do KSUN HF123D (Remoto.TecladoDoKsun)
     FPtt: TRectangle;
     FPttTexto, FPttDica: TText;
     FEstado: TEstadoRadio;
@@ -39,6 +41,7 @@ type
     FUltimoEstado: UInt64;   // quando chegou o último estado, para o registro dos intervalos
     FRodando: Integer;       // as threads do remoto vivas (a que o Desliga mandou parar pode ainda estar saindo)
     procedure Arruma(Sender: TObject);
+    procedure ArrumaLado;
     procedure PintaTela(Sender: TObject; Canvas: TCanvas);
     procedure PintaEstado(Canvas: TCanvas; const R: TRectF);
     function NovaTecla(const M: TTeclaModelo): TRectangle;
@@ -86,6 +89,9 @@ uses
   Androidapi.Helpers, Androidapi.JNI.GraphicsContentViewText, Androidapi.JNI.Os, Androidapi.JNIBridge,
 {$ENDIF}
   Idioma, RegistroCelular;
+
+const
+  VAO = 8;   // entre as teclas
 
 procedure Vibra;
 {$IFDEF ANDROID}
@@ -174,12 +180,32 @@ begin
   end;
 end;
 
+// As do lado: 2, ou 4 com as do KSUN. À parte: o teclado muda com o OK ainda apertado, e a tecla apertada não se arruma.
+procedure TTelaRadio.ArrumaLado;
+var
+  X, Largura: Single;
+  K: Integer;
+  T: TRectangle;
+begin
+  Largura := IfThen(FKsun, (FLado.Width - 3 * VAO) / 4, (FLado.Width - VAO) / 2);
+  X := FLado.Left;
+  for K := 0 to High(TECLAS_LADO) do
+  begin
+    T := FTeclas[Length(TECLAS_CIMA) + Length(TECLAS_NUMEROS) + K];
+    T.Visible := FKsun or not TECLAS_LADO[K].SoKsun;
+    if T.Visible then
+    begin
+      T.SetBounds(X, FLado.Top, Largura, FLado.Height);
+      X := X + Largura + VAO;
+    end;
+  end;
+end;
+
 { A frente: o visor em cima, a linha das teclas de função, os algarismos em 4 linhas de 3, as do lado e o PTT. A
   altura das teclas sai do que sobra depois do visor, entre 40 e 64. }
 procedure TTelaRadio.Arruma(Sender: TObject);
 const
   MARGEM = 16;
-  VAO = 8;
 var
   W, H, X, Y, Alto, Visor, Largura, Ptt: Single;
   K, Coluna: Integer;
@@ -209,12 +235,9 @@ begin
     FTeclas[Length(TECLAS_CIMA) + K].SetBounds(X, Y + (K div 3) * (Alto + VAO), Largura, Alto);
   end;
   Y := Y + 4 * (Alto + VAO);
-  // as do lado: 2
-  Largura := (W - VAO) / 2;
-  for K := 0 to High(TECLAS_LADO) do
-    FTeclas[Length(TECLAS_CIMA) + Length(TECLAS_NUMEROS) + K].SetBounds(MARGEM + K * (Largura + VAO), Y, Largura,
-                                                                          Alto * 0.8);
-  Y := Y + Alto * 0.8 + VAO;
+  FLado := RectF(MARGEM, Y, MARGEM + W, Y + Alto * 0.8);
+  ArrumaLado;
+  Y := FLado.Bottom + VAO;
   FPtt.SetBounds(MARGEM, Y, W, Max(Ptt, MARGEM + H - Y));
   FPttTexto.Height := FPtt.Height * 0.55;
   FPttDica.Height := FPtt.Height * 0.35;
@@ -388,7 +411,10 @@ begin
     end;
   R.OnTela :=
     procedure(Pixels: TBytes; Codigo: Integer)
+    var
+      Ksun: Boolean;
     begin
+      Ksun := R.TecladoDoKsun;   // aqui, na thread do remoto, como o Apagando
       TThread.Queue(nil,
         procedure
         var
@@ -397,6 +423,11 @@ begin
         begin
           if FRemoto <> R then
             Exit;
+          if Ksun <> FKsun then
+          begin
+            FKsun := Ksun;
+            ArrumaLado;
+          end;
           FAvisoTela := AvisoDaTela(Codigo);
           if Pixels = nil then
             Anota(Format(Tr('Sem a tela do rádio (código %d). %s', 'No radio screen (code %d). %s'),

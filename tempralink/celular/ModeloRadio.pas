@@ -17,6 +17,7 @@ type
     Texto, Letras: string;
     Codigo: Byte;
     Tipo: TTipoTecla;
+    SoKsun: Boolean;   // só o KSUN HF123D a tem (o SYSTEM > KEYPAD do rádio, v207)
   end;
 
 const
@@ -25,7 +26,8 @@ const
   RADIO_TELA_LARGURA = TELA_LARGURA;   // 160 x 128, a tela do rádio
   RADIO_TELA_ALTURA = TELA_ALTURA;
 
-  // a frente do rádio: a linha de cima, os algarismos em 4 linhas de 3 e as teclas do lado
+  // a frente do rádio: a linha de cima, os algarismos em 4 linhas de 3 e as teclas do lado, com as duas a mais do KSUN
+  // HF123D em volta delas, nas colunas do MENU e do EXIT, como nele
   TECLAS_CIMA: array[0..3] of TTeclaModelo = (
     (Texto: 'MENU'; Letras: 'OK'; Codigo: TECLA_OK; Tipo: ttFuncao),
     (Texto: '▲'; Codigo: TECLA_CIMA; Tipo: ttFuncao),
@@ -38,9 +40,11 @@ const
     (Texto: '8'; Letras: 'TUV'; Codigo: 15), (Texto: '9'; Letras: 'WXYZ'; Codigo: 16),
     (Texto: '*'; Codigo: TECLA_ESTRELA; Tipo: ttFuncao), (Texto: '0'; Codigo: TECLA_ZERO),
     (Texto: '#'; Codigo: TECLA_CERQUILHA; Tipo: ttFuncao));
-  TECLAS_LADO: array[0..1] of TTeclaModelo = (
+  TECLAS_LADO: array[0..3] of TTeclaModelo = (
+    (Texto: 'VFO/MR'; Codigo: TECLA_VFO_MR; Tipo: ttFuncao; SoKsun: True),
     (Texto: 'PF2'; Codigo: TECLA_PF2; Tipo: ttFuncao),
-    (Texto: 'PF3'; Codigo: TECLA_PF3; Tipo: ttFuncao));
+    (Texto: 'PF3'; Codigo: TECLA_PF3; Tipo: ttFuncao),
+    (Texto: 'A/B'; Codigo: TECLA_AB; Tipo: ttFuncao; SoKsun: True));
 
 implementation
 

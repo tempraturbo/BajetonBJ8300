@@ -28,6 +28,8 @@ function VersaoRetrato: Integer;
 // veio antes dele (o medidor S: os segmentos, o bit 7 o microfone na TX, 255 nenhum). Devolve um dos TELA_BJ_; nos
 // negativos a Imagem fica como estava.
 function DesenhaRetrato(const R: TBytes; Sinal: Integer; var Imagem: TBytes): Integer;
+// O SYSTEM > KEYPAD do último retrato desenhado (v207): True, o do KSUN HF123D, que tem o VFO/MR e o A/B.
+function TecladoDoKsun: Boolean;
 
 implementation
 
@@ -40,11 +42,13 @@ uses
 {$L 'tela\tela_bj_win32.obj'}
 function _tela_bj_versao: Integer; cdecl; external;
 function _tela_bj_tamanho: Integer; cdecl; external;
+function _tela_bj_teclado: Integer; cdecl; external;
 function _tela_bj_desenha(R: PByte; N, Sinal: Integer; Saida: PWord): Integer; cdecl; external;
 {$ELSE}
 {$L 'tela\tela_bj_win64.obj'}
 function tela_bj_versao: Integer; cdecl; external;
 function tela_bj_tamanho: Integer; cdecl; external;
+function tela_bj_teclado: Integer; cdecl; external;
 function tela_bj_desenha(R: PByte; N, Sinal: Integer; Saida: PWord): Integer; cdecl; external;
 {$ENDIF}
 {$ENDIF}
@@ -55,6 +59,7 @@ const
 
 function tela_bj_versao: Integer; cdecl; external BIBLIOTECA;
 function tela_bj_tamanho: Integer; cdecl; external BIBLIOTECA;
+function tela_bj_teclado: Integer; cdecl; external BIBLIOTECA;
 function tela_bj_desenha(R: PByte; N, Sinal: Integer; Saida: PWord): Integer; cdecl; external BIBLIOTECA;
 {$ENDIF}
 
@@ -67,6 +72,11 @@ end;
 function tela_bj_tamanho: Integer;
 begin
   Result := _tela_bj_tamanho;
+end;
+
+function tela_bj_teclado: Integer;
+begin
+  Result := _tela_bj_teclado;
 end;
 
 function tela_bj_desenha(R: PByte; N, Sinal: Integer; Saida: PWord): Integer;
@@ -83,6 +93,11 @@ end;
 function VersaoRetrato: Integer;
 begin
   Result := tela_bj_versao;
+end;
+
+function TecladoDoKsun: Boolean;
+begin
+  Result := tela_bj_teclado <> 0;
 end;
 
 function DesenhaRetrato(const R: TBytes; Sinal: Integer; var Imagem: TBytes): Integer;

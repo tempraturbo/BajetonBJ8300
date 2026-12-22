@@ -1149,17 +1149,17 @@ int main(int argc, char **argv)
                 grava("64b-signal-chiado");
             }
             {   /* v190: a cascata, com dois sinais fortes fixos, um intermitente e o ruido */
-                static unsigned char atual[80], linhas[64][80];
+                static unsigned char atual[80], linhas[CASCATA_LINHAS][80];
                 unsigned r, i, v;
 
-                for (r = 0; r < 64; r++)
+                for (r = 0; r < CASCATA_LINHAS; r++)
                     for (i = 0; i < 80; i++) {
                         v = 34 + (r * 7 + i * 13) % 9;                       /* o ruido, perto de -122 dBm */
                         if (i >= 21 && i <= 23)
                             v = i == 22 ? 105 : 82;                           /* um repetidor forte */
-                        if (i >= 56 && i <= 57 && (r / 6) % 3 != 2)
+                        if (i >= 56 && i <= 57 && (r / 3) % 3 != 2)
                             v = 74;                                           /* um sinal que vai e volta */
-                        if (i == 40 && r % 16 < 5)
+                        if (i == 40 && r % 8 < 3)
                             v = 92;                                           /* uma conversa no centro */
                         linhas[r][i] = (unsigned char)v;
                     }
@@ -1431,6 +1431,14 @@ int main(int argc, char **argv)
             r.inicio = 12;
             tela_rapido(&r);
             grava("26f-quick-access-escolha-usadas");
+            /* v207: o aviso do SYSTEM > KEYPAD, para o KSUN HF123D e de volta ao BJ-8300 */
+            r.modo = RAPIDO_AVISO;
+            r.cursor = 1;
+            tela_rapido(&r);
+            grava("26g-keypad-aviso-hf123d");
+            r.cursor = 0;
+            tela_rapido(&r);
+            grava("26h-keypad-aviso-bj8300");
         }
 
         /* v206: a pasta STYLE: o DUAL em cada THEME, com um FREQ COLOR e um S-METER, recebendo no A em evidencia ou no

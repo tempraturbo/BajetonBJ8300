@@ -5493,3 +5493,56 @@ redrawn in full, so it is not left half in each colour.
 
 **The QUICK ACCESS slots** store the number of the destination. STYLE went in the middle of the menu's list, but in the record it
 is 27, at the end: the slots written before still point to the same place.
+
+## 69. SYSTEM > KEYPAD: the KSUN HF123D's keypad (v207)
+
+**The radio.** The KSUN HF123D is a BJ-8300 with two more front keys. Its `HF123D_V0.09_260126.anc` opens with the same chip
+key, the matrix scan is the same (`0x01E434F0` there, `0x01E43D50` in the BJ's V0.12), with the same pins, and the two keys sit in
+positions that the BJ's matrix (`0x01E60DD4`, 5 columns of 16 B) leaves at 0xFF: A/B in column 0, row 0, and VFO/MR in column 1,
+row 3 (`0x01E60DF0`).
+
+**The two keys.** `montar.py` gives them the raw codes 18 and 19. The stock tables have 18 entries (0 to 17), one right after
+the other, and an 18 would read the next one: so both stop at `laterais_tecla` (`rapido.c`), which treats them as side keys with a
+fixed function, and with KEYPAD on BJ-8300 they do nothing. The remote control also takes them from the PC only with KEYPAD on
+HF123D.
+
+**The other keys.** The actions of each event are the same in both firmwares; what changes is the event each key queues.
+`ksun_evento`, in place of the call at `0x01E4651E`, swaps the event with KEYPAD on HF123D, outside the menu and TX:
+
+| Key | BJ event | Becomes |
+|---|---|---|
+| OK held | 31, VFO/channel | none |
+| EXIT, on the main screen with no digits | 18, changes the watch | 34, the beep only |
+| 1 held | 36, the spectrum | 28, scan |
+| 0 held | 33, QUICK ACCESS | 7, the FM radio |
+| \* held | 28, scan | 34, the beep only |
+
+**Changing the watch** is event 30, which has no action on the BJ: its entry in the jump table (`0x01E4BE62`) now points to the
+change that EXIT already made, with SINGLE, DUAL and TRIPLE.
+
+**Where it is kept:** byte 24 of the `XTR1` record (0xDC018: 0 for BJ-8300, 1 for HF123D), with a copy in the top 4 bits of 0xD4A9.
+Any other value counts as BJ-8300.
+
+**The question** when changing it uses the QUICK ACCESS window and loop (`RAPIDO_AVISO`), only when the value changes. The choice of
+each key's function is in a routine of its own (`tecla_funcao`): inlined, it took the interface stack to 748 B, and the limit is
+740.
+
+**In Tempra Link,** the screen portrait already carries 0xD4A9, and `tela_bj_teclado()` (`tela_pc.c`) reads it: that is how the
+remote control knows which keypad to show.
+
+## 70. The WATERFALL in pieces (v208)
+
+**The factory clock ticks in twos.** `ESPERA_2MS(n)` (`0x01E36286`) waits for the counter to move by `2n`, and it only changes
+every 2 ms: the real wait is between `2n − 2` and `2n`. An `ESPERA_2MS(1)` can return almost at once, and the old
+`ESPERA_2MS(3)` gave 4 to 6 ms. v208 uses `(2)`, 2 to 4 ms.
+
+**Chip accesses.** `sintoniza()` makes 5 per point. 0x30 does not change while the screen is open (`MODO_AM`, `0x01E440C4`, only
+writes 0x31, 0x42, 0x2A and 0x2B), so one read on entry is enough; and 0x39, the high half of the frequency, only changes when
+crossing a multiple of 655.36 kHz. That leaves 4 per point, with the RSSI read.
+
+**The screen has three painters** (`telas.c`): the whole one, on key presses; `tela_cascata_pontos`, a 16 × 20 px window with 8
+points of the spectrum; and `tela_cascata_linhas`, the waterfall in two 29-line windows, at the end of the pass. All three use
+the same routines, and `tests/teste_cascata.py` checks that the result is identical pixel by pixel.
+
+**A trap:** every `janela_b()` must open with `COR_FUNDO`. With another colour in a single place, it stops being a constant
+inside it, and the main screen's stack goes 8 B over the factory limit (748 of 740). `scripts/pilha.py` catches it.

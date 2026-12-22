@@ -5,7 +5,8 @@ historico de tres leituras (b[0x146F0..0x146F2]); com as tres iguais a fabrica a
 conta b[0x14680] em 1), a mesma (a conta sobe, e na 100a manda o codigo longo) ou a soltura (manda o curto, a nao ser
 depois do longo). Confere que a funcao de cada lateral age no curto ou no segurado, e a fabrica nao manda nada; o
 menu e o alarme ficam com a fabrica, e a TX cala as laterais; a trava barra os eventos de 16 em diante (com o bipe),
-como o leitor de fabrica (0x01E464E4); com a tela apagada o primeiro toque so a acende, em todas as funcoes menos o PTT, e
+como o leitor de fabrica (0x01E464E4); as duas teclas do KSUN HF123D (v207), que a fabrica nunca pode ver soltar nem
+segurar, e o evento das outras com o KEYPAD nele (ksun_evento); com a tela apagada o primeiro toque so a acende, em todas as funcoes menos o PTT, e
 o seguinte age (v205); o PTTB e o PTTC nos longos (o toque rapido faz a funcao do curto,
 e segurada a tecla transmite do tempo do longo ate soltar, tambem no menu); a letra do gancho_tx_abc; a passagem do PTT
 antigo para o longo (bancos.c); e os gets e sets das quatro.
@@ -23,6 +24,7 @@ rapido = open(os.path.join(SRC, 'rapido.c'), encoding='utf-8').read()
 remoto = open(os.path.join(SRC, 'remoto.c'), encoding='utf-8').read()
 bancos = open(os.path.join(SRC, 'bancos.c'), encoding='utf-8').read()
 cabeca = open(os.path.join(SRC, 'rapido.h'), encoding='utf-8').read()
+teclado = open(os.path.join(SRC, 'teclado.h'), encoding='utf-8').read().replace('0x0000D4A', 'RAMB + 0x0000D4A')
 
 bloco = rapido[rapido.index('/* As laterais (v200'):rapido.index('/* Embaixo do item, no "L"')]
 i = remoto.index('/* v200: o PTT das laterais')
@@ -68,15 +70,15 @@ void lanterna_acende(void) { lanternas++; }
 void LUZ_ABR(void) { luzes++; B(0x15386) = 1; }
 void ACORDA(void) { acordes++; }
 volatile u32 *PORTA(unsigned n) { return n == 21 ? porta21 : 0; }
-''' + cabeca + bloco + r'''
+''' + cabeca + teclado + bloco + r'''
 /* a fabrica: o que ela mandou (o curto e o longo de cada tecla crua) */
-static int fab_curto, fab_longo;
+static int fab_curto, fab_longo, fab_fora;
 static void zera(void) { n_eventos = bipes = lanternas = luzes = acordes = fab_curto = fab_longo = 0; }
 
 /* o gancho_teclas, so o que toca as laterais, na ordem dele */
 static unsigned gancho(unsigned k)
 {
-    lateral_ptt(k);
+    k = lateral_ptt(k);
     if (B(0x14BF1)) {
         B(0x14BF1) = k == 255 ? B(0x14BF1) - 1 : 5;
         k = 255;
@@ -98,6 +100,11 @@ static void volta(unsigned crua)
     if (B(0x146F1) != r || B(0x146F2) != r)
         return;
     a = B(0x7030);
+    /* as tabelas de fabrica tem 18 entradas: solta, segurada ou, na TX, apertada, uma tecla de fora as leria alem */
+    if (a >= 18 && a != 255 && (a != r || B(0x14680) >= 99))
+        fab_fora++;
+    if (r >= 18 && r != 255 && B(0x1533C) == 1 && B(0x14950) != 1)
+        fab_fora++;
     if (r == 255) {
         if (a != 255 && !B(0x146F4))
             fab_curto++;
@@ -403,6 +410,84 @@ int main(void)
     laterais_migra();
     ok &= B(0x14BD7) == 6 && B(0x14BD8) == 9 && B(0x14BD9) == 4 && B(0x14BDA) == 15;
     confere("o PTTB de fabrica e o PTT curto da previa vao ao longo; o resto fica", ok);
+
+    /* as teclas do KSUN HF123D (v207) */
+    B(0x14BD8) = 9; B(0x14BDA) = 0;
+    static const u8 novas[4][3] = {{18, 0, 30}, {18, 1, 33}, {19, 0, 31}, {19, 1, 36}};
+    B(0xD4A8) = 0x5E; B(0xD4A9) = 0x10;
+    ok = 1;
+    for (int i = 0; i < 4; i++) {
+        zera(); aperta(novas[i][0], novas[i][1] ? 150 : 20);
+        ok &= n_eventos == 1 && eventos[0] == novas[i][2] && !fab_curto && !fab_longo && !bipes;
+    }
+    confere("KSUN: a A/B da o 30 e segurada o 33, a VFO/MR o 31 e segurada o 36, uma vez, e a fabrica nada", ok);
+    ok = 1;
+    for (int i = 0; i < 4; i++) {
+        B(0x15386) = 0;
+        zera(); aperta(novas[i][0], novas[i][1] ? 150 : 20);
+        ok &= !n_eventos && bipes == 1 && luzes == 1 && B(0x15386);
+        B(0x14B87) = 1;
+        zera(); aperta(novas[i][0], novas[i][1] ? 150 : 20);
+        ok &= !n_eventos && bipes == 1;
+        B(0x14B87) = 0;
+        B(0x1533C) = 1;
+        zera(); aperta(novas[i][0], novas[i][1] ? 150 : 20);
+        ok &= !n_eventos && !bipes;
+        B(0x1533C) = 0;
+        B(0x1533D) = 1;
+        zera(); aperta(novas[i][0], novas[i][1] ? 150 : 20);
+        ok &= n_eventos == (i != 1) && !fab_curto;       /* no menu, o evento segue, menos o QUICK ACCESS */
+        B(0x1533D) = 0;
+        B(0x14950) = 1;
+        zera(); aperta(novas[i][0], novas[i][1] ? 150 : 20);
+        ok &= n_eventos == 1 && !fab_curto;              /* no alarme, o evento, que o para */
+        B(0x1533C) = 1;
+        zera(); aperta(novas[i][0], novas[i][1] ? 150 : 20);
+        ok &= n_eventos == 1 && !fab_curto;
+        B(0x1533C) = 0; B(0x14950) = 0;
+    }
+    confere("KSUN: a tela apagada so acende, a trava so bipa, a TX nada, e o menu e o alarme recebem o evento", ok);
+    /* a TX que comeca com a tecla ja segurada, e a tecla solta direto noutra */
+    zera();
+    for (int i = 0; i < 30; i++) volta(18);
+    B(0x1533C) = 1;
+    for (int i = 0; i < 100; i++) volta(18);
+    B(0x1533C) = 0;
+    for (int i = 0; i < 10; i++) volta(255);
+    for (int i = 0; i < 20; i++) volta(19);
+    for (int i = 0; i < 20; i++) volta(5);
+    for (int i = 0; i < 10; i++) volta(18);
+    for (int i = 0; i < 10; i++) volta(255);
+    confere("KSUN: em nenhum caso a fabrica le as tabelas alem das 18 entradas", !fab_fora);
+
+    u8 ev[2] = {0, 0};
+    static const u8 troca[256] = {[31] = 255, [36] = 28, [33] = 7, [28] = 34};
+    ok = 1;
+    for (int teclado = 0; teclado < 2; teclado++)
+        for (int tela = 0; tela < 24; tela++)
+            for (int tx = 0; tx < 3; tx++)
+                for (int digitos = 0; digitos < 2; digitos++)
+                    for (int e = 0; e < 256; e++) {
+                        int esperado = e;
+
+                        B(0xD4A9) = (u8)(teclado << 4 | 2);
+                        B(0x1533D) = (u8)tela; B(0x1533C) = (u8)tx; B(0x14A35) = (u8)digitos;
+                        if (teclado && !tx && tela != 1) {
+                            if (troca[e])
+                                esperado = troca[e];
+                            if (e == 18 && !tela && !digitos)
+                                esperado = 34;
+                        }
+                        ev[1] = (u8)e;
+                        n_eventos = 0;
+                        ksun_evento(ev);
+                        ok &= n_eventos == 1 && eventos[0] == esperado;
+                    }
+    confere("KEYPAD: com o BJ-8300, no menu e na TX nenhum evento muda; no HF123D, so os seis da tabela", ok);
+    B(0xD4A8) = 0; B(0xD4A9) = 0x10; B(0x1533D) = B(0x1533C) = B(0x14A35) = 0;
+    ev[1] = 31; n_eventos = 0;
+    ksun_evento(ev);
+    confere("KEYPAD: sem a marca da copia dos ajustes, o do BJ-8300", eventos[0] == 31);
 
     printf(falhas ? "%d teste(s) falharam\n" : "todos os testes passaram\n", falhas);
     return falhas != 0;

@@ -41,8 +41,14 @@ typedef short s16;
 #include "medidores.h"
 #include "rapido.h"
 
+#ifdef TESTE_PC                            /* tests/teste_cascata.py: a RAM e as rotinas de fabrica imitadas */
+extern u8 memoria[];
+#define RAM(tipo, endereco)       (*(volatile tipo *)(memoria + (endereco)))
+#define FIRMWARE(nome, endereco)
+#else
 #define RAM(tipo, endereco)       (*(volatile tipo *)(endereco))
 #define FIRMWARE(nome, endereco)  __asm__(".set " #nome ", " #endereco)
+#endif
 
 FIRMWARE(REG_R, 0x01E407C0);           unsigned REG_R(unsigned);
 FIRMWARE(REG_W, 0x01E39D82);           void REG_W(unsigned, unsigned);
@@ -353,24 +359,27 @@ unsigned espectro_rssi(unsigned reg)
 /* ---------- WATERFALL (v190; a tela e as teclas da v195): a cascata, na pasta TOOLS ----------
  * Uma varredura propria em volta da frequencia em que o chip esta (a do 0x38/0x39 na entrada, ou a digitada): 80
  * pontos, no passo escolhido (o OK troca, pelos 6 do espectro: 6,25, 8,33, 10, 12,5, 20 e 25 kHz), cada um sintonizado
- * direto como no espectro de fabrica, 6 ms de espera e o RSSI (0x67) pelo espectro_rssi. Cada passada vira uma linha:
- * as 58 ultimas ficam no malloc de fabrica enquanto a tela esta aberta (5 KB), a mais nova em cima, com a cor pela forca
- * (do azul do ruido ao vermelho do sinal forte), e em cima delas o espectro da passada atual. Como no espectro, o *
+ * direto como no espectro de fabrica, a espera e o RSSI (0x67) pelo espectro_rssi. Cada passada vira uma linha de 2 px:
+ * as 29 ultimas ficam no malloc de fabrica enquanto a tela esta aberta (2,4 KB), a mais nova em cima, com a cor pela
+ * forca (do azul do ruido ao vermelho do sinal forte), e em cima delas o espectro da passada atual. Como no espectro, o *
  * troca AM e FM (a rotina de fabrica 0x01E440C4: 1 e AM; ela so grava os registradores quando o modo muda) e os numeros
  * digitam o centro (6 digitos, em kHz); o # congela a tela, e o EXIT apaga o ultimo digito ou sai. Na saida o radio
  * sintoniza de novo, e o passo e o AM ficam no registro dos ajustes para a proxima vez (ajustes.c). O alto-falante fica
- * mudo (a sintonia anda o tempo todo). Uma passada leva ~0,7 s: transmissao mais curta que isso pode aparecer como um
- * ponto, ou passar. */
+ * mudo (a sintonia anda o tempo todo). Transmissao mais curta que uma passada pode aparecer como um ponto, ou passar.
+ *
+ * A velocidade (v208; ate a v207 a tela so mudava no fim da passada, e levava perto de 1 min para encher):
+ * - a espera do ponto e ESPERA_2MS(2), 4 ms no relogio que anda de 2 em 2: de 2 a 4 ms de verdade (era (3), de 4 a 6);
+ * - so vai ao chip o que muda: o 0x30 se le uma vez, na entrada (o MODO_AM so grava o 0x31, o 0x42, o 0x2A e o 0x2B), e
+ *   o 0x39, a metade alta da frequencia, so se grava quando muda: 4 acessos por ponto, e nao 6;
+ * - o espectro anda durante a passada, 8 pontos por vez, num pedaco de 16 x 20 px; no fim dela so a cascata se desenha,
+ *   e a tela inteira, so quando uma tecla muda alguma coisa. */
+#define CASCATA_VIVO 8u
 FIRMWARE(ZALLOC, 0x01E1B43E);          void *ZALLOC(unsigned);
 FIRMWARE(LIBERA, 0x01E1B43C);          void LIBERA(void *);
 FIRMWARE(MODO_AM, 0x01E440C4);         void MODO_AM(unsigned);
 unsigned cascata_le(void);                       /* ajustes.c: o passo (0 a 5) e, no bit 3, o AM */
 void cascata_guarda(unsigned passo, unsigned am);
-#define CASCATA_PONTOS 80u
-#define CASCATA_LINHAS 58u                       /* as que cabem na tela (telas.c, CASC_LINHAS) */
 #define CASCATA_DIGITOS 6u
-void tela_cascata(const u8 *atual, const u8 *linhas, u32 centro, unsigned passo, unsigned congelado,
-                  unsigned am, const char *digitos);   /* telas.c */
 
 struct cascata {
     u8 atual[CASCATA_PONTOS];              /* a passada em curso, em dBm + 160 */
@@ -396,7 +405,7 @@ void cascata_grava(void)
     unsigned n = 0, limpa, sai = 0, era_save = SAVE;
     int d;
     char dig[CASCATA_DIGITOS + 1];
-    u32 base = REG_R(0x38) | REG_R(0x39) << 16, f;
+    u32 base = REG_R(0x38) | REG_R(0x39) << 16, f, alto = ~0u, r30 = REG_R(0x30);
 
     dig[0] = 0;
     SAVE = 0;
@@ -456,10 +465,19 @@ void cascata_grava(void)
                     i = (unsigned)-1;         /* a passada recomeca do primeiro ponto */
                     continue;
                 }
-                sintoniza(base + (u32)(((s32)i - (s32)(CASCATA_PONTOS / 2)) * CASCATA_PASSOS[p]));
-                ESPERA_2MS(3);
+                f = base + (u32)(((s32)i - (s32)(CASCATA_PONTOS / 2)) * CASCATA_PASSOS[p]);
+                REG_W(0x38, f & 0xFFFF);      /* como o sintoniza(), so com o que muda */
+                if (f >> 16 != alto) {
+                    alto = f >> 16;
+                    REG_W(0x39, alto);
+                }
+                REG_W(0x30, 0);
+                REG_W(0x30, r30);
+                ESPERA_2MS(2);
                 v = espectro_rssi(0x67) >> 1;   /* dBm + 160 */
                 c->atual[i] = (u8)(v > 255 ? 255 : v);
+                if (!congelado && i % CASCATA_VIVO == CASCATA_VIVO - 1)
+                    tela_cascata_pontos(c->atual, i + 1 - CASCATA_VIVO, i + 1);
             }
             if (sai)
                 break;
@@ -468,7 +486,7 @@ void cascata_grava(void)
             for (j = 0; j < CASCATA_PONTOS; j++)
                 c->linhas[0][j] = c->atual[j];
             if (!congelado)
-                tela_cascata(c->atual, &c->linhas[0][0], base, CASCATA_PASSOS[p], 0, am, dig);
+                tela_cascata_linhas(&c->linhas[0][0]);
         }
         LIBERA(c);
     }

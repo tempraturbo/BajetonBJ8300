@@ -17,6 +17,7 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 #include "rapido.h"
+#include "teclado.h"
 
 #define RAM(tipo, endereco)       (*(volatile tipo *)(endereco))
 #define FIRMWARE(nome, endereco)  __asm__(".set " #nome ", " #endereco)
@@ -153,6 +154,8 @@ static unsigned escolhe(struct rapido_vista *t, unsigned *da_lista)
 {
     unsigned j;
 
+    if (t->modo == RAPIDO_AVISO)
+        return 1;                              /* v207: o OK do aviso do KEYPAD */
     if (t->modo == RAPIDO_LISTA) {
         if (t->n)
             return t->itens[t->cursor];
@@ -185,7 +188,9 @@ static unsigned escolhe(struct rapido_vista *t, unsigned *da_lista)
  * v205: as teclas bipam, com os sons do menu (6 o OK e o numero, 1 e 2 as setas, 2 o EXIT, 3 o que fecha e 0 a tecla
  * sem funcao; a seta segurada, so no comeco), e a abertura tambem. A tela so volta com o som fechado. Na volta do EXIT de
  * uma pasta (volta), a fabrica ainda toca o bipe do EXIT depois dela (0x01E4D59A): o da saida fica com ele, menos
- * indo a uma tela da TOOLS, que o cala. */
+ * indo a uma tela da TOOLS, que o cala.
+ * v207: e o aviso do SYSTEM > KEYPAD (teclado_confirma), com o teclado escolhido no volta: o OK devolve 1, e o EXIT ou o
+ * MENU EXIT TIME, 0; as outras teclas so bipam. */
 #define REPETE_DEPOIS 800u
 #define REPETE_CADA   150u
 
@@ -202,6 +207,11 @@ static unsigned rapido_tela(unsigned modo, unsigned volta)
     monta(&t);
     t.modo = (u8)modo;
     t.cursor = t.vaga = t.inicio = 0;
+    if (modo == RAPIDO_AVISO) {
+        t.cursor = (u8)volta;
+        t.n = 0;
+        volta = 0;
+    }
     for (k = 0; modo == RAPIDO_LISTA && k < t.n; k++)
         if (t.itens[k] == ultimo)
             t.cursor = (u8)k;
@@ -326,6 +336,12 @@ void rapido_grava(void)
     rapido_tela(RAPIDO_VAGAS, 0);
 }
 
+/* SYSTEM > KEYPAD (v207, ajustes.c, teclado_grava): o aviso antes de trocar o teclado; 1 o OK. */
+unsigned teclado_confirma(unsigned novo)
+{
+    return rapido_tela(RAPIDO_AVISO, novo);
+}
+
 /* As laterais (v200: todas as funcoes em todas; ate a v199, cada uma tinha as suas). Os bytes sao os de fabrica, o PF2,
  * o PF2 LONG e o PF3 em b[0x14BD7..0x14BD9], e o nosso PF3 LONG (v152) em b[0x14BDA]; a partida os aceita ate 15
  * (AJUSTES_REMENDOS, montar.py; de fabrica, ate 8). Nos tres de fabrica o valor e o da funcao: 0 a 6 as da tabela de
@@ -404,14 +420,18 @@ FIRMWARE(POSTA_EVENTO, 0x01E43E84);    void POSTA_EVENTO(u8 *);
 FIRMWARE(ACORDA, 0x01E39EE4);          void ACORDA(void);           /* sai da economia de bateria */
 void lanterna_acende(void);            /* mensagem.c */
 
-void lateral_ptt(unsigned k)
+/* v207: e devolve a tecla do laco. As duas do KSUN (teclado.h) nao passam com a TX no ar: nela a fabrica poe um evento ja
+ * no aperto, pelas tabelas de 18 entradas, que elas nao tem; fora dela o aperto nao poe nada (0x01E46398). No alarme, que
+ * tambem transmite, o aperto segue o caminho de fora da TX (0x01E4632C), e elas passam: qualquer tecla o para. */
+unsigned lateral_ptt(unsigned k)
 {
-    if (!(TELA_APRS & 64u))
-        return;
-    if (k == TECLA_PF2 || k == TECLA_PF3)
-        TECLA_PRESA = 5;
-    else if (!TECLA_PRESA)
-        TELA_APRS &= (u8)~64u;
+    if (TELA_APRS & 64u) {
+        if (k == TECLA_PF2 || k == TECLA_PF3)
+            TECLA_PRESA = 5;
+        else if (!TECLA_PRESA)
+            TELA_APRS &= (u8)~64u;
+    }
+    return TECLA_KSUN(k) && TX_ESTADO == 1 && ALARME != 1 ? 255 : k;
 }
 
 /* O segurado na 98a volta (a fabrica manda o longo na 100a) e o curto quando a fabrica aceita a mudanca (a mesma leitura
@@ -423,43 +443,96 @@ void lateral_ptt(unsigned k)
  * v205: com a tela apagada, o toque so a acende, com o bipe 0, como nas teclas da frente (0x01E464F0); a funcao fica para
  * o toque seguinte, menos o PTT. E, como depois de todo evento de tecla (0x01E46538 e 0x01E4653C), o tempo da luz
  * recomeca e o radio sai da economia de bateria: da v200 a v204 nada disso acontecia, e a lateral nem acendia a tela, porque
- * a fabrica nao via a tecla. Devolve 1 se a tecla foi dela. */
-static const u8 evento_lateral[LAT_RAPIDO + 1] = {7, 10, 28, 29, 12, 3, 36, 5, 0, 33};
+ * a fabrica nao via a tecla. Devolve 1 se a tecla foi dela.
+ * v207: as duas teclas do KSUN HF123D (teclado.h), pelo mesmo caminho e com os eventos do radio dele: a A/B troca a vigia
+ * (o 30, que o montar.py leva a troca do EXIT) e, segurada, abre o QUICK ACCESS (o 33), que la nada faz; a VFO/MR troca
+ * o VFO e o canal (o 31, o do OK segurado no BJ) e, segurada, abre o espectro (o 36). A fabrica nunca as solta: o curto e
+ * o longo dela leriam as tabelas de 18 entradas. No menu e nas outras telas o evento segue, e cada uma o trata como la
+ * (o radio AM/FM/SSB usa o 31; as demais so bipam); so o QUICK ACCESS, como nas laterais, e da tela principal. */
+enum { LAT_AB = LAT_NADA + 1, LAT_VM };          /* so das teclas do KSUN: a troca de vigia, e o VFO e o canal */
+static const u8 evento_lateral[LAT_VM + 1] = {7, 10, 28, 29, 12, 3, 36, 5, 0, 33, 0, 0, 30, 31};
+static const u8 funcao_ksun[4] = {LAT_AB, LAT_RAPIDO, LAT_VM, LAT_ESPECTRO};    /* o curto e o segurado de cada uma */
+
+/* A funcao da tecla a (o PF3 e a VFO/MR sao os impares), ou FICA_COM_A_FABRICA. A parte, para a laterais_tecla nao
+ * passar da pilha de antes: a lanterna, embaixo dela, e o caminho mais fundo do laco do sinal (scripts/pilha.py). */
+#define FICA_COM_A_FABRICA 255u
+
+__attribute__((noinline)) static unsigned tecla_funcao(unsigned a, unsigned longa)
+{
+    unsigned l = (a & 1) * 2 + longa, f;
+
+    if (TECLA_KSUN(a))
+        return funcao_ksun[l];
+    f = pf_lateral(l);
+    return ALARME == 1 || (MODO_TELA == 1 && f != LAT_PTT) ? FICA_COM_A_FABRICA : f;
+}
 
 unsigned laterais_tecla(unsigned k)
 {
-    unsigned a = ANTERIOR, longa = k == a && CONTA_TECLA >= 98, f, apagada;
+    unsigned a = ANTERIOR, longa = k == a && CONTA_TECLA >= 98, f;
     u8 ev[2] = {0, 0};
 
-    if ((a != TECLA_PF2 && a != TECLA_PF3) || (!longa && (k == a || LIDA_1 != k || LIDA_2 != k)))
+    if ((a > TECLA_PF3 && !TECLA_KSUN(a)) || (!longa && (k == a || LIDA_1 != k || LIDA_2 != k)))
         return 0;
-    f = pf_lateral(a == TECLA_PF3 ? 2u + longa : longa);
-    if (ALARME == 1 || (MODO_TELA == 1 && f != LAT_PTT))
+    f = tecla_funcao(a, longa);
+    if (f == FICA_COM_A_FABRICA)
         return 0;
     ANTERIOR = 255;
     if (longa)
         TECLA_PRESA = 5;
     if (f == LAT_PTT)
         TELA_APRS |= 64u;
-    if (f == LAT_PTT || TX_ESTADO == 1)
+    if (f == LAT_PTT || (TX_ESTADO == 1 && ALARME != 1))
         return 1;
-    apagada = !LUZ_ACESA;
+    k = LUZ_ACESA;
     LUZ_ABR();
     ACORDA();
-    if (apagada) {
+    if (!k) {
         BIPE(0);
         return 1;
     }
     if (f == LAT_LANTERNA && !MODO_TELA)
         lanterna_acende();
-    if (f > LAT_RAPIDO || f == LAT_LANTERNA || (f == LAT_RAPIDO && MODO_TELA))
-        return 1;
     ev[1] = evento_lateral[f];
+    if (!ev[1] || (f == LAT_RAPIDO && MODO_TELA))
+        return 1;                              /* a lanterna, ou um valor sem funcao */
     if (ev[1] >= 16 && TRAVA)
         BIPE(0);
     else
         POSTA_EVENTO(ev);
     return 1;
+}
+
+/* O evento das teclas da frente, no lugar em que a fabrica o poe na fila (0x01E4651E), com o KEYPAD no KSUN HF123D (v207).
+ * As acoes de cada evento sao as mesmas nos dois radios, tela por tela; o que muda e o evento de cada tecla:
+ *   o OK segurado      31 (o VFO e o canal, que la e a VFO/MR)   nada
+ *   o EXIT             18 (volta; sem digitos, troca a vigia)    na tela principal e sem digitos, so o bipe
+ *   o 1 segurado       36 (o espectro)                           28, a busca
+ *   o 0 segurado       33 (o QUICK ACCESS)                       7, o radio FM
+ *   o * segurado       28 (a busca)                              nada, so o bipe
+ * No menu nada muda. Na TX (o DTMF) os codigos sao outros. As laterais e as duas teclas novas poem os delas direto na
+ * fila, sem passar aqui; so no alarme e no menu a fabrica fica com as laterais. A chamada do fim e um salto: a pilha do
+ * laco do sinal e a de fabrica. */
+#define DIGITOS_N      RAM(u8, 0x00014A35)   /* quantos digitos ha na tela principal */
+#define EVENTO_NENHUM  255u                  /* o tratador o ignora (0x01E4B950) */
+#define EVENTO_SO_BIPE 34u                   /* sem acao em nenhuma tela: o bipe da tecla sem funcao (0x01E4C4A4) */
+
+void ksun_evento(u8 *ev)
+{
+    unsigned e = ev[1];
+
+    if (KEYPAD_KSUN && !TX_ESTADO && MODO_TELA != 1) {
+        if (e == 31)
+            e = EVENTO_NENHUM;
+        else if (e == 36)
+            e = 28;
+        else if (e == 33)
+            e = 7;
+        else if (e == 28 || (e == 18 && !MODO_TELA && !DIGITOS_N))
+            e = EVENTO_SO_BIPE;
+        ev[1] = (u8)e;
+    }
+    POSTA_EVENTO(ev);
 }
 
 /* Embaixo do item, no "L": as vagas usadas, enquanto cabem (rapido_resumo, ajustes.c). */

@@ -69,6 +69,9 @@ const
   TECLA_ESTRELA = 9;
   TECLA_ZERO = 13;
   TECLA_CERQUILHA = 17;
+  // v207: as duas a mais do KSUN HF123D, que o rádio só ouve com o SYSTEM > KEYPAD nele
+  TECLA_AB = 18;
+  TECLA_VFO_MR = 19;
   TECLA_NENHUMA = 255;
   // o código de cada algarismo, de 0 a 9
   TECLA_DIGITO: array[0..9] of Byte = (13, 6, 7, 8, 10, 11, 12, 14, 15, 16);
@@ -132,6 +135,7 @@ type
     FFalou: Boolean;      // o ExecutaReligando já falou com o rádio: dali em diante, queda é reconexão
     FCaiu: Boolean;       // caiu e ainda não voltou
     FVelocidade: Cardinal;
+    FTecladoDoKsun: Boolean;
     FTentativa: Integer;  // as reconexões sem resposta desde a última que falou: escolhe a velocidade da próxima
     procedure ConfereFirmware(const T: ITransporte);
     procedure SoltaCabo(const T: ITransporte);
@@ -161,6 +165,9 @@ type
     property Apagando: Boolean read FApaga;
     // A do cabo em que o rádio respondeu da última vez (Transporte.BAUDS_CABO); 0 no Bluetooth ou antes de responder.
     property Velocidade: Cardinal read FVelocidade;
+    // O SYSTEM > KEYPAD do rádio, pela última tela que veio (v207): com o do KSUN HF123D, o teclado tem mais duas teclas.
+    // Muda antes do OnTela da tela que o trouxe.
+    property TecladoDoKsun: Boolean read FTecladoDoKsun;
   end;
 
 function QuadroRemoto(Tecla, Bits: Byte): TBytes;
@@ -642,6 +649,8 @@ begin
         end;
         Imagem := nil;
         Codigo := DesenhaRetrato(Leitor.Retrato, Leitor.Estado.SinalCru, Imagem);
+        if Codigo >= 0 then
+          FTecladoDoKsun := TelaBJ.TecladoDoKsun;
         // só o que mudou vai à janela, que assim só repinta quando a tela do rádio muda
         if (Codigo <> Mostrado) or (Length(Imagem) <> Length(Mostrada)) or
            not CompareMem(Pointer(Imagem), Pointer(Mostrada), Length(Imagem)) then

@@ -131,6 +131,9 @@ STYLE = 23
 THEMES = ['GREEN', 'BLUE', 'CYAN', 'PURPLE', 'PINK', 'ORANGE', 'GRAY', 'NIGHT']
 FREQ_COLORS = ['WHITE', 'THEME', 'AMBER', 'CYAN']
 METERS = ['CLASSIC', 'THEME', 'SOLID']
+# SYSTEM > KEYPAD (firmware v207): whose front keys the radio has. The KSUN HF123D is the same hardware with two more keys.
+KEYPAD = 24
+KEYPADS = ['BJ-8300', 'HF123D']
 MORSE_WPM = list(range(5, 41))                  # the radio's MORSE > SPEED, 15 by default
 MORSE_TONES = list(range(40, 121, 5))           # MORSE > TONE in tens of Hz (400 to 1200), 70 by default
 APRS_PATHS = ['WIDE1-1', 'WIDE1-1,WIDE2-1', 'None']
@@ -1431,6 +1434,12 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
         # radio sets English at every power-on, whatever the memory holds.
         if _take(settings, 'settings_language') is None:
             LOG.warning('language setting not found in the base class')
+        # KEYPAD (firmware v207) right after Bluetooth, as in the radio's SYSTEM folder but the CABLE SPEED
+        system = _find(settings, 'settings_bluetooth')[0]
+        if system is None:
+            LOG.warning('bluetooth setting not found in the base class: Keypad goes to the end')
+            system = parent
+        _put(system, self._keypad_setting(), after='settings_bluetooth')
         self._vfo_settings(settings)
         settings.append(self._aprs_settings())
         settings.append(self._morse_settings())
@@ -1555,6 +1564,16 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
             bits('s_meter', 'S-meter', 5, 3, METERS,
                  'STYLE > S-METER: CLASSIC, in green, yellow and red; THEME, in the color of the theme; SOLID, a bar '
                  'with no gaps. It also goes for the thin bar of the side that is not in focus.'))
+
+    def _keypad_setting(self):
+        rs = self._record_list(
+            'keypad', 'Keypad (KEYPAD)', _extra_store, KEYPAD, KEYPADS, lambda b: b if b < len(KEYPADS) else 0,
+            lambda i: i,
+            'SYSTEM > KEYPAD: which radio this is, BJ-8300 or KSUN HF123D (the same radio with two more keys, VFO/MR and '
+            'A/B). It only changes what the front keys do. Needs firmware V4.7T.')
+        rs.set_warning('KEYPAD changes what the front keys do, and each option is only for the radio with that name: '
+                       'BJ-8300 or KSUN HF123D. If your radio is another one, cancel. Change it anyway?', str(rs.value))
+        return rs
 
     def _aprs_settings(self):
         """Settings > APRS (SMS): the radio's folder of that name (firmware v65), but MESSAGES, the screen where the

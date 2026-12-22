@@ -410,7 +410,7 @@ PONTEIRO_ANTES = bytes.fromhex('40e03834651c')     # r0 = 13368 ; r5 = r6 + r0
 # e o r4 (0, lido em 0x01E4CBC6) a chamada preserva.
 MENU_VAGAS = 128                                   # v187: 128, no TEMPRA; v65: 87 com as pastas MORSE e APRS; v108: 97 com o EQ; v112: 95; v113: 96; v144: 95; v167: 97; v178: 98
 TABELA_SIMBOLO = 'menu_tabela'
-TEXTOS_SIMBOLO, TEXTOS_VAGAS = 'menu_textos', 668   # v206: 668, a STYLE; v190: 660, a TOOLS, a SQL e os itens novos da SCAN e da TX; v188: 564, o SSTV; v187: 560, o MEMORY; v111: o que o menu usa (era 640); v144: 532; v143: 536; v140: 528; v112: 520; v113: 524; v178: 548; item novo pede mais
+TEXTOS_SIMBOLO, TEXTOS_VAGAS = 'menu_textos', 672   # v207: 672, o KEYPAD; v206: 668, a STYLE; v190: 660, a TOOLS, a SQL e os itens novos da SCAN e da TX; v188: 564, o SSTV; v187: 560, o MEMORY; v111: o que o menu usa (era 640); v144: 532; v143: 536; v140: 528; v112: 520; v113: 524; v178: 548; item novo pede mais
 R5_R0 = bytes.fromhex('0516')
 
 # v53: os grupos do menu (src/telas.c), um nivel acima dos itens, a pedido do dono. Cada item fica em
@@ -431,7 +431,8 @@ GRUPOS = {
             'EQ BASS TX', 'EQ TREBLE TX'),                             # v108
     'REPEATER': ('OFFSET', 'RPT TAIL CUT', 'RPT TAIL DELAY', 'TONE BURST', 'TX SHIFT'),
     'SCAN': ('RESUME TIME', 'SCAN ADD', 'SCAN LAMP', 'SCAN RESUME', 'STOP BEEP', 'THRESHOLD'),   # v167: o THRESHOLD; v190: os tempos
-    'SYSTEM': ('ALARM MODE', 'BATTERY SAVE', 'BLUETOOTH', 'CABLE SPEED', 'MEMORY', 'RESET', 'VERSION'),   # v178: o CABLE SPEED; v187: o MEMORY
+    'SYSTEM': ('ALARM MODE', 'BATTERY SAVE', 'BLUETOOTH', 'CABLE SPEED', 'KEYPAD', 'MEMORY', 'RESET',   # v178: o CABLE SPEED; v187: o MEMORY
+               'VERSION'),                                                                  # v207: o KEYPAD (ajustes.c)
     'TONES': ('RX CTCSS', 'RX DCS', 'TX CTCSS', 'TX DCS'),
     'TX': ('ROGER', 'TX TIMEOUT', 'VOX', 'VOX DELAY'),
     'WATCH': ('MULTI WATCH', 'RX WAKE', 'TX SIDE', 'WATCH'),   # v204: o RX WAKE (ajustes.c)
@@ -1137,6 +1138,23 @@ ITENS_DEPOIS[ROGER_ITEM] += [
 GRUPOS['STYLE'] = ('FREQ COLOR', 'S-METER', 'THEME')
 PRECISA += ('tema_le', 'tema_grava', 'titulo_tema', 'tema_opcoes', 'freq_cor_le', 'freq_cor_grava', 'titulo_freq_cor',
             'freq_cor_opcoes', 'medidor_le', 'medidor_grava', 'titulo_medidor', 'medidor_opcoes', 'estilo_pinta')
+# v207: o SYSTEM > KEYPAD (docs/engenharia-reversa.md, secao 69): as teclas da frente do KSUN HF123D, um BJ-8300 com a A/B
+# e a VFO/MR em duas posicoes da matriz que o BJ deixa vazias (0xFF em 0x01E60DD4, a tabela do 0x01E43D50: 5 colunas de 4
+# linhas, 4 B cada). Elas ganham os codigos crus 18 e 19 (teclado.h), que so o nosso codigo ve (rapido.c). O evento 30,
+# sem acao no BJ, troca a vigia na tela principal, como no KSUN: a entrada dele no tbh de 0x01E4BE28 (0x33A, o bipe de
+# 0x01E4C49E) vai a 0xB10, a troca do EXIT sem digitos (0x01E4D44A, que passa pelo gancho_ab). E o evento das outras
+# teclas passa pelo ksun_evento, que com o KEYPAD no KSUN troca os que la sao outros.
+ITENS_DEPOIS[ROGER_ITEM] += [
+    dict(nome='KEYPAD', molde=TDR_ITEM, flags=0, maximo=2, get='teclado_le', set='teclado_grava',
+         titulo='titulo_teclado', exibe='teclado_opcoes', opcoes_cn='teclado_opcoes'),
+]
+PRECISA += ('teclado_le', 'teclado_grava', 'titulo_teclado', 'teclado_opcoes', 'ksun_evento')
+MATRIZ, MATRIZ_VAZIA = 0x01E60DD4, bytes.fromhex('ff')
+KSUN_REMENDOS = ((MATRIZ, MATRIZ_VAZIA, bytes([18]), 'KSUN: a tecla A/B (coluna 0, linha 0)'),
+                 (MATRIZ + 16 + 12, MATRIZ_VAZIA, bytes([19]), 'KSUN: a tecla VFO/MR (coluna 1, linha 3)'),
+                 (0x01E4BE62, bytes.fromhex('3a03'), bytes.fromhex('100b'),
+                  'KSUN: o evento 30 (a A/B) troca a vigia, como o EXIT sem digitos'))
+CHAMADAS_LIVRE += ((0x01E4651E, 0x01E43E84, 'ksun_evento', 'KEYPAD: o evento das teclas da frente do KSUN'),)
 # v204: o RX WAKE: a luz que a abertura do RX acende (0x01E47E02, "call 0x01E3951C") passa pelo gancho_rx_luz (ajustes.c)
 CHAMADAS_LIVRE += ((0x01E47E02, 0x01E3951C, 'gancho_rx_luz', 'RX WAKE: a abertura do RX so acende a tela apagada em ON'),)
 PRECISA += ('roger_som', 'som_bloco')   # v192: o ROGER em som (som.c), do gancho do fim da TX e do microfone
@@ -1785,7 +1803,7 @@ def main():
     escritas += [(s, len(a), f'editor de nome: {d}') for s, a, _, d in EDITOR_REMENDOS]
     escritas += [(s, len(a), f'ajustes: {d}') for s, a, _, d in AJUSTES_REMENDOS]
     escritas += [(s, len(a), f'laco do sinal: {d}') for s, a, _, d in SINAL_REMENDOS]
-    escritas += [(s, len(a), f'teclas: {d}') for s, a, _, d in TECLAS_REMENDOS]
+    escritas += [(s, len(a), f'teclas: {d}') for s, a, _, d in TECLAS_REMENDOS + KSUN_REMENDOS]
     escritas += [(s, len(a), f'laterais: {d}') for s, a, _, _, d in LATERAIS_REMENDOS]
     escritas += [(s, len(a), f'barramento: {d}') for s, a, _, d in BARRAMENTO_REMENDOS]
     escritas += [(s, len(a), f'serial: {d}') for s, a, _, d in SERIAL_REMENDOS]
@@ -1901,7 +1919,7 @@ def main():
     # 3b2. vozes fora: os tres caminhos que tocam voz viram o "sem voz" de cada um; e (v52) a tecla #
     # do editor de nome
     for rotulo, remendos in (('vozes', VOZES_REMENDOS), ('editor de nome', EDITOR_REMENDOS),
-                             ('ajustes', AJUSTES_REMENDOS), ('laco do sinal', SINAL_REMENDOS), ('teclas', TECLAS_REMENDOS),
+                             ('ajustes', AJUSTES_REMENDOS), ('laco do sinal', SINAL_REMENDOS), ('teclas', TECLAS_REMENDOS + KSUN_REMENDOS),
                              ('laterais', tuple((s, a, d, o) for s, a, d, _, o in LATERAIS_REMENDOS)),
                              ('barramento', BARRAMENTO_REMENDOS), ('serial', SERIAL_REMENDOS),
                              ('bluetooth', BLE_REMENDOS)):

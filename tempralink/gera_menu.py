@@ -89,7 +89,7 @@ MENU = [
     ('STYLE', [('FREQ COLOR', '-', 'freq_color', None), ('S-METER', '-', 's_meter', None),   # v206
                ('THEME', '-', 'theme', None)]),
     ('SYSTEM', [('ALARM MODE', '-', 'settings_almode', None), ('BATTERY SAVE', '-', 'settings_save', None),
-                ('BLUETOOTH', '-', 'settings_bluetooth', None)]),
+                ('BLUETOOTH', '-', 'settings_bluetooth', None), ('KEYPAD', '-', 'keypad', None)]),   # v207
     ('TONES', por_lado('RX CTCSS', 'rxtone', 'ctcss', True) + por_lado('RX DCS', 'rxtone', 'dcs', True) +
      por_lado('TX CTCSS', 'txtone', 'ctcss', True) + por_lado('TX DCS', 'txtone', 'dcs', True)),
     ('TX', [('ROGER', '-', 'settings_roger', None), ('TX TIMEOUT', '-', 'settings_tot', None),

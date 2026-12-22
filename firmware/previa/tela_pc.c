@@ -15,6 +15,7 @@ static unsigned janela_ruim;
 #define JANELA_INVALIDA(x0, x1, y0, y1) (janela_ruim = 1)
 #include "maquina.c"
 #include "../src/retrato.h"
+#include "../src/teclado.h"
 
 /* no .obj que o Delphi liga (TELA_OBJ), nada: o -export do dllexport e so para a DLL do teste */
 #if defined(TELA_OBJ)
@@ -165,6 +166,12 @@ EXPORTA int tela_bj_desenha(const unsigned char *r, int n, int sinal, unsigned s
     }
     memcpy(saida, tela, sizeof tela);
     return janela_ruim && k == TELA_BJ_INTEIRA ? TELA_BJ_JANELA : k;
+}
+
+/* O SYSTEM > KEYPAD do ultimo retrato desenhado (v207): 1 o do KSUN HF123D, com as duas teclas a mais, 0 o do BJ-8300. */
+EXPORTA int tela_bj_teclado(void)
+{
+    return KEYPAD_KSUN;
 }
 
 /* Para o teste (tests/teste_tela_pc.py): o mesmo, com o medidor dado (estado, segmentos e lado de fabrica). */

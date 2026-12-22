@@ -80,7 +80,8 @@ void LUZ_ABR(void) {}
 void TEMPO_MENU(void) { RAM(u16, 0x14C0A) = 80; }
 void rapido_vagas_le(u8 *v) { memcpy(v, vagas, RAPIDAS); }
 void rapido_vagas_grava(const u8 *v) { memcpy(vagas, v, RAPIDAS); }
-void tela_rapido(const struct rapido_vista *v) { (void)v; desenhos++; }
+static int visto;
+void tela_rapido(const struct rapido_vista *v) { visto = v->modo * 16 + v->cursor; desenhos++; }
 void BIPE(unsigned n)
 {
     if (!RAM(u8, 0x14B72))
@@ -133,7 +134,7 @@ static unsigned roda(unsigned modo, unsigned volta, const struct toque *t, int n
     agora = 0;
     receptor = 1;
     RAM(u32, 0x14810) = 0;
-    if (modo == RAPIDO_VAGAS)
+    if (modo == RAPIDO_VAGAS || modo == RAPIDO_AVISO)
         BIPE(6);                               /* o do OK do menu, que ja vem na fila */
     v = rapido_tela(modo, volta);
     preso = RAM(u8, 0x14924) || RAM(u8, 0x14925) || !receptor || RAM(u8, 0x14BEF);
@@ -215,6 +216,18 @@ int main(void)
     v = RODA(RAPIDO_LISTA, 0, {500, 600, 4}, {1500, 1600, 2});
     confere("decodificador que nunca acaba: o som fecha em 0,5 s, e a tela sai", v == 4 && LIMPO && agora < 2300);
     travado = 0;
+
+    /* o aviso do SYSTEM > KEYPAD (v207): so o OK troca */
+    v = RODA(RAPIDO_AVISO, 1, {500, 600, 2});
+    confere("aviso do KEYPAD: abre com o 6 do OK do menu, mostra o HF123D, e o OK devolve 1",
+            v == 1 && visto == RAPIDO_AVISO * 16 + 1 && SEQ(6, 6) && LIMPO);
+    v = RODA(RAPIDO_AVISO, 0, {500, 600, 5});
+    confere("aviso do KEYPAD: a volta ao BJ-8300 tambem avisa, e o EXIT devolve 0", v == 0 && visto == RAPIDO_AVISO * 16 && LIMPO);
+    v = RODA(RAPIDO_AVISO, 1, {500, 600, 4}, {900, 1000, 3}, {1300, 1400, 8}, {1700, 1800, 1}, {2100, 2200, 5});
+    confere("aviso do KEYPAD: as setas, os numeros e as laterais so bipam, sem escolher nada",
+            v == 0 && visto == RAPIDO_AVISO * 16 + 1 && LIMPO);
+    v = RODA(RAPIDO_AVISO, 1, {500, 520, 255});
+    confere("aviso do KEYPAD: o MENU EXIT TIME cancela", v == 0 && LIMPO && agora > 7000);
 
     /* fora da tela, o som e o de fabrica */
     RAM(u8, 0x14BEF) = 0;

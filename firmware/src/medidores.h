@@ -32,4 +32,13 @@ struct medidas {
 /* O S de um sobre_s1, como o medidor da tela principal: S1 no chiado, 2 segmentos de 3 dB por S, S9 de 96 em diante. */
 #define S_DE(v)  ((v) < 0 ? 1 : (v) >= 96 ? 9 : 1 + (v) / 12)
 
+/* A WATERFALL: os pontos de uma passada (2 px cada), as passadas guardadas (2 px cada, v208) e as tres pinturas dela
+ * (telas.c): a tela inteira, so os pontos i0 a i1 - 1 do espectro, no meio da passada, e so a cascata, no fim dela. */
+#define CASCATA_PONTOS 80u
+#define CASCATA_LINHAS 29u
+void tela_cascata(const unsigned char *atual, const unsigned char *linhas, unsigned centro, unsigned passo,
+                  unsigned congelado, unsigned am, const char *digitos);
+void tela_cascata_pontos(const unsigned char *atual, unsigned i0, unsigned i1);
+void tela_cascata_linhas(const unsigned char *linhas);
+
 #endif

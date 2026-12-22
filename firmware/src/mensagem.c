@@ -1327,14 +1327,14 @@ unsigned remoto_retrato(unsigned);  /* remoto.c (v162): o retrato da tela penden
 void luz_aplica(void);              /* tela.c: a luz na hora (v164: a tela apagada pelo controle remoto, remoto.c) */
 void cabo_vigia(void);              /* bancos.c (v178): a velocidade do cabo escolhida no CABLE SPEED */
 unsigned espectro_injeta(unsigned); /* medidores.c (v194): o TOOLS > SPECTRUM fechando o menu */
-void lateral_ptt(unsigned k);       /* rapido.c (v200): o PF2 em PTTB e o PF3 em PTTC */
+unsigned lateral_ptt(unsigned k);   /* rapido.c (v200): o PF2 em PTTB e o PF3 em PTTC; v207: devolve a tecla do laco */
 unsigned laterais_tecla(unsigned k); /* rapido.c (v200): as funcoes das laterais */
 #else
 #define remoto_retrato(k) (k)
 #define luz_aplica()
 #define cabo_vigia()
 #define espectro_injeta(k) (k)
-#define lateral_ptt(k)
+#define lateral_ptt(k)  (k)
 #define laterais_tecla(k) 0
 #endif
 FIRMWARE(COLUNAS, 0x01E43CF4);     void COLUNAS(unsigned);    /* o laco repoe as colunas com 60 */
@@ -1563,7 +1563,7 @@ unsigned gancho_teclas(void)
     cabo_vigia();                          /* v178: a serial na velocidade do CABLE SPEED, uma vez depois da partida */
     luz_aplica();                          /* v164: o PC apaga e acende a tela na hora; aqui, e nao no remoto_retrato, */
     k = remoto_retrato(k);                 /* fora do quadro dele, que a pilha do laco nao comporta */
-    lateral_ptt(k);                        /* v200: o PF2 em PTTB e o PF3 em PTTC (rapido.c) */
+    k = lateral_ptt(k);                    /* v200: o PF2 em PTTB e o PF3 em PTTC (rapido.c) */
     if (TECLA_PRESA) {                     /* a tecla que ja agiu segurada: nada passa ate soltar de vez */
         TECLA_PRESA = k == 255 ? TECLA_PRESA - 1 : 5;
         k = 255;

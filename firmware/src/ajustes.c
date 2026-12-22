@@ -51,6 +51,7 @@ void grava_registro(u32, void *, unsigned);      /* bancos.c: so em setor apagad
 
 #define SETOR_EXTRA  0x000DC000u
 #include "rapido.h"
+unsigned teclado_confirma(unsigned novo);         /* rapido.c: o aviso do KEYPAD; 1 o OK */
 
 /* O registro no chip de dados: 32 B, a marca "XTR1" (bancos.c, marca_de), os ajustes e a soma. Zerado vale o padrao:
  * NORMAL, os niveis no meio (5), o HANG TIME em OFF e o resto desligado, menos o RX WAKE (v204), cujo bit e o do OFF. */
@@ -62,7 +63,8 @@ struct extra {
     u8 cascata_passo, cascata_am;                     /* v195: a WATERFALL; o passo + 1 (0: o padrao, 12,5 kHz) */
     u8 rapido[5];                                     /* v198: as vagas do QUICK ACCESS (rapido.h), 0 a vazia */
     u8 estilo;                                        /* v206: a pasta STYLE (tela.c), 0 o de fabrica */
-    u8 reservado[6];
+    u8 teclado;                                       /* v207: o SYSTEM > KEYPAD, 0 o BJ-8300 e 1 o KSUN HF123D */
+    u8 reservado[5];
     u16 soma;
 };
 typedef char confere_extra[sizeof(struct extra) == 32 ? 1 : -1];
@@ -70,7 +72,7 @@ typedef char confere_extra[sizeof(struct extra) == 32 ? 1 : -1];
 /* A copia na RAM: os ajustes e o estado do squelch. 24 B, exatos. */
 struct ram_extra {
     u8 magia;
-    u8 sql_modo;
+    u8 sql_modo : 4, teclado : 4;          /* v207: o KEYPAD (teclado.h) */
     u8 snr_nivel : 4, voz_nivel : 4;       /* v206: juntos (1 a 10 cada), e o byte que sobrou e o do STYLE */
     u8 estilo;                             /* 0xD4AB: o tela.c o le */
     u8 espera, busca_tempo, busca_flags, tx_aviso, tx_flags, lead_in, prior_flags;
@@ -115,6 +117,8 @@ static void extra_le(struct extra *e)
             e->rapido[k] = 0;
     if (e->estilo >> 5 > 2)
         e->estilo = 0;
+    if (e->teclado > 1)
+        e->teclado = 0;
 }
 
 /* A copia na RAM a partir do registro: na partida e quando o cabo grava os ajustes. */
@@ -128,6 +132,7 @@ void extra_carrega(void)
     EXTRA.snr_nivel = e.snr_nivel;
     EXTRA.voz_nivel = e.voz_nivel;
     EXTRA.estilo = e.estilo;
+    EXTRA.teclado = e.teclado;
     EXTRA.espera = e.espera;
     EXTRA.busca_tempo = e.busca_tempo;
     EXTRA.busca_flags = e.busca_flags;
@@ -588,3 +593,27 @@ u16 freq_cor_le(void)     { return (u16)estilo_de(3, 3); }
 void freq_cor_grava(void) { estilo_muda(3, 3); }
 u16 medidor_le(void)      { return (u16)estilo_de(5, 3); }
 void medidor_grava(void)  { estilo_muda(5, 3); }
+
+/* ---------- SYSTEM > KEYPAD (v207) ----------
+ * As teclas da frente do BJ-8300 ou as do KSUN HF123D (teclado.h). Escolher o outro abre um aviso (rapido.c), que diz
+ * para que radio ele e: so o OK dele troca. O EXIT, ou o MENU EXIT TIME, deixa como estava, e o item mostra o de antes. */
+const char titulo_teclado[] = "KEYPAD";
+const char *const teclado_opcoes[] = {"BJ-8300", "HF123D"};
+
+u16 teclado_le(void)
+{
+    struct extra e;
+
+    extra_le(&e);
+    return e.teclado;
+}
+
+void teclado_grava(void)
+{
+    unsigned era = teclado_le();
+
+    if (VALOR != era && teclado_confirma(VALOR))
+        extra_muda(CAMPO(teclado), VALOR);
+    else
+        VALOR = (u16)era;
+}

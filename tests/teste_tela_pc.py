@@ -36,6 +36,8 @@ FORA = {
     '26d-quick-access-vagas': 'o QUICK ACCESS desenha as vagas da pilha dele (rapido.c)',
     '26e-quick-access-escolha': 'o QUICK ACCESS desenha as vagas da pilha dele (rapido.c)',
     '26f-quick-access-escolha-usadas': 'o QUICK ACCESS desenha as vagas da pilha dele (rapido.c)',
+    '26g-keypad-aviso-hf123d': 'a pergunta do KEYPAD (v207) e do mesmo laco do QUICK ACCESS (rapido.c)',
+    '26h-keypad-aviso-bj8300': 'a pergunta do KEYPAD (v207) e do mesmo laco do QUICK ACCESS (rapido.c)',
     '30-espectro': 'as colunas do espectro vem das rotinas dele (o app mostra o quadro sem elas)',
     '31-espectro-digitando-am': 'as colunas do espectro vem das rotinas dele',
     '32-espectro-pelos-ganchos': 'as colunas do espectro vem das rotinas dele',
@@ -289,6 +291,17 @@ static void grava(const char *nome)
     ram[0x14BF2] = 8                  # a VOLTA (mensagem.c)
     r = retrato(d, ram)
     confere('o menu calado sem a caixa: fora do retrato (2)', lib.tela_bj_desenha(r, len(r), 255, saida), 2)
+    # o SYSTEM > KEYPAD do retrato (v207), que diz ao app que teclado mostrar
+    teclados = []
+    for marca, valor in ((0, 0x10), (0x5E, 0x02), (0x5E, 0x12)):
+        ram = bytearray(d[35:35 + 0x20000])
+        ram[0xD4A8], ram[0xD4A9] = marca, valor
+        r = retrato(d, ram)
+        lib.tela_bj_desenha(r, len(r), 255, saida)
+        teclados.append(lib.tela_bj_teclado())
+    if '--amostras' in sys.argv:         # o do KSUN, o ultimo, para o TesteTempraLink
+        open(os.path.join(sys.argv[sys.argv.index('--amostras') + 1], 'retrato-ksun.bin'), 'wb').write(r)
+    confere('o teclado do ultimo retrato: o do KSUN so com o KEYPAD nele e a marca dos ajustes', teclados, [0, 0, 1])
     # os erros: a saida fica como estava
     lib.tela_bj_desenha(primeiro, len(primeiro), 255, saida)
     antes = bytes(saida)

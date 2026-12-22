@@ -91,10 +91,31 @@ int main(void)
     r = remoto_cabo();
     printf("soma_errada %u %u %u\n", r, magic_vezes, B(0x14BEE));
     limpa();
-    quadro(0, 18, 0);                              /* tecla fora da tabela: nenhuma */
+    quadro(0, 20, 0);                              /* tecla fora da tabela: nenhuma */
     H(0x1666C) = 7;
     remoto_cabo();
-    printf("tecla_18 %u\n", B(0x14BEE));
+    printf("tecla_20 %u\n", B(0x14BEE));
+    /* as duas do KSUN (v207), do PC e do radio: so com o KEYPAD nele, e com a marca da copia dos ajustes */
+    printf("teclas_ksun");
+    for (i = 0; i < 6; i++) {
+        unsigned t = 18 + (i & 1);
+
+        limpa();
+        B(0xD4A8) = i < 4 ? 0x5E : 0;
+        B(0xD4A9) = i < 2 ? 0x02 : 0x12;
+        quadro(0, t, 0);
+        H(0x1666C) = 7;
+        remoto_cabo();
+        printf(" %u", remoto_tecla());
+        quadro(0, 255, 0);
+        H(0x1666C) = 7;
+        remoto_cabo();
+        tecla_fisica = t;
+        printf(" %u", remoto_tecla());
+        tecla_fisica = 255;
+    }
+    B(0xD4A8) = 0;
+    printf("\n");
     limpa();
     quadro(0, 3, 0);
     H(0x1666C) = 6;                                /* so 6 bytes: o firmware nem chamaria, e nada se le */

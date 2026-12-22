@@ -479,6 +479,14 @@ def main():
     volta = baixa(sim)
     confere('8m. e leem de volta', [str(real.ajuste_de(volta, n).value) for n in ('theme', 'freq_color', 's_meter', 'quick_2')],
             ['NIGHT', 'AMBER', 'SOLID', 'STYLE'])
+    # o SYSTEM > KEYPAD (v207): o byte 24, 0 o BJ-8300
+    confere('8n. o KEYPAD zerado le BJ-8300', str(real.ajuste_de(volta, 'keypad').value), 'BJ-8300')
+    real.muda_ajustes(radio11, keypad='HF123D')
+    sim.gravacoes_estendidas = []
+    sobe(radio11, sim)
+    confere('8o. o HF123D grava 1 no byte 24, com o STYLE como estava, e le de volta',
+            (sim.gravacoes_estendidas, sim.chip[0x0DC018], sim.chip[0x0DC017],
+             str(real.ajuste_de(baixa(sim), 'keypad').value)), ([0x0DC000], 1, 7 | 2 << 3 | 2 << 5, 'HF123D'))
 
     # ---------- 9. a velocidade (v157, v160): 460800, 115200 e 57600 com os firmwares de antes ----------
     novo = RadioSimulado(True, espaco_de_fabrica(0), chip_com_bancos())

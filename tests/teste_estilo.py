@@ -74,6 +74,8 @@ int le_registro(u32 setor, void *d, unsigned n)
         memset(d, 0, n);
     return tem;
 }
+static unsigned aceita, avisos, avisado;
+unsigned teclado_confirma(unsigned novo) { avisos++; avisado = novo; return aceita; }
 void grava_registro(u32 setor, void *d, unsigned n) { (void)setor; memcpy(chip, d, n); tem = 1; gravou++; }
 ''' + estilo + registro + r'''
 static int ruins;
@@ -213,6 +215,36 @@ int main(void)
     chip[23] = 5;
     d &= extra_do_cabo() == 1 && RAM(u8, 0xD4AB) == 5 && extra_do_cabo() == 0;
     confere("registro: pelo cabo, vale na hora, e so o estilo mudado pede a tela inteira", d);
+
+    /* o SYSTEM > KEYPAD (v207): o byte 24 do registro e os 4 bits de cima do 0xD4A9, com o SQL MODE nos de baixo */
+    chip[4] = 2;
+    chip[24] = 0;
+    extra_carrega();
+    d = teclado_le() == 0 && RAM(u8, 0xD4A9) == 2;
+    gravou = 0;
+    VALOR = 0;
+    teclado_grava();
+    d &= !avisos && !gravou && VALOR == 0;
+    confere("KEYPAD: de fabrica o BJ-8300, e gravar o que ja esta nao avisa nem grava", d);
+    VALOR = 1;
+    teclado_grava();
+    d = avisos == 1 && avisado == 1 && !gravou && VALOR == 0 && teclado_le() == 0 && RAM(u8, 0xD4A9) == 2;
+    confere("KEYPAD: o aviso cancelado nao grava nada, e o menu volta a mostrar o de antes", d);
+    aceita = 1;
+    VALOR = 1;
+    teclado_grava();
+    d = avisos == 2 && gravou == 1 && VALOR == 1 && teclado_le() == 1 && RAM(u8, 0xD4A9) == 0x12 && chip[24] == 1;
+    VALOR = 0;
+    teclado_grava();
+    d &= avisos == 3 && avisado == 0 && gravou == 2 && teclado_le() == 0 && RAM(u8, 0xD4A9) == 2;
+    confere("KEYPAD: com o OK grava, vale na hora nos dois sentidos, e o SQL MODE nao muda", d);
+    for (e = 2, d = 1; e < 256; e++) {
+        chip[24] = (u8)e;
+        extra_carrega();
+        d &= teclado_le() == 0 && RAM(u8, 0xD4A9) == 2;
+    }
+    chip[24] = 0;
+    confere("KEYPAD: um byte invalido vale o BJ-8300", d);
 
     /* as vagas */
     for (e = 0, d = 1; e < RAPIDO_OPCOES; e++) {

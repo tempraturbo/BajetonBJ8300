@@ -65,10 +65,24 @@ type
 // O valor de agora: o que tem todos os bits na memória; sem nenhum, o Fora; sem Fora, o que mais acerta.
 function ValorDoItem(const It: TItem; Le: TFunc<Cardinal, Byte>): Integer;
 
+// A pergunta antes de pôr o valor no item, como a que o rádio faz (v207: só o SYSTEM > KEYPAD); '' quando não há.
+function PerguntaDoItem(const It: TItem; const Valor: string): string;
+
 implementation
 
 uses
-  System.Types;
+  System.Types, Idioma;
+
+function PerguntaDoItem(const It: TItem; const Valor: string): string;
+begin
+  if It.Nome <> 'KEYPAD' then
+    Exit('');
+  Result := Format(Tr(
+    'KEYPAD em %0:s é só para o rádio %0:s: ele muda o que as teclas da frente fazem. Se o seu rádio é outro, não troque.' +
+    #13#10#13#10'Trocar mesmo assim?',
+    'KEYPAD on %0:s is only for the %0:s radio: it changes what the front keys do. If your radio is another one, do not ' +
+    'change it.'#13#10#13#10'Change it anyway?'), [Valor]);
+end;
 
 { TItem }
 

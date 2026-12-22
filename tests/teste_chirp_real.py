@@ -422,6 +422,14 @@ def main():
             [g.get_shortname() for g in aj],
             ['Basic Settings', 'DTMF Settings', 'BJ8300_v4.6TEMPRA Specific', 'VFO A/B/C Channel',
              'FM/AM/SSB Modulation', 'APRS (SMS)', 'Morse', 'Style', 'SQL and scan', 'Banks'])
+    # o SYSTEM > KEYPAD (firmware v207): depois do Bluetooth, com a pergunta ao trocar, e nenhuma ao voltar ao de antes
+    sistema = next(g for g in aj if 'keypad' in g)
+    chaves = list(sistema.keys())
+    kp = sistema['keypad']
+    confere('10c1. o Keypad logo depois do Bluetooth, com a pergunta so para trocar',
+            (chaves[chaves.index('settings_bluetooth') + 1], [str(o) for o in kp.value.get_options()], str(kp.value),
+             kp.get_warning('BJ-8300') is None, 'HF123D' in (kp.get_warning('HF123D') or '')),
+            ('keypad', ['BJ-8300', 'HF123D'], 'BJ-8300', True, True))
     abc = aj['abblock']
     confere('10c2. o WATCH e o MULTI WATCH primeiro no VFO A/B/C Channel, e um bloco para cada lado',
             (abc.keys()[:2], abc['settings_tdr'].get_shortname(), 'settings_tdr' in aj['spec'],

@@ -52,9 +52,10 @@ void tela_sstv(const char *estado, const char *modo, unsigned tom, unsigned nive
 void tela_sstv_ajuda(void);
 #include "../src/medidores.h"
 void tela_sinal(const struct medidas *m, unsigned congelado);                         /* telas.c (v190) */
-void tela_cascata(const unsigned char *atual, const unsigned char *linhas, unsigned centro, unsigned passo,
-                  unsigned congelado, unsigned am, const char *digitos);                 /* telas.c (v190) */
 
+#ifndef ENVIADO
+#define ENVIADO(bytes)                    /* o teste_cascata.c conta aqui o que vai ao LCD */
+#endif
 void estilo_pinta(void);                 /* tela.c (v206): as cores do STYLE, que o firmware poe no caminho do LCD */
 
 void ENVIA(void)
@@ -63,7 +64,7 @@ void ENVIA(void)
     unsigned x, y, o = 0;
 
     estilo_pinta();
-
+    ENVIADO((x1 - x0) * (y1 - y0) * 2);
     for (y = y0; y < y1; y++)
         for (x = x0; x < x1; x++, o += 2)
             tela[y][x] = memoria[VIDEO + o] << 8 | memoria[VIDEO + o + 1];

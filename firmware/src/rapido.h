@@ -9,7 +9,8 @@
 /* Os itens da TOOLS como destinos, na ordem dela (montar.py confere); o pedido da medidores.c diz qual por eles. */
 enum { FERR_LANTERNA = RAPIDO_PASTAS + 1, FERR_NOAA, FERR_RADIO, FERR_SINAL, FERR_ESPECTRO, FERR_SSTV, FERR_CASCATA };
 
-enum { RAPIDO_LISTA, RAPIDO_VAGAS, RAPIDO_ESCOLHE };
+/* v207: o RAPIDO_AVISO e o do SYSTEM > KEYPAD (rapido.c, teclado_confirma), com o teclado escolhido no cursor. */
+enum { RAPIDO_LISTA, RAPIDO_VAGAS, RAPIDO_ESCOLHE, RAPIDO_AVISO };
 
 /* v200: as laterais (rapido.c): a funcao de cada uma, na ordem do menu delas; o PTT (o PTTB no PF2 LONG, o PTTC no PF3
  * LONG) so nos longos. PF_PTT e o valor dele no PF2 LONG, e PF3_LONGO_PTT no PF3 LONG. */

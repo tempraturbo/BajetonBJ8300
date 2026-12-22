@@ -2804,8 +2804,22 @@ begin
         Opcoes[K] := It.Valores[K].Texto;
       Escolhe(It.Rotulo, Opcoes, FNucleo.Memoria.Valor(It),
         procedure(V: Integer)
+        var
+          Poe: TProc;
+          Pergunta_: string;
         begin
-          Muda(procedure begin FNucleo.Memoria.PoeValor_(It, V); end);
+          Poe :=
+            procedure
+            begin
+              Muda(procedure begin FNucleo.Memoria.PoeValor_(It, V); end);
+            end;
+          Pergunta_ := '';
+          if V <> FNucleo.Memoria.Valor(It) then
+            Pergunta_ := PerguntaDoItem(It, It.Valores[V].Texto);
+          if Pergunta_ = '' then
+            Poe()
+          else
+            Confirma(Pergunta_, Poe);
         end);
     end;
 end;

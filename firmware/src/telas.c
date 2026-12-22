@@ -539,7 +539,7 @@ __attribute__((section(".mortos35.tela.text"), noinline)) static u32 radio_pasta
 #define JANELA_Y      (ALTURA_ESTADO + 2)
 #define JANELA_CORPO  (JANELA_Y + 19)
 #define JANELA_FIM    126
-#define JANELA_PASSO  12                   /* a letra do menu (10 de altura) e 2 px entre as linhas */
+#define JANELA_PASSO  13                   /* a letra do menu (10 de altura) e 3 px entre as linhas (v207: eram 2) */
 #define JANELA_LINHAS 6
 #define ROLA_X        151                  /* a barra de rolagem: [151, 154) */
 
@@ -893,7 +893,7 @@ SEPARADA static void radio_cena(unsigned item, unsigned mostra)
             junta(s, RADIO_MEMORIAS == 1 ? "NO NAME" : "FREQUENCY MODE");
         l = 156 - x0 - 4;
         e = largura(s, 2) <= l ? 2 : largura(s, MEDIA) <= l ? MEDIA : 1;
-        texto(x0 + (156 - x0 - largura(s, e)) / 2, e == 2 ? 71 : e == MEDIA ? 73 : 74, s, e, c);
+        texto(x0 + (156 - x0 - largura(s, e)) / 2, e == 2 ? 70 : e == MEDIA ? 73 : 74, s, e, c);
     }
     /* a fileira de ajustes: rotulo e valor, o em edicao em ambar */
     if (NA_JANELA(88, 128))
@@ -1363,7 +1363,7 @@ SEPARADA static void aprs_cena(u32 a0, unsigned aberto, const u16 *num)
                 texto(x + 3, y + 2, "HOLD", 1, COR_CINZA);
             while (*r++)
                 ;
-            x = texto(c, y + 2, i == 3 && aberto ? "BACK" : r, 1, COR_CINZA) + 4;
+            x = texto(c, y + 2, i == 3 && aberto ? "BACK" : r, 1, COR_CINZA) + 3;   /* v207: era 4, e o CLR ia a borda */
             while (*r++)
                 ;
         }
@@ -1603,7 +1603,7 @@ NO_TEMPRA void tela_sinal(const struct medidas *m, unsigned congelado)
 #define CASC_FREQ    18                    /* o centro grande (14 px); o comeco e o fim pequenos, na linha de baixo dele */
 #define CASC_EIXO    35                    /* a linha com as marcas do comeco, do centro e do fim */
 #define CASC_PAINEL  56                    /* o espectro de CASC_EIXO + 1 ate aqui */
-#define CASC_LINHAS  (114 - CASC_PAINEL)   /* as passadas que cabem ate o rodape (58: medidores.c, CASCATA_LINHAS) */
+#define CASC_FIM     (CASC_PAINEL + 2 * CASCATA_LINHAS)   /* o rodape (114): cada passada tem 2 px de altura (v208) */
 DADO_NO_TEMPRA static const char CASCATA_TXT[] = "WATERFALL\0HOLD\0OK\0STEP\0*\0AM/FM\0#\0K\0FM\0AM";
 DADO_NO_TEMPRA static const u16 CASCATA_CORES[8] = {
     0x0008, 0x0012, 0x001F, 0x041F, 0x2E8A, 0xFFE0, 0xFC00, 0xF800   /* -120 dBm para baixo ... -60 para cima */
@@ -1625,11 +1625,60 @@ NO_TEMPRA static unsigned cascata_cor(unsigned v)
     return CASCATA_CORES[v < 40 ? 0 : v >= 100 ? 7 : (v - 40) / 10 + 1];
 }
 
+/* O espectro da passada, os pontos i0 a i1 - 1, de -120 dBm (40) a -20 (140), no painel com a linha do meio e a do
+ * centro. */
+NO_TEMPRA static void casc_espectro(const u8 *atual, unsigned i, unsigned i1)
+{
+    unsigned h = CASC_PAINEL - CASC_EIXO - 1, r;
+
+    pinta(0, CASC_EIXO + 1, 160, CASC_PAINEL, COR_PAINEL);
+    pinta(0, CASC_EIXO + 1 + h / 2, 160, CASC_EIXO + 2 + h / 2, COR_CHIP_CANAL);
+    pinta(79, CASC_EIXO + 1, 81, CASC_PAINEL, COR_CHIP_CANAL);
+    for (; i < i1; i++) {
+        r = atual[i] <= 40 ? 0 : atual[i] >= 140 ? h : (atual[i] - 40u) * h / 100u;
+        if (r)
+            pinta(i * 2, CASC_PAINEL - r, i * 2 + 2, CASC_PAINEL, cascata_cor(atual[i]));
+    }
+}
+
+/* As passadas que caem na janela aberta; os vizinhos da mesma cor vao num retangulo so. */
+NO_TEMPRA static void casc_linhas(const u8 *linhas)
+{
+    unsigned y, i, j, cor;
+
+    for (y = CASC_PAINEL; y < CASC_FIM; y += 2, linhas += CASCATA_PONTOS)
+        if (y + 2 > JAN_Y0 && y < JAN_Y1)
+            for (i = 0; i < CASCATA_PONTOS; i = j) {
+                cor = cascata_cor(linhas[i]);
+                for (j = i + 1; j < CASCATA_PONTOS && cascata_cor(linhas[j]) == cor; j++)
+                    ;
+                pinta(i * 2, y, j * 2, y + 2, cor);
+            }
+}
+
+NO_TEMPRA void tela_cascata_pontos(const u8 *atual, unsigned i0, unsigned i1)
+{
+    janela_b(i0 * 2, i1 * 2, CASC_EIXO + 1, CASC_PAINEL, COR_FUNDO);   /* sempre a mesma cor: com outra, a pilha cresce */
+    casc_espectro(atual, i0, i1);
+    ENVIA();
+}
+
+NO_TEMPRA void tela_cascata_linhas(const u8 *linhas)
+{
+    unsigned y;
+
+    for (y = CASC_PAINEL; y < CASC_FIM; y += CASCATA_LINHAS) {   /* em duas janelas: a metade da altura em cada uma */
+        janela_b(0, 160, y, y + CASCATA_LINHAS, COR_FUNDO);
+        casc_linhas(linhas);
+        ENVIA();
+    }
+}
+
 NO_TEMPRA void tela_cascata(const u8 *atual, const u8 *linhas, u32 centro, unsigned passo, unsigned congelado,
                             unsigned am, const char *digitos)
 {
     char s[8], ini[12], meio[12], fim[12], *p;
-    unsigned y, i, r, h, x;
+    unsigned y, x;
 
     /* o passo em kHz, como no espectro ("6.25K", "8.33K", "10.0K", "12.5K", "20.0K", "25.0K"), e as pontas da janela
      * de 80 pontos em MHz com 3 casas, arredondadas (as do passo de 8,33 kHz nao caem em kHz redondo); no centro, o
@@ -1661,20 +1710,8 @@ NO_TEMPRA void tela_cascata(const u8 *atual, const u8 *linhas, u32 centro, unsig
         pinta(0, CASC_EIXO - 3, 1, CASC_EIXO, COR_CINZA);
         pinta(79, CASC_EIXO - 3, 81, CASC_EIXO, COR_CINZA);
         pinta(159, CASC_EIXO - 3, 160, CASC_EIXO, COR_CINZA);
-        /* o espectro da passada, de -120 dBm (40) a -20 (140), no painel com a linha do meio e a do centro */
-        h = CASC_PAINEL - CASC_EIXO - 1;
-        pinta(0, CASC_EIXO + 1, 160, CASC_PAINEL, COR_PAINEL);
-        pinta(0, CASC_EIXO + 1 + h / 2, 160, CASC_EIXO + 2 + h / 2, COR_CHIP_CANAL);
-        pinta(79, CASC_EIXO + 1, 81, CASC_PAINEL, COR_CHIP_CANAL);
-        for (i = 0; i < 80; i++) {
-            r = atual[i] <= 40 ? 0 : atual[i] >= 140 ? h : (atual[i] - 40u) * h / 100u;
-            if (r)
-                pinta(i * 2, CASC_PAINEL - r, i * 2 + 2, CASC_PAINEL, cascata_cor(atual[i]));
-        }
-        /* a cascata: uma linha por passada, so as que caem nesta faixa de 32 linhas da tela */
-        for (r = y > CASC_PAINEL ? y - CASC_PAINEL : 0; r < CASC_LINHAS && CASC_PAINEL + r < y + 32; r++)
-            for (i = 0; i < 80; i++)
-                pinta(i * 2, CASC_PAINEL + r, i * 2 + 2, CASC_PAINEL + 1 + r, cascata_cor(linhas[r * 80 + i]));
+        casc_espectro(atual, 0, CASCATA_PONTOS);
+        casc_linhas(linhas);
         /* o rodape */
         pinta(0, 114, 160, 115, COR_LINHA);
         pinta(0, 115, 160, 128, COR_SEG_FUNDO);
@@ -1688,15 +1725,19 @@ NO_TEMPRA void tela_cascata(const u8 *atual, const u8 *linhas, u32 centro, unsig
 /* ---------- QUICK ACCESS (v198) ----------
  * A tela do rapido.c, como a do UV-17L: a janela de pasta (pasta_cena) embaixo da barra de estado, com o raio no titulo,
  * o numero e o icone de cada pasta nas linhas e, embaixo, o OK e o EXIT. Na escolha, a vaga no titulo, a rolagem e o
- * numero da vaga em que o destino ja esta. */
+ * numero da vaga em que o destino ja esta. E, na mesma janela, o aviso do SYSTEM > KEYPAD (v207). */
 #include "rapido.h"
 
 DADO_NO_TEMPRA static const char RAPIDO_TXT[] = "QUICK ACCESS\0NONE\0-\0OK\0EXIT\0OPEN\0BACK\0CHANGE\0DONE\0CHOOSE\0"
                                                 "NOTHING CHOSEN YET.\0PICK UP TO 5 MENUS IN\0KEYS > QUICK ACCESS.\0"
                                                 "PF2 OR PF3 CAN ALSO\0OPEN THIS SCREEN.\0"
-                                                "FLASHLIGHT\0NOAA\0RADIO\0SIGNAL INFO\0SPECTRUM\0SSTV\0WATERFALL";
+                                                "FLASHLIGHT\0NOAA\0RADIO\0SIGNAL INFO\0SPECTRUM\0SSTV\0WATERFALL\0"
+                                                "KEYPAD\0ONLY FOR THE BJ-8300\0ONLY FOR THE HF123D\0"
+                                                "THIS CHANGES WHAT THE\0FRONT KEYS DO. IF YOUR\0"
+                                                "RADIO IS ANOTHER ONE,\0PRESS EXIT.\0CANCEL";
 enum { R_TITULO, R_NONE, R_TRACO, R_OK, R_EXIT, R_OPEN, R_BACK, R_CHANGE, R_DONE, R_CHOOSE, R_VAZIA, R_AJUDA,
-       R_TELAS = R_AJUDA + 4 };
+       R_TELAS = R_AJUDA + 4, R_KEYPAD = R_TELAS + RAPIDO_TELAS, R_SO_PARA, R_PORQUE = R_SO_PARA + 2,
+       R_CANCEL = R_PORQUE + 4 };
 
 NO_TEMPRA static const char *rapido_txt(unsigned k)
 {
@@ -1728,25 +1769,26 @@ NO_TEMPRA static unsigned rapido_letra(unsigned x, unsigned y, unsigned c, unsig
     return texto(x, y, s, e, COR_TEXTO_AMBAR);
 }
 
-/* a janela, com o numero da vaga (1 a 5) no titulo na escolha */
-NO_TEMPRA static void rapido_janela(unsigned vaga)
+/* a janela, com o numero da vaga (1 a 5) no titulo na escolha; ou a do aviso, com o ! no lugar do raio */
+NO_TEMPRA static void rapido_janela(unsigned vaga, unsigned aviso)
 {
     unsigned x = 27;
 
     pinta(3, JANELA_Y, 157, JANELA_FIM, COR_TEXTO_AMBAR);
     pinta(4, JANELA_Y + 1, 156, JANELA_CORPO - 1, COR_ESTADO);
     pinta(4, JANELA_CORPO, 156, JANELA_FIM - 1, COR_ESTADO);
-    rapido_letra(10, JANELA_Y + 3, (u8)ICONE_RAIO[0], 2);
+    rapido_letra(10, JANELA_Y + 3, aviso ? '!' : (u8)ICONE_RAIO[0], 2);
     if (vaga)
         x = rapido_letra(27, JANELA_Y + 5, '0' + vaga, MEDIA) + 5;
-    texto_menu(x, JANELA_Y + 4, rapido_txt(R_TITULO), 130 - x, COR_CINZA);
+    texto_menu(x, JANELA_Y + 4, rapido_txt(aviso ? R_KEYPAD : R_TITULO), 130 - x, COR_CINZA);
 }
 
-/* A linha k com o destino v: o numero num (0 nenhum) e o icone da pasta depois dele, ou so o icone; o nome, ou "-" na
+/* A linha k com o destino v: o numero num (0 nenhum) e o icone da pasta depois dele (o da TOOLS nas telas dela, v207),
+ * ou so o icone; o nome, ou "-" na
  * vaga vazia; e, na escolha, o numero da vaga em que ele ja esta (direita, 0 nenhuma). */
 NO_TEMPRA static void rapido_linha(unsigned k, unsigned num, unsigned v, unsigned cursor, unsigned direita)
 {
-    unsigned y = JANELA_CORPO + 3 + k * JANELA_PASSO, x = 20, fim = 138, vazia = num && !v;
+    unsigned y = JANELA_CORPO + 3 + k * JANELA_PASSO, x = num ? 28 : 20, fim = 138, vazia = num && !v;
     char s[12];
 
     if (cursor) {
@@ -1755,10 +1797,8 @@ NO_TEMPRA static void rapido_linha(unsigned k, unsigned num, unsigned v, unsigne
     }
     if (num)
         rapido_letra(9, y + 2, '0' + num, 1);
-    if (v >= 1 && v <= RAPIDO_PASTAS) {
-        rapido_letra(num ? 18 : 8, y + 2, (u8)ICONE_PASTA_APRS[0] + v - 1, 1);
-        x = num ? 28 : 20;
-    }
+    if (v)
+        rapido_letra(num ? 18 : 8, y + 2, v <= RAPIDO_PASTAS ? (u8)ICONE_PASTA_APRS[0] + v - 1 : (u8)ICONE_PASTA_TOOLS[0], 1);
     if (direita) {
         fim = (cursor ? 130 : 138) - 6;
         rapido_letra(fim, y + 2, '0' + direita, 1);
@@ -1782,7 +1822,7 @@ NO_TEMPRA static void rapido_escolha(const struct rapido_vista *v)
 {
     unsigned topo = JANELA_CORPO + 7, altura = JANELA_LINHAS * JANELA_PASSO - 13, k, j, o, d, y;
 
-    rapido_janela(v->vaga + 1u);
+    rapido_janela(v->vaga + 1u, 0);
     for (k = 0; k < JANELA_LINHAS; k++) {
         o = v->inicio + k;
         for (j = d = 0; o && j < RAPIDAS; j++)
@@ -1800,6 +1840,16 @@ NO_TEMPRA static void rapido_escolha(const struct rapido_vista *v)
     pinta(ROLA_X, y, ROLA_X + 3, y + k, COR_TEXTO_AMBAR);
 }
 
+/* uma linha em ambar e quatro de texto: a ajuda da lista vazia e o aviso do KEYPAD */
+NO_TEMPRA static void rapido_ajuda(unsigned titulo, unsigned linhas)
+{
+    unsigned k;
+
+    texto(9, JANELA_CORPO + 4, rapido_txt(titulo), 1, COR_TEXTO_AMBAR);
+    for (k = 0; k < 4; k++)
+        texto(9, JANELA_CORPO + 19 + k * 11, rapido_txt(linhas + k), 1, COR_TEXTO);
+}
+
 NO_TEMPRA void tela_rapido(const struct rapido_vista *v)
 {
     struct estado e;
@@ -1812,8 +1862,11 @@ NO_TEMPRA void tela_rapido(const struct rapido_vista *v)
         if (v->modo == RAPIDO_ESCOLHE)
             rapido_escolha(v);
         else {
-            rapido_janela(0);
-            if (v->modo == RAPIDO_VAGAS) {
+            rapido_janela(0, v->modo == RAPIDO_AVISO);
+            if (v->modo == RAPIDO_AVISO) {
+                rapido_ajuda(R_SO_PARA + v->cursor, R_PORQUE);
+                rapido_rodape(R_CHANGE, R_CANCEL);
+            } else if (v->modo == RAPIDO_VAGAS) {
                 for (k = 0; k < RAPIDAS; k++)
                     rapido_linha(k, k + 1, v->vagas[k], k == v->cursor, 0);
                 rapido_rodape(R_CHANGE, R_DONE);
@@ -1822,9 +1875,7 @@ NO_TEMPRA void tela_rapido(const struct rapido_vista *v)
                     rapido_linha(k, k + 1, v->itens[k], k == v->cursor, 0);
                 rapido_rodape(R_OPEN, R_BACK);
             } else {
-                texto(9, JANELA_CORPO + 4, rapido_txt(R_VAZIA), 1, COR_TEXTO_AMBAR);
-                for (k = 0; k < 4; k++)
-                    texto(9, JANELA_CORPO + 19 + k * 11, rapido_txt(R_AJUDA + k), 1, COR_TEXTO);
+                rapido_ajuda(R_VAZIA, R_AJUDA);
                 rapido_rodape(R_CHOOSE, R_BACK);
             }
         }

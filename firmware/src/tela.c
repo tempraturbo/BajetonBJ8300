@@ -99,7 +99,7 @@ FIRMWARE(ENVIA, 0x01E3ADBC);   void ENVIA(void);
 #define COR_SEG_FUNDO      0x2A68u   /* #2c4c3f: apagado, claro o bastante para nao sumir no preto */
 #define COR_SEG_VERDE      0x262Bu   /* #22c55e */
 #define COR_SEG_AMARELO    0xED81u   /* #eab308 */
-#define COR_SEG_VERMELHO   0xEA28u   /* #ef4444 */
+#define COR_SEG_VERMELHO   0xFB8Eu   /* #f87171 (v208; era o #ef4444, de contraste baixo nas etiquetas) */
 #define COR_SELO_B         0x21C5u   /* #20382c */
 #define COR_CHIP_CANAL_B   0x08E3u   /* #0f1f18 */
 #define COR_SEG_FUNDO_B    0x21E6u   /* #223f32 */
@@ -1245,7 +1245,7 @@ void gancho_limite(unsigned x0, unsigned x1, unsigned y0, unsigned y1)
  * compilador com 0xFF no primeiro byte - para ficar no .rodata, nao no .bss - e zero no resto, e o
  * montar so escreve neles se achar exatamente isso. */
 __attribute__((section(".fim.tela.menu"), aligned(4))) const unsigned char menu_tabela[128 * 28] = {0xFF};   /* v144: sem o MESSAGE e o SEND do Morse; v112: sem o MESSAGE e o SEND do APRS; v113: o RX GAIN; v167: o THRESHOLD; v178: o CABLE SPEED */
-const unsigned char menu_textos[668] __attribute__((aligned(4))) = {0xFF};   /* o que o menu usa (v144; v178: 548, o CABLE SPEED; v187: 560, o MEMORY; v188: 564, o SSTV; v190: 660, a TOOLS, a SQL e os itens novos da SCAN e da TX; v206: 668, a STYLE) */
+const unsigned char menu_textos[672] __attribute__((aligned(4))) = {0xFF};   /* o que o menu usa (v144; v178: 548, o CABLE SPEED; v187: 560, o MEMORY; v188: 564, o SSTV; v190: 660, a TOOLS, a SQL e os itens novos da SCAN e da TX; v206: 668, a STYLE) */
 /* v176: o menu do radio em duas pastas, como o principal: a dos ajustes da banda e a CH MEMORY. O montar.py preenche as
  * tabelas dos itens de fabrica (RADIO_TABELAS): as duas pastas, que a entrada do menu do radio poe (0x01E49026); a CH
  * MEMORY (NAME, DELETE e SAVE, listas no molde do MEMCH); e os ajustes de FM e AM (o FM mostra so o MODE, o AM os 4) e os

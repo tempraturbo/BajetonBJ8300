@@ -5380,3 +5380,54 @@ se redesenha inteira, para não ficar metade em cada cor.
 
 **As vagas do QUICK ACCESS** guardam o número do destino. A STYLE entrou no meio da lista do menu, mas no registro ela é a
 27, no fim: as vagas gravadas antes continuam apontando para o mesmo lugar.
+
+## 69. O SYSTEM > KEYPAD: o teclado do KSUN HF123D (v207)
+
+**O rádio.** O KSUN HF123D é um BJ-8300 com duas teclas a mais na frente. O `HF123D_V0.09_260126.anc` dele abre com a mesma
+chave do chip, a varredura da matriz é a mesma (`0x01E434F0` nele, `0x01E43D50` no V0.12 do BJ), com os mesmos pinos, e as duas
+teclas estão em posições que a matriz do BJ (`0x01E60DD4`, 5 colunas de 16 B) deixa em 0xFF: a A/B na coluna 0, linha 0, e a
+VFO/MR na coluna 1, linha 3 (`0x01E60DF0`).
+
+**As duas teclas.** O `montar.py` põe nelas os códigos crus 18 e 19. As tabelas de fábrica têm 18 entradas (0 a 17), uma colada
+na outra, e um 18 leria a seguinte: por isso os dois param no `laterais_tecla` (`rapido.c`), que os trata como laterais de função
+fixa, e com o KEYPAD em BJ-8300 não fazem nada. O remoto os aceita do PC também só com o KEYPAD em HF123D.
+
+**As outras teclas.** As ações de cada evento são as mesmas nos dois firmwares; o que muda é o evento que cada tecla põe na
+fila. O `ksun_evento`, no lugar da chamada de `0x01E4651E`, troca o evento com o KEYPAD em HF123D, fora do menu e da TX:
+
+| Tecla | Evento do BJ | Vira |
+|---|---|---|
+| OK segurado | 31, VFO/canal | nenhum |
+| EXIT, na tela principal e sem dígitos | 18, troca a vigia | 34, só o bipe |
+| 1 segurado | 36, o espectro | 28, a busca |
+| 0 segurado | 33, o QUICK ACCESS | 7, o rádio FM |
+| \* segurado | 28, a busca | 34, só o bipe |
+
+**A troca da vigia** é o evento 30, que no BJ não tem ação: a entrada dele na tabela de saltos (`0x01E4BE62`) passa a apontar
+para a troca que o EXIT já fazia, com o SINGLE, o DUAL e o TRIPLE.
+
+**Onde fica:** o byte 24 do registro `XTR1` (0xDC018: 0 o BJ-8300, 1 o HF123D), com a cópia nos 4 bits de cima de 0xD4A9. Um valor
+fora disso conta como BJ-8300.
+
+**A pergunta** ao trocar usa a janela e o laço do QUICK ACCESS (`RAPIDO_AVISO`), só quando o valor muda. A decisão da função
+de cada tecla ficou numa rotina à parte (`tecla_funcao`): embutida, levava a pilha da interface a 748 B, e o limite é 740.
+
+**No Tempra Link,** o retrato da tela já leva o 0xD4A9, e o `tela_bj_teclado()` (`tela_pc.c`) o lê: é assim que o controle
+remoto sabe que teclado mostrar.
+
+## 70. A WATERFALL aos pedaços (v208)
+
+**O relógio de fábrica anda de 2 em 2.** O `ESPERA_2MS(n)` (`0x01E36286`) espera o contador passar de `2n`, e ele só muda a
+cada 2 ms: a espera real fica entre `2n − 2` e `2n`. Um `ESPERA_2MS(1)` pode voltar quase na hora, e o `ESPERA_2MS(3)` de
+antes dava de 4 a 6 ms. A v208 usa o `(2)`, de 2 a 4 ms.
+
+**Os acessos ao chip.** O `sintoniza()` faz 5 por ponto. O 0x30 não muda durante a tela (o `MODO_AM`, `0x01E440C4`, só grava o
+0x31, o 0x42, o 0x2A e o 0x2B), então basta lê-lo na entrada; e o 0x39, a metade alta da frequência, só muda ao cruzar
+um múltiplo de 655,36 kHz. Sobram 4 por ponto, com a leitura do RSSI.
+
+**A tela tem três pinturas** (`telas.c`): a inteira, nas teclas; `tela_cascata_pontos`, uma janela de 16 × 20 px com 8 pontos do
+espectro; e `tela_cascata_linhas`, a cascata em duas janelas de 29 linhas, no fim da passada. As três usam as mesmas rotinas,
+e o `tests/teste_cascata.py` confere que o resultado é igual pixel por pixel.
+
+**Uma armadilha:** todo `janela_b()` tem de abrir com `COR_FUNDO`. Com outra cor em um só lugar, ela deixa de ser constante
+dentro dele, e a pilha da tela principal passa em 8 B do limite de fábrica (748 de 740). O `scripts/pilha.py` pega.

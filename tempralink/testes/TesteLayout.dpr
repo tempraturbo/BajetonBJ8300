@@ -370,22 +370,42 @@ end;
 
 // O tamanho com que a janela abre (o do projeto, na escala), o menor que ela aceita e um bem menor, de uma tela
 // pequena para a escala (o mínimo só vai até a área útil do monitor, e dali para baixo o conteúdo rola).
+// v207: o controle remoto com o teclado do KSUN HF123D, as laterais entre a VFO/MR e a A/B, e de volta ao do BJ-8300
+procedure TestaKsun(const Tamanho: string);
+var
+  C: Integer;
+begin
+  C := F.ListaNav.Items.IndexOf('Controle remoto');
+  if C < 0 then
+    C := F.ListaNav.Items.IndexOf('Remote control');
+  Confere(C >= 0, Tamanho + ': a página Controle remoto');
+  F.ListaNav.ItemIndex := C;
+  F.ListaNavClick(nil);
+  F.MostraTeclado(True);
+  Espera(50);
+  ConferePagina(Tamanho + ': Controle remoto, HF123D', Tamanho + '-ksun');
+  F.MostraTeclado(False);
+end;
+
 procedure TestaTamanhos;
 begin
   F.ClientWidth := MulDiv(1180, F.CurrentPPI, 96);
   F.ClientHeight := MulDiv(720, F.CurrentPPI, 96);
   ConfereRolagem('normal');
   TestaPaginas('normal');
+  TestaKsun('normal');
   F.Width := F.Constraints.MinWidth;
   F.Height := F.Constraints.MinHeight;
   ConfereRolagem('minimo');
   TestaPaginas('minimo');
+  TestaKsun('minimo');
   F.Constraints.MinWidth := 0;
   F.Constraints.MinHeight := 0;
   F.Width := MulDiv(800, F.CurrentPPI, 96);
   F.Height := MulDiv(500, F.CurrentPPI, 96);
   ConfereRolagem('pequena');
   TestaPaginas('pequena');
+  TestaKsun('pequena');
 end;
 
 // um campo privado da janela, pelo RTTI; nil se ela não o tem
