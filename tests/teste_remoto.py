@@ -11,7 +11,7 @@ tests/teste_remoto.c e confere:
      da terceira, o 0 com ela em 0xFFFF, e a memoria do radio nas bandas), cada faixa da RAM e as somas; os pedacos
      de ate 20 bytes;
   6. os bits de quem recebe (a letra e do app desde a v159);
-  7. a lanterna segurando o LCD.
+  7. a lanterna segurando o LCD, e o pedaco que vai ao LCD passando pelas cores do STYLE (v206).
 Uso: python -I tests/teste_remoto.py
 """
 import os
@@ -161,7 +161,8 @@ for vis, b, dw, cl in ((0, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 1, 1, 0), (
 confere('6. os bits de quem recebe: a vista, a evidencia, a dupla escuta no outro e o rodizio', v('quem'), esperado)
 
 # 7. a lanterna
-confere('7. a lanterna segura o LCD (1); sem ela, a de fabrica segue (0)', v('lanterna'), [1, 0])
+confere('7. a lanterna segura o LCD (1), sem pintar; sem ela, a de fabrica segue (0), nas cores do STYLE',
+        v('lanterna'), [1, 0, 1])
 
 # 8. a tela apagada (v164)
 confere('8. o bit 4 do quadro liga o ESCURO (64), com o carimbo', v('escuro'), [64, 2000 & 31])

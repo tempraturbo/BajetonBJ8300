@@ -629,8 +629,8 @@ SEPARADA static void pasta_cena(const struct menu_b *m)
         pinta(ROLA_X, y, ROLA_X + 3, y + k, COR_TEXTO_AMBAR);
     }
 
-    x = 80 - (total * 7 - 4) / 2;
-    for (i = 0; i < total; i++, x += 7)
+    x = 72 - (total * 6 - 3) / 2;              /* v206: de 6 em 6 (eram 7): as 20 pastas cabem antes das setas */
+    for (i = 0; i < total; i++, x += 6)
         pinta(x, JANELA_FIM - 7, x + 3, JANELA_FIM - 4, i == g ? COR_TEXTO_AMBAR : COR_SEG_FUNDO);
     texto(140, JANELA_FIM - 9, ICONE_SETAS, 1, COR_CINZA);
 }
@@ -847,8 +847,8 @@ SEPARADA static void radio_cena(unsigned item, unsigned mostra)
     /* sinal: 9 degraus e o S */
     if (NA_JANELA(16, 36)) {
         for (i = 0; i < 9; i++)
-            pinta(8 + i * 11, 22 + (8 - i), 17 + i * 11, 31,
-                  i >= nivel ? COR_SEG_FUNDO : i < 5 ? COR_SEG_VERDE : i < 7 ? COR_SEG_AMARELO : COR_SEG_VERMELHO);
+            pinta(8 + i * 11, 22 + (8 - i), (MEDIDOR_CHEIO ? 19 : 17) + i * 11, 31,
+                  i >= nivel ? COR_SEG_FUNDO : i < 5 ? COR_MED_VERDE : i < 7 ? COR_MED_AMARELO : COR_MED_VERMELHO);
         radio_texto(s, R_SINAL);
         etiqueta(152, 21, s, COR_CHIP_RX, COR_TEXTO_RX, 1);
     }
@@ -866,7 +866,7 @@ SEPARADA static void radio_cena(unsigned item, unsigned mostra)
             radio_texto(s, mostra == RADIO_DIGITANDO ? R_DIGITADA : R_FREQ);
             e3 = largura(s, 3) <= 96 ? 3 : 2;
             l = largura(s, e3);
-            texto(138 - l, e3 == 3 ? 38 : 45, s, e3, COR_BRANCO);
+            texto(138 - l, e3 == 3 ? 38 : 45, s, e3, COR_FREQ);
             if (item == 0)
                 texto(138 - l - 8, 45, ICONE_SETA, 1, COR_TEXTO_AMBAR);
             if (mostra == RADIO_DIGITANDO)    /* a de fabrica digita sempre em MHz no FM e em kHz no resto */
@@ -1143,7 +1143,7 @@ static void esp_freq(u32 f, unsigned digitando)
     pequeno[0] = s[7];
     pequeno[1] = s[8];
     pequeno[2] = s[7] = 0;
-    x = texto(ESP_X_FREQ + 4, ESP_L1 + 3, s, 2, COR_BRANCO) + 1;
+    x = texto(ESP_X_FREQ + 4, ESP_L1 + 3, s, 2, COR_FREQ) + 1;
     texto(x, ESP_L1 + 10, pequeno, 1, COR_CINZA);
 }
 
@@ -1224,7 +1224,7 @@ NAS_VOZES static void esp_coluna(unsigned x, unsigned altura, unsigned atual)
 
     if (!altura)
         return;
-    pinta(x, topo, x + 1, ESP_GRAFICO + 64, atual ? COR_BRANCO : COR_SEG_VERDE);
+    pinta(x, topo, x + 1, ESP_GRAFICO + 64, atual ? COR_BRANCO : COR_ESP_BARRA);
     if (!atual)
         pinta(x, topo, x + 1, topo + 1, COR_TEXTO_RX);
 }
@@ -1654,7 +1654,7 @@ NO_TEMPRA void tela_cascata(const u8 *atual, const u8 *linhas, u32 centro, unsig
         if (congelado)
             etiqueta(x - 2, 2, cascata_txt(1), COR_CHIP_AMBAR, COR_TEXTO_AMBAR, 1);
         texto(2, CASC_FREQ + 7, ini, 1, COR_CINZA);
-        texto(80 - largura(meio, 2) / 2, CASC_FREQ, meio, 2, COR_BRANCO);
+        texto(80 - largura(meio, 2) / 2, CASC_FREQ, meio, 2, COR_FREQ);
         texto(158 - largura(fim, 1), CASC_FREQ + 7, fim, 1, COR_CINZA);
         /* as marcas do comeco, do centro e do fim, sobre o espectro */
         pinta(0, CASC_EIXO, 160, CASC_EIXO + 1, COR_LINHA);

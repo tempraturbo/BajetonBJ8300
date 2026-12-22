@@ -161,6 +161,10 @@ static void limpa(void)
     poe32(0x149C0, 3);
     memoria[0x14BD4] = 1;
     memoria[0x14B86] = 0x11;
+    if (getenv("ESTILO")) {            /* v206: todas as telas num estilo so (o byte do tela.c, estilo_cor) */
+        memoria[0xD4A8] = 0x5E;
+        memoria[0xD4AB] = (u8)atoi(getenv("ESTILO"));
+    }
 }
 
 /* canal 0 = VFO (o nibble do modo de trabalho vira 0); senao, 1..960. */
@@ -1407,7 +1411,7 @@ int main(int argc, char **argv)
         lado(1, 46256250, 46256250, "BF888-10", 10, 0, 2);
         {
             /* a 4a vaga, o SIGNAL INFO */
-            struct rapido_vista r = {RAPIDO_LISTA, 0, 3, 0, 4, {14, 2, 13, 23, 0}, {14, 2, 13, 23, 0}};
+            struct rapido_vista r = {RAPIDO_LISTA, 0, 3, 0, 4, {14, 2, 13, FERR_SINAL, 0}, {14, 2, 13, FERR_SINAL, 0}};
 
             tela_rapido(&r);
             grava("26b-quick-access");
@@ -1419,14 +1423,41 @@ int main(int argc, char **argv)
             tela_rapido(&r);
             grava("26d-quick-access-vagas");
             r.modo = RAPIDO_ESCOLHE;
-            r.cursor = 23;
-            r.inicio = 21;
+            r.cursor = FERR_SINAL;
+            r.inicio = FERR_SINAL - 2;
             tela_rapido(&r);
             grava("26e-quick-access-escolha");
             r.cursor = 14;
             r.inicio = 12;
             tela_rapido(&r);
             grava("26f-quick-access-escolha-usadas");
+        }
+
+        /* v206: a pasta STYLE: o DUAL em cada THEME, com um FREQ COLOR e um S-METER, recebendo no A em evidencia ou no
+         * B (a dupla escuta parada nele, com a barra fina do lado de fora); os tres S-METER no GREEN; e, no fim, sem a
+         * marca da copia, em que o byte nao vale */
+        {
+            static const struct { const char *nome; u8 estilo, lado; } estilos[] = {
+                {"66-style-blue", 1, 0}, {"66-style-blue-b", 1, 1}, {"66-style-cyan-amber", 2 | 2 << 3, 1},
+                {"66-style-purple-theme", 3 | 1 << 3 | 1 << 5, 0}, {"66-style-purple-theme-b", 3 | 1 << 3 | 1 << 5, 1},
+                {"66-style-pink-solid", 4 | 2 << 5, 0}, {"66-style-pink-solid-b", 4 | 2 << 5, 1},
+                {"66-style-orange", 5, 0}, {"66-style-gray-cyan-solid", 6 | 3 << 3 | 2 << 5, 1}, {"66-style-night", 7, 0},
+                {"66-style-night-tudo-b", 7 | 3 << 3 | 1 << 5, 1}, {"66-style-green-theme-b", 1 << 5, 1},
+                {"66-style-green-solid-b", 2 << 5, 1}, {"66-style-sem-marca", 0, 0}};
+            unsigned k;
+
+            for (k = 0; k < CONTA_DE(estilos); k++) {
+                limpa();
+                lado(0, 44105000, 44105000, "PIGAO 3", 102, 1, 0);
+                lado(1, 46256250, 46256250, "BF888-10", 10, 0, 2);
+                memoria[0xD4A8] = estilos[k].estilo ? 0x5E : 0;
+                memoria[0xD4AB] = estilos[k].estilo ? estilos[k].estilo : 7;
+                memoria[0x15367] = 4;
+                memoria[0x15378] = estilos[k].lado;
+                tela_b();
+                tela_b_medidor(0, estilos[k].lado ? 7 : 9, estilos[k].lado);
+                grava(estilos[k].nome);
+            }
         }
     }
 

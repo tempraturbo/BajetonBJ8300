@@ -5422,3 +5422,74 @@ tests the item and the count.
 `BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `09ffc0f069b5c809abdec76dbff64672d6a2f103b18c3d5b6672ac7bc3c25b00`. Tested on the PC: the build and the
 checks (the new site at `4r`), the stack, and the firmware, both Tempra Links' and both drivers' tests. On the radio,
 nothing.
+
+## 67. The side keys with the screen off, and the QUICK ACCESS beep (v205)
+
+The owner asked for two things: with the screen off, the first press of a side key only turns it on, like the front keys,
+and the second one acts; and QUICK ACCESS beeps with KEY BEEP on, in the list and in the slots.
+
+**The screen off.** The stock reader (`0x01E464E4`) drops, with beep 0, any event from 16 up that arrives with the light
+(`b[0x15386]`) off, and ends every key event with the ABR light (`0x01E3951C`, at `0x01E46538`) and the exit from battery
+save (`0x01E39EE4`, at `0x01E4653C`). Since v200 `laterais_tecla` takes the side keys before it and queued the event
+directly, with neither. Now it does the same: with the light off, it turns it on, beeps and stops there, for every
+function, short and long; with the light on, it acts and reloads the time. PTTB and PTTC transmit at once, like PTT.
+
+**The stock beep.**
+- `0x01E38B4C` only queues the sound: `b[0x14924]` active, `[+1]` playing, `[+2]` how many, `[+3]` the sound (134 + n). It
+  honours KEY BEEP (`b[0x14B72]`), TX and the alarm.
+- `0x01E405E2`, called by the interface, serves the queue. To start, it turns the receiver off (reg `0x30` to 0) and calls
+  `tone_play` (`0x01E405AE`). With the queue empty, it closes: receiver back on, and 8 in `b[0x1534F]`, the squelch wait.
+- The end of the sound arrives as messages to the task that started it: one from the decoder (the handler `0x01E2F256`
+  registers, called only at `0x01E306B0`) and one from the player's list item (its `[28]`).
+- The player is `[0x14098]`: `[+8]` the file, which starts with the decoder, and `[+16]` the item. The decoder's `b[94]` is
+  its state (1 playing, 2 finished). `0x01E402AC` stops the sound and gives everything back; it is what `tone_play` calls
+  when one key cuts another's beep.
+
+**Why the screen was silent.** QUICK ACCESS runs inside the interface and holds it until it leaves. A beep would stay in
+the queue; and, if only the queue were served, the end message would go unread and the receiver would stay off until the
+screen closed.
+
+**The fix** (`rapido.c`). On every pass of the screen, `som_passo` serves the queue and, when the decoder finishes, closes
+the sound with the stock stop. Neither message goes out, so the task's queue does not fill: the call at `0x01E306B0` goes
+through `gancho_som_fim`, which registers no handler while the screen is open (`INJETA` at 127), and the item loses its
+end routine. After each sound the speaker follows the squelch again, and a sound that has not ended in 0.5 s is closed by
+force. The screen only returns with the sound closed.
+
+The sounds are the menu's: 6 for OK, the number and opening; 1 and 2 the arrows; 2 the EXIT that goes back and 3 the one
+that closes; 0 a key with no function. A held arrow beeps only at the start. Coming back from a folder, the exit beep stays
+with the stock code (`0x01E4D59A`). SIGNAL INFO, WATERFALL, MESSAGES and SSTV stay silent: the beep turns off the receiver,
+which is what they measure.
+
+**The UV-17L** had both. `lateral` (`main.c`) acted on the first press with the light off, and the beep skipped every
+overlay screen; now it skips only the ones that measure.
+
+**The scripts.** `crc16` in `jlfw.py` moves to `binascii.crc_hqx`, the same sum in C, and the cipher keeps the key
+sequences. The build drops from 3 min 50 s to about 1 min, with the `.anc` identical byte for byte.
+
+**The tests.** The new `teste_rapido.py` runs the screen over an imitation of the queue and the decoder (20 cases, with the
+decoder that never finishes). `teste_laterais.py` gains four cases, with the ten functions short and long. On the UV,
+`teste_lateral.c`.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,211,296 B, sha256 `e5296b32db6164ced686cef993727db49bbbd2dbe81f85f77918e1b974bcc586`. Tested on the PC: the build and its checks (the
+new site in `4r`), the stack and the tests. On the radio, nothing.
+
+## 68. The STYLE folder: the colour swapped on the way out (v206)
+
+**In a single place.** Everything the firmware draws goes through the paint window's buffer before reaching the LCD.
+`estilo_pinta()` (`tela.c`), called by `remoto_envia()`, swaps the theme's colours there, and no screen has to know about the
+style. With everything at the factory values it returns on its first line.
+
+**The colours that change** are the 16 of the green family (`tema_verde`), each replaced by the one in the same place of the
+theme's row (`tema_cores`). The highlighted frequency and the S-meter segments use colours of their own, one step away from the
+old ones (`COR_FREQ` 0xFFDF instead of 0xFFFF, `COR_MED_*`), so that FREQ COLOR and S-METER find them without touching
+everything else that is white, green or red. NIGHT uses no table: the colour's brightness becomes the red.
+
+**The remote control** sends the buffer after the swap, and the screen portrait carries the style byte: Tempra Link draws with
+the same code and the same colour.
+
+**Where it is kept:** one byte of the `XTR1` record (0xDC017: bits 2:0 THEME, 4:3 FREQ COLOR, 6:5 S-METER), with a copy at
+0xD4AB. A value written by an older version (0xFF) counts as the factory one. When the cable writes the byte, the main screen is
+redrawn in full, so it is not left half in each colour.
+
+**The QUICK ACCESS slots** store the number of the destination. STYLE went in the middle of the menu's list, but in the record it
+is 27, at the end: the slots written before still point to the same place.

@@ -61,7 +61,8 @@ struct extra {
     u8 lead_in, prior_flags, prior_lo, prior_hi;
     u8 cascata_passo, cascata_am;                     /* v195: a WATERFALL; o passo + 1 (0: o padrao, 12,5 kHz) */
     u8 rapido[5];                                     /* v198: as vagas do QUICK ACCESS (rapido.h), 0 a vazia */
-    u8 reservado[7];
+    u8 estilo;                                        /* v206: a pasta STYLE (tela.c), 0 o de fabrica */
+    u8 reservado[6];
     u16 soma;
 };
 typedef char confere_extra[sizeof(struct extra) == 32 ? 1 : -1];
@@ -69,7 +70,10 @@ typedef char confere_extra[sizeof(struct extra) == 32 ? 1 : -1];
 /* A copia na RAM: os ajustes e o estado do squelch. 24 B, exatos. */
 struct ram_extra {
     u8 magia;
-    u8 sql_modo, snr_nivel, voz_nivel, espera, busca_tempo, busca_flags, tx_aviso, tx_flags, lead_in, prior_flags;
+    u8 sql_modo;
+    u8 snr_nivel : 4, voz_nivel : 4;       /* v206: juntos (1 a 10 cada), e o byte que sobrou e o do STYLE */
+    u8 estilo;                             /* 0xD4AB: o tela.c o le */
+    u8 espera, busca_tempo, busca_flags, tx_aviso, tx_flags, lead_in, prior_flags;
     u8 prior_lo, prior_hi;
     u8 voz_pontos;                         /* os pontos do VOICE */
     u8 voz_tom;                            /* o tom da ultima janela, em 16 Hz */
@@ -81,6 +85,7 @@ struct ram_extra {
     u8 rapido;                             /* v198: o estado do QUICK ACCESS (rapido.c e mensagem.c, em 0xD4BF) */
 };
 typedef char confere_ram[sizeof(struct ram_extra) == 24 ? 1 : -1];
+typedef char confere_estilo[__builtin_offsetof(struct ram_extra, estilo) == 0xD4AB - 0xD4A8 ? 1 : -1];
 typedef char confere_rapido[__builtin_offsetof(struct ram_extra, rapido) == 0xD4BF - 0xD4A8 ? 1 : -1];
 #define EXTRA        (*(volatile struct ram_extra *)0x0000D4A8)
 #define MAGIA        0x5Eu
@@ -108,6 +113,8 @@ static void extra_le(struct extra *e)
     for (k = 0; k < RAPIDAS; k++)
         if (e->rapido[k] >= RAPIDO_OPCOES)
             e->rapido[k] = 0;
+    if (e->estilo >> 5 > 2)
+        e->estilo = 0;
 }
 
 /* A copia na RAM a partir do registro: na partida e quando o cabo grava os ajustes. */
@@ -120,6 +127,7 @@ void extra_carrega(void)
     EXTRA.sql_modo = e.sql_modo;
     EXTRA.snr_nivel = e.snr_nivel;
     EXTRA.voz_nivel = e.voz_nivel;
+    EXTRA.estilo = e.estilo;
     EXTRA.espera = e.espera;
     EXTRA.busca_tempo = e.busca_tempo;
     EXTRA.busca_flags = e.busca_flags;
@@ -133,6 +141,15 @@ void extra_carrega(void)
     EXTRA.espera_ate = EXTRA.voz_bruto = EXTRA.prior_ate = 0;
     EXTRA.aberto = 0;
     EXTRA.magia = MAGIA;                   /* o rapido fica: o zera_envio (bancos.c) o zera, e o menu o usa entre cargas */
+}
+
+/* O registro chegou pelo cabo (gancho_cabo, bancos.c): 1 se o STYLE mudou, para a tela se refazer. */
+unsigned extra_do_cabo(void)
+{
+    unsigned antes = EXTRA.estilo;
+
+    extra_carrega();
+    return EXTRA.estilo != antes;
 }
 
 /* Um campo do registro mudou pelo menu: grava o registro e refaz a copia. */
@@ -175,26 +192,33 @@ void cascata_guarda(unsigned passo, unsigned am)
 
 /* ---------- o QUICK ACCESS (v198, rapido.c) ---------- */
 
+/* No registro, a pasta STYLE (v206) e o numero depois do ultimo que havia, e as outras ficam com o delas: as vagas
+ * gravadas antes dela, no radio, no CHIRP e nos backups, abrem o mesmo de sempre. No radio, a ordem e a do menu. */
+#define VAGA_STYLE   (RAPIDO_OPCOES - 1u)
+
 void rapido_vagas_le(u8 *v)
 {
     struct extra e;
-    unsigned k;
+    unsigned k, d;
 
     extra_le(&e);
-    for (k = 0; k < RAPIDAS; k++)
-        v[k] = e.rapido[k];
+    for (k = 0; k < RAPIDAS; k++) {
+        d = e.rapido[k];
+        v[k] = (u8)(d == VAGA_STYLE ? RAPIDO_STYLE : d + (d >= RAPIDO_STYLE));
+    }
 }
 
 /* As vagas mudadas pela tela: grava o registro so se mudou (cada gravacao reescreve o setor). */
 void rapido_vagas_grava(const u8 *v)
 {
     struct extra e;
-    unsigned k, muda = 0;
+    unsigned k, d, muda = 0;
 
     extra_le(&e);
     for (k = 0; k < RAPIDAS; k++) {
-        muda |= e.rapido[k] != v[k];
-        e.rapido[k] = v[k];
+        d = v[k] == RAPIDO_STYLE ? VAGA_STYLE : v[k] - (v[k] > RAPIDO_STYLE);
+        muda |= e.rapido[k] != d;
+        e.rapido[k] = (u8)d;
     }
     if (muda)
         grava_registro(SETOR_EXTRA, &e, sizeof e);
@@ -203,17 +227,17 @@ void rapido_vagas_grava(const u8 *v)
 /* O "L" do item: as vagas usadas, separadas por virgula, enquanto cabem nas 19 letras; depois, "..". */
 void rapido_resumo(char *s)
 {
-    struct extra e;
+    u8 v[RAPIDAS];
     char nome[12], *p = s;
     const char *n;
     unsigned k, l;
 
-    extra_le(&e);
+    rapido_vagas_le(v);
     *p = 0;
     for (k = 0; k < RAPIDAS; k++) {
-        if (!e.rapido[k])
+        if (!v[k])
             continue;
-        n = rapido_nome(e.rapido[k], nome);
+        n = rapido_nome(v[k], nome);
         for (l = 0; n[l]; l++)
             ;
         if (p - s + 2 + l > 17) {
@@ -533,3 +557,34 @@ void rx_luz_grava(void)
     extra_le(&e);
     extra_muda(CAMPO(busca_flags), VALOR ? e.busca_flags & ~RX_ESCURO : e.busca_flags | RX_ESCURO);
 }
+
+/* ---------- a pasta STYLE (v206) ----------
+ * O THEME, o FREQ COLOR e o S-METER num byte do registro (o formato no tela.c, estilo_cor); o OK vale na hora, porque o
+ * menu redesenha a tela depois do set. */
+const char titulo_tema[] = "THEME", titulo_freq_cor[] = "FREQ COLOR", titulo_medidor[] = "S-METER";
+const char *const tema_opcoes[] = {"GREEN", "BLUE", "CYAN", "PURPLE", "PINK", "ORANGE", "GRAY", "NIGHT"};
+const char *const freq_cor_opcoes[] = {"WHITE", "THEME", "AMBER", "CYAN"};
+const char *const medidor_opcoes[] = {"CLASSIC", "THEME", "SOLID"};
+
+static unsigned estilo_de(unsigned desloca, unsigned mascara)
+{
+    struct extra e;
+
+    extra_le(&e);
+    return e.estilo >> desloca & mascara;
+}
+
+static void estilo_muda(unsigned desloca, unsigned mascara)
+{
+    struct extra e;
+
+    extra_le(&e);
+    extra_muda(CAMPO(estilo), (e.estilo & ~(mascara << desloca)) | (VALOR & mascara) << desloca);
+}
+
+u16 tema_le(void)         { return (u16)estilo_de(0, 7); }
+void tema_grava(void)     { estilo_muda(0, 7); }
+u16 freq_cor_le(void)     { return (u16)estilo_de(3, 3); }
+void freq_cor_grava(void) { estilo_muda(3, 3); }
+u16 medidor_le(void)      { return (u16)estilo_de(5, 3); }
+void medidor_grava(void)  { estilo_muda(5, 3); }

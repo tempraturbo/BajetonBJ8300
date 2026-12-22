@@ -5,6 +5,37 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v206 (V4.7T) — Dec 22 — the STYLE folder (in testing)
+
+At the owner's request, a radio that looks the way you like. The **STYLE** folder (number 15, between SQL and SYSTEM):
+
+- **THEME:** GREEN (the usual one), BLUE, CYAN, PURPLE, PINK, ORANGE, GRAY and NIGHT. Only the green of the screen changes:
+  the background, the cards, the frames, the side label and the spectrum bars. The warning colours (the menu's amber, the TX
+  red, the banks' cyan) stay. NIGHT turns everything red, for the dark.
+- **FREQ COLOR:** the highlighted frequency (or name) in WHITE, THEME, AMBER or CYAN.
+- **S-METER:** CLASSIC (green, yellow and red segments), THEME (in the theme's colour) or SOLID (a full bar). It also holds
+  for the thin bars of the watches that are not highlighted.
+- **STYLE is in QUICK ACCESS**, and the slots already chosen are kept.
+
+Tempra Link and the CHIRP driver get the three settings, and the remote control shows the screen in the radio's colours.
+
+How it works: `docs/reverse-engineering.md`, section 68.
+
+`BJ8300_BANK.anc` (outside `firmware/releases/`): 4,235,872 B, sha256 `38656149289506eef3b6caaf7d0f60e750c3871256cf9cb13578a7d7f4d16bf6`. Tested on the PC, with the
+new `teste_estilo.py` (all 65536 colours in the 96 styles); not on the radio.
+
+## v205 — Dec 22 — the side keys with the screen off, and the QUICK ACCESS beep (in testing)
+
+At the owner's request:
+
+- **The side keys with the screen off:** the first press only turns the screen on, like the front keys, and the second one
+  does the function. It holds for every function, short and held. PTTB and PTTC transmit at once, like PTT.
+- **QUICK ACCESS beeps** with KEY BEEP on, in the list and in KEYS > QUICK ACCESS, with the menu's own sounds.
+- **The UV-17L** gets both.
+
+The details: `docs/reverse-engineering.md`, section 67. Tested on the PC (the build and its checks, the stack and the tests,
+with the new `teste_rapido.py`); not on the radio.
+
 ## Documentation — Dec 4 — the radio's features and Tempra Link as manuals, with the index in the wiki sidebar
 
 At the owner's request, the two largest wiki pages become manuals in the order of what you see:

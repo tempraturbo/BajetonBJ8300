@@ -106,6 +106,13 @@ FIRMWARE(ENVIA, 0x01E3ADBC);   void ENVIA(void);
 #define COR_BRANCO         0xFFFFu
 #define COR_CHIP_BANCO     0x09C8u   /* #0e3a44: a etiqueta dos bancos (v185; na v182, azul #1d4f91), fora das cores */
 #define COR_TEXTO_BANCO    0x675Fu   /* #67e8f9   da potencia, no desenho das coloridas do tema: fundo escuro, texto vivo */
+/* v206: as que o STYLE troca por conta propria (estilo_cor): a frequencia grande e os tres niveis do medidor S, a um
+ * passo do branco e das COR_SEG_*, que a vista nao separa. */
+#define COR_FREQ           0xFFDFu
+#define COR_MED_VERDE      0x262Au
+#define COR_MED_AMARELO    0xED80u
+#define COR_MED_VERMELHO   0xEA29u
+#define COR_ESP_BARRA      0x264Bu   /* e as barras do espectro: o verde do medidor no GREEN, a cor viva nos outros temas */
 
 /* Geometria: barra de cima, cartao do lado em evidencia (68 linhas) e faixa do outro (38). */
 #define ALTURA_ESTADO   16
@@ -291,6 +298,88 @@ static void pinta(unsigned x0, unsigned y0, unsigned x1, unsigned y1, unsigned c
     retangulo(x0, y0, x1, y1, cor);
 }
 
+/* ---------- o STYLE (v206, a pasta STYLE; ajustes.c) ----------
+ * As telas se desenham sempre nas cores do tema GREEN, e o estilo troca as cores do pedaco pronto, no caminho do LCD
+ * (remoto_envia, remoto.c, por onde passa todo envio): um lugar so, sem um byte a mais de pilha no desenho, que esta no
+ * limite, e nada a fazer no estilo de fabrica. O byte (a copia na RAM, ajustes.c): bits 2:0 o THEME (0 GREEN, 1 BLUE, 2
+ * CYAN, 3 PURPLE, 4 PINK, 5 ORANGE, 6 GRAY, 7 NIGHT), 4:3 o FREQ COLOR (0 WHITE, 1 THEME, 2 AMBER, 3 CYAN) e 6:5 o
+ * S-METER (0 CLASSIC, 1 THEME, 2 SOLID, que e desenho: medidor()). Sem a marca da copia (a partida), o de fabrica.
+ *
+ * O tema troca so a familia do verde: as cores que avisam (o ambar, o vermelho, o ciano dos bancos) ficam. O NIGHT passa
+ * tudo a vermelho escuro, pela luminancia, com a cor viva nunca abaixo de 70% do canal mais forte. A imagem do SSTV vai
+ * ao LCD de uma linha por vez (sstv.c), e a janela de uma linha fica como veio. */
+#define ESTILO         (RAM(u8, 0x0000D4A8) == 0x5E ? RAM(u8, 0x0000D4AB) : 0u)
+#define ESTILO_NIGHT   7u
+#define MEDIDOR_CHEIO  (ESTILO >> 5 == 2)
+
+/* A familia do verde e as cores de cada tema, na mesma ordem: o matiz girado, com a claridade e a saturacao de cada uma
+ * (no BLUE, no PURPLE e no PINK, as claras um pouco mais claras), e a barra do espectro na cor viva do tema. */
+#define TEMA_CORES  16u
+DADO_NO_TEMPRA static const u16 tema_verde[TEMA_CORES] = {
+    COR_FUNDO, COR_CARTAO, COR_ESTADO, COR_CINZA, COR_SEG_FUNDO, COR_TEXTO, COR_CHIP_CANAL, COR_VERDE,
+    COR_LINHA, COR_SEG_FUNDO_B, COR_CHIP_CANAL_B, COR_SELO_B, COR_CHIP_DW, COR_CHIP_RX, COR_TEXTO_RX, COR_ESP_BARRA};
+DADO_NO_TEMPRA static const u16 tema_cores[6][TEMA_CORES] = {
+    {0x0021u, 0x08A4u, 0x0862u, 0xBE5Au, 0x29C9u, 0xEF7Eu, 0x1107u, 0x4C5Au,
+     0x10C4u, 0x2167u, 0x0883u, 0x2167u, 0x1927u, 0x0907u, 0x8DBDu, 0x4C5Au},   /* BLUE */
+    {0x0041u, 0x08E4u, 0x0882u, 0xA618u, 0x2A49u, 0xEF9Eu, 0x11A7u, 0x35FAu,
+     0x1104u, 0x21C7u, 0x08C3u, 0x21A7u, 0x19A7u, 0x09A7u, 0x6EBCu, 0x35FAu},   /* CYAN */
+    {0x0001u, 0x1044u, 0x0842u, 0xCE3Bu, 0x3949u, 0xEF7Eu, 0x2087u, 0x829Au,
+     0x1884u, 0x2907u, 0x1043u, 0x2907u, 0x20C7u, 0x1847u, 0xB4BDu, 0x829Au},   /* PURPLE */
+    {0x0800u, 0x2042u, 0x1041u, 0xD5D8u, 0x4947u, 0xF77Du, 0x3884u, 0xD231u,
+     0x2083u, 0x3906u, 0x1842u, 0x3905u, 0x38C5u, 0x3844u, 0xEC57u, 0xD231u},   /* PINK */
+    {0x0820u, 0x2081u, 0x1061u, 0xC594u, 0x49A5u, 0xF77Du, 0x3902u, 0xD366u,
+     0x20C2u, 0x3964u, 0x1881u, 0x3944u, 0x3923u, 0x38E1u, 0xE4CDu, 0xD366u},   /* ORANGE */
+    {0x0020u, 0x10A2u, 0x0861u, 0xB5B6u, 0x39E7u, 0xEF9Du, 0x2124u, 0x8410u,
+     0x18C3u, 0x3166u, 0x1082u, 0x2965u, 0x2945u, 0x2104u, 0xAD55u, 0x8410u}   /* GRAY */
+};
+DADO_NO_TEMPRA static const u16 freq_cores[3] = {COR_VERDE, COR_TEXTO_AMBAR, COR_TEXTO_BANCO};
+
+NO_TEMPRA static unsigned estilo_cor(unsigned c, unsigned estilo)
+{
+    unsigned tema = estilo & 7, k, r, g, b;
+
+    if (c == COR_FREQ && (estilo & 0x18))
+        c = freq_cores[(estilo >> 3 & 3) - 1];
+    if (estilo >> 5 == 1 && (c == COR_MED_VERDE || c == COR_MED_AMARELO || c == COR_MED_VERMELHO))
+        c = COR_VERDE;
+    if (tema == ESTILO_NIGHT) {
+        r = c >> 11 << 1;                      /* os tres canais de 0 a 63 */
+        g = c >> 5 & 63;
+        b = (c & 31) << 1;
+        k = r > g ? r : g;
+        k = 11 * (k > b ? k : b);
+        r = 5 * r + 9 * g + 2 * b;
+        if (r < k)
+            r = k;
+        return (r + 16) >> 5 << 11 | (r + 64) >> 7 << 5 | (r + 200) / 400;
+    }
+    for (k = 0; tema && k < TEMA_CORES; k++)
+        if (c == tema_verde[k])
+            return tema_cores[tema - 1][k];
+    return c;
+}
+
+/* O pedaco da janela aberta nas cores do estilo. O vizinho quase sempre repete a cor: so a mudanca faz a conta. */
+NO_TEMPRA void estilo_pinta(void)
+{
+    unsigned estilo = ESTILO, linhas = JAN_Y1 - JAN_Y0, antes = 0x10000, cor = 0, v;
+    volatile u16 *p = &RAM(u16, VIDEO), *fim = p + JAN_LINHA / 2 * linhas;
+
+    if (!(estilo & 0x1F) && estilo >> 5 != 1)
+        return;
+    if (linhas < 2)
+        return;
+    for (; p < fim; p++) {
+        v = *p;
+        if (v != antes) {
+            antes = v;
+            cor = estilo_cor(v >> 8 | (v & 255) << 8, estilo);
+            cor = cor >> 8 | (cor & 255) << 8;
+        }
+        *p = (u16)cor;
+    }
+}
+
 /* Abre a janela [x0, x1) x [y0, y1) cheia de cor, com no maximo o que cabe no buffer: a janela()
  * nao tem trava, e uma maior que 10240 B atropela a RAM (docs/mapa-da-tela.md, secao 1). */
 static void janela_b(unsigned x0, unsigned x1, unsigned y0, unsigned y1, unsigned cor)
@@ -457,18 +546,18 @@ static void texto_canal(char *s, unsigned canal)
  * transmitindo, todos no vermelho do TX (v38; ate a v37, ambar). */
 static unsigned cor_segmento(unsigned i, unsigned tx)
 {
-    return tx || i >= 16 ? COR_SEG_VERMELHO : i >= 6 ? COR_SEG_AMARELO : COR_SEG_VERDE;
+    return tx ? COR_SEG_VERMELHO : i >= 16 ? COR_MED_VERMELHO : i >= 6 ? COR_MED_AMARELO : COR_MED_VERDE;
 }
 
 /* Medidor de 24 segmentos de 3 px, de 4 em 4 (96 px; v110: 2 por S do S1 ao S9 e 1 por 10 dB acima; ate a
  * v109, 20 de 4 px, de 5 em 5, e ate a v108 o do SINGLE de 7 em 7), acesos ate o sinal. A direita fica o
- * texto (medidor_texto). */
+ * texto (medidor_texto). v206: com o S-METER em SOLID, sem o vao entre eles, no cartao e no outro lado. */
 static void medidor(unsigned x, unsigned y, unsigned altura, unsigned sinal, unsigned tx, unsigned apagado)
 {
-    unsigned i;
+    unsigned i, l = MEDIDOR_CHEIO ? 4 : 2;
 
     for (i = 0; i < 24; i++)
-        pinta(x + i * 4, y, x + i * 4 + 2, y + altura, i >= sinal ? apagado : cor_segmento(i, tx));
+        pinta(x + i * 4, y, x + i * 4 + l, y + altura, i >= sinal ? apagado : cor_segmento(i, tx));
 }
 
 /* O texto do medidor S, em s: S1 a S9 nos 18 primeiros segmentos (2 por S) e, acima, S9+10 a S9+60, um
@@ -633,7 +722,7 @@ SEPARADA static void cartao(const struct estado *e, unsigned i)
     else
         texto_canal(s, l->canal);
     g = UNICO && largura(s, 3) <= 112 ? 3 : 2;
-    x = texto(8, y + 20 + 2 * UNICO, s, g, COR_BRANCO) + 1 + UNICO;
+    x = texto(8, y + 20 + 2 * UNICO, s, g, COR_FREQ) + 1 + UNICO;
     if (TRACO)
         junta(s, "--");
     else if (F_GRANDE)
@@ -1156,7 +1245,7 @@ void gancho_limite(unsigned x0, unsigned x1, unsigned y0, unsigned y1)
  * compilador com 0xFF no primeiro byte - para ficar no .rodata, nao no .bss - e zero no resto, e o
  * montar so escreve neles se achar exatamente isso. */
 __attribute__((section(".fim.tela.menu"), aligned(4))) const unsigned char menu_tabela[128 * 28] = {0xFF};   /* v144: sem o MESSAGE e o SEND do Morse; v112: sem o MESSAGE e o SEND do APRS; v113: o RX GAIN; v167: o THRESHOLD; v178: o CABLE SPEED */
-const unsigned char menu_textos[660] __attribute__((aligned(4))) = {0xFF};   /* o que o menu usa (v144; v178: 548, o CABLE SPEED; v187: 560, o MEMORY; v188: 564, o SSTV; v190: 660, a TOOLS, a SQL e os itens novos da SCAN e da TX) */
+const unsigned char menu_textos[668] __attribute__((aligned(4))) = {0xFF};   /* o que o menu usa (v144; v178: 548, o CABLE SPEED; v187: 560, o MEMORY; v188: 564, o SSTV; v190: 660, a TOOLS, a SQL e os itens novos da SCAN e da TX; v206: 668, a STYLE) */
 /* v176: o menu do radio em duas pastas, como o principal: a dos ajustes da banda e a CH MEMORY. O montar.py preenche as
  * tabelas dos itens de fabrica (RADIO_TABELAS): as duas pastas, que a entrada do menu do radio poe (0x01E49026); a CH
  * MEMORY (NAME, DELETE e SAVE, listas no molde do MEMCH); e os ajustes de FM e AM (o FM mostra so o MODE, o AM os 4) e os

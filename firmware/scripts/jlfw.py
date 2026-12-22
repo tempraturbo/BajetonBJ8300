@@ -19,6 +19,8 @@ involucoes, entao a mesma funcao cifra e decifra):
    0x20 ate o seu tamanho (resto do diretorio + app.bin).
 A chave do chip e a que faz a 1a entrada do app_dir_head ter CRC valido e chamar 'app_area_head'.
 """
+import binascii
+import functools
 import os
 import struct
 import sys
@@ -30,16 +32,14 @@ KDH_KEYS = (None, b'KDHT', b'RBGI')   # THDK tambem existe no .exe, mas nao e us
 def kdh_scramble(data):
     out = bytearray(data)
     nblk = (len(out) + 1023) // 1024
-    ki = 0
     for blk in range(2, nblk - 2):
         key = KDH_KEYS[blk % 3]
         if key is None:
             continue
-        for i in range(blk * 1024, min(len(out), blk * 1024 + 1024)):
-            b, k = out[i], key[ki]
-            if b not in (0, 0xFF, k, k ^ 0xFF):
-                out[i] = b ^ k
-            ki = (ki + 1) & 3
+        for i in range(blk * 1024, blk * 1024 + 4):        # cada letra da chave, em um byte a cada 4 do bloco
+            k = key[i & 3]
+            tabela = bytes(b if b in (0, 0xFF, k, k ^ 0xFF) else b ^ k for b in range(256))
+            out[i:(blk + 1) * 1024:4] = out[i:(blk + 1) * 1024:4].translate(tabela)
     return bytes(out)
 
 
@@ -47,12 +47,18 @@ def step(v):
     return ((v << 1) ^ 0x1021 if v & 0x8000 else v << 1) & 0xFFFF
 
 
-def enc(data, key):
-    out = bytearray(data)
-    for i in range(len(out)):
-        out[i] ^= key & 0xFF
+@functools.lru_cache(maxsize=None)
+def sequencia(key, n):
+    """Os n bytes que a chave gera, em um inteiro (a SFC repete as chaves, um bloco de 32 bytes em cada)."""
+    out = bytearray(n)
+    for i in range(n):
+        out[i] = key & 0xFF
         key = step(key)
-    return bytes(out)
+    return int.from_bytes(out, 'little')
+
+
+def enc(data, key):
+    return (int.from_bytes(data, 'little') ^ sequencia(key, len(data))).to_bytes(len(data), 'little')
 
 
 def sfc(data, key, base):
@@ -70,12 +76,7 @@ def sfc(data, key, base):
 
 
 def crc16(data):
-    crc = 0
-    for b in data:
-        crc ^= b << 8
-        for _ in range(8):
-            crc = step(crc)
-    return crc
+    return binascii.crc_hqx(data, 0)       # o CRC-16/XMODEM, em C: a conta bit a bit era quase todo o tempo do build
 
 
 def jlfs_entry(e):

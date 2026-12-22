@@ -14,18 +14,24 @@ Regravar e apagar e escrever os bytes da imagem nova; o resto da flash fica como
 
 O modelo acertou a atualizacao real V4.4T -> V4.5T, e o diagnostico de 01/12 o confirmou no radio.
 """
+import functools
 import struct
 import sys
 
 import jlfw
 
 
-def imagem(caminho, nome='flash.bin'):
-    """(bytes da imagem `nome` do .anc, chave do chip)."""
+@functools.lru_cache(maxsize=None)
+def _abre(caminho):
     data = jlfw.kdh_scramble(open(caminho, 'rb').read())
     _, entradas = jlfw.ufw_entries(data)
     fe = next(e for e in entradas if e['type'] == 0)
-    chave = jlfw.find_chipkey(data[fe['offset']:fe['offset'] + fe['size']])
+    return data, entradas, jlfw.find_chipkey(data[fe['offset']:fe['offset'] + fe['size']])
+
+
+def imagem(caminho, nome='flash.bin'):
+    """(bytes da imagem `nome` do .anc, chave do chip)."""
+    data, entradas, chave = _abre(caminho)
     e = next(x for x in entradas if x['name'] == nome)
     return bytes(data[e['offset']:e['offset'] + e['size']]), chave
 

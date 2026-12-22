@@ -55,10 +55,14 @@ void tela_sinal(const struct medidas *m, unsigned congelado);                   
 void tela_cascata(const unsigned char *atual, const unsigned char *linhas, unsigned centro, unsigned passo,
                   unsigned congelado, unsigned am, const char *digitos);                 /* telas.c (v190) */
 
+void estilo_pinta(void);                 /* tela.c (v206): as cores do STYLE, que o firmware poe no caminho do LCD */
+
 void ENVIA(void)
 {
     unsigned x0 = memoria[0x14608], y0 = memoria[0x1460A], x1 = memoria[0x1460C], y1 = memoria[0x1460E];
     unsigned x, y, o = 0;
+
+    estilo_pinta();
 
     for (y = y0; y < y1; y++)
         for (x = x0; x < x1; x++, o += 2)

@@ -48,6 +48,8 @@ void LE_FLASH(unsigned a, void *p, unsigned n)
     memcpy(p, chip + a, n);
 }
 void BLE_DESLIGA(void) { ble_desligou++; }
+static unsigned pintou;
+void estilo_pinta(void) { pintou++; }          /* tela.c (v206): as cores do STYLE */
 unsigned medidor_s(void) { return medidor; }
 unsigned watch_tela(void) { return vista; }
 unsigned c_no_lugar(void) { return c_lugar; }

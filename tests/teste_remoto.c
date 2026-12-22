@@ -255,12 +255,16 @@ int main(void)
         printf("\n");
     }
 
-    /* 7. o envio ao LCD: a lanterna o segura, e a de fabrica segue sem ela */
+    /* 7. o envio ao LCD: a lanterna o segura, e a de fabrica segue sem ela, com o pedaco nas cores do STYLE (v206) */
     limpa();
+    pintou = 0;
     B(0x14BDA) = 0x88;
     r = remoto_envia();
+    r |= pintou << 1;
     B(0x14BDA) = 0x08;
-    printf("lanterna %u %u\n", r, remoto_envia());
+    printf("lanterna %u", r);
+    r = remoto_envia();
+    printf(" %u %u\n", r, pintou);
 
     /* 8. a tela apagada (v164): o bit 4 do quadro vira o ESCURO (o 6 do CONTA); a tecla do radio, o ACORDADO (o 7), que
      * o quadro seguinte guarda; e o vigia apaga o ESCURO com o REM */

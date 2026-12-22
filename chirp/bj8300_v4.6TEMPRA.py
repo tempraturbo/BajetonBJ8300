@@ -126,6 +126,11 @@ HANG_TIMES = ['OFF', '0.5 S', '1 S', '2 S', '3 S']
 RESUME_TIMES = ['1 S', '2 S', '3 S', '5 S', '8 S', '10 S', '15 S']   # the radio's RESUME TIME; 5 s is the stock one
 SCAN_LAMP, SCAN_BEEP = 2, 4                     # bits of the scan flags byte
 RX_WAKE_OFF = 8                                 # and RX WAKE (v204), set for OFF: a zeroed record keeps the stock ON
+# The STYLE folder (firmware v206), three lists in one byte: THEME in bits 2:0, FREQ COLOR in 4:3, S-METER in 6:5.
+STYLE = 23
+THEMES = ['GREEN', 'BLUE', 'CYAN', 'PURPLE', 'PINK', 'ORANGE', 'GRAY', 'NIGHT']
+FREQ_COLORS = ['WHITE', 'THEME', 'AMBER', 'CYAN']
+METERS = ['CLASSIC', 'THEME', 'SOLID']
 MORSE_WPM = list(range(5, 41))                  # the radio's MORSE > SPEED, 15 by default
 MORSE_TONES = list(range(40, 121, 5))           # MORSE > TONE in tens of Hz (400 to 1200), 70 by default
 APRS_PATHS = ['WIDE1-1', 'WIDE1-1,WIDE2-1', 'None']
@@ -158,7 +163,7 @@ ACK = b'\x06'
 # map here is theirs. From v170 (V3.8T) on, the extended read of 0x3F0000 answers b'TEMPRA ' and the version; the
 # firmwares before it answer what the chip has there, without that prefix, and are refused like any other one outside
 # the range: the radio could keep something else where this driver writes.
-FIRMWARES = ('V3.8T', 'V4.6T')
+FIRMWARES = ('V3.8T', 'V4.7T')
 VERSION_ADDRESS = 0x3F0000
 
 
@@ -771,11 +776,13 @@ def _pf_setting(field, label, options, values, value):
 
 
 # KEYS > QUICK ACCESS (v198): the 5 slots of the quick access list, in the extra record (bytes 18 to 22): 0 empty, 1 to
-# 19 the radio's menu folders, 20 to 26 the TOOLS screens. The radio swaps two slots when one gets the other's choice;
+# 19 the radio's menu folders, 20 to 26 the TOOLS screens and 27 the STYLE folder, which came later (v206): the record
+# keeps the numbers the slots already had. The radio swaps two slots when one gets the other's choice;
 # here a choice may repeat, and the list then shows it twice.
 QUICK_OPTIONS = (['None', 'APRS (SMS)', 'AUDIO', 'BANKS', 'CALIBRATION', 'CH MEMORY', 'CHANNEL', 'DISPLAY', 'DTMF', 'KEYS',
                   'MIC', 'MORSE', 'REPEATER', 'SCAN', 'SQL', 'SYSTEM', 'TONES', 'TOOLS', 'TX', 'WATCH']
-                 + ['FLASHLIGHT', 'NOAA', 'RADIO', 'SIGNAL INFO', 'SPECTRUM', 'SSTV', 'WATERFALL'])   # v199: 3 more
+                 + ['FLASHLIGHT', 'NOAA', 'RADIO', 'SIGNAL INFO', 'SPECTRUM', 'SSTV', 'WATERFALL']    # v199: 3 more
+                 + ['STYLE'])
 QUICK_SLOT = 18
 
 
@@ -1427,6 +1434,7 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
         self._vfo_settings(settings)
         settings.append(self._aprs_settings())
         settings.append(self._morse_settings())
+        settings.append(self._style_settings())
         settings.append(self._extra_settings())
         settings.append(self._bank_settings())
         return settings
@@ -1520,6 +1528,33 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
         group.append(self._flag_setting(
             'stop_beep', 'Scan stop beep', 9, SCAN_BEEP, 'SCAN > STOP BEEP: a beep when the scan stops.'))
         return group
+
+    def _style_settings(self):
+        """Settings > Style: the radio's STYLE folder (firmware v206)."""
+        def bits(name, label, shift, mask, options, doc):
+            v = _extra_store(self).record()[STYLE] >> shift & mask
+            rs = RadioSetting(name, label, RadioSettingValueList(options, current_index=v if v < len(options) else 0))
+            rs.set_doc(doc + ' Needs firmware V4.7T.')
+
+            def apply(setting):
+                if setting.value.changed():
+                    s = _extra_store(self)
+                    rec = s.record()
+                    rec[STYLE] = rec[STYLE] & ~(mask << shift) & 0xFF | options.index(str(setting.value)) << shift
+                    s.write(rec)
+            rs.set_apply_callback(apply)
+            return rs
+
+        return RadioSettingGroup(
+            'style', 'Style',
+            bits('theme', 'Theme', 0, 7, THEMES,
+                 'STYLE > THEME: the color of the screens (GREEN is the stock one of this firmware). The warning colors '
+                 'stay; NIGHT turns everything dark red.'),
+            bits('freq_color', 'Frequency color', 3, 3, FREQ_COLORS,
+                 'STYLE > FREQ COLOR: the color of the big frequency; THEME is the one of the theme.'),
+            bits('s_meter', 'S-meter', 5, 3, METERS,
+                 'STYLE > S-METER: CLASSIC, in green, yellow and red; THEME, in the color of the theme; SOLID, a bar '
+                 'with no gaps. It also goes for the thin bar of the side that is not in focus.'))
 
     def _aprs_settings(self):
         """Settings > APRS (SMS): the radio's folder of that name (firmware v65), but MESSAGES, the screen where the

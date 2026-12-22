@@ -1,6 +1,7 @@
 """Compila e roda a previa da tela B e converte cada tela para PNG (1:1 e ampliada 3x).
 
 Uso: python -I previa/previa.py <pasta de saida>   (de dentro de firmware/)
+Com ESTILO=n no ambiente, todas as telas num estilo da pasta STYLE (v206; o byte: tema + 8 x FREQ COLOR + 32 x S-METER).
 
 Precisa do zig (pip install ziglang): o "zig cc" e o compilador de C para o PC. A fonte e
 regenerada antes (scripts/fonte.py), para a previa nunca mostrar uma tabela velha.

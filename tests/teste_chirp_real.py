@@ -421,7 +421,7 @@ def main():
     confere('10c. VFO A/B/C Channel e FM/AM/SSB Modulation fora do Specific, no topo',
             [g.get_shortname() for g in aj],
             ['Basic Settings', 'DTMF Settings', 'BJ8300_v4.6TEMPRA Specific', 'VFO A/B/C Channel',
-             'FM/AM/SSB Modulation', 'APRS (SMS)', 'Morse', 'SQL and scan', 'Banks'])
+             'FM/AM/SSB Modulation', 'APRS (SMS)', 'Morse', 'Style', 'SQL and scan', 'Banks'])
     abc = aj['abblock']
     confere('10c2. o WATCH e o MULTI WATCH primeiro no VFO A/B/C Channel, e um bloco para cada lado',
             (abc.keys()[:2], abc['settings_tdr'].get_shortname(), 'settings_tdr' in aj['spec'],

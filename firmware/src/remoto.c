@@ -316,10 +316,16 @@ void ble_tx(void)
 }
 
 /* O gancho do envio (desvio_envia, tela.c): com a lanterna acesa nada vai ao LCD (v152), e a de fabrica segue. v200:
- * nem com o pedido da TOOLS (o bit 5 do 0x9046, medidores.c), que fecha o menu: a tela fica parada ate a da funcao. */
+ * nem com o pedido da TOOLS (o bit 5 do 0x9046, medidores.c), que fecha o menu: a tela fica parada ate a da funcao.
+ * v206: o pedaco vai ao LCD nas cores do STYLE (tela.c). */
+void estilo_pinta(void);
+
 u32 remoto_envia(void)
 {
-    return LANTERNA | (RAM(u8, 0x00014BF2) >> 5 & 1);
+    if (LANTERNA | (RAM(u8, 0x00014BF2) >> 5 & 1))
+        return 1;
+    estilo_pinta();
+    return 0;
 }
 
 /* O ptt_porta guarda o r2 e o r3, que a rotina de fabrica nao toca e o 0x01E43C1A le depois da chamada. */

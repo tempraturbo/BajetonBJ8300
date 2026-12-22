@@ -6,10 +6,12 @@
 interface
 
 function Tr(const Pt, En: string): string;
+function NCanais(N: Integer): string;   // "1 canal", "2 canais"
 
 implementation
 
 uses
+  System.SysUtils,
 {$IFDEF MSWINDOWS}
   Winapi.Windows;
 {$ENDIF}
@@ -26,6 +28,14 @@ begin
     Result := Pt
   else
     Result := En;
+end;
+
+function NCanais(N: Integer): string;
+begin
+  if N = 1 then
+    Result := Tr('1 canal', '1 channel')
+  else
+    Result := Format(Tr('%d canais', '%d channels'), [N]);
 end;
 
 initialization

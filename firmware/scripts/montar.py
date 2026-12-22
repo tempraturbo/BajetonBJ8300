@@ -410,7 +410,7 @@ PONTEIRO_ANTES = bytes.fromhex('40e03834651c')     # r0 = 13368 ; r5 = r6 + r0
 # e o r4 (0, lido em 0x01E4CBC6) a chamada preserva.
 MENU_VAGAS = 128                                   # v187: 128, no TEMPRA; v65: 87 com as pastas MORSE e APRS; v108: 97 com o EQ; v112: 95; v113: 96; v144: 95; v167: 97; v178: 98
 TABELA_SIMBOLO = 'menu_tabela'
-TEXTOS_SIMBOLO, TEXTOS_VAGAS = 'menu_textos', 660   # v190: 660, a TOOLS, a SQL e os itens novos da SCAN e da TX; v188: 564, o SSTV; v187: 560, o MEMORY; v111: o que o menu usa (era 640); v144: 532; v143: 536; v140: 528; v112: 520; v113: 524; v178: 548; item novo pede mais
+TEXTOS_SIMBOLO, TEXTOS_VAGAS = 'menu_textos', 668   # v206: 668, a STYLE; v190: 660, a TOOLS, a SQL e os itens novos da SCAN e da TX; v188: 564, o SSTV; v187: 560, o MEMORY; v111: o que o menu usa (era 640); v144: 532; v143: 536; v140: 528; v112: 520; v113: 524; v178: 548; item novo pede mais
 R5_R0 = bytes.fromhex('0516')
 
 # v53: os grupos do menu (src/telas.c), um nivel acima dos itens, a pedido do dono. Cada item fica em
@@ -1083,6 +1083,11 @@ NA_LIVRE += ('desvio_rapido_zero',)       # o desvio mora no tela.c, como os do 
 # meio, ate a lista abrir. A chamada vai a uma rotina vazia: a lista desenha a tela inteira, e o redesenho do fim a refaz.
 CHAMADAS_LIVRE += ((0x01E4CE98, 0x01E3ACBA, 'rapido_sem_limpa', 'o 0 segurado: sem a limpeza da caixa da tensao'),)
 PRECISA += ('rapido_sem_limpa',)
+# v205: o bipe das teclas no QUICK ACCESS (rapido.c, som_passo): o registro do tratador do decodificador, na partida dele
+# (0x01E306B0, "call 0x01E2F256"), passa pelo gancho, que com a tela aberta registra nenhum: o fim do som nao vira
+# mensagem para a tarefa da interface, parada na tela.
+CHAMADAS_LIVRE += ((0x01E306B0, 0x01E2F256, 'gancho_som_fim', 'QUICK ACCESS: o fim do bipe sem mensagem para a interface'),)
+PRECISA += ('gancho_som_fim',)
 
 # v190: a pasta SQL (src/ajustes.c, no TEMPRA): o MODE (NORMAL, SNR e VOICE), o NORMAL LEVEL (o SQUELCH de fabrica com o
 # nome novo, nome_squelch), o SNR LEVEL, o VOICE LEVEL, o HANG TIME e o TAIL CUT de fabrica. Os quatro novos guardam no
@@ -1120,6 +1125,18 @@ ITENS_DEPOIS[ROGER_ITEM] += [
 PRECISA += ('retomada_le', 'retomada_grava', 'titulo_retomada', 'retomada_opcoes', 'busca_luz_le', 'busca_luz_grava',
             'titulo_busca_luz', 'liga_opcoes', 'busca_bipe_le', 'busca_bipe_grava', 'titulo_busca_bipe',
             'retomada_tempo', 'busca_parou', 'rx_luz_le', 'rx_luz_grava', 'titulo_rx_luz', 'gancho_rx_luz')
+# v206: a pasta STYLE (ajustes.c; as cores trocam no envio ao LCD, estilo_pinta no tela.c)
+ITENS_DEPOIS[ROGER_ITEM] += [
+    dict(nome='THEME', molde=TDR_ITEM, flags=0, maximo=8, get='tema_le', set='tema_grava',
+         titulo='titulo_tema', exibe='tema_opcoes', opcoes_cn='tema_opcoes'),
+    dict(nome='FREQ COLOR', molde=TDR_ITEM, flags=0, maximo=4, get='freq_cor_le', set='freq_cor_grava',
+         titulo='titulo_freq_cor', exibe='freq_cor_opcoes', opcoes_cn='freq_cor_opcoes'),
+    dict(nome='S-METER', molde=TDR_ITEM, flags=0, maximo=3, get='medidor_le', set='medidor_grava',
+         titulo='titulo_medidor', exibe='medidor_opcoes', opcoes_cn='medidor_opcoes'),
+]
+GRUPOS['STYLE'] = ('FREQ COLOR', 'S-METER', 'THEME')
+PRECISA += ('tema_le', 'tema_grava', 'titulo_tema', 'tema_opcoes', 'freq_cor_le', 'freq_cor_grava', 'titulo_freq_cor',
+            'freq_cor_opcoes', 'medidor_le', 'medidor_grava', 'titulo_medidor', 'medidor_opcoes', 'estilo_pinta')
 # v204: o RX WAKE: a luz que a abertura do RX acende (0x01E47E02, "call 0x01E3951C") passa pelo gancho_rx_luz (ajustes.c)
 CHAMADAS_LIVRE += ((0x01E47E02, 0x01E3951C, 'gancho_rx_luz', 'RX WAKE: a abertura do RX so acende a tela apagada em ON'),)
 PRECISA += ('roger_som', 'som_bloco')   # v192: o ROGER em som (som.c), do gancho do fim da TX e do microfone
@@ -1438,7 +1455,7 @@ FERRAMENTAS = {'FERR_LANTERNA': 'FLASHLIGHT', 'FERR_NOAA': 'NOAA', 'FERR_RADIO':
                'FERR_ESPECTRO': 'SPECTRUM', 'FERR_SSTV': 'SSTV', 'FERR_CASCATA': 'WATERFALL'}
 def confere_rapido(grupos):
     h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'rapido.h'), encoding='utf-8').read()
-    d = {m[0]: int(m[1]) for m in re.findall(r'#define\s+(RAPIDO_PASTAS|RAPIDO_TELAS|GRUPO_TOOLS)\s+(\d+)u', h)}
+    d = {m[0]: int(m[1]) for m in re.findall(r'#define\s+(RAPIDO_PASTAS|RAPIDO_TELAS|GRUPO_TOOLS|RAPIDO_STYLE)\s+(\d+)u', h)}
     ferr = re.search(r'enum\s*\{\s*(FERR_[^}]*)\}', h)[1]
     ferr = [n.split('=')[0].strip() for n in ferr.split(',')]
     erros = []
@@ -1446,6 +1463,8 @@ def confere_rapido(grupos):
         erros.append(f'RAPIDO_PASTAS {d.get("RAPIDO_PASTAS")}, e o menu tem {len(grupos)} pastas')
     if d.get('GRUPO_TOOLS') != grupos.index('TOOLS'):
         erros.append(f'GRUPO_TOOLS {d.get("GRUPO_TOOLS")}, e a TOOLS e a {grupos.index("TOOLS")}')
+    if d.get('RAPIDO_STYLE') != grupos.index('STYLE') + 1:
+        erros.append(f'RAPIDO_STYLE {d.get("RAPIDO_STYLE")}, e a STYLE e o destino {grupos.index("STYLE") + 1}')
     if d.get('RAPIDO_TELAS') != len(GRUPOS['TOOLS']):
         erros.append(f'RAPIDO_TELAS {d.get("RAPIDO_TELAS")}, e a TOOLS tem {len(GRUPOS["TOOLS"])} itens')
     if [FERRAMENTAS.get(n) for n in ferr] != sorted(GRUPOS['TOOLS']):

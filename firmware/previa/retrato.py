@@ -20,7 +20,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 FW = os.path.dirname(AQUI)
 SRC = os.path.join(FW, 'src')
 SAIDA = os.path.join(SRC, 'retrato.h')
-VAO = 8
+VAO = 4                    # v206: era 8; com 4, 31 faixas (a tabela, 3 B cada) e 48 B a menos em cada retrato
 BASE = 0x7000               # os enderecos vao na tabela como 16 bits a partir daqui
 TAM = {'u8': 1, 'u16': 2, 'u32': 4, 'char': 1}
 VIDEO = (0x10190, 0x10190 + 10240)
@@ -35,6 +35,9 @@ TABELAS = [
     # o que a tela nao le e o PC usa para escolher o desenho (o que o firmware passa por parametro)
     (0x148D0, 1, 'o estado do scan QT, [0x14680 + 592]: 2 rodando, 1 parado (0x01E46FE6 e 0x01E474FC)'),
 ]
+# o que so os ganchos do tela.c leem, e o desenho nao (v206): o estado do QUICK ACCESS (RAPIDO_ESTADO), a troca de lado a
+# caminho da terceira (TX_CALA) e a marca da luz (MARCA_LUZ)
+SO_DOS_GANCHOS = {0xD4BF, 0x15384, 0x15386}
 # os valores que a previa imita e o firmware calcula, na ordem em que o retrato os manda
 VALORES = [('watch_tela', 4), ('terceira', 4), ('freq_terceira', 4), ('watch_le_tudo', 4), ('menu_tabela', 4),
            ('c_no_lugar', 1), ('outro_recebendo', 1), ('nr_le', 1), ('porta_le', 1), ('em_canal', 1),
@@ -92,7 +95,7 @@ static void despeja(void)
     grava(os.path.join(pasta, 'previa.c'), previa)
     exe = os.path.join(pasta, 'previa_retrato.exe')
     subprocess.run([sys.executable, '-m', 'ziglang', 'cc', '-O1', '-w', '-DPREVIA', '-I', os.path.join(FW, 'build'),
-                    '-I', AQUI, '-o', exe, os.path.join(pasta, 'previa.c')], check=True)
+                    '-I', AQUI, '-I', SRC, '-o', exe, os.path.join(pasta, 'previa.c')], check=True)
     telas = os.path.join(pasta, 'telas')
     os.makedirs(telas)
     subprocess.run([exe, telas], check=True, cwd=pasta, stdout=subprocess.DEVNULL)
@@ -110,7 +113,7 @@ def main():
         codigo.update(range(a, a + TAM[m.group(1)]))
     for a, n, _ in TABELAS:
         codigo.update(range(a, a + n))
-    todos = {a for a in cenas | codigo
+    todos = {a for a in (cenas | codigo) - SO_DOS_GANCHOS
              if 0x1000 <= a < 0x20000 and not VIDEO[0] <= a < VIDEO[1] and not JANELA[0] <= a < JANELA[1]}
     faixas = []
     for b in sorted(todos):

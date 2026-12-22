@@ -137,7 +137,12 @@ begin
         for W := V + 1 to High(It.Valores) do
           Ok := Ok and (It.Valores[V].Texto <> It.Valores[W].Texto);
     end;
-  Confere((Menu.Pastas.Count = 16) and (Itens = 102), Format('menu: %d pastas e %d itens', [Menu.Pastas.Count, Itens]));   { v204: o RX WAKE }
+  Confere((Menu.Pastas.Count = 17) and (Itens = 105), Format('menu: %d pastas e %d itens', [Menu.Pastas.Count, Itens]));   { v206: a STYLE }
+  It := Menu.Item('STYLE', 'THEME', '-');
+  Confere((It <> nil) and (Length(It.Valores) = 8) and (It.Valores[0].Texto = 'GREEN') and (It.Valores[7].Texto = 'NIGHT') and
+          (Length(Menu.Item('STYLE', 'FREQ COLOR', '-').Valores) = 4) and
+          (Menu.Item('STYLE', 'S-METER', '-').Valores[2].Texto = 'SOLID'),
+          'menu: a pasta STYLE, com o THEME, o FREQ COLOR e o S-METER (v206)');
   Confere(Ok, 'menu: todo item com dois valores ou mais, de textos diferentes');
   It := Menu.Item('WATCH', 'RX WAKE', '-');
   Confere((It <> nil) and (Length(It.Valores) = 2) and (It.Valores[0].Texto = 'OFF') and (It.Valores[1].Texto = 'ON'),
@@ -147,9 +152,9 @@ begin
           'menu: o THRESHOLD na pasta SCAN, de S1 a S9 (v167)');
   // v198: o QUICK ACCESS, as 5 vagas na KEYS (de NONE a WATERFALL, no registro de 0xDC000) e a opção das laterais
   It := Menu.Item('KEYS', 'QUICK ACCESS 5', '-');
-  Confere((It <> nil) and (Length(It.Valores) = 27) and (It.Valores[0].Texto = 'NONE') and
-          (It.Valores[20].Texto = 'FLASHLIGHT') and (It.Valores[26].Texto = 'WATERFALL'),
-          'menu: as 5 vagas do QUICK ACCESS na KEYS (v198; v199: a FLASHLIGHT, o NOAA e o RADIO)');
+  Confere((It <> nil) and (Length(It.Valores) = 28) and (It.Valores[0].Texto = 'NONE') and
+          (It.Valores[20].Texto = 'FLASHLIGHT') and (It.Valores[26].Texto = 'WATERFALL') and (It.Valores[27].Texto = 'STYLE'),
+          'menu: as 5 vagas do QUICK ACCESS na KEYS (v198; v199: a FLASHLIGHT, o NOAA e o RADIO; v206: a STYLE no fim)');
   It := Menu.Item('KEYS', 'PF3', '-');
   Confere((It <> nil) and (Length(It.Valores) = 10) and (It.Valores[9].Texto = 'QUICK ACCESS'),
           'menu: o QUICK ACCESS nas laterais (v198) e, na v200, todas as funções em todas');

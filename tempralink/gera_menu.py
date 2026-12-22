@@ -86,6 +86,8 @@ MENU = [
     ('SQL', [('HANG TIME', '-', 'hang_time', None), ('MODE', '-', 'sql_mode', None),
              ('NORMAL LEVEL', '-', 'settings_sql', None), ('SNR LEVEL', '-', 'snr_level', None),
              ('TAIL CUT', '-', 'settings_ste', None), ('VOICE LEVEL', '-', 'voice_level', None)]),
+    ('STYLE', [('FREQ COLOR', '-', 'freq_color', None), ('S-METER', '-', 's_meter', None),   # v206
+               ('THEME', '-', 'theme', None)]),
     ('SYSTEM', [('ALARM MODE', '-', 'settings_almode', None), ('BATTERY SAVE', '-', 'settings_save', None),
                 ('BLUETOOTH', '-', 'settings_bluetooth', None)]),
     ('TONES', por_lado('RX CTCSS', 'rxtone', 'ctcss', True) + por_lado('RX DCS', 'rxtone', 'dcs', True) +

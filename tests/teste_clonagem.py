@@ -469,6 +469,16 @@ def main():
     confere('8j. o RX WAKE em OFF grava o bit 3 do byte 9, e a luz da busca (bit 1) fica',
             (sim.gravacoes_estendidas, sim.chip[0x0DC009] & 0x0E), ([0x0DC000], 8 | 2))
     confere('8k. e le de volta OFF', str(real.ajuste_de(baixa(sim), 'rx_wake').value), 'OFF')
+    # a pasta STYLE (v206): os tres ajustes no byte 23, e a vaga STYLE do QUICK ACCESS, o 27
+    real.muda_ajustes(radio11, theme='NIGHT', freq_color='AMBER', s_meter='SOLID', quick_2='STYLE')
+    sim.gravacoes_estendidas = []
+    sobe(radio11, sim)
+    confere('8l. o THEME, o FREQ COLOR e o S-METER no byte 23, e a STYLE na vaga 2, com o resto do registro como estava',
+            (sim.gravacoes_estendidas, sim.chip[0x0DC017], sim.chip[0x0DC013], sim.chip[0x0DC004], sim.chip[0x0DC009] & 0x0E),
+            ([0x0DC000], 7 | 2 << 3 | 2 << 5, 27, 2, 8 | 2))
+    volta = baixa(sim)
+    confere('8m. e leem de volta', [str(real.ajuste_de(volta, n).value) for n in ('theme', 'freq_color', 's_meter', 'quick_2')],
+            ['NIGHT', 'AMBER', 'SOLID', 'STYLE'])
 
     # ---------- 9. a velocidade (v157, v160): 460800, 115200 e 57600 com os firmwares de antes ----------
     novo = RadioSimulado(True, espaco_de_fabrica(0), chip_com_bancos())

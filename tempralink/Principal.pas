@@ -943,8 +943,8 @@ begin
       N.Ms := FLinhaRoger.DuracaoNova;
       PoeNoRoger(N);
     end;
-  ComboModelos.Items.Text := Tr('Modelos...'#13#10'Bipe curto'#13#10'Dois tons'#13#10'Três tons subindo'#13#10'K em Morse',
-                                'Presets...'#13#10'Short beep'#13#10'Two tones'#13#10'Three rising tones'#13#10'K in Morse');
+  ComboModelos.Items.Add(Tr('Modelos...', 'Presets...'));
+  ComboModelos.Items.AddStrings(NomesDosModelos);
   ComboModelos.ItemIndex := 0;
   BotaoImportarSom.Caption := Tr('Importar MIDI ou som...', 'Import MIDI or sound...');
   LabelInicio.Caption := Tr('Começar em (s)', 'Start at (s)');
@@ -2172,24 +2172,12 @@ begin
 end;
 
 procedure TFormPrincipal.ComboModelosChange(Sender: TObject);
-const
-  // Hz e ms, uma nota depois da outra
-  MODELOS: array[1..4] of string = ('1200 100', '1000 80 1500 120', '800 70 1000 70 1300 110',
-                                    '700 150 0 50 700 50 0 50 700 150');
 var
-  Numeros: TArray<string>;
-  K: Integer;
   Erro: string;
 begin
   if ComboModelos.ItemIndex < 1 then
     Exit;
-  Numeros := MODELOS[ComboModelos.ItemIndex].Split([' ']);
-  SetLength(FNotas, Length(Numeros) div 2);
-  for K := 0 to High(FNotas) do
-  begin
-    FNotas[K].Hz := StrToInt(Numeros[2 * K]);
-    FNotas[K].Ms := StrToInt(Numeros[2 * K + 1]);
-  end;
+  FNotas := NotasDoModelo(ComboModelos.ItemIndex - 1);
   ComboModelos.ItemIndex := 0;
   FMemoria.Guarda;
   if NotasValidas(FNotas, Erro) then

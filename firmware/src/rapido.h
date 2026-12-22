@@ -1,10 +1,11 @@
 /* O QUICK ACCESS (v198, rapido.c): a tela do 0 segurado e das laterais, com ate 5 pastas do menu ou telas da TOOLS, e
  * as vagas dela, em KEYS > QUICK ACCESS. O desenho e o do telas.c (tela_rapido). */
 #define RAPIDAS        5u
-#define RAPIDO_PASTAS  19u                 /* as pastas do menu, na ordem dele (montar.py confere) */
+#define RAPIDO_PASTAS  20u                 /* as pastas do menu, na ordem dele (montar.py confere) */
 #define RAPIDO_TELAS   7u                  /* os itens da TOOLS, na ordem dela (v199: FLASHLIGHT, NOAA e RADIO) */
-#define RAPIDO_OPCOES  (1u + RAPIDO_PASTAS + RAPIDO_TELAS)   /* 0 nenhuma, 1..19 a pasta, 20..26 a tela */
-#define GRUPO_TOOLS    16u                 /* a pasta TOOLS (montar.py confere) */
+#define RAPIDO_OPCOES  (1u + RAPIDO_PASTAS + RAPIDO_TELAS)   /* 0 nenhuma, 1..20 a pasta, 21..27 a tela */
+#define GRUPO_TOOLS    17u                 /* a pasta TOOLS (montar.py confere) */
+#define RAPIDO_STYLE   15u                 /* a pasta STYLE como destino (v206; montar.py confere) */
 /* Os itens da TOOLS como destinos, na ordem dela (montar.py confere); o pedido da medidores.c diz qual por eles. */
 enum { FERR_LANTERNA = RAPIDO_PASTAS + 1, FERR_NOAA, FERR_RADIO, FERR_SINAL, FERR_ESPECTRO, FERR_SSTV, FERR_CASCATA };
 

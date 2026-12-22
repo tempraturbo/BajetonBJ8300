@@ -20,6 +20,9 @@ uses
 type
   EMelodia = class(Exception);
 
+// As melodias prontas: os nomes e, na mesma ordem, as notas.
+function NomesDosModelos: TArray<string>;
+function NotasDoModelo(K: Integer): TArray<TNota>;
 function EhMidi(const Caminho: string): Boolean;
 // O arquivo inteiro: o MIDI pelas notas, o resto pelo som.
 function NotasDoArquivo(const Caminho: string; InicioMs, DuracaoMs: Integer): TArray<TNota>;
@@ -187,6 +190,30 @@ begin
     SetLength(Result, Length(Result) - 1);
   if Result = nil then
     raise EMelodia.Create(Tr('Nenhuma nota nesse trecho.', 'No note in that stretch.'));
+end;
+
+function NomesDosModelos: TArray<string>;
+begin
+  Result := [Tr('Bipe curto', 'Short beep'), Tr('Dois tons', 'Two tones'), Tr('Três tons subindo', 'Three rising tones'),
+             Tr('K em Morse', 'K in Morse')];
+end;
+
+function NotasDoModelo(K: Integer): TArray<TNota>;
+const
+  // Hz e ms, uma nota depois da outra
+  MODELOS: array[0..3] of string = ('1200 100', '1000 80 1500 120', '800 70 1000 70 1300 110',
+                                    '700 150 0 50 700 50 0 50 700 150');
+var
+  Numeros: TArray<string>;
+  N: Integer;
+begin
+  Numeros := MODELOS[K].Split([' ']);
+  SetLength(Result, Length(Numeros) div 2);
+  for N := 0 to High(Result) do
+  begin
+    Result[N].Hz := StrToInt(Numeros[2 * N]);
+    Result[N].Ms := StrToInt(Numeros[2 * N + 1]);
+  end;
 end;
 
 function EhMidi(const Caminho: string): Boolean;

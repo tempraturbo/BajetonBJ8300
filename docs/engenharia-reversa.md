@@ -5311,3 +5311,72 @@ item e a contagem.
 `BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `09ffc0f069b5c809abdec76dbff64672d6a2f103b18c3d5b6672ac7bc3c25b00`. Testado no PC: o build e as
 conferências (o sítio novo em `4r`), a pilha, e os testes do firmware, dos dois Tempra Link e dos dois drivers. No
 rádio, nada.
+
+## 67. As laterais com a tela apagada e o bipe do QUICK ACCESS (v205)
+
+O dono pediu duas coisas: com a tela apagada, o primeiro toque numa lateral só a acende, como nas teclas da frente, e o
+segundo age; e o QUICK ACCESS bipa com o KEY BEEP ligado, na lista e nas vagas.
+
+**A tela apagada.** O leitor de fábrica (`0x01E464E4`) descarta com o bipe 0 o evento de 16 em diante que chega com a luz
+(`b[0x15386]`) apagada, e termina todo evento de tecla com a luz pelo ABR (`0x01E3951C`, em `0x01E46538`) e a saída da
+economia de bateria (`0x01E39EE4`, em `0x01E4653C`). Desde a v200 a `laterais_tecla` toma as laterais antes dele e punha o
+evento direto na fila, sem nenhum dos dois. Agora ela faz o mesmo: com a luz apagada, acende, bipa e para ali, em todas as
+funções, no curto e no longo; com a luz acesa, age e recarrega o tempo. O PTTB e o PTTC transmitem de primeira, como o PTT.
+
+**O bipe, de fábrica.**
+- `0x01E38B4C` só põe o som na fila: `b[0x14924]` ativa, `[+1]` tocando, `[+2]` quantos, `[+3]` o som (134 + n). Ele
+  respeita o KEY BEEP (`b[0x14B72]`), a TX e o alarme.
+- `0x01E405E2`, que a interface chama, serve a fila. Para começar, desliga o receptor (o reg `0x30` em 0) e chama o
+  `tone_play` (`0x01E405AE`). Com a fila vazia, fecha: religa o receptor e põe 8 em `b[0x1534F]`, a espera do squelch.
+- O fim do som chega por mensagem à tarefa que o começou: uma do decodificador (o tratador que `0x01E2F256` registra,
+  chamado só em `0x01E306B0`) e outra do item da lista do tocador (o `[28]` dele).
+- O tocador é o `[0x14098]`: `[+8]` o arquivo, que começa pelo decodificador, e `[+16]` o item. O `b[94]` do decodificador
+  é o estado (1 tocando, 2 acabou). `0x01E402AC` para o som e devolve tudo; é a que o `tone_play` chama quando uma tecla
+  corta o bipe da outra.
+
+**Por que a tela era muda.** O QUICK ACCESS roda dentro da interface e a segura até sair. Um bipe ficaria na fila; e, só
+servindo a fila, a mensagem do fim não seria lida, e o receptor ficaria desligado até a tela fechar.
+
+**A correção** (`rapido.c`). A cada volta da tela, o `som_passo` serve a fila e, quando o decodificador acaba, fecha o som
+com a parada de fábrica. As duas mensagens não saem, para não encher a fila da tarefa: a chamada de `0x01E306B0` passa pelo
+`gancho_som_fim`, que com a tela aberta (o `INJETA` em 127) registra nenhum tratador, e o item fica sem a rotina do fim.
+Depois de cada som o alto-falante segue o squelch de novo, e um som que não acabe em 0,5 s é fechado à força. A tela só
+volta com o som fechado.
+
+Os sons são os do menu: 6 o OK, o número e a abertura; 1 e 2 as setas; 2 o EXIT que volta e 3 o que fecha; 0 a tecla sem
+função. A seta segurada bipa só no começo. Na volta de uma pasta, o bipe da saída fica com a fábrica (`0x01E4D59A`). A
+SIGNAL INFO, a WATERFALL, a MESSAGES e o SSTV continuam mudos: o bipe desliga o receptor, que é o que elas medem.
+
+**O UV-17L** tinha os dois. A `lateral` (`main.c`) agia no primeiro toque com a luz apagada, e o bipe ficava fora de toda
+tela do overlay; agora só fica fora das que medem.
+
+**Os scripts.** O `crc16` do `jlfw.py` passa ao `binascii.crc_hqx`, a mesma conta em C, e a cifra guarda as sequências das
+chaves. O build cai de 3 min 50 s para cerca de 1 min, com o `.anc` igual byte a byte.
+
+**Os testes.** O `teste_rapido.py`, novo, roda a tela sobre uma imitação da fila e do decodificador (20 casos, com o
+decodificador que nunca acaba). O `teste_laterais.py` ganha quatro casos, com as dez funções no curto e no longo. No UV, o
+`teste_lateral.c`.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.211.296 B, sha256 `e5296b32db6164ced686cef993727db49bbbd2dbe81f85f77918e1b974bcc586`. Testado no PC: o build e as conferências (o
+sítio novo em `4r`), a pilha e os testes. No rádio, nada.
+
+## 68. A pasta STYLE: a cor trocada na saída (v206)
+
+**Num ponto só.** Tudo o que o firmware desenha passa pelo buffer da janela de pintura antes de ir ao LCD. O `estilo_pinta()`
+(`tela.c`), chamado pelo `remoto_envia()`, troca ali as cores do tema, e nenhuma tela precisa saber do estilo. Com tudo de
+fábrica ele volta na primeira linha.
+
+**As cores que mudam** são as 16 da família do verde (`tema_verde`), trocadas pela de mesmo lugar na linha do tema
+(`tema_cores`). A frequência em destaque e os segmentos da barra S usam cores próprias, um passo ao lado das de antes
+(`COR_FREQ` 0xFFDF em vez de 0xFFFF, `COR_MED_*`), para o FREQ COLOR e o S-METER as acharem sem mexer no resto do que é branco,
+verde ou vermelho. O NIGHT não usa tabela: a claridade da cor vira o vermelho.
+
+**O controle remoto** manda o buffer depois da troca, e o retrato da tela (seção do controle remoto) leva o byte do estilo:
+o Tempra Link desenha com o mesmo código e a mesma cor.
+
+**Onde fica:** um byte do registro `XTR1` (0xDC017: bits 2:0 o THEME, 4:3 o FREQ COLOR, 6:5 o S-METER), com a cópia em
+0xD4AB. Um valor gravado por versão mais velha (0xFF) conta como o de fábrica. Quando o cabo grava o byte, a tela principal
+se redesenha inteira, para não ficar metade em cada cor.
+
+**As vagas do QUICK ACCESS** guardam o número do destino. A STYLE entrou no meio da lista do menu, mas no registro ela é a
+27, no fim: as vagas gravadas antes continuam apontando para o mesmo lugar.

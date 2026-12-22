@@ -1519,7 +1519,7 @@ __attribute__((noinline)) NO_FIM static unsigned lanterna_tecla(unsigned k)
  * roda na interface quando o OK solta, e o SPECTRUM comeca a injecao dele no mesmo INJETA. Uma tecla, o PTT ou 7
  * ciclos sem chegar desistem. */
 #define RAPIDO_ESTADO  RAM(u8, 0x0000D4BF)   /* ajustes.c: o ultimo byte da copia na RAM */
-#define R_DESTINO      31u                   /* o destino (rapido.h): 1..19 a pasta, 20..23 a tela da TOOLS */
+#define R_DESTINO      31u                   /* o destino (rapido.h): a pasta ou a tela da TOOLS */
 #define R_OK_FEITO     32u                   /* o OK da tela ja foi apertado */
 #define R_INJETA       64u
 #define R_DA_LISTA     128u                  /* a pasta veio da lista: o EXIT dela volta (tela.c, b_menu_sai) */

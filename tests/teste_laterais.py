@@ -4,8 +4,9 @@ a leitura (o gancho_teclas, com a lateral_ptt, a TECLA_PRESA e a laterais_tecla,
 historico de tres leituras (b[0x146F0..0x146F2]); com as tres iguais a fabrica aceita: a tecla nova (b[0x7030], a
 conta b[0x14680] em 1), a mesma (a conta sobe, e na 100a manda o codigo longo) ou a soltura (manda o curto, a nao ser
 depois do longo). Confere que a funcao de cada lateral age no curto ou no segurado, e a fabrica nao manda nada; o
-menu e o alarme ficam com a fabrica, e a TX cala as laterais; a trava e a luz apagada barram os eventos de 16 em diante
-(com o bipe), como o leitor de fabrica (0x01E464E4); o PTTB e o PTTC nos longos (o toque rapido faz a funcao do curto,
+menu e o alarme ficam com a fabrica, e a TX cala as laterais; a trava barra os eventos de 16 em diante (com o bipe),
+como o leitor de fabrica (0x01E464E4); com a tela apagada o primeiro toque so a acende, em todas as funcoes menos o PTT, e
+o seguinte age (v205); o PTTB e o PTTC nos longos (o toque rapido faz a funcao do curto,
 e segurada a tecla transmite do tempo do longo ate soltar, tambem no menu); a letra do gancho_tx_abc; a passagem do PTT
 antigo para o longo (bancos.c); e os gets e sets das quatro.
 Precisa do zig (pip install ziglang). Uso: python -I tests/teste_laterais.py
@@ -60,15 +61,17 @@ static u32 porta21[2] = {0, 32};          /* o +4: o bit 5 em 1, o PF2 solto */
 #define RAM(tipo, endereco) (*(volatile tipo *)(endereco))
 #define FIRMWARE(nome, endereco)
 #define B(a) (*(volatile u8 *)(ram + (a)))
-static int eventos[64], n_eventos, bipes, lanternas;
+static int eventos[64], n_eventos, bipes, lanternas, luzes, acordes;
 void POSTA_EVENTO(u8 *e) { eventos[n_eventos++] = e[1]; }
 void BIPE(unsigned n) { (void)n; bipes++; }
 void lanterna_acende(void) { lanternas++; }
+void LUZ_ABR(void) { luzes++; B(0x15386) = 1; }
+void ACORDA(void) { acordes++; }
 volatile u32 *PORTA(unsigned n) { return n == 21 ? porta21 : 0; }
 ''' + cabeca + bloco + r'''
 /* a fabrica: o que ela mandou (o curto e o longo de cada tecla crua) */
 static int fab_curto, fab_longo;
-static void zera(void) { n_eventos = bipes = lanternas = fab_curto = fab_longo = 0; }
+static void zera(void) { n_eventos = bipes = lanternas = luzes = acordes = fab_curto = fab_longo = 0; }
 
 /* o gancho_teclas, so o que toca as laterais, na ordem dele */
 static unsigned gancho(unsigned k)
@@ -212,7 +215,32 @@ int main(void)
     confere("travado: o SCAN (28) so bipa, o NOAA (12) vai", n_eventos == 1 && eventos[0] == 12 && bipes == 1);
     B(0x14B87) = 0; B(0x15386) = 0;
     zera(); aperta(0, 20);
-    confere("luz apagada: o SCAN so bipa", n_eventos == 0 && bipes == 1);
+    confere("tela apagada: o primeiro toque so a acende, com o bipe", n_eventos == 0 && bipes == 1 && luzes == 1 &&
+            acordes == 1 && B(0x15386) && !fab_curto);
+    zera(); aperta(0, 20);
+    confere("e o segundo age (o SCAN), e o tempo da luz recomeca", n_eventos == 1 && eventos[0] == 28 && luzes == 1 &&
+            acordes == 1);
+    ok = 1;
+    for (int f = LAT_RADIO; f <= LAT_RAPIDO; f++) {      /* todas, no curto e no longo */
+        B(0x14BD7) = bytes_pf[f];
+        B(0x14BD8) = bytes_pf[f];
+        for (int longo = 0; longo < 2; longo++) {
+            B(0x15386) = 0;
+            zera(); aperta(0, longo ? 150 : 20);
+            ok &= !n_eventos && !lanternas && luzes == 1 && bipes == 1 && !fab_curto && !fab_longo;
+            zera(); aperta(0, longo ? 150 : 20);
+            ok &= n_eventos + lanternas == 1 && !bipes;
+        }
+    }
+    confere("tela apagada: as 10 funcoes, no curto e no longo, so acendem no primeiro toque e agem no segundo", ok);
+    B(0x14BD7) = 2; B(0x14BD8) = 11; B(0x15386) = 0;
+    zera(); porta21[1] = 0;
+    for (int i = 0; i < 150; i++) volta(0);
+    ok = ptt_lateral() == 2;
+    porta21[1] = 32;
+    for (int i = 0; i < 10; i++) volta(255);
+    confere("tela apagada: o PTTB segurado transmite de primeira, como o PTT", ok && !n_eventos && !bipes);
+    B(0x14BD8) = 9;
     B(0x15386) = 1; B(0x1533D) = 1;
     zera(); aperta(0, 20);
     confere("no menu: a fabrica", n_eventos == 0 && fab_curto == 1);

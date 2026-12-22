@@ -678,6 +678,7 @@ NA_LIVRE_COD static void zera_envio(void)
 }
 
 void extra_carrega(void);                  /* ajustes.c (v190) */
+unsigned extra_do_cabo(void);              /* a copia na RAM vale na hora, como o EQ e o MIC; 1 com o STYLE mudado (v206) */
 /* v200: o PTT das laterais e so dos longos (rapido.c): o PTTB de fabrica (o 7 no PF2) e o PTT curto de uma previa da v200
  * (o 11 no PF2 ou no PF3) vao para o longo da mesma tecla, e o curto fica no RADIO (o 0). Na partida e nos ajustes pelo
  * cabo. */
@@ -2581,8 +2582,8 @@ void gancho_cabo(unsigned grava)
             if (endereco == (u32)setor << 12)   /* bloco que abre o setor: apaga antes */
                 APAGA_SETOR(endereco);
             GRAVA_FLASH(endereco, (void *)(p + 4), 0x40);
-            if (setor == SETOR_EXTRA >> 12)
-                extra_carrega();           /* a copia na RAM vale na hora, como o EQ e o MIC */
+            if (setor == SETOR_EXTRA >> 12 && extra_do_cabo() && MODO_TELA == 0)
+                TELA_INTEIRA();            /* v206: o STYLE novo, senao as cores so trocariam no que se redesenha */
         }
         return;
     }

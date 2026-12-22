@@ -5,6 +5,37 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v206 (V4.7T) — 22/12 — a pasta STYLE (em teste)
+
+A pedido do dono, o rádio com a cara de quem o usa. A pasta **STYLE** (a 15, entre a SQL e a SYSTEM):
+
+- **THEME:** GREEN (o de sempre), BLUE, CYAN, PURPLE, PINK, ORANGE, GRAY e NIGHT. Só o verde da tela muda: o fundo, os
+  cartões, as molduras, a etiqueta do lado e as barras do espectro. As cores de aviso (o âmbar do menu, o vermelho do TX, o
+  ciano dos bancos) ficam. O NIGHT põe tudo em vermelho, para o escuro.
+- **FREQ COLOR:** a frequência (ou o nome) em destaque em WHITE, THEME, AMBER ou CYAN.
+- **S-METER:** CLASSIC (os segmentos em verde, amarelo e vermelho), THEME (na cor do tema) ou SOLID (a barra cheia). Vale
+  também para as barras finas das vigias que não estão em evidência.
+- **A STYLE entra no QUICK ACCESS**, e quem já tinha vagas escolhidas não as perde.
+
+O Tempra Link e o driver do CHIRP ganham os três ajustes, e o controle remoto mostra a tela nas cores do rádio.
+
+Como funciona: `docs/engenharia-reversa.md`, seção 68.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.235.872 B, sha256 `38656149289506eef3b6caaf7d0f60e750c3871256cf9cb13578a7d7f4d16bf6`. Testado no PC, com o
+`teste_estilo.py` novo (as 65536 cores nos 96 estilos); no rádio, não.
+
+## v205 — 22/12 — as laterais com a tela apagada e o bipe do QUICK ACCESS (em teste)
+
+A pedido do dono:
+
+- **As laterais com a tela apagada:** o primeiro toque só acende a tela, como nas teclas da frente, e o segundo faz a
+  função. Vale para todas as funções, no curto e no segurado. O PTTB e o PTTC transmitem de primeira, como o PTT.
+- **O QUICK ACCESS bipa** com o KEY BEEP ligado, na lista e em KEYS > QUICK ACCESS, com os mesmos sons do menu.
+- **O UV-17L** ganha os dois.
+
+Os detalhes: `docs/engenharia-reversa.md`, seção 67. Testado no PC (o build e as conferências, a pilha e os testes, com o
+`teste_rapido.py` novo); no rádio, não.
+
 ## Documentação — 04/12 — as funções do rádio e o Tempra Link como manuais, com o índice na lateral da wiki
 
 A pedido do dono, as duas páginas maiores da wiki viram manuais na ordem do que se vê:

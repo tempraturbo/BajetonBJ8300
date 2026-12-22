@@ -30,6 +30,10 @@ FIRMWARE(PEDE_AMPLI, 0x01E39E2C);      void PEDE_AMPLI(unsigned);
 FIRMWARE(AMPLI, 0x01E39CFC);           void AMPLI(unsigned);
 FIRMWARE(LUZ_ABR, 0x01E3951C);         void LUZ_ABR(void);          /* acende a luz e recarrega o tempo do ABR */
 FIRMWARE(TEMPO_MENU, 0x01E484F8);      void TEMPO_MENU(void);       /* o MENU EXIT TIME de novo */
+FIRMWARE(BIPE, 0x01E38B4C);            void BIPE(unsigned);         /* poe o bipe das teclas na fila (o KEY BEEP) */
+FIRMWARE(FILA_SONS, 0x01E405E2);       void FILA_SONS(void);        /* serve a fila: comeca o som, ou o fecha */
+FIRMWARE(SOM_PARA, 0x01E402AC);        void SOM_PARA(void);         /* para o som e devolve o tocador */
+FIRMWARE(SOM_TRATADOR, 0x01E2F256);    void SOM_TRATADOR(u32, u32, u32);
 unsigned ferr_pede(unsigned v);        /* medidores.c: o item da TOOLS que age pelo pedido */
 unsigned remoto_tecla(void);           /* remoto.c: a varredura, ou a tecla do controle remoto */
 void rapido_vagas_le(u8 *v);           /* ajustes.c */
@@ -60,14 +64,6 @@ static unsigned tecla(void)
     return k;
 }
 
-static void espera_soltar(void)
-{
-    while (tecla() != 255) {
-        WDT();
-        ESPERA_2MS(5);
-    }
-}
-
 /* O digito de uma tecla crua (6 a 8 o 1 a 3, 10 a 12 o 4 a 6, 14 a 16 o 7 a 9, 13 o 0), ou -1. */
 static int digito(unsigned k)
 {
@@ -83,6 +79,56 @@ static void alto_falante(unsigned k)
     AUDIO_DO_CHIP(k);
     PEDE_AMPLI(6 - k);
     AMPLI(k);
+}
+
+/* O bipe das teclas (v205; secao 67). O BIPE so poe o som na fila, e quem a serve e a interface, parada enquanto a tela
+ * esta aberta; e o fim do som chega em duas mensagens para a mesma tarefa, que nao as le: o som ficaria "tocando", com o
+ * receptor desligado (o 0x30 em 0), ate a tela fechar. Entao a tela serve a fila (som_passo, a cada volta) e fecha o som
+ * quando o decodificador acaba, com a parada que a fabrica usa quando uma tecla corta o bipe da outra.
+ * O tocador e o [0x14098]: o [+8] e o arquivo .sin, que comeca pelo decodificador, e o [+16] o item da lista dele. O
+ * b[94] do decodificador e o estado (1 tocando), e o [28] do item a rotina do fim.
+ * Nenhuma das duas mensagens sai, porque ficariam na fila da tarefa, duas por tecla: o gancho_som_fim registra o som sem
+ * o tratador do decodificador (com a tela aberta, o INJETA em SOM_NOSSO; a contagem da injecao vai so ate 112), e o item
+ * fica sem a rotina do fim. */
+#define SOM_ATIVO    RAM(u8, 0x00014924)     /* a fila: [0] ativa, [1] tocando */
+#define SOM_TOCANDO  RAM(u8, 0x00014925)
+#define SOM_TOCADOR  RAM(u32, 0x00014098)
+#define SQL_SEGURA   RAM(u8, 0x0001534F)     /* o fechamento do som o poe em 8, e o tique o desce: o squelch assenta */
+#define SOM_NOSSO    127u
+
+void gancho_som_fim(u32 decodificador, u32 tratador, u32 id)
+{
+    SOM_TRATADOR(decodificador, INJETA == SOM_NOSSO ? 0 : tratador, id);
+}
+
+/* desde: o TIQUE_MS do bipe. Os sons vao ate ~110 ms; em 500 ele fecha de qualquer jeito, para a tela nao prender o
+ * radio se o decodificador parar. */
+static void som_passo(u32 desde)
+{
+    u32 t = SOM_TOCADOR, sin;
+
+    if (SOM_TOCANDO) {
+        sin = t ? RAM(u32, t + 8) : 0;
+        if (sin && RAM(u8, RAM(u32, sin) + 94) == 1 && TIQUE_MS - desde < 500)
+            return;
+        SOM_TOCANDO = 0;
+        PEDE_AMPLI(4);
+        SOM_PARA();
+    }
+    FILA_SONS();
+    t = SOM_TOCADOR;
+    if (SOM_TOCANDO && t && RAM(u32, t + 16))
+        RAM(u32, RAM(u32, t + 16) + 28) = 0;
+}
+
+/* a tecla solta e o bipe acabado */
+static void espera_soltar(u32 desde)
+{
+    while (tecla() != 255 || SOM_ATIVO) {
+        som_passo(desde);
+        WDT();
+        ESPERA_2MS(5);
+    }
 }
 
 /* a lista: as vagas usadas, na ordem */
@@ -135,17 +181,23 @@ static unsigned escolhe(struct rapido_vista *t, unsigned *da_lista)
  * a tecla que a abriu; e a seta segurada repete, como na tela MESSAGES (mensagem.c): a partir de 0,8 s, a cada 0,15 s.
  * v200: ela sai sozinha no MENU EXIT TIME, como os menus (o tempo e o deles, que cada tecla rearma), e a luz fica acesa
  * com ela aberta, como no menu: o tempo da luz recomeca na saida, e ela apaga esse tempo depois. (Na v199 ela apagava a
- * luz pelo tempo do ABR, lido no endereco errado, e nada fechava a tela.) */
+ * luz pelo tempo do ABR, lido no endereco errado, e nada fechava a tela.)
+ * v205: as teclas bipam, com os sons do menu (6 o OK e o numero, 1 e 2 as setas, 2 o EXIT, 3 o que fecha e 0 a tecla
+ * sem funcao; a seta segurada, so no comeco), e a abertura tambem. A tela so volta com o som fechado. Na volta do EXIT de
+ * uma pasta (volta), a fabrica ainda toca o bipe do EXIT depois dela (0x01E4D59A): o da saida fica com ele, menos
+ * indo a uma tela da TOOLS, que o cala. */
 #define REPETE_DEPOIS 800u
 #define REPETE_CADA   150u
 
-static unsigned rapido_tela(unsigned modo)
+static unsigned rapido_tela(unsigned modo, unsigned volta)
 {
     struct rapido_vista t;
-    unsigned k, antes = 255, total, da_lista = 0, aberto = 2, a, v = 0, ultimo = RAPIDO_ESTADO & R_DESTINO;
-    u32 desde = 0;
+    unsigned k, antes = 255, total, da_lista = 0, aberto = 2, a, v = 0, sai = 0, b, repete;
+    unsigned ultimo = RAPIDO_ESTADO & R_DESTINO;
+    u32 desde = 0, som = TIQUE_MS;
     int d;
 
+    INJETA = SOM_NOSSO;
     rapido_vagas_le(t.vagas);
     monta(&t);
     t.modo = (u8)modo;
@@ -155,45 +207,59 @@ static unsigned rapido_tela(unsigned modo)
             t.cursor = (u8)k;
     TEMPO_MENU();
     tela_rapido(&t);
-    espera_soltar();                           /* o 0 segurado, a lateral ou o OK que abriu */
-    for (;;) {
+    if (modo == RAPIDO_LISTA)                  /* as vagas abrem com o bipe do OK do menu, que ja esta na fila */
+        BIPE(volta ? 2 : 6);
+    espera_soltar(som);                        /* o 0 segurado, a lateral ou o OK que abriu */
+    while (!sai && MENU_CONTA) {               /* o MENU EXIT TIME: como o EXIT */
         WDT();
+        som_passo(som);
         a = !SQL_NIVEL || REG_R(0x0C) >> 1 & 1;
-        if (a != aberto)
+        if (SOM_ATIVO)
+            aberto = 2;                        /* o som desliga o receptor: depois dele, o alto-falante de novo */
+        else if (a != aberto && !SQL_SEGURA)
             alto_falante(aberto = a);
-        if (!MENU_CONTA)
-            break;                             /* o MENU EXIT TIME: como o EXIT */
         k = tecla();
-        if (k == 255 || (k == antes && ((k != TECLA_CIMA && k != TECLA_BAIXO) || TIQUE_MS - desde < REPETE_DEPOIS))) {
+        repete = k == antes;
+        if (k == 255 || (repete && ((k != TECLA_CIMA && k != TECLA_BAIXO) || TIQUE_MS - desde < REPETE_DEPOIS))) {
             antes = k;
             ESPERA_2MS(5);
             continue;
         }
-        desde = k == antes ? TIQUE_MS - REPETE_DEPOIS + REPETE_CADA : TIQUE_MS;
+        desde = repete ? TIQUE_MS - REPETE_DEPOIS + REPETE_CADA : TIQUE_MS;
         antes = k;
         TEMPO_MENU();
         total = t.modo == RAPIDO_ESCOLHE ? RAPIDO_OPCOES : t.modo == RAPIDO_VAGAS ? RAPIDAS : t.n;
         d = digito(k);
-        if (total && (k == TECLA_CIMA || k == TECLA_BAIXO))
+        b = 6;
+        if (total && (k == TECLA_CIMA || k == TECLA_BAIXO)) {
             t.cursor = (u8)((t.cursor + (k == TECLA_CIMA ? total - 1 : 1)) % total);
-        else if (t.modo != RAPIDO_ESCOLHE && d >= 1 && (unsigned)d <= total) {
-            t.cursor = (u8)(d - 1);
-            if ((v = escolhe(&t, &da_lista)) != 0)
-                break;
-        } else if (k == TECLA_OK) {
-            if ((v = escolhe(&t, &da_lista)) != 0)
-                break;
-        } else if (k == TECLA_EXIT && t.modo == RAPIDO_ESCOLHE) {
+            b = k == TECLA_CIMA ? 1 : 2;
+        } else if (k == TECLA_OK || (t.modo != RAPIDO_ESCOLHE && d >= 1 && (unsigned)d <= total)) {
+            if (k != TECLA_OK)
+                t.cursor = (u8)(d - 1);
+            v = escolhe(&t, &da_lista);
+            sai = v != 0;
+        } else if (k != TECLA_EXIT)
+            b = 0;
+        else if (t.modo == RAPIDO_ESCOLHE) {
             t.modo = RAPIDO_VAGAS;
             t.cursor = t.vaga;
-        } else if (k == TECLA_EXIT && t.modo == RAPIDO_VAGAS && da_lista) {
+            b = 2;
+        } else if (da_lista) {                 /* nas vagas, abertas pela lista vazia */
             t.modo = RAPIDO_LISTA;
             t.cursor = 0;
             da_lista = 0;
             monta(&t);
-        } else if (k == TECLA_EXIT)
-            break;
-        else
+            b = 2;
+        } else {
+            sai = 1;
+            b = t.modo == RAPIDO_LISTA ? 3 : 2;
+        }
+        if (!repete && !(sai && volta && v <= RAPIDO_PASTAS)) {
+            BIPE(b);
+            som = TIQUE_MS;
+        }
+        if (!b || sai)
             continue;
         if (t.cursor < t.inicio)
             t.inicio = t.cursor;
@@ -201,11 +267,12 @@ static unsigned rapido_tela(unsigned modo)
             t.inicio = (u8)(t.cursor - 5u);
         tela_rapido(&t);
     }
+    espera_soltar(som);
     /* como a saida da SIGNAL INFO: com o SQL, o alto-falante fecha, e o radio sintoniza de novo */
     if (SQL_NIVEL)
         alto_falante(0);
     ESTADO_RX = 0;
-    espera_soltar();
+    INJETA = 0;
     LUZ_ABR();
     return v;
 }
@@ -214,7 +281,7 @@ static unsigned rapido_tela(unsigned modo)
  * injetados. Devolve 1: o desvio segue para o redesenho da tela inteira, como a tensao fazia. */
 u32 b_rapido_zero(void)
 {
-    unsigned v = rapido_tela(RAPIDO_LISTA);
+    unsigned v = rapido_tela(RAPIDO_LISTA, 0);
 
     if (v && !ferr_pede(v)) {                  /* v200: a FLASHLIGHT, o NOAA, o RADIO e o SPECTRUM, direto */
         INJETA = (u8)(BEEP_PROMPT << 7);       /* as leituras, e o bipe das teclas calado ate o fim */
@@ -231,7 +298,7 @@ u32 rapido_volta(void)
     unsigned v;
 
     RAPIDO_ESTADO &= R_DESTINO;                /* v199: o destino fica, e a lista volta com o cursor nele */
-    v = rapido_tela(RAPIDO_LISTA);
+    v = rapido_tela(RAPIDO_LISTA, 1);
     if (!v)
         return 0;
     if (ferr_pede(v))
@@ -256,7 +323,7 @@ const char titulo_rapido[] = "QUICK ACCESS";
 
 void rapido_grava(void)
 {
-    rapido_tela(RAPIDO_VAGAS);
+    rapido_tela(RAPIDO_VAGAS, 0);
 }
 
 /* As laterais (v200: todas as funcoes em todas; ate a v199, cada uma tinha as suas). Os bytes sao os de fabrica, o PF2,
@@ -334,7 +401,7 @@ void pf3_longo_grava(void) { pf_grava(3); }
 #define TECLA_PF2      0u
 #define TECLA_PF3      1u
 FIRMWARE(POSTA_EVENTO, 0x01E43E84);    void POSTA_EVENTO(u8 *);
-FIRMWARE(BIPE, 0x01E38B4C);            void BIPE(unsigned);
+FIRMWARE(ACORDA, 0x01E39EE4);          void ACORDA(void);           /* sai da economia de bateria */
 void lanterna_acende(void);            /* mensagem.c */
 
 void lateral_ptt(unsigned k)
@@ -351,13 +418,17 @@ void lateral_ptt(unsigned k)
  * tres vezes, 0x01E46280..0x01E462F8). Nos dois a tecla aceita vai a 255, e a fabrica nao manda nada. No menu e no
  * alarme (que para com a tecla) a fabrica faz outra coisa com elas e fica com tudo, menos o PTT, que vale em qualquer
  * tela, como o do radio; transmitindo, o resto nada faz. O que age: o PTT, o evento da tecla, como o leitor das
- * laterais o poria (0x01E464E4: o de 16 em diante so com a luz acesa e sem a trava, senao o bipe dele), a lanterna ou
- * o QUICK ACCESS (estes dois so na tela principal). Devolve 1 se a tecla foi dela. */
+ * laterais o poria (0x01E464E4: o de 16 em diante so sem a trava, senao o bipe dele), a lanterna ou o QUICK ACCESS
+ * (estes dois so na tela principal).
+ * v205: com a tela apagada, o toque so a acende, com o bipe 0, como nas teclas da frente (0x01E464F0); a funcao fica para
+ * o toque seguinte, menos o PTT. E, como depois de todo evento de tecla (0x01E46538 e 0x01E4653C), o tempo da luz
+ * recomeca e o radio sai da economia de bateria: da v200 a v204 nada disso acontecia, e a lateral nem acendia a tela, porque
+ * a fabrica nao via a tecla. Devolve 1 se a tecla foi dela. */
 static const u8 evento_lateral[LAT_RAPIDO + 1] = {7, 10, 28, 29, 12, 3, 36, 5, 0, 33};
 
 unsigned laterais_tecla(unsigned k)
 {
-    unsigned a = ANTERIOR, longa = k == a && CONTA_TECLA >= 98, f;
+    unsigned a = ANTERIOR, longa = k == a && CONTA_TECLA >= 98, f, apagada;
     u8 ev[2] = {0, 0};
 
     if ((a != TECLA_PF2 && a != TECLA_PF3) || (!longa && (k == a || LIDA_1 != k || LIDA_2 != k)))
@@ -372,12 +443,19 @@ unsigned laterais_tecla(unsigned k)
         TELA_APRS |= 64u;
     if (f == LAT_PTT || TX_ESTADO == 1)
         return 1;
+    apagada = !LUZ_ACESA;
+    LUZ_ABR();
+    ACORDA();
+    if (apagada) {
+        BIPE(0);
+        return 1;
+    }
     if (f == LAT_LANTERNA && !MODO_TELA)
         lanterna_acende();
     if (f > LAT_RAPIDO || f == LAT_LANTERNA || (f == LAT_RAPIDO && MODO_TELA))
         return 1;
     ev[1] = evento_lateral[f];
-    if (ev[1] >= 16 && (!LUZ_ACESA || TRAVA))
+    if (ev[1] >= 16 && TRAVA)
         BIPE(0);
     else
         POSTA_EVENTO(ev);
