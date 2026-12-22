@@ -19,6 +19,11 @@ function ArquivoDoRegistro: string;
 
 implementation
 
+{$IF Defined(ANDROID) and Defined(DEBUG)}
+uses
+  Androidapi.Log;
+{$ENDIF}
+
 const
   EM_MEMORIA = 300;
   ARQUIVO_MAX = 512 * 1024;   // passando disso na partida, fica a metade de baixo
@@ -48,6 +53,9 @@ var
   L: string;
 begin
   L := FormatDateTime('dd/mm hh:nn:ss.zzz', Now) + '  ' + S;
+{$IF Defined(ANDROID) and Defined(DEBUG)}
+  LOGI(MarshaledAString(UTF8String(S)));   // no logcat (etiqueta "info"), para o teste pelo adb
+{$ENDIF}
   Trava.Enter;
   try
     Linhas.Add(L);

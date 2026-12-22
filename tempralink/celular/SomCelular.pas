@@ -1,17 +1,16 @@
 ﻿unit SomCelular;
 
-{ O som de um SOUND do ROGER no celular (v192): o arquivo vem do seletor do Android (MP3, WAV, M4A, OGG...) e o Android
-  o decodifica (MediaExtractor e MediaCodec, que entrega PCM de 16 bits) em amostras mono de -1 a 1, como o
-  AmostrasDoArquivo do Tempra Link do PC; daí em diante é a unit SomRoger, igual. No Windows (o app rodando no PC, para
-  testar as telas), o seletor e a leitura do Windows (o Media Foundation da unit Melodia). }
+{ O som de um arquivo no celular (os SOUND do ROGER, v192, e a melodia tirada de um som): o Android o decodifica
+  (MediaExtractor e MediaCodec, que entrega PCM de 16 bits) em amostras mono de -1 a 1, como o AmostrasDoArquivo do
+  Tempra Link do PC; daí em diante são as units SomRoger e Melodia, iguais. O arquivo é o do ArquivosCelular (no
+  Android, um endereço content://). No Windows (o app rodando no PC, para testar as telas), a leitura do Windows (o
+  Media Foundation da unit Melodia). }
 
 interface
 
 uses
   System.SysUtils;
 
-// Abre o seletor de arquivos de som; Feito recebe o arquivo (no Android, o endereço content:// dele) e o nome curto.
-procedure EscolheSom(const Feito: TProc<string, string>);
 // O som do arquivo, mono e de -1 a 1, de InicioMs até InicioMs + MsLidos, e a taxa dele.
 function AmostrasDoSom(const Arquivo: string; InicioMs, MsLidos: Integer; out Taxa: Integer): TArray<Single>;
 
@@ -19,47 +18,8 @@ implementation
 
 {$IFDEF ANDROID}
 uses
-  System.Math, System.Messaging, System.Generics.Collections, Androidapi.JNIBridge, Androidapi.Jni, Androidapi.Helpers,
-  Androidapi.JNI.GraphicsContentViewText, Androidapi.JNI.JavaTypes, Androidapi.JNI.Net, Androidapi.JNI.App,
-  Androidapi.JNI.Media;
-
-const
-  PEDIDO_SOM = 19201;   // o código do pedido ao seletor
-
-var
-  Feito_: TProc<string, string>;
-  Assinatura: Integer = 0;
-
-procedure Recebeu(const Sender: TObject; const M: TMessage);
-var
-  R: TMessageResultNotification;
-  Uri: Jnet_Uri;
-  Nome: string;
-begin
-  R := TMessageResultNotification(M);
-  if (R.RequestCode <> PEDIDO_SOM) or not Assigned(Feito_) then
-    Exit;
-  if (R.ResultCode <> TJActivity.JavaClass.RESULT_OK) or (R.Value = nil) or (R.Value.getData = nil) then
-    Exit;
-  Uri := R.Value.getData;
-  // o último pedaço do endereço, sem a pasta (o seletor dá algo como "primary:Music/roger.mp3" ou "audio:123")
-  Nome := JStringToString(Uri.getLastPathSegment);
-  Nome := Nome.Substring(Nome.LastIndexOfAny([':', '/']) + 1);
-  Feito_(JStringToString(Uri.toString), Nome);
-end;
-
-procedure EscolheSom(const Feito: TProc<string, string>);
-var
-  Pedido: JIntent;
-begin
-  Feito_ := Feito;
-  if Assinatura = 0 then
-    Assinatura := TMessageManager.DefaultManager.SubscribeToMessage(TMessageResultNotification, Recebeu);
-  Pedido := TJIntent.JavaClass.init(TJIntent.JavaClass.ACTION_OPEN_DOCUMENT);
-  Pedido.addCategory(TJIntent.JavaClass.CATEGORY_OPENABLE);
-  Pedido.setType(StringToJString('audio/*'));
-  TAndroidHelper.Activity.startActivityForResult(Pedido, PEDIDO_SOM);
-end;
+  System.Math, System.Generics.Collections, Androidapi.JNIBridge, Androidapi.Jni, Androidapi.Helpers,
+  Androidapi.JNI.JavaTypes, Androidapi.JNI.Net, Androidapi.JNI.Media;
 
 function AmostrasDoSom(const Arquivo: string; InicioMs, MsLidos: Integer; out Taxa: Integer): TArray<Single>;
 var
@@ -174,21 +134,7 @@ end;
 
 {$ELSE}
 uses
-  FMX.Dialogs, Melodia;
-
-procedure EscolheSom(const Feito: TProc<string, string>);
-var
-  D: TOpenDialog;
-begin
-  D := TOpenDialog.Create(nil);
-  try
-    D.Filter := 'Sons|*.mp3;*.wav;*.wma;*.m4a;*.aac;*.flac|Todos os arquivos (*.*)|*.*';
-    if D.Execute then
-      Feito(D.FileName, ExtractFileName(D.FileName));
-  finally
-    D.Free;
-  end;
-end;
+  Melodia;
 
 function AmostrasDoSom(const Arquivo: string; InicioMs, MsLidos: Integer; out Taxa: Integer): TArray<Single>;
 begin

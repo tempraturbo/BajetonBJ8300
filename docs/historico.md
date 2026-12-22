@@ -5,6 +5,37 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link do celular — 22/12 — o app do Android com o que o do Windows faz (em teste)
+
+A pedido do dono, para o lançamento do app:
+
+- **O que ele ganhou:** a busca nos canais, nos ajustes e nos bancos; a escolha de vários canais (editar, copiar, apagar);
+  mudar o número, duplicar, inserir, compactar e colar; o CSV do CHIRP; a ordem dos bancos e os bancos pelas zonas; o
+  número da memória de AM, FM e SSB; o logo de abertura; os modelos do ROGER e a melodia de um MIDI ou som; os backups com
+  nome, por arquivo e pelo Compartilhar; o aviso de firmware novo; e o inglês.
+- **Defeitos corrigidos:** o app atualizado por cima de outro ficava com o `menu-bj8300.txt` e a demonstração do antigo (o
+  `System.StartUpCopy` da RTL não troca o que já existe; agora se lê direto do pacote); um backup feito à mão tomava o
+  lugar do automático; o PTT podia ficar apertado com o app fora da frente; arrastar a lista no fim dela valia como toque;
+  um aviso que chegasse com o app fora da frente (uma gravação que termina com a pessoa noutro app) derrubava o app.
+- **Mais seguro:** as mudanças não gravadas voltam se o Android fechar o app, só para o mesmo rádio, e trocar de rádio
+  esvazia a memória do outro.
+- **Android 16:** `targetSdk` 36, com a janela entre as barras do sistema, e a correção do timer do FMX
+  (o `tempralink/celular/fmx/prepara.ps1` gera a unit corrigida a partir do Delphi instalado).
+
+**Anúncios e a compra que os tira** (a pedido do dono; o AdMob é o do JapaMala, em `tempralink/celular/play`):
+
+- **Tela cheia** só depois de uma gravação concluída, com 5 minutos ou mais entre dois, e nunca nas duas primeiras
+  aberturas. Nenhum no controle remoto, na leitura, na gravação nem ao abrir o app.
+- **Vídeo premiado**, na aba Mais: 24 horas sem anúncios. Só vale visto até o fim: sem internet, com erro ou fechado antes,
+  não dá o prêmio.
+- **Compra única** (`sem_anuncios`, Google Play Billing 8.3.0) tira os anúncios para sempre, e **Restaurar a compra**
+  a traz de volta noutro celular. O Billing 9 não serve: usa um método que o `androidx.core` do Delphi 12.2 não tem.
+- As bibliotecas do Google não vão no repositório: o `play/prepara.ps1` baixa cada uma e confere o SHA-256.
+- No Debug os anúncios são os de teste do Google e a compra é simulada. Os IDs de verdade entram na versão da loja.
+
+Testado na demonstração, na versão de PC do app e num Redmi K20 Pro com Android 16. Pelo Bluetooth, no rádio, a leitura e a
+gravação nunca foram provadas; a compra de verdade só se prova com o app na Play Console.
+
 ## v206 (V4.7T) — 22/12 — a pasta STYLE (em teste)
 
 A pedido do dono, o rádio com a cara de quem o usa. A pasta **STYLE** (a 15, entre a SQL e a SYSTEM):

@@ -468,9 +468,22 @@ halfway, or the radio was used by another program over Bluetooth, turn the radio
 
 <a id="16-the-phone-app-android"></a>
 
-Tempra Link on the phone, over the radio's Bluetooth: the remote control with the radio's screen, the channels and the
-banks, the AM/FM/SSB radio memories, the settings (with ROGER CUSTOM), reading and writing, backups and a receive alert,
-plus a demo with no radio. The search shows only radios named **BJ8300-TEMPRA**
+Tempra Link on the phone, over the radio's Bluetooth, in Portuguese or English, with what the PC one does:
+
+- **Remote control**, with the radio's screen. With the app in the background, PTT releases by itself.
+- **Channels**, with a search: create one on any number, change its number, duplicate, compact, and press and hold a
+  channel to select several and edit, copy or delete them all at once. The CHIRP CSV goes in and out here.
+- **Banks**, the AM/FM/SSB **radio memories** and the **settings**, with a search across every folder.
+- **ROGER CUSTOM** (presets, MIDI and sound) and **ROGER SOUND**.
+- **Boot logo**: choose the picture, frame it, rotate it, write it and read the radio's.
+- **Backups**, which open on the PC one and the other way round, as a file or through Android's Share.
+- **Receive alert**, a new firmware notice and a demo with no radio.
+
+The app is free, with few ads: a full screen one now and then, after writing to the radio, and never in the remote
+control. In the **More** tab, a video watched to the end gives 24 hours without them, and a one-time purchase removes them
+for good.
+
+Only on the PC one: flashing firmware, the cable and the ROGER piano. The search shows only radios named **BJ8300-TEMPRA**
 ([Bluetooth](#13-bluetooth-experimental)). It remembers the radios used before, with a nickname for each, and connects
 to them without the full search; with a firmware it does not work with, it only warns and opens the releases page,
 because the phone does not flash firmware. Version 1.0 has no published APK yet: it builds with

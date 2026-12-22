@@ -63,6 +63,8 @@ type
     // o PausaTelaNoPtt).
     procedure Liga(const Abre: TFunc<ITransporte>; Tela: Boolean);
     procedure Desliga;
+    // Solta o PTT e a tecla apertada: com o app fora da frente, o dedo que saiu da tela não avisa mais.
+    procedure SoltaTudo;
     // Arruma a frente no tamanho de agora (a janela chama depois de mostrá-la: escondida, ela não ouve o tamanho).
     procedure Rearruma;
     // De qualquer thread: espera a thread do remoto terminar (depois do Desliga), até Ms; False se ela não terminou.
@@ -83,7 +85,7 @@ uses
 {$IFDEF ANDROID}
   Androidapi.Helpers, Androidapi.JNI.GraphicsContentViewText, Androidapi.JNI.Os, Androidapi.JNIBridge,
 {$ENDIF}
-  RegistroCelular;
+  Idioma, RegistroCelular;
 
 procedure Vibra;
 {$IFDEF ANDROID}
@@ -139,7 +141,7 @@ begin
   FPtt.OnMouseLeave := PttSaiu;
   FPttTexto := Texto(FPtt, 'PTT', 20, TAlphaColors.White, True);
   FPttTexto.Align := TAlignLayout.Top;
-  FPttDica := Texto(FPtt, 'segure para transmitir', 11, $DDFFFFFF);
+  FPttDica := Texto(FPtt, Tr('segure para transmitir', 'hold to transmit'), 11, $DDFFFFFF);
   FPttDica.Align := TAlignLayout.Bottom;
 end;
 
@@ -271,7 +273,7 @@ begin
     FPtt.Fill.Color := COR_PTT_APERTADO;
     FPttTexto.Text := 'TX';
     FPttTexto.TextSettings.FontColor := COR_NAV;
-    FPttDica.Text := 'transmitindo · solte para parar';
+    FPttDica.Text := Tr('transmitindo · solte para parar', 'transmitting · release to stop');
     FPttDica.TextSettings.FontColor := COR_NAV;
   end
   else
@@ -279,7 +281,7 @@ begin
     FPtt.Fill.Color := COR_PTT;
     FPttTexto.Text := 'PTT';
     FPttTexto.TextSettings.FontColor := TAlphaColors.White;
-    FPttDica.Text := 'segure para transmitir';
+    FPttDica.Text := Tr('segure para transmitir', 'hold to transmit');
     FPttDica.TextSettings.FontColor := $DDFFFFFF;
   end;
 end;
@@ -291,7 +293,7 @@ begin
   MarcaPtt(True);
   Vibra;
   FPttApertado := True;
-  Anota('PTT apertado');
+  Anota(Tr('PTT apertado', 'PTT pressed'));
   FRemoto.Ptt(True);
 end;
 
@@ -306,10 +308,19 @@ begin
   if FPttApertado then
   begin
     FPttApertado := False;
-    Anota('PTT solto');
+    Anota(Tr('PTT solto', 'PTT released'));
   end;
   if FRemoto <> nil then
     FRemoto.Ptt(False);
+end;
+
+procedure TTelaRadio.SoltaTudo;
+var
+  T: TRectangle;
+begin
+  PttSaiu(nil);
+  for T in FTeclas do
+    Saiu(T);
 end;
 
 procedure TTelaRadio.Liga(const Abre: TFunc<ITransporte>; Tela: Boolean);
@@ -360,10 +371,12 @@ begin
           if FRemoto <> R then
             Exit;
           if (FUltimoEstado > 0) and (Agora > FUltimoEstado + INTERVALO_REGISTRO_MS) then
-            Anota(Format('%d ms sem estado do rádio (PTT %s, TX %d)',
+            Anota(Format(Tr('%d ms sem estado do rádio (PTT %s, TX %d)',
+                            '%d ms without the radio''s status (PTT %s, TX %d)'),
                          [Agora - FUltimoEstado, BoolToStr(FPttApertado, True), E.TX]));
           if (E.TX <> FEstado.TX) or (E.RX <> FEstado.RX) and ((E.RX = 4) or (FEstado.RX = 4)) then
-            Anota(Format('estado: TX %d, RX %d, lado %s, sinal %d', [E.TX, E.RX, E.Letra, E.Sinal]));
+            Anota(Format(Tr('estado: TX %d, RX %d, lado %s, sinal %d', 'status: TX %d, RX %d, side %s, signal %d'),
+                         [E.TX, E.RX, E.Letra, E.Sinal]));
           FUltimoEstado := Agora;
           FEstado := E;
           FSituacao := stLigado;
@@ -385,7 +398,10 @@ begin
           if FRemoto <> R then
             Exit;
           FAvisoTela := AvisoDaTela(Codigo);
-          if Pixels <> nil then
+          if Pixels = nil then
+            Anota(Format(Tr('Sem a tela do rádio (código %d). %s', 'No radio screen (code %d). %s'),
+                         [Codigo, FAvisoTela]))
+          else
           begin
             if FImagem = nil then
               FImagem := TBitmap.Create(RADIO_TELA_LARGURA, RADIO_TELA_ALTURA);
@@ -425,7 +441,7 @@ begin
           Msg := E.Message;
       end;
       if Msg <> '' then
-        Anota('Controle remoto parou: ' + Msg);
+        Anota(Tr('Controle remoto parou: ', 'Remote control stopped: ') + Msg);
       AtomicDecrement(FRodando);
       TThread.Queue(nil,
         procedure
@@ -492,6 +508,7 @@ var
   W, H: Single;
 begin
   R := FTela.LocalRect;
+  D := RectF(R.Left, R.Top, R.Right, R.Bottom - 62);   // sem a tela do rádio, o aviso vai acima do S-meter
   Canvas.Fill.Kind := TBrushKind.Solid;
   Canvas.Fill.Color := COR_TELA;
   Canvas.FillRect(R, 10, 10, AllCorners, 1);
@@ -513,19 +530,20 @@ begin
       Canvas.FillText(RectF(D.Right - 58, D.Top + 6, D.Right - 6, D.Top + 32), 'TX', False, 1, [], TTextAlign.Center,
                       TTextAlign.Center);
     end;
-    if FAvisoTela <> '' then
-    begin
-      // o aviso numa faixa no pé da tela, sobre ela
-      Canvas.Fill.Color := (COR_NAV and $00FFFFFF) or $E0000000;
-      Canvas.FillRect(RectF(D.Left, D.Bottom - 44, D.Right, D.Bottom), 0, 0, [], 1);
-      Canvas.Fill.Color := COR_AMBAR;
-      Canvas.Font.Size := 12;
-      Canvas.FillText(RectF(D.Left + 8, D.Bottom - 44, D.Right - 8, D.Bottom), FAvisoTela, True, 1, [],
-                      TTextAlign.Center, TTextAlign.Center);
-    end;
   end
   else
     PintaEstado(Canvas, R);
+  if (FAvisoTela <> '') and (FSituacao = stLigado) then
+  begin
+    // por que a tela do rádio não veio, ou o que falta nela, numa faixa no pé
+    Canvas.Fill.Color := (COR_NAV and $00FFFFFF) or $E0000000;
+    Canvas.FillRect(RectF(D.Left, D.Bottom - 44, D.Right, D.Bottom), 0, 0, [], 1);
+    Canvas.Fill.Color := COR_AMBAR;
+    Canvas.Font.Size := 12;
+    Canvas.Font.Style := [];
+    Canvas.FillText(RectF(D.Left + 8, D.Bottom - 44, D.Right - 8, D.Bottom), FAvisoTela, True, 1, [],
+                    TTextAlign.Center, TTextAlign.Center);
+  end;
 end;
 
 { O estado como o rádio o mostraria: em cima o Bluetooth e a tensão; no meio a letra de quem recebe (ou TX), e ao lado
@@ -566,13 +584,13 @@ begin
   if FSituacao <> stLigado then
   begin
     if (FSituacao = stConectando) and (FUltimoEstado > 0) then
-      S := 'A ligação caiu. Reconectando...'
+      S := Tr('A ligação caiu. Reconectando...', 'The connection dropped. Reconnecting...')
     else if FSituacao = stConectando then
-      S := 'Conectando ao rádio...'
+      S := Tr('Conectando ao rádio...', 'Connecting to the radio...')
     else if FAviso <> '' then
-      S := FAviso + sLineBreak + sLineBreak + 'Toque aqui para tentar de novo.'
+      S := FAviso + sLineBreak + sLineBreak + Tr('Toque aqui para tentar de novo.', 'Tap here to try again.')
     else
-      S := 'Desconectado';
+      S := Tr('Desconectado', 'Disconnected');
     Canvas.Font.Size := 14;
     Canvas.Fill.Color := COR_TEXTO_FRACO;
     Canvas.FillText(RectF(P.Left, P.Top + 24, P.Right, P.Bottom), S, True, 1, [], TTextAlign.Center, TTextAlign.Center);
@@ -597,13 +615,13 @@ begin
   Escreve(S, RectF(P.Left, Y, P.Left + Letra * 1.6, Y + Letra), Letra, Cor, True);
   X := P.Left + Letra * 1.7;
   if E.TX = 1 then
-    S := 'Transmitindo'
+    S := Tr('Transmitindo', 'Transmitting')
   else if E.RX = 4 then
-    S := 'Recebendo'
+    S := Tr('Recebendo', 'Receiving')
   else if E.RX = 5 then
     S := 'Monitor'
   else
-    S := 'Em espera';
+    S := Tr('Em espera', 'Standby');
   Escreve(S, RectF(X, Y + 2, P.Right, Y + Letra * 0.5), 15, Cor, True);
   if E.Sinal >= 0 then
     Escreve(TextoSinal(E.Sinal), RectF(X, Y + Letra * 0.5, P.Right, Y + Letra), 22, COR_TEXTO, True)

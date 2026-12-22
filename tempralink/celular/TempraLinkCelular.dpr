@@ -5,7 +5,6 @@
   com -Windows, sai também para o PC (Win64), para testar as telas com o rádio simulado. }
 
 uses
-  System.StartUpCopy,
   FMX.Forms,
   FMX.Types,
   JanelaCelular in 'JanelaCelular.pas' {Janela},
@@ -17,7 +16,15 @@ uses
   ListaCelular in 'ListaCelular.pas',
   RadioCelular in 'RadioCelular.pas',
   RegistroCelular in 'RegistroCelular.pas',
-  RadiosLembrados in 'RadiosLembrados.pas';
+  RadiosLembrados in 'RadiosLembrados.pas',
+  ArquivosCelular in 'ArquivosCelular.pas',
+  LogoCelular in 'LogoCelular.pas',
+  SomCelular in 'SomCelular.pas',
+  Anuncios in 'Anuncios.pas',
+  AnunciosIDs in 'AnunciosIDs.pas',
+  RegrasAnuncio in 'RegrasAnuncio.pas',
+  UAdMob in 'play\UAdMob.pas',
+  UCompra in 'play\UCompra.pas';
 
 begin
   Application.Initialize;

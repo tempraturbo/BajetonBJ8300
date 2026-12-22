@@ -34,7 +34,7 @@ implementation
 
 uses
   System.Classes, System.IniFiles, System.IOUtils, System.DateUtils, System.Generics.Defaults,
-  System.Generics.Collections, RegistroCelular;
+  System.Generics.Collections, Idioma, RegistroCelular;
 
 function TLembrado.Titulo: string;
 begin
@@ -96,7 +96,7 @@ begin
     end;
   except
     on E: Exception do
-      Anota('A lista dos rádios não foi guardada: ' + E.Message);
+      Anota(Tr('A lista dos rádios não foi guardada: ', 'The list of radios was not saved: ') + E.Message);
   end;
 end;
 

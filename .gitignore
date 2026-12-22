@@ -27,3 +27,7 @@ tempralink/*.dsk
 tempralink/celular/Android64/
 tempralink/celular/Win64/
 tempralink/celular/*.res
+tempralink/celular/deployedassets.txt
+tempralink/celular/fmx/*.pas
+tempralink/celular/play/sdk/
+tempralink/celular/play/ponte.jar

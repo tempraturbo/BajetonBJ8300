@@ -54,10 +54,11 @@ type
 
 implementation
 
-{$IFDEF ANDROID}
 uses
-  System.Permissions, Androidapi.Helpers, Androidapi.JNI.Os;
+{$IFDEF ANDROID}
+  System.Permissions, Androidapi.Helpers, Androidapi.JNI.Os,
 {$ENDIF}
+  Idioma;
 
 const
   PROCURA_MS = 6000;
@@ -116,7 +117,7 @@ begin
   Demo.Align := TAlignLayout.Bottom;
   Demo.Height := 52;
   Demo.OnClick := Demonstra;
-  T := Texto(Demo, 'Demonstração, sem rádio', 15, COR_VERDE, True);
+  T := Texto(Demo, Tr('Demonstração, sem rádio', 'Demo, no radio'), 15, COR_VERDE, True);
   T.Align := TAlignLayout.Client;
   Caixinha := TLayout.Create(FPe);
   Caixinha.Parent := FPe;
@@ -133,10 +134,13 @@ begin
   Cabeca.Parent := FRaiz;
   Cabeca.Align := TAlignLayout.Top;
   Cabeca.Height := 84;
-  T := Texto(Cabeca, 'Conectar ao ' + RADIO_NOME, 22, COR_TEXTO, True, TTextAlign.Leading);
+  T := Texto(Cabeca, Tr('Conectar ao ', 'Connect to the ') + RADIO_NOME, 22, COR_TEXTO, True, TTextAlign.Leading);
   T.Align := TAlignLayout.Top;
   T.Height := 32;
-  T := Texto(Cabeca, 'No rádio, ligue o Bluetooth: MENU › SYSTEM › BLUETOOTH › ON. Depois procure aqui e toque nele.',
+  T := Texto(Cabeca, Tr('No rádio, ligue o Bluetooth: MENU › SYSTEM › BLUETOOTH › ON. Depois procure aqui e ' +
+                        'toque nele.',
+                        'On the radio, turn Bluetooth on: MENU › SYSTEM › BLUETOOTH › ON. Then search here and ' +
+                        'tap it.'),
              13, COR_TEXTO_FRACO, False, TTextAlign.Leading);
   T.Align := TAlignLayout.Client;
   T.TextSettings.WordWrap := True;
@@ -149,7 +153,7 @@ begin
   FProcurar.Height := 56;
   FProcurar.Margins.Top := 8;
   FProcurar.OnClick := Procura;
-  FProcurarTexto := Texto(FProcurar, 'Procurar o rádio', 17, COR_NAV, True);
+  FProcurarTexto := Texto(FProcurar, Tr('Procurar o rádio', 'Search for the radio'), 17, COR_NAV, True);
   FProcurarTexto.Align := TAlignLayout.Client;
 
   FAviso := Texto(FRaiz, '', 13, COR_TEXTO_FRACO, False, TTextAlign.Leading);
@@ -209,8 +213,10 @@ begin
       if Dadas then
         ComecaProcura
       else
-        Avisa('Sem a permissão de dispositivos por perto o app não acha o rádio. Ela se dá em Configurações › Apps › ' +
-              'Tempra Link › Permissões.', COR_AMBAR);
+        Avisa(Tr('Sem a permissão de dispositivos por perto o app não acha o rádio. Ela se dá em Configurações › ' +
+                 'Apps › Tempra Link › Permissões.',
+                 'Without the nearby devices permission the app cannot find the radio. You can give it in ' +
+                 'Settings › Apps › Tempra Link › Permissions.'), COR_AMBAR);
     end);
 end;
 
@@ -218,8 +224,8 @@ procedure TTelaConectar.ComecaProcura;
 begin
   FProcurando := True;
   FProcurar.Opacity := 0.6;
-  FProcurarTexto.Text := 'Procurando...';
-  Avisa(Format('Procurando por %d s...', [PROCURA_MS div 1000]));
+  FProcurarTexto.Text := Tr('Procurando...', 'Searching...');
+  Avisa(Format(Tr('Procurando por %d s...', 'Searching for %d s...'), [PROCURA_MS div 1000]));
   TThread.CreateAnonymousThread(
     procedure
     var
@@ -238,7 +244,7 @@ begin
         begin
           FProcurando := False;
           FProcurar.Opacity := 1;
-          FProcurarTexto.Text := 'Procurar de novo';
+          FProcurarTexto.Text := Tr('Procurar de novo', 'Search again');
           if Msg <> '' then
             Avisa(Msg, COR_VERMELHO)
           else
@@ -246,15 +252,21 @@ begin
             FRadios := Achados;
             MostraRadios;
             if Length(FRadios) = 1 then
-              Avisa('1 rádio achado: toque nele para conectar.')
+              Avisa(Tr('1 rádio achado: toque nele para conectar.', '1 radio found: tap it to connect.'))
             else if FRadios <> nil then
-              Avisa(Format('%d rádios achados: toque no seu para conectar (pelo endereço).', [Length(FRadios)]))
+              Avisa(Format(Tr('%d rádios achados: toque no seu para conectar (pelo endereço).',
+                              '%d radios found: tap yours to connect (by the address).'), [Length(FRadios)]))
             else if Achados <> nil then
-              Avisa('Por perto, só os rádios usados antes: toque num deles para conectar.')
+              Avisa(Tr('Por perto, só os rádios usados antes: toque num deles para conectar.',
+                       'Nearby, only the radios used before: tap one of them to connect.'))
             else
-              Avisa('Nenhum rádio achado. Confira o BLUETOOTH do rádio em ON e o Bluetooth do celular ligado (até o ' +
-                    'Android 11, a localização também). O rádio aparece como ' + NOME_RADIO + ' desde o firmware ' +
-                    'V4.3T: com um de antes, grave a V4.3T pelo cabo, no Tempra Link do PC.', COR_AMBAR);
+              Avisa(Tr('Nenhum rádio achado. Confira o BLUETOOTH do rádio em ON e o Bluetooth do celular ligado ' +
+                       '(até o Android 11, a localização também). O rádio aparece como ',
+                       'No radio found. Check that BLUETOOTH is ON on the radio and that the phone''s Bluetooth ' +
+                       'is on (up to Android 11, the location too). The radio shows up as ') + NOME_RADIO +
+                         Tr(' desde o firmware V4.3T: com um de antes, grave a V4.3T pelo cabo, no Tempra Link do ' +
+                            'PC.', ' since firmware V4.3T: with an older one, write V4.3T over the cable, with ' +
+                                   'Tempra Link on the PC.'), COR_AMBAR);
           end;
         end);
     end).Start;
@@ -338,16 +350,16 @@ begin
   FLista.Content.DeleteChildren;
   Y := 0;
   if FLembrados <> nil then
-    Secao('Usados antes: toque para conectar');
+    Secao(Tr('Usados antes: toque para conectar', 'Used before: tap to connect'));
   for K := 0 to High(FLembrados) do
   begin
     C := Cartao(FLembrados[K].Titulo, IfThen(FLembrados[K].Apelido = '', '', FLembrados[K].Nome + ' · ') +
                 FLembrados[K].Endereco, K, EscolheLembrado, 96);
-    Botao(C, 'Apelido', 4, Apelido);
-    Botao(C, 'Esquecer', 32, EsqueceLembrado);
+    Botao(C, Tr('Apelido', 'Nickname'), 4, Apelido);
+    Botao(C, Tr('Esquecer', 'Forget'), 32, EsqueceLembrado);
   end;
   if (FLembrados <> nil) and (FRadios <> nil) then
-    Secao('Achados agora');
+    Secao(Tr('Achados agora', 'Found now'));
   for K := 0 to High(FRadios) do
     Cartao(FRadios[K].Nome, FRadios[K].Endereco, K, Escolhe, 0);
 end;

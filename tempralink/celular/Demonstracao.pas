@@ -40,6 +40,7 @@ begin
   FRadio := TRadioBJSimulado.Create;
   FGuarda := FRadio;
   FRadio.Retrato := Retrato;
+  FRadio.GravaFora := True;   // o logo de abertura
   P := 0;
   while P + 8 <= Length(Areas) do
   begin

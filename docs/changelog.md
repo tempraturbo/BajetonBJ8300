@@ -5,6 +5,38 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link for the phone — Dec 22 — the Android app with what the Windows one does (in testing)
+
+At the owner's request, for the app's launch:
+
+- **What it gained:** the search in channels, settings and banks; selecting several channels (edit, copy, delete);
+  changing the number, duplicating, inserting, compacting and pasting; the CHIRP CSV; the order of the banks and the banks
+  from the zones; the number of an AM/FM/SSB memory; the boot logo; the ROGER presets and the melody from a MIDI or sound;
+  named backups, as files and through Share; the new firmware notice; and English.
+- **Bugs fixed:** the app updated over an older one kept the old `menu-bj8300.txt` and demo (the RTL's
+  `System.StartUpCopy` does not replace what exists; it is now read straight from the package); a manual backup took the
+  place of the automatic one; PTT could stay pressed with the app in the background; dragging the list at its end counted
+  as a tap; a message arriving with the app in the background (a write that ends while you are in another app) crashed it.
+- **Safer:** changes not written come back if Android closes the app, only for the same radio, and changing radios empties
+  the other one's memory.
+- **Android 16:** `targetSdk` 36, with the window between the system bars, and the FMX timer fix
+  (`tempralink/celular/fmx/prepara.ps1` makes the fixed unit from the installed Delphi).
+
+**Ads, and the purchase that removes them** (at the owner's request; the AdMob port is JapaMala's, in
+`tempralink/celular/play`):
+
+- **Full screen** only after a finished write, at least 5 minutes apart, and never in the first two openings. None in the
+  remote control, while reading or writing, or when the app opens.
+- **Rewarded video**, in the More tab: 24 hours without ads. It only counts when watched to the end: with no internet, an
+  error or closed early, there is no reward.
+- **One-time purchase** (`sem_anuncios`, Google Play Billing 8.3.0) removes the ads for good, and **Restore the purchase**
+  brings it back on another phone. Billing 9 does not fit: it uses a method Delphi 12.2's `androidx.core` lacks.
+- Google's libraries are not in the repository: `play/prepara.ps1` downloads each one and checks its SHA-256.
+- In Debug the ads are Google's test ones and the purchase is simulated. The real IDs go in the store version.
+
+Tested in the demo, on the app's PC build and on a Redmi K20 Pro with Android 16. Reading and writing over Bluetooth, on the
+radio, were never proven; a real purchase can only be proven with the app in the Play Console.
+
 ## v206 (V4.7T) — Dec 22 — the STYLE folder (in testing)
 
 At the owner's request, a radio that looks the way you like. The **STYLE** folder (number 15, between SQL and SYSTEM):

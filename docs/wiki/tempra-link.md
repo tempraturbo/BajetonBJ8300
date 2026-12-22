@@ -463,9 +463,21 @@ cair no meio, ou se o rádio foi usado por outro programa pelo Bluetooth, deslig
 
 <a id="16-o-app-do-celular-android"></a>
 
-O Tempra Link no celular, pelo Bluetooth do rádio: o controle remoto com a tela do rádio, os canais e os bancos, as
-memórias do rádio de AM, FM e SSB, os ajustes (com o ROGER CUSTOM), ler e gravar, os backups e um aviso de recepção, e
-uma demonstração sem rádio. A procura mostra só os rádios com o nome **BJ8300-TEMPRA**
+O Tempra Link no celular, pelo Bluetooth do rádio, em português ou inglês, com o que o do PC faz:
+
+- **Controle remoto**, com a tela do rádio. Com o app fora da frente, o PTT solta sozinho.
+- **Canais**, com busca: criar no número que quiser, mudar de número, duplicar, compactar, e segurar o dedo num canal
+  para escolher vários e editar, copiar ou apagar todos de uma vez. O CSV do CHIRP entra e sai por aqui.
+- **Bancos**, **memórias do rádio** de AM, FM e SSB, e os **ajustes**, com busca em todas as pastas.
+- **ROGER CUSTOM** (modelos, MIDI e som) e **ROGER SOUND**.
+- **Logo de abertura**: escolher a imagem, enquadrar, girar, gravar e ler o do rádio.
+- **Backups**, que abrem no do PC e os do PC nele, por arquivo ou pelo Compartilhar do Android.
+- **Aviso de recepção**, aviso de firmware novo e uma demonstração sem rádio.
+
+O app é de graça, com poucos anúncios: um de tela cheia de vez em quando, depois de gravar no rádio, e nunca no controle
+remoto. Na aba **Mais**, um vídeo visto até o fim dá 24 horas sem eles, e uma compra única os tira para sempre.
+
+O que fica só no do PC: gravar firmware, o cabo e o piano do ROGER. A procura mostra só os rádios com o nome **BJ8300-TEMPRA**
 ([Bluetooth](#13-bluetooth-experimental)). Ele lembra os rádios já usados, com um apelido para cada, e conecta neles sem
 a procura inteira; com um firmware com que não trabalha, só avisa e abre a página de releases, porque o celular não
 grava firmware. A versão 1.0 ainda não tem APK publicado: compila pelo `tempralink/celular/compilar.ps1` (Delphi). No

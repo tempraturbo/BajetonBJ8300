@@ -31,8 +31,16 @@
 <%queries-child-elements%>
     </queries>
 
+    <!-- enableOnBackInvokedCallback="false": com o targetSdk 36 o Android 16 passa a tratar o VOLTAR sozinho (o voltar
+         "preditivo"), e ele não chega mais ao FMX como tecla (vkHardwareBack), que é como o app volta uma página. Com
+         isto ela continua chegando. -->
+    <!-- allowNativeHeapPointerTagging="false": o TMediaPlayer do FMX (o ouvir do ROGER) usa o TTask, e o cache de
+         objetos dele (System.Threading) guarda um contador no byte de cima dos ponteiros, onde o Android 11 em diante
+         põe uma marca que o free confere: sem isto, o app pode cair (SIGABRT) ao fechar. -->
     <application
+        android:allowNativeHeapPointerTagging="false"
         android:debuggable="%debuggable%"
+        android:enableOnBackInvokedCallback="false"
         android:hardwareAccelerated="%hardwareAccelerated%"
         android:icon="%icon%"
         android:label="%label%"
@@ -43,7 +51,27 @@
         android:restoreAnyVersion="%restoreAnyVersion%"
         android:theme="%theme%" >
 <%provider%>
+        <!-- O AAR do WorkManager (do AdMob) declara este provider para o iniciar com o app; mas o jar do androidx.startup
+             do Delphi não tem recursos, e o provider fecharia o app na abertura (NoClassDefFoundError em
+             androidx.startup.R$string). Desligado, ele se funde com o da biblioteca num que o Android nunca cria, e quem
+             inicia o WorkManager é a ponte (AdMob.initialize). O tools:node="remove" passa pela fusão do Delphi como um
+             provider vazio, que o Android recusa. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="%package%.androidx-startup"
+            android:exported="false"
+            android:enabled="false" />
 <%application-meta-data%>
+        <!-- o ID do app no AdMob: o de TESTE do Google; o de verdade entra na versão da Play (AnunciosIDs.pas) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
+        <!-- O app é só em pé, como a frente do rádio (screenOrientation na activity). Com o targetSdk 36, o Android 16
+             ignora essa trava nas telas grandes (tablets e dobráveis) e gira o app mesmo assim; esta propriedade a
+             mantém. Ela só vale até o targetSdk 36: no 37 o Android não a aceita mais. -->
+        <property
+            android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+            android:value="true" />
 <%uses-libraries%>
         <!-- Trigger Google Play services to install the backported photo picker module. -->
         <service
@@ -69,7 +97,8 @@
             android:configChanges="orientation|keyboard|keyboardHidden|screenSize|screenLayout|uiMode"
             android:exported="true"
             android:label="%activityLabel%"
-            android:launchMode="singleTask" >
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait" >
 
             <!-- Tell NativeActivity the name of our .so -->
             <meta-data

@@ -4,20 +4,24 @@
   demonstração. Depois, quatro abas embaixo:
     Rádio    o controle remoto (TelaRadio), com a chave "Tela do rádio" na barra de cima; ele só fica ligado nesta aba
              (a leitura e a gravação precisam do rádio só para elas), e a tela do celular fica acesa enquanto isso;
-    Canais   os canais salvos e os bancos, e cada canal campo a campo;
+    Canais   os canais salvos e os bancos, cada canal campo a campo ou vários de uma vez, a ordem deles e o CSV do CHIRP;
     Ajustes  as pastas do menu do rádio, com os textos, os VFOs e os códigos DTMF onde o Tempra Link do Windows os põe;
-    Mais     ler, gravar, desfazer, os backups, o aviso de recepção, trocar de rádio e o registro.
+    Mais     ler, gravar, desfazer, os backups, o logo de abertura, o aviso de recepção, trocar de rádio e o registro.
   As páginas das abas são listas (ListaCelular) montadas de novo a cada mudança; cada aba guarda a pilha dela, e o
-  voltar (o da barra ou a tecla do Android) desempilha. Os textos se editam numa caixa do sistema (InputQuery) e as
-  opções numa página de escolha. A memória e a conversa com o rádio são do RadioCelular. }
+  voltar (o da barra ou a tecla do Android) desempilha e cai onde a de baixo estava. Os textos se editam numa caixa do sistema (InputQuery) e as
+  opções numa página de escolha. A memória e a conversa com o rádio são do RadioCelular.
+
+  Fora da frente (a tela apagada, outro app), o PTT e a tecla se soltam e as mudanças não gravadas vão para um rascunho:
+  o Android pode fechar o app ali, e ao abrir de novo ele oferece retomá-las. }
 
 interface
 
 uses
   System.SysUtils, System.Types, System.UITypes, System.Classes, System.IOUtils, System.Math, System.StrUtils,
-  System.DateUtils, System.IniFiles, FMX.Types, FMX.Controls, FMX.Forms, FMX.Graphics, FMX.Objects, FMX.Layouts,
-  FMX.DialogService, FMX.Media, System.Notification, Transporte, Bluetooth, Remoto, BJ8300, Ajustes, TemaCelular, ModeloRadio,
-  ListaCelular, RadioCelular, TelaConectar, TelaRadio, Melodia, Compatibilidade, RadiosLembrados;
+  System.DateUtils, System.IniFiles, System.Generics.Collections, FMX.Types, FMX.Controls, FMX.Forms, FMX.Graphics,
+  FMX.Objects, FMX.Layouts, FMX.Edit, FMX.Platform, FMX.DialogService, FMX.Media, System.Notification, Transporte,
+  Bluetooth, Remoto, BJ8300, Ajustes, TemaCelular, ModeloRadio, ListaCelular, RadioCelular, TelaConectar, TelaRadio,
+  Melodia, Compatibilidade, RadiosLembrados, Atualizacao, Anuncios;
 
 type
   TAba = (abRadio, abCanais, abAjustes, abMais);
@@ -25,6 +29,9 @@ type
   TPagina = record
     Titulo: string;
     Monta: TFunc<TArray<TLinha>>;
+    Busca: Boolean;          // com o campo de busca em cima
+    Buscado: string;
+    Rolagem: Single;         // onde ela estava quando outra abriu por cima
   end;
 
   PCanal = ^TCanal;
@@ -40,6 +47,7 @@ type
   TJanela = class(TForm)
     procedure FormCreate(Sender: TObject);
     procedure FormKeyUp(Sender: TObject; var Key: Word; var KeyChar: Char; Shift: TShiftState);
+    procedure FormResize(Sender: TObject);
   private
     FNucleo: TRadioCelular;
     // a barra de cima
@@ -51,7 +59,11 @@ type
     FBola: TCircle;
     FGravar: TRectangle;
     // o meio e as abas
-    FCorpo: TLayout;
+    FCorpo: TRectangle;
+    FBuscaCaixa: TLayout;
+    FBusca: TEdit;
+    FBuscaLimpa: TText;
+    FMontando: Boolean;      // o campo de busca muda por código, e não pelo usuário
     FConectar: TTelaConectar;
     FRadio: TTelaRadio;
     FLista: TListaCelular;
@@ -75,9 +87,38 @@ type
     FUltimoRX: Integer;
     FLembrar: TRadioBLE;      // o rádio escolhido agora: entra nos lembrados quando o controle remoto falar com ele
     FPerguntaAplica: TProc<TArray<string>>;   // o que fazer com a resposta da caixa aberta (só há uma de cada vez)
+    FForaDaFrente: Boolean;
+    FCaixas: TArray<TProc>;                   // as que esperam o app voltar à frente
     FSom: TMediaPlayer;      // o ROGER CUSTOM tocado no celular
     FMelodia: Integer;       // v192: a melodia do ROGER na página (CUSTOM 1 a 3)
     FSonsCel: array[0..2] of TSomCelular;   // v192: os SOUND 1 a 3
+    FNotaMs: Integer;        // a duração da última nota posta, a sugestão da próxima
+    // os canais
+    FVazios: Boolean;        // os números vazios também aparecem
+    FEscolhendo: Boolean;    // o toque marca o canal, em vez de abri-lo
+    FEscolhidos: array[1..CANAIS] of Boolean;
+    FNaLista: TArray<Integer>;   // os canais que a busca deixou à vista
+    FCopiados: TArray<TCanal>;
+    // o logo de abertura
+    FLogo: TBytes;           // no formato do rádio (nil: nenhum aberto)
+    FLogoFigura: TBitmap;
+    FLogoImagem: TBytes;     // o arquivo de que ele saiu (nil: veio do rádio)
+    FLogoNome: string;
+    FLogoInteira: Boolean;
+    FLogoGiro: Integer;
+    // o firmware no GitHub
+    FProcurou: Boolean;
+    FAnuncios: TAnuncios;
+    FProcura: TProcura;
+    function AppEvento(Evento: TApplicationEvent; Contexto: TObject): Boolean;
+    procedure PoeRecuos(Tentativas: Integer);
+    procedure CriaBusca;
+    procedure BuscaMudou(Sender: TObject);
+    procedure TiraSublinhado(Tentativas: Integer);
+    procedure BuscaLimpaClick(Sender: TObject);
+    function Buscado: string;
+    procedure OfereceRascunho;
+    procedure ProcuraFirmware;
     procedure CriaBarra;
     procedure CriaNav;
     procedure CriaVeu;
@@ -85,10 +126,11 @@ type
     procedure NavClick(Sender: TObject);
     procedure MostraConectar;
     procedure Conecta(const R: TRadioBLE);
+    procedure TrocaDeRadio(const Endereco: string; const Entra: TProc);
     procedure Incompativel(Motivo: TIncompativel; const Msg: string);
     procedure EntraNoApp;
     procedure VaiAba(A: TAba);
-    procedure Empilha(const Titulo: string; const Monta: TFunc<TArray<TLinha>>);
+    procedure Empilha(const Titulo: string; const Monta: TFunc<TArray<TLinha>>; Busca: Boolean = False);
     procedure Desempilha;
     procedure Atualiza(Topo: Boolean = False);
     procedure Volta(Sender: TObject);
@@ -102,23 +144,39 @@ type
     function PaginaVazia: TArray<TLinha>;
     function PaginaCanais: TArray<TLinha>;
     function PaginaCanal(N: Integer): TArray<TLinha>;
+    function PaginaFerramentas: TArray<TLinha>;
+    function LinhasDaEscolha: TArray<TLinha>;
+    function CampoDosCanais(const Ns: TArray<Integer>; const Titulo, Detalhe: string; const Opcoes: TArray<string>;
+      const Valor: TFunc<TCanal, Integer>; const Poe: TProc<PCanal, Integer>;
+      const Texto: TFunc<TCanal, string> = nil): TLinha;
+    function CamposDosCanais(const Ns: TArray<Integer>): TArray<TLinha>;
     function PaginaBancos: TArray<TLinha>;
-    function PaginaBancosDoCanal(N: Integer): TArray<TLinha>;
+    function PaginaBanco(K: Integer): TArray<TLinha>;
+    function PaginaCanaisDoBanco(K: Integer): TArray<TLinha>;
+    function PaginaBancosDosCanais(const Ns: TArray<Integer>): TArray<TLinha>;
     function PaginaRadio: TArray<TLinha>;
     function PaginaMemoriaRadio(B: TBandaRadio; N: Integer): TArray<TLinha>;
     function AcaoMemoriaRadio(B: TBandaRadio; N: Integer): TProc;
     function AcaoNovaMemoriaRadio(B: TBandaRadio): TProc;
+    function AcaoApagaBanda(B: TBandaRadio): TProc;
     procedure MudaMemoriaRadio(B: TBandaRadio; N: Integer; const Mudanca: TProc<PMemoriaRadio>);
     function PaginaAjustes: TArray<TLinha>;
     function PaginaPasta(P: TPasta): TArray<TLinha>;
     function PaginaMais: TArray<TLinha>;
+    function LinhasDosAnuncios: TArray<TLinha>;
     function PaginaBackups: TArray<TLinha>;
+    function PaginaBackup(const Arquivo: string): TArray<TLinha>;
+    function PaginaLogo: TArray<TLinha>;
+    procedure PoeLogo(const Logo: TBytes);
+    procedure RefazLogo;
     function PaginaRegistro: TArray<TLinha>;
     function PaginaRoger: TArray<TLinha>;
     function PaginaNota(K: Integer): TArray<TLinha>;
     function AcaoNota(K: Integer): TProc;
     procedure PerguntaNota(K: Integer; Inserir: Boolean);
     procedure PoeNotas(const N: TArray<TNota>);
+    procedure ImportaMelodia;
+    procedure MoveNota(K, Para: Integer);
     procedure Toca(const N: TArray<TNota>);
     procedure TocaWav(const W: TBytes);
     function AcaoMelodia(K: Integer): TProc;
@@ -128,10 +186,12 @@ type
     procedure PreparaSom(K: Integer);
     // as ações (fábricas: cada uma guarda os próprios valores, e não a variável do laço que a montou)
     function AcaoCanal(N: Integer): TProc;
+    function AcaoCanalNovo(N: Integer): TProc;
+    function AcaoEscolher(N: Integer): TProc;
     function AcaoItem(It: TItem): TProc;
     function AcaoPasta(P: TPasta): TProc;
     function AcaoBanco(K: Integer): TProc;
-    function AcaoBancoDoCanal(N, K: Integer): TProc;
+    function AcaoBancoDosCanais(const Ns: TArray<Integer>; K: Integer; Tirar: Boolean): TProc;
     function AcaoBackup(const Arquivo: string): TProc;
     function AcaoLinhaRegistro(const S: string): TProc;
     function AcaoTexto(const Nome: string; Maximo: Integer): TProc;
@@ -143,16 +203,29 @@ type
     procedure Pergunta(const Titulo, Atual: string; const Aplica: TProc<string>);
     procedure PerguntaVarios(const Titulo: string; const Rotulos, Atuais: TArray<string>;
       const Aplica: TProc<TArray<string>>);
-    procedure Confirma(const Msg: string; const Sim: TProc);
-    procedure Mostra(const Msg: string);
+    procedure Confirma(const Msg: string; const Sim: TProc; const Nao: TProc = nil);
+    procedure NaFrente(const Caixa: TProc);
+    procedure Mostra(const Msg: string; const Depois: TProc = nil);
     procedure Muda(const Mudanca: TProc);
-    procedure MudaCanal(N: Integer; const Mudanca: TProc<PCanal>);
+    procedure MudaCanais(const Ns: TArray<Integer>; const Mudanca: TProc<PCanal>);
+    function PrimeiroLivre(Desde: Integer): Integer;
     procedure NovoCanal;
+    procedure PoeCanalNovo(const Numero, Frequencia: string; Insere: Boolean);
+    procedure MudaNumero(N: Integer);
+    procedure Duplica(N: Integer);
+    procedure TiraCanais(const Ns: TArray<Integer>; Sobem: Boolean);
+    function Escolhidos: TArray<Integer>;
+    procedure ParaDeEscolher;
+    procedure ColaCanais;
+    procedure ImportaCsv;
+    function CsvDosCanais: TBytes;
+    procedure TrocaBanco(K, Para: Integer);
     procedure Ler;
     procedure Gravar;
     procedure Tarefa(const Titulo: string; Ler_: Boolean;
       const Corre: TProc<TFunc<Boolean>, TProc<Integer, Integer>, TFimTarefa> = nil);
     procedure Descarta(const Depois: TProc);
+    procedure AbreBackup(const Abre: TProc);
     procedure Avisa(const E: TEstadoRadio);
     procedure LigaAviso(Liga: Boolean);
     procedure AvisoPronto;
@@ -172,22 +245,77 @@ implementation
 
 uses
 {$IFDEF ANDROID}
-  System.Permissions, Androidapi.Helpers, Androidapi.JNI.GraphicsContentViewText, FMX.Helpers.Android,
+  System.Permissions, Androidapi.Helpers, Androidapi.JNIBridge, Androidapi.JNI.JavaTypes,
+  Androidapi.JNI.GraphicsContentViewText, FMX.Helpers.Android,
 {$ENDIF}
 {$IFDEF MSWINDOWS}
   Winapi.ShellAPI,
 {$ENDIF}
-  RegistroCelular, SomRoger, SomCelular;
+  CaboBJ, Idioma, RegistroCelular, SomRoger, SomCelular, ArquivosCelular, LogoCelular, Csv, Guardados;
 
 const
   ICONE_VOLTA = 'M15.4 4.6 L14 3.2 L5.2 12 L14 20.8 L15.4 19.4 L8 12 Z';
-  NOMES_ABAS: array[TAba] of string = ('Rádio', 'Canais', 'Ajustes', 'Mais');
-  POTENCIAS: array[TPotencia] of string = ('Alta', 'Média', 'Baixa');
   CANAL_AVISO = 'recebendo';
   CANAL_AVISO_MUDO = 'recebendo-mudo';
   ACHA_MS = 8000;   // a procura do rádio usado antes, que para assim que ele aparece
-  PAGINA_RELEASES = 'https://github.com/tempraturbo/BajetonBJ8300/releases';
+  // as mesmas do Tempra Link do Windows (Principal.pas)
+  REPOSITORIO = 'tempraturbo/BajetonBJ8300';
+  PREFIXO_FIRMWARE = 'BJ8300_BANK_v';
+  PREFIXO_PROGRAMA = 'TempraLink-BJ8300_v';
+  PAGINA_RELEASES = 'https://github.com/' + REPOSITORIO + '/releases';
+  FILTRO_BACKUP = 'Tempra Link|*' + EXTENSAO;
+  FILTRO_SOM = 'MP3, WAV, MIDI|*.mp3;*.wav;*.wma;*.m4a;*.aac;*.flac;*.mid;*.midi';
   VERSAO_APP = '1.0';  // a mesma do versionName do TempraLinkCelular.dproj
+
+{$IFDEF ANDROID}
+type
+  // android.view.WindowInsets.Type (Android 11 em diante), que o Delphi não traz
+  JWindowInsets_TypeClass = interface(JObjectClass)
+    ['{0C7794D4-B6A3-48C0-AAF4-49D6F1233731}']
+    {class} function displayCutout: Integer; cdecl;
+    {class} function systemBars: Integer; cdecl;
+  end;
+
+  [JavaSignature('android/view/WindowInsets$Type')]
+  JWindowInsets_Type = interface(JObject)
+    ['{1FDFE26E-66D6-415A-A1C4-8D5DAD102E64}']
+  end;
+  TJWindowInsets_Type = class(TJavaGenericImport<JWindowInsets_TypeClass, JWindowInsets_Type>) end;
+{$ENDIF}
+
+function NomeDaAba(A: TAba): string;
+begin
+  case A of
+    abRadio: Result := Tr('Rádio', 'Radio');
+    abCanais: Result := Tr('Canais', 'Channels');
+    abAjustes: Result := Tr('Ajustes', 'Settings');
+  else
+    Result := Tr('Mais', 'More');
+  end;
+end;
+
+function NomeDaPotencia(P: TPotencia): string;
+begin
+  case P of
+    ptAlta: Result := Tr('Alta', 'High');
+    ptMedia: Result := Tr('Média', 'Mid');
+  else
+    Result := Tr('Baixa', 'Low');
+  end;
+end;
+
+// Os botões dos avisos do FMX, que ele só tem em inglês (o CustomTranslateProc; o resto fica como está).
+function TraduzBotao(const S: string): string;
+begin
+  if S = 'Yes' then
+    Result := Tr('Sim', 'Yes')
+  else if S = 'No' then
+    Result := Tr('Não', 'No')
+  else if S = 'Cancel' then
+    Result := Tr('Cancelar', 'Cancel')
+  else
+    Result := '';
+end;
 
 // Uma página no navegador.
 procedure AbreEndereco(const Url: string);
@@ -201,7 +329,7 @@ begin
 {$ENDIF}
   except
     on E: Exception do
-      Anota('A página não abriu: ' + E.Message);
+      Anota(Tr('A página não abriu: ', 'The page did not open: ') + E.Message);
   end;
 end;
 
@@ -224,9 +352,9 @@ end;
 function SimNao(B: Boolean): string;
 begin
   if B then
-    Result := 'Sim'
+    Result := Tr('Sim', 'Yes')
   else
-    Result := 'Não';
+    Result := Tr('Não', 'No');
 end;
 
 function TextoBancos(B: Word): string;
@@ -260,9 +388,9 @@ begin
   Result := S.ToUpper;
   for Ch in Result do
     if (Ch = ' ') or (Pos(Ch, DIGITOS_DTMF) = 0) then
-      raise EConvertError.Create('O DTMF só tem 0-9, A-D, * e #.');
+      raise EConvertError.Create(Tr('O DTMF só tem 0-9, A-D, * e #.', 'DTMF only has 0-9, A-D, * and #.'));
   if Length(Result) > Max then
-    raise EConvertError.CreateFmt('Até %d dígitos.', [Max]);
+    raise EConvertError.CreateFmt(Tr('Até %d dígitos.', 'Up to %d digits.'), [Max]);
 end;
 
 function TextoOffsetVfo(KHz: Cardinal): string;
@@ -285,17 +413,22 @@ end;
 { TJanela }
 
 procedure TJanela.FormCreate(Sender: TObject);
+var
+  Eventos: IFMXApplicationEventService;
 begin
   Fill.Kind := TBrushKind.Solid;
-  Fill.Color := COR_FUNDO;
+  Fill.Color := COR_NAV;   // aparece atrás das barras do sistema (PoeRecuos)
+  CustomTranslateProc := TraduzBotao;
   FNucleo := TRadioCelular.Create;
   FUltimoRX := -1;
+  FNotaMs := 100;
+  FLogoInteira := True;
   LeConfig;
   CriaBarra;
   CriaNav;
-  FCorpo := TLayout.Create(Self);
-  FCorpo.Parent := Self;
+  FCorpo := Caixa(Self, COR_FUNDO, 0);
   FCorpo.Align := TAlignLayout.Client;
+  FCorpo.HitTest := False;
   FRadio := TTelaRadio.Create(FCorpo);
   FRadio.OnEstado := AoEstado;
   FRadio.OnCaiu :=
@@ -315,6 +448,7 @@ begin
         FRadio.Liga(FNucleo.Abre, True);
     end;
   FLista := TListaCelular.Create(FCorpo);
+  CriaBusca;
   FConectar := TTelaConectar.Create(FCorpo);
   FNucleo.OnIncompativel :=
     procedure(Motivo: TIncompativel; Msg: string)
@@ -330,7 +464,7 @@ begin
   FConectar.OnLembrado :=
     procedure(L: TLembrado)
     begin
-      FConectar.Avisa('Procurando o ' + L.Titulo + '...');
+      FConectar.Avisa(Tr('Procurando o ', 'Looking for ') + L.Titulo + '...');
       TThread.CreateAnonymousThread(
         procedure
         var
@@ -360,7 +494,7 @@ begin
   FConectar.OnApelido :=
     procedure(L: TLembrado)
     begin
-      Pergunta('Apelido do ' + L.Nome + ' (' + L.Endereco + ')', L.Apelido,
+      Pergunta(Tr('Apelido do ', 'Nickname for ') + L.Nome + ' (' + L.Endereco + ')', L.Apelido,
         procedure(S: string)
         begin
           DaApelido(L.Endereco, S);
@@ -370,21 +504,141 @@ begin
   FConectar.OnDemonstracao :=
     procedure
     begin
-      FNucleo.UsaDemonstracao;
-      Anota('Demonstração');
-      EntraNoApp;
+      TrocaDeRadio('',
+        procedure
+        begin
+          FNucleo.UsaDemonstracao;
+          Anota(Tr('Demonstração', 'Demo'));
+          EntraNoApp;
+        end);
     end;
   CriaVeu;
   SetLength(FPilhas[abCanais], 1);
-  FPilhas[abCanais][0].Titulo := 'Canais';
+  FPilhas[abCanais][0].Titulo := NomeDaAba(abCanais);
   FPilhas[abCanais][0].Monta := PaginaCanais;
+  FPilhas[abCanais][0].Busca := True;
   SetLength(FPilhas[abAjustes], 1);
-  FPilhas[abAjustes][0].Titulo := 'Ajustes';
+  FPilhas[abAjustes][0].Titulo := NomeDaAba(abAjustes);
   FPilhas[abAjustes][0].Monta := PaginaAjustes;
+  FPilhas[abAjustes][0].Busca := True;
   SetLength(FPilhas[abMais], 1);
-  FPilhas[abMais][0].Titulo := 'Mais';
+  FPilhas[abMais][0].Titulo := NomeDaAba(abMais);
   FPilhas[abMais][0].Monta := PaginaMais;
+  FAnuncios := TAnuncios.Create;
+  FAnuncios.OnAviso :=
+    procedure(Msg: string)
+    begin
+      Mostra(Msg);
+    end;
+  FAnuncios.OnMudou :=
+    procedure
+    begin
+      if FAba = abMais then
+        Atualiza;
+    end;
+  if TPlatformServices.Current.SupportsPlatformService(IFMXApplicationEventService, Eventos) then
+    Eventos.SetApplicationEventHandler(AppEvento);
   MostraConectar;
+  PoeRecuos(20);
+end;
+
+procedure TJanela.FormResize(Sender: TObject);
+begin
+  PoeRecuos(1);
+end;
+
+{ Do Android 15 em diante a janela vai por baixo das barras do sistema: o app fica entre elas, com a cor das barras
+  dele atrás. Na partida a janela do Android ainda não as conhece, e se tenta de novo logo depois. Contam mesmo
+  escondidas: na volta de um anúncio de tela cheia a barra de cima ainda não reapareceu. }
+procedure TJanela.PoeRecuos(Tentativas: Integer);
+{$IFDEF ANDROID}
+const
+  ICONES_ESCUROS = 8 or 16;   // APPEARANCE_LIGHT_STATUS_BARS e APPEARANCE_LIGHT_NAVIGATION_BARS
+var
+  Todos: JWindowInsets;
+  I: Jgraphics_Insets;
+  D: Single;
+begin
+  if not TOSVersion.Check(15) then
+    Exit;
+  Todos := TAndroidHelper.Activity.getWindow.getDecorView.getRootWindowInsets;
+  if Todos <> nil then
+  begin
+    I := Todos.getInsetsIgnoringVisibility(TJWindowInsets_Type.JavaClass.systemBars or
+                                           TJWindowInsets_Type.JavaClass.displayCutout);
+    D := TAndroidHelper.DisplayMetrics.density;
+    Padding.Rect := RectF(I.left / D, I.top / D, I.right / D, I.bottom / D);
+    CallInUIThread(
+      procedure
+      begin
+        TAndroidHelper.Activity.getWindow.getInsetsController.setSystemBarsAppearance(0, ICONES_ESCUROS);
+      end);
+  end
+  else if Tentativas > 1 then
+    TThread.ForceQueue(nil,
+      procedure
+      begin
+        PoeRecuos(Tentativas - 1);
+      end, 100);
+end;
+{$ELSE}
+begin
+end;
+{$ENDIF}
+
+function TJanela.AppEvento(Evento: TApplicationEvent; Contexto: TObject): Boolean;
+var
+  Caixas: TArray<TProc>;
+  Caixa: TProc;
+begin
+  case Evento of
+    TApplicationEvent.WillBecomeInactive:
+      FRadio.SoltaTudo;
+    TApplicationEvent.EnteredBackground:
+      begin
+        FForaDaFrente := True;
+        FRadio.SoltaTudo;
+        FNucleo.GuardaRascunho;
+      end;
+    TApplicationEvent.BecameActive:
+      begin
+        PoeRecuos(1);   // a navegação do sistema pode ter mudado
+        FAnuncios.Voltou;
+        FForaDaFrente := False;
+        Caixas := FCaixas;
+        FCaixas := nil;
+        for Caixa in Caixas do
+          Caixa();
+      end;
+  end;
+  Result := True;
+end;
+
+// As mudanças que ficaram por gravar quando o Android fechou o app.
+procedure TJanela.OfereceRascunho;
+begin
+  if not FNucleo.Memoria.Vazia or not FNucleo.TemRascunho then
+    Exit;
+  Confirma(Tr('Da outra vez ficaram mudanças que não foram gravadas no rádio. Continuar com elas?',
+              'Last time there were changes that were not written to the radio. Continue with them?') + sLineBreak +
+           sLineBreak + Tr('Não: elas são esquecidas.', 'No: they are forgotten.'),
+    procedure
+    begin
+      try
+        FNucleo.AbreRascunho;
+        VaiAba(abCanais);
+      except
+        on E: Exception do
+        begin
+          FNucleo.EsqueceRascunho;
+          Mostra(Tr('As mudanças de antes não abriram: ', 'The earlier changes did not open: ') + E.Message);
+        end;
+      end;
+    end,
+    procedure
+    begin
+      FNucleo.EsqueceRascunho;
+    end);
 end;
 
 destructor TJanela.Destroy;
@@ -394,7 +648,82 @@ begin
   FConectar.Free;
   FLista.Free;
   FNucleo.Free;
+  FAnuncios.Free;
+  FLogoFigura.Free;
   inherited;
+end;
+
+{ A busca em cima da lista (os canais, os ajustes e os canais de um banco): cada letra refaz a página. }
+procedure TJanela.CriaBusca;
+var
+  Fundo, Limpa: TRectangle;
+begin
+  FBuscaCaixa := TLayout.Create(FCorpo);
+  FBuscaCaixa.Parent := FCorpo;
+  FBuscaCaixa.Align := TAlignLayout.Top;
+  FBuscaCaixa.Height := 58;
+  FBuscaCaixa.Padding.Rect := RectF(12, 8, 12, 6);
+  FBuscaCaixa.Visible := False;
+  Fundo := Caixa(FBuscaCaixa, COR_SUPERFICIE, 12, COR_DIVISA);
+  Fundo.Align := TAlignLayout.Client;
+  Limpa := Caixa(Fundo, TAlphaColors.Null, 0);
+  Limpa.Align := TAlignLayout.Right;
+  Limpa.Width := 44;
+  Limpa.OnClick := BuscaLimpaClick;
+  FBuscaLimpa := Texto(Limpa, '✕', 15, COR_TEXTO_FRACO);
+  FBuscaLimpa.Align := TAlignLayout.Client;
+  FBusca := TEdit.Create(Fundo);
+  FBusca.Parent := Fundo;
+  FBusca.Align := TAlignLayout.Client;
+  FBusca.Margins.Rect := RectF(12, 2, 0, 2);
+  FBusca.StyleLookup := 'transparentedit';
+  FBusca.StyledSettings := [];
+  FBusca.TextSettings.Font.Size := 16;
+  FBusca.TextSettings.FontColor := COR_TEXTO;
+  FBusca.TextPrompt := Tr('Buscar', 'Search');
+  FBusca.ReturnKeyType := TReturnKeyType.Search;
+  FBusca.KillFocusByReturn := True;
+  FBusca.OnChangeTracking := BuscaMudou;
+end;
+
+// O estilo do Android põe um sublinhado no campo, que aqui já tem a moldura. O estilo só chega ao campo depois de ele
+// aparecer.
+procedure TJanela.TiraSublinhado(Tentativas: Integer);
+{$IFDEF ANDROID}
+var
+  Fundo: TControl;
+begin
+  if FBusca.FindStyleResource<TControl>('background', Fundo) then
+    Fundo.Visible := False
+  else if Tentativas > 1 then
+    TThread.ForceQueue(nil,
+      procedure
+      begin
+        TiraSublinhado(Tentativas - 1);
+      end, 50);
+end;
+{$ELSE}
+begin
+end;
+{$ENDIF}
+
+procedure TJanela.BuscaMudou(Sender: TObject);
+begin
+  if FMontando or not FNoApp or (FAba = abRadio) then
+    Exit;
+  FPilhas[FAba][High(FPilhas[FAba])].Buscado := FBusca.Text;
+  Atualiza(True);
+end;
+
+procedure TJanela.BuscaLimpaClick(Sender: TObject);
+begin
+  FBusca.Text := '';
+end;
+
+// O que se procura na página de agora, em maiúsculas.
+function TJanela.Buscado: string;
+begin
+  Result := FPilhas[FAba][High(FPilhas[FAba])].Buscado.Trim.ToUpper;
 end;
 
 procedure TJanela.CriaBarra;
@@ -426,7 +755,8 @@ begin
   FChave.Fill.Kind := TBrushKind.None;
   FChave.Stroke.Kind := TBrushKind.None;
   FChave.OnClick := ChaveClick;
-  T := Texto(FChave, 'Tela do' + sLineBreak + 'rádio', 11, COR_TEXTO_FRACO, False, TTextAlign.Trailing);
+  T := Texto(FChave, Tr('Tela do', 'Radio') + sLineBreak + Tr('rádio', 'screen'), 11, COR_TEXTO_FRACO, False,
+             TTextAlign.Trailing);
   T.SetBounds(0, 14, 66, 32);
   T.TextSettings.WordWrap := True;
   FPilula := Caixa(FChave, COR_VERDE, 14);
@@ -445,7 +775,7 @@ begin
   FGravar.Width := 92;
   FGravar.Margins.Rect := RectF(0, 12, 12, 12);
   FGravar.OnClick := GravarClick;
-  T := Texto(FGravar, 'Gravar', 14, COR_NAV, True);
+  T := Texto(FGravar, Tr('Gravar', 'Write'), 14, COR_NAV, True);
   T.Align := TAlignLayout.Client;
 
   Textos := TLayout.Create(FBarra);
@@ -508,7 +838,7 @@ begin
     FIcones[A].Align := TAlignLayout.Top;   // o Fit do caminho o centra na largura
     FIcones[A].Height := 24;
     FIcones[A].Margins.Top := 10;
-    FRotulos[A] := Texto(B, NOMES_ABAS[A], 11, COR_TEXTO_FRACO);
+    FRotulos[A] := Texto(B, NomeDaAba(A), 11, COR_TEXTO_FRACO);
     FRotulos[A].Align := TAlignLayout.Bottom;
     FRotulos[A].Height := 18;
     FRotulos[A].Margins.Bottom := 8;
@@ -568,7 +898,7 @@ begin
   Cancela.Align := TAlignLayout.Bottom;
   Cancela.Height := 44;
   Cancela.OnClick := CancelaClick;
-  T := Texto(Cancela, 'Cancelar', 15, COR_TEXTO, True);
+  T := Texto(Cancela, Tr('Cancelar', 'Cancel'), 15, COR_TEXTO, True);
   T.Align := TAlignLayout.Client;
 end;
 
@@ -581,6 +911,7 @@ begin
   FNoApp := False;
   FRadio.Raiz.Visible := False;
   FLista.Raiz.Visible := False;
+  FBuscaCaixa.Visible := False;
   FNav.Visible := False;
   FConectar.Raiz.Visible := True;
   FVolta.Visible := False;
@@ -601,6 +932,9 @@ begin
   FSubtitulo.Margins.Left := 0;
   FAba := abMais;   // para a troca abaixo ligar o controle remoto
   VaiAba(abRadio);
+  OfereceRascunho;
+  if not FProcurou and not FNucleo.Demonstracao then
+    ProcuraFirmware;
 end;
 
 procedure TJanela.NavClick(Sender: TObject);
@@ -615,6 +949,7 @@ begin
     SetLength(FPilhas[A], 1);   // a aba de novo: volta ao começo dela
   if A <> FAba then
   begin
+    ParaDeEscolher;
     if FAba = abRadio then
     begin
       FRadio.Desliga;
@@ -640,12 +975,15 @@ begin
     end);
 end;
 
-procedure TJanela.Empilha(const Titulo: string; const Monta: TFunc<TArray<TLinha>>);
+procedure TJanela.Empilha(const Titulo: string; const Monta: TFunc<TArray<TLinha>>; Busca: Boolean);
 var
   P: TPagina;
 begin
+  FPilhas[FAba][High(FPilhas[FAba])].Rolagem := FLista.Rolagem;
+  P := Default(TPagina);
   P.Titulo := Titulo;
   P.Monta := Monta;
+  P.Busca := Busca;
   FPilhas[FAba] := FPilhas[FAba] + [P];
   Atualiza(True);
 end;
@@ -656,6 +994,7 @@ begin
   begin
     SetLength(FPilhas[FAba], Length(FPilhas[FAba]) - 1);
     Atualiza(True);
+    FLista.Rolagem := FPilhas[FAba][High(FPilhas[FAba])].Rolagem;
   end;
 end;
 
@@ -669,8 +1008,11 @@ begin
   FVolta.Visible := True;
   FChave.Visible := FAba = abRadio;
   FGravar.Visible := (FAba <> abRadio) and FNucleo.Memoria.PodeGravar;
+  if FGravar.Visible then
+    FAnuncios.VaiGravar;
   if FAba = abRadio then
   begin
+    FBuscaCaixa.Visible := False;
     FTitulo.Text := RADIO_MARCA + ' ' + RADIO_NOME;
     FSubtitulo.Text := FNucleo.Nome;
     MarcaChave;
@@ -678,10 +1020,23 @@ begin
   end;
   P := FPilhas[FAba][High(FPilhas[FAba])];
   FTitulo.Text := P.Titulo;
+  if FEscolhendo and (Length(FPilhas[FAba]) = 1) then
+    FTitulo.Text := IfThen(Length(Escolhidos) = 1, Tr('1 escolhido', '1 selected'),
+                           Format(Tr('%d escolhidos', '%d selected'), [Length(Escolhidos)]));
+  FBuscaCaixa.Visible := P.Busca and not FNucleo.Memoria.Vazia;
+  if not FBuscaCaixa.Visible and FBusca.IsFocused then
+    Focused := nil;   // e o teclado do celular se fecha
+  if FBuscaCaixa.Visible then
+    TiraSublinhado(20);
+  FMontando := True;
+  if FBusca.Text <> P.Buscado then
+    FBusca.Text := P.Buscado;
+  FMontando := False;
+  FBuscaLimpa.Visible := P.Buscado <> '';
   if FNucleo.Memoria.Vazia then
-    FSubtitulo.Text := FNucleo.Nome + ' · nada lido ainda'
+    FSubtitulo.Text := FNucleo.Nome + Tr(' · nada lido ainda', ' · nothing read yet')
   else if FNucleo.Memoria.Mudou then
-    FSubtitulo.Text := FNucleo.Origem + ' · com mudanças'
+    FSubtitulo.Text := Tr('mudanças por gravar no rádio', 'changes to write to the radio')
   else
     FSubtitulo.Text := FNucleo.Origem;
   FLista.Mostra(P.Monta(), Topo);
@@ -693,8 +1048,17 @@ begin
     Exit;
   if FAba <> abRadio then
   begin
-    if Length(FPilhas[FAba]) > 1 then
+    if FBusca.IsFocused then
+      Focused := nil   // o voltar com o teclado aberto só o fecha
+    else if Buscado <> '' then
+      FBusca.Text := ''
+    else if Length(FPilhas[FAba]) > 1 then
       Desempilha
+    else if FEscolhendo then
+    begin
+      ParaDeEscolher;
+      Atualiza;
+    end
     else
       VaiAba(abRadio);
   end
@@ -709,6 +1073,13 @@ begin
     Key := 0;
     Volta(nil);
   end;
+{$IFDEF MSWINDOWS}
+  // a versão de PC, que é só para testar: PgDn e PgUp rolam a página, no lugar do dedo
+  if Key = vkNext then
+    FLista.Rolagem := FLista.Rolagem + 500
+  else if Key = vkPrior then
+    FLista.Rolagem := FLista.Rolagem - 500;
+{$ENDIF}
 end;
 
 { O controle remoto }
@@ -738,10 +1109,33 @@ end;
 // O aparelho escolhido (achado agora ou usado antes): o app entra, e o controle remoto conecta.
 procedure TJanela.Conecta(const R: TRadioBLE);
 begin
-  FNucleo.UsaAparelho(R);
-  FLembrar := R;
-  Anota('Rádio escolhido: ' + R.Nome + ' (' + R.Endereco + ')');
-  EntraNoApp;
+  TrocaDeRadio(R.Endereco,
+    procedure
+    begin
+      FNucleo.UsaAparelho(R);
+      FLembrar := R;
+      Anota(Tr('Rádio escolhido: ', 'Radio chosen: ') + R.Nome + ' (' + R.Endereco + ')');
+      EntraNoApp;
+    end);
+end;
+
+// A memória de outro rádio (ou a da demonstração) sai antes de o novo entrar. Para passar tudo de um rádio a outro há
+// os backups, que se gravam inteiros e com a pergunta certa.
+procedure TJanela.TrocaDeRadio(const Endereco: string; const Entra: TProc);
+begin
+  if not FNucleo.DeOutro(Endereco) then
+    Entra()
+  else
+    Descarta(
+      procedure
+      var
+        A: TAba;
+      begin
+        FNucleo.Esvazia;
+        for A in [abCanais, abAjustes, abMais] do
+          SetLength(FPilhas[A], 1);
+        Entra();
+      end);
 end;
 
 // O firmware do rádio não é um com que o app trabalha: nada do rádio funciona, e o app diz o que fazer. O celular não
@@ -754,12 +1148,18 @@ begin
   MostraConectar;
   FConectar.Avisa(Msg, COR_AMBAR);
   if Motivo = inNova then
-    Texto := Msg + #10#10'Atualize o Tempra Link do celular: a versão nova sai na página de releases do projeto, no ' +
-             'GitHub.'
+    Texto := Msg + #10#10 + Tr('Atualize o Tempra Link do celular: a versão nova sai na página de releases do ' +
+                            'projeto, no GitHub.',
+                            'Update Tempra Link on the phone: the new version comes out on the project''s ' +
+                            'releases page, on GitHub.')
   else
-    Texto := Msg + #10#10'O celular não grava firmware. Baixe o firmware TEMPRA mais novo na página de releases do ' +
-             'projeto, no GitHub, e grave-o pelo Tempra Link do Windows, que baixa e grava sozinho.';
-  Confirma(Texto + #10#10'Abrir a página de releases agora?',
+    Texto := Msg + #10#10 + Tr('O celular não grava firmware. Baixe o firmware TEMPRA mais novo na página de ' +
+                            'releases do projeto, no GitHub, e grave-o pelo Tempra Link do Windows, que baixa e ' +
+                            'grava sozinho.',
+                            'The phone does not write firmware. Download the newest TEMPRA firmware from the ' +
+                            'project''s releases page, on GitHub, and write it with Tempra Link for Windows, ' +
+                            'which downloads and writes it by itself.');
+  Confirma(Texto + #10#10 + Tr('Abrir a página de releases agora?', 'Open the releases page now?'),
     procedure
     begin
       AbreEndereco(PAGINA_RELEASES);
@@ -795,8 +1195,8 @@ begin
   N := FNotificacoes.CreateNotification;
   try
     N.Name := CANAL_AVISO;
-    N.Title := Format('%s recebendo no %s', [RADIO_NOME, E.Letra]);
-    N.AlertBody := 'Sinal ' + TextoSinal(E.Sinal);
+    N.Title := Format(Tr('%s recebendo no %s', '%s receiving on %s'), [RADIO_NOME, E.Letra]);
+    N.AlertBody := Tr('Sinal ', 'Signal ') + TextoSinal(E.Sinal);
     N.EnableSound := FAvisoSom;
     if FAvisoSom then
       N.ChannelId := CANAL_AVISO
@@ -806,7 +1206,7 @@ begin
   finally
     N.Free;
   end;
-  Anota('Aviso de recepção: ' + E.Letra + ', ' + TextoSinal(E.Sinal));
+  Anota(Tr('Aviso de recepção: ', 'Receive alert: ') + E.Letra + ', ' + TextoSinal(E.Sinal));
 end;
 
 procedure TJanela.CanalDeAviso(const Id, Titulo: string; Importancia: TImportance);
@@ -829,8 +1229,8 @@ begin
   if FNotificacoes = nil then
   begin
     FNotificacoes := TNotificationCenter.Create(Self);
-    CanalDeAviso(CANAL_AVISO, 'Rádio recebendo', TImportance.High);
-    CanalDeAviso(CANAL_AVISO_MUDO, 'Rádio recebendo, sem som', TImportance.Low);
+    CanalDeAviso(CANAL_AVISO, Tr('Rádio recebendo', 'Radio receiving'), TImportance.High);
+    CanalDeAviso(CANAL_AVISO_MUDO, Tr('Rádio recebendo, sem som', 'Radio receiving, silent'), TImportance.Low);
   end;
   FAvisa := True;
   Atualiza;
@@ -858,8 +1258,10 @@ begin
         if (Length(Respostas) = 1) and (Respostas[0] = TPermissionStatus.Granted) then
           AvisoPronto
         else
-          Mostra('Sem a permissão de notificações o aviso não aparece. Ela se dá em Configurações › Apps › ' +
-                 'Tempra Link › Notificações.');
+          Mostra(Tr('Sem a permissão de notificações o aviso não aparece. Ela se dá em Configurações › Apps › ' +
+                    'Tempra Link › Notificações.',
+                    'Without the notifications permission the alert does not show. You can give it in Settings › ' +
+                    'Apps › Tempra Link › Notifications.'));
       end);
     Exit;
   end;
@@ -896,25 +1298,49 @@ begin
     end;
   except
     on E: Exception do
-      Anota('A configuração não foi guardada: ' + E.Message);
+      Anota(Tr('A configuração não foi guardada: ', 'The settings were not saved: ') + E.Message);
   end;
 end;
 
-{ As caixas do sistema }
+{ As caixas do sistema. Uma aberta com o app fora da frente (a gravação que terminou com a pessoa noutro app, o anúncio
+  abandonado) derrubaria o app: o Android não aceita uma caixa depois do onSaveInstanceState. Ela espera a volta. }
 
-procedure TJanela.Mostra(const Msg: string);
+procedure TJanela.NaFrente(const Caixa: TProc);
 begin
-  TDialogService.ShowMessage(Msg);
+  if FForaDaFrente then
+    FCaixas := FCaixas + [Caixa]
+  else
+    Caixa();
 end;
 
-procedure TJanela.Confirma(const Msg: string; const Sim: TProc);
+procedure TJanela.Mostra(const Msg: string; const Depois: TProc);
 begin
-  TDialogService.MessageDialog(Msg, TMsgDlgType.mtConfirmation, [TMsgDlgBtn.mbYes, TMsgDlgBtn.mbNo],
-    TMsgDlgBtn.mbNo, 0,
-    procedure(const R: TModalResult)
+  NaFrente(
+    procedure
     begin
-      if R = mrYes then
-        Sim();
+      TDialogService.ShowMessage(Msg,
+        procedure(const R: TModalResult)
+        begin
+          if Assigned(Depois) then
+            Depois();
+        end);
+    end);
+end;
+
+procedure TJanela.Confirma(const Msg: string; const Sim, Nao: TProc);
+begin
+  NaFrente(
+    procedure
+    begin
+      TDialogService.MessageDialog(Msg, TMsgDlgType.mtConfirmation, [TMsgDlgBtn.mbYes, TMsgDlgBtn.mbNo],
+        TMsgDlgBtn.mbNo, 0,
+        procedure(const R: TModalResult)
+        begin
+          if R = mrYes then
+            Sim()
+          else if (R = mrNo) and Assigned(Nao) then
+            Nao();
+        end);
     end);
 end;
 
@@ -932,8 +1358,12 @@ end;
 procedure TJanela.PerguntaVarios(const Titulo: string; const Rotulos, Atuais: TArray<string>;
   const Aplica: TProc<TArray<string>>);
 begin
-  FPerguntaAplica := Aplica;
-  TDialogService.InputQuery(Titulo, Rotulos, Atuais, PerguntaFechou);
+  NaFrente(
+    procedure
+    begin
+      FPerguntaAplica := Aplica;
+      TDialogService.InputQuery(Titulo, Rotulos, Atuais, PerguntaFechou);
+    end);
 end;
 
 procedure TJanela.PerguntaFechou(Sender: TObject; const R: TModalResult; const Valores: array of string);
@@ -968,16 +1398,20 @@ begin
   Atualiza;
 end;
 
-procedure TJanela.MudaCanal(N: Integer; const Mudanca: TProc<PCanal>);
+procedure TJanela.MudaCanais(const Ns: TArray<Integer>; const Mudanca: TProc<PCanal>);
 begin
   Muda(
     procedure
     var
       C: TCanal;
+      N: Integer;
     begin
-      C := FNucleo.Memoria.Canal(N);
-      Mudanca(@C);
-      FNucleo.Memoria.PoeCanal(C);
+      for N in Ns do
+      begin
+        C := FNucleo.Memoria.Canal(N);
+        Mudanca(@C);
+        FNucleo.Memoria.PoeCanal(C);
+      end;
     end);
 end;
 
@@ -1016,10 +1450,12 @@ end;
 
 function TJanela.PaginaVazia: TArray<TLinha>;
 begin
-  Result := [Secao('Nada lido ainda'),
-             Linha('Ler do rádio', 'os canais, os bancos e os ajustes, pelo ' + IfThen(FNucleo.Demonstracao,
-                   'rádio simulado', 'Bluetooth'), '', Ler),
-             Linha('Abrir um backup', 'um dos guardados neste celular', '',
+  Result := [Secao(Tr('Nada lido ainda', 'Nothing read yet')),
+             Linha(Tr('Ler do rádio', 'Read from radio'),
+                   Tr('os canais, os bancos e os ajustes, pelo ', 'the channels, the banks and the settings, over ') +
+               IfThen(FNucleo.Demonstracao, Tr('rádio simulado', 'the simulated radio'), 'Bluetooth'), '', Ler),
+             Linha(Tr('Abrir um backup', 'Open a backup'),
+                   Tr('um dos guardados neste celular', 'one of those kept on this phone'), '',
                    procedure
                    begin
                      Empilha('Backups', PaginaBackups);
@@ -1031,7 +1467,7 @@ begin
   Result :=
     procedure
     begin
-      Empilha(Format('Canal %d', [N]),
+      Empilha(Format(Tr('Canal %d', 'Channel %d'), [N]),
         function: TArray<TLinha>
         begin
           Result := PaginaCanal(N);
@@ -1052,159 +1488,764 @@ begin
       Result := Result + IfThen(Result <> '', ' ', '') + LETRAS[V + 1];
 end;
 
+// A linha de baixo do canal: o TX, os tons, a potência e o resto que não é o de sempre.
+function DetalheDoCanal(const C: TCanal): string;
+begin
+  if C.TX = 0 then
+    Result := Tr('sem TX', 'no TX')
+  else if C.TX = C.RX then
+    Result := 'simplex'
+  else
+    Result := 'TX ' + FrequenciaTexto(C.TX);
+  if C.TomTX <> 0 then
+    Result := Result + Tr(' · tom ', ' · tone ') + TomTexto(C.TomTX);
+  Result := Result + ' · ' + NomeDaPotencia(C.Potencia);
+  if C.Estreito then
+    Result := Result + Tr(' · estreito', ' · narrow');
+  if C.AM then
+    Result := Result + ' · AM';
+  if C.Bancos <> 0 then
+    Result := Result + Tr(' · banco ', ' · bank ') + TextoBancos(C.Bancos);
+end;
+
+function TituloDoCanal(const C: TCanal): string;
+begin
+  Result := Format('%d   %s', [C.Numero, C.Nome]);
+end;
+
+// O canal casa com a busca, pelo número, pelo nome, pelas frequências, pelo tom ou pelo banco.
+function CasaComBusca(const C: TCanal; const Detalhe, Busca: string): Boolean;
+begin
+  Result := (Busca = '') or
+            (TituloDoCanal(C) + ' ' + FrequenciaTexto(C.RX) + ' ' + Detalhe).ToUpper.Contains(Busca);
+end;
+
+{ Os canais salvos (e os números vazios, se pedidos), com a busca em cima. Um toque abre o canal; segurar o dedo nele
+  começa a escolha de vários, e daí em diante o toque marca. As linhas do alto têm a mesma altura nos dois casos, para
+  a lista não andar debaixo do dedo. }
 function TJanela.PaginaCanais: TArray<TLinha>;
 var
   M: TMemoriaBJ8300;
-  N, Ligados, K: Integer;
+  N, K, Ligados, Titulo, Vistos: Integer;
   C: TCanal;
-  D: string;
+  D, Busca: string;
+  L: TLinha;
+  Linhas: TList<TLinha>;
 begin
   M := FNucleo.Memoria;
   if M.Vazia then
     Exit(PaginaVazia);
-  Ligados := 0;
-  for K := 0 to BANCOS - 1 do
-    if LigadoEm(M, K) <> '' then
-      Inc(Ligados);
-  Result := [Linha('Novo canal', 'no primeiro número livre', '+', NovoCanal),
-             Linha('Bancos', Format('%d de %d ligados', [Ligados, BANCOS]), '',
-                   procedure
-                   begin
-                     Empilha('Bancos', PaginaBancos);
-                   end),
-             Linha('Rádio AM/FM/SSB', Format('%d de %d memórias salvas', [M.MemoriasRadio, 3 * MEMORIAS_RADIO]), '',
-                   procedure
-                   begin
-                     Empilha('Rádio AM/FM/SSB', PaginaRadio);
-                   end),
-             Secao(Format('%d canais salvos', [M.Salvos]))];
-  for N := 1 to CANAIS do
-  begin
-    C := M.Canal(N);
-    if not C.Existe then
-      Continue;
-    if C.TX = 0 then
-      D := 'sem TX'
-    else if C.TX = C.RX then
-      D := 'simplex'
+  Busca := Buscado;
+  SetLength(FNaLista, CANAIS);
+  Vistos := 0;
+  Linhas := TList<TLinha>.Create;
+  try
+    if FEscolhendo then
+      Linhas.AddRange(LinhasDaEscolha)
+    else if Busca = '' then
+    begin
+      Ligados := 0;
+      for K := 0 to BANCOS - 1 do
+        if LigadoEm(M, K) <> '' then
+          Inc(Ligados);
+      Linhas.AddRange([
+        Linha(Tr('Novo canal', 'New channel'), Tr('no número que você quiser', 'on the number you want'), '+',
+              NovoCanal),
+        Linha(Tr('Bancos', 'Banks'), Format(Tr('%d de %d ligados', '%d of %d on'), [Ligados, BANCOS]), '',
+          procedure
+          begin
+            Empilha(Tr('Bancos', 'Banks'), PaginaBancos);
+          end),
+        Linha(Tr('Rádio AM/FM/SSB', 'AM/FM/SSB radio'),
+              Format(Tr('%d de %d memórias salvas', '%d of %d memories saved'),
+                     [M.MemoriasRadio, 3 * MEMORIAS_RADIO]), '',
+          procedure
+          begin
+            Empilha(Tr('Rádio AM/FM/SSB', 'AM/FM/SSB radio'), PaginaRadio);
+          end),
+        Linha(Tr('Ferramentas', 'Tools'), Tr('escolher vários, compactar, números vazios, CSV',
+                                             'select several, compact, empty numbers, CSV'), '',
+          procedure
+          begin
+            Empilha(Tr('Ferramentas', 'Tools'), PaginaFerramentas);
+          end)]);
+    end;
+    Titulo := Linhas.Add(Secao(''));
+    for N := 1 to CANAIS do
+    begin
+      C := M.Canal(N);
+      if not C.Existe then
+      begin
+        if FVazios and not FEscolhendo and ((Busca = '') or (Busca = IntToStr(N))) then
+        begin
+          L := Linha(IntToStr(N), Tr('vazio', 'empty'), '+', AcaoCanalNovo(N));
+          L.Cor := COR_TEXTO_FRACO;
+          L.CorDireita := COR_TEXTO_FRACO;
+          Linhas.Add(L);
+        end;
+        Continue;
+      end;
+      D := DetalheDoCanal(C);
+      if not CasaComBusca(C, D, Busca) then
+        Continue;
+      FNaLista[Vistos] := N;
+      Inc(Vistos);
+      L := Linha(TituloDoCanal(C), D, FrequenciaTexto(C.RX), AcaoCanal(N));
+      L.Segura := AcaoEscolher(N);
+      if FEscolhendo then
+      begin
+        L.Acao := L.Segura;
+        L.Segura := nil;
+        if FEscolhidos[N] then
+        begin
+          L.Titulo := '✓  ' + L.Titulo;
+          L.Cor := COR_VERDE;
+        end;
+      end;
+      Linhas.Add(L);
+    end;
+    SetLength(FNaLista, Vistos);
+    if Busca = '' then
+      Linhas[Titulo] := Secao(IfThen(Vistos = 1, Tr('1 canal salvo', '1 saved channel'),
+                                       Format(Tr('%d canais salvos', '%d saved channels'), [Vistos])))
     else
-      D := 'TX ' + FrequenciaTexto(C.TX);
-    if C.TomTX <> 0 then
-      D := D + ' · tom ' + TomTexto(C.TomTX);
-    D := D + ' · ' + POTENCIAS[C.Potencia];
-    if C.Estreito then
-      D := D + ' · estreito';
-    if C.AM then
-      D := D + ' · AM';
-    if C.Bancos <> 0 then
-      D := D + ' · banco ' + TextoBancos(C.Bancos);
-    Result := Result + [Linha(Format('%d   %s', [N, C.Nome]), D, FrequenciaTexto(C.RX), AcaoCanal(N))];
+      Linhas[Titulo] := Secao(Format(Tr('%d de %d canais', '%d of %d channels'), [Vistos, M.Salvos]));
+    Result := Linhas.ToArray;
+  finally
+    Linhas.Free;
   end;
+end;
+
+{ A escolha de vários canais }
+
+function TJanela.Escolhidos: TArray<Integer>;
+var
+  N: Integer;
+begin
+  Result := nil;
+  for N := 1 to CANAIS do
+    if FEscolhidos[N] then
+      Result := Result + [N];
+end;
+
+procedure TJanela.ParaDeEscolher;
+begin
+  FEscolhendo := False;
+  FillChar(FEscolhidos, SizeOf(FEscolhidos), 0);
+end;
+
+function TJanela.AcaoEscolher(N: Integer): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      if not FEscolhendo then
+        Vibra;
+      FEscolhendo := True;
+      FEscolhidos[N] := not FEscolhidos[N];
+      Atualiza;
+    end;
+end;
+
+function TJanela.LinhasDaEscolha: TArray<TLinha>;
+
+  // a ação com os escolhidos, ou o aviso de que não há nenhum
+  function Com(const Acao: TProc<TArray<Integer>>): TProc;
+  begin
+    Result :=
+      procedure
+      var
+        Ns: TArray<Integer>;
+      begin
+        Ns := Escolhidos;
+        if Ns = nil then
+          Mostra(Tr('Toque nos canais da lista para escolher.', 'Tap the channels in the list to select them.'))
+        else
+          Acao(Ns);
+      end;
+  end;
+
+var
+  Todos: Boolean;
+  N: Integer;
+begin
+  Todos := FNaLista <> nil;
+  for N in FNaLista do
+    Todos := Todos and ((N = 0) or FEscolhidos[N]);
+  Result := [
+    Linha(Tr('Editar os escolhidos', 'Edit the selected'),
+          Tr('a potência, os tons, os bancos e o resto, em todos de uma vez',
+             'power, tones, banks and the rest, in all of them at once'), '', Com(
+      procedure(Ns: TArray<Integer>)
+      begin
+        Empilha(NCanais(Length(Ns)),
+          function: TArray<TLinha>
+          begin
+            Result := CamposDosCanais(Ns);
+          end);
+      end)),
+    Linha(Tr('Copiar', 'Copy'), Tr('para colar em outros números, nas Ferramentas',
+                                   'to paste on other numbers, in Tools'), '', Com(
+      procedure(Ns: TArray<Integer>)
+      var
+        K: Integer;
+      begin
+        SetLength(FCopiados, Length(Ns));
+        for K := 0 to High(Ns) do
+          FCopiados[K] := FNucleo.Memoria.Canal(Ns[K]);
+        ParaDeEscolher;
+        Atualiza;
+        Mostra(Format(Tr('Copiado: %s. Para colar: Ferramentas › Colar.',
+                         'Copied: %s. To paste: Tools › Paste.'), [NCanais(Length(Ns))]));
+      end)),
+    Linha(Tr('Apagar', 'Delete'), Tr('deixando os números vazios, ou subindo os de baixo',
+                                     'leaving the numbers empty, or moving up the ones below'), '', Com(
+      procedure(Ns: TArray<Integer>)
+      begin
+        Escolhe(Tr('Apagar ', 'Delete ') + NCanais(Length(Ns)),
+                [Tr('Apagar, e os números ficam vazios', 'Delete, and the numbers stay empty'),
+                 Tr('Apagar, e os canais de baixo sobem', 'Delete, and the channels below move up')], -1,
+          procedure(V: Integer)
+          begin
+            TiraCanais(Ns, V = 1);
+          end);
+      end)),
+    Linha(IfThen(Todos, Tr('Desmarcar todos', 'Unselect all'), Tr('Marcar todos', 'Select all')),
+          Tr('os que a lista mostra', 'the ones the list shows'), '',
+      procedure
+      var
+        K: Integer;
+      begin
+        for K in FNaLista do
+          FEscolhidos[K] := not Todos;
+        Atualiza;
+      end)];
+  Result[2].Cor := COR_VERMELHO;
+end;
+
+// Apaga os canais; com Sobem, os que vêm logo depois de cada um sobem uma posição.
+procedure TJanela.TiraCanais(const Ns: TArray<Integer>; Sobem: Boolean);
+begin
+  Confirma(IfThen(Length(Ns) = 1, Format(Tr('Apagar o canal %d?', 'Delete channel %d?'), [Ns[0]]),
+                  Tr('Apagar ', 'Delete ') + NCanais(Length(Ns)) + '?'),
+    procedure
+    begin
+      ParaDeEscolher;
+      if (Length(Ns) = 1) and (Length(FPilhas[FAba]) > 1) then
+        Desempilha;   // a página dele
+      Muda(
+        procedure
+        var
+          K: Integer;
+        begin
+          // de baixo para cima: tirar um não muda o número dos de cima
+          for K := High(Ns) downto 0 do
+            if Sobem then
+              FNucleo.Memoria.RemoveLinha(Ns[K])
+            else
+              FNucleo.Memoria.ApagaCanal(Ns[K]);
+        end);
+    end);
+end;
+
+{ Os canais novos }
+
+// O primeiro número vazio de Desde em diante; 0 se não há.
+function TJanela.PrimeiroLivre(Desde: Integer): Integer;
+begin
+  for Result := Desde to CANAIS do
+    if not FNucleo.Memoria.Canal(Result).Existe then
+      Exit;
+  Result := 0;
+end;
+
+procedure TJanela.PoeCanalNovo(const Numero, Frequencia: string; Insere: Boolean);
+var
+  N: Integer;
+  F: Cardinal;
+  Feito: Boolean;
+begin
+  if not TryStrToInt(Numero.Trim, N) or (N < 1) or (N > CANAIS) then
+  begin
+    Mostra(Format(Tr('O número vai de 1 a %d.', 'The number goes from 1 to %d.'), [CANAIS]));
+    Exit;
+  end;
+  if not Insere and FNucleo.Memoria.Canal(N).Existe then
+  begin
+    Mostra(Format(Tr('O canal %d já existe. Para pôr um novo no lugar dele, descendo os de baixo, abra o canal ' +
+                     '%0:d.',
+                     'Channel %d already exists. To put a new one in its place, moving the ones below down, open ' +
+                     'channel %0:d.'), [N]));
+    Exit;
+  end;
+  if not TextoFrequencia(Frequencia, F) or not FaixaRX(F) then
+  begin
+    Mostra(Tr('A frequência de RX vai em MHz, de 18 a 1000.', 'The RX frequency goes in MHz, from 18 to 1000.'));
+    Exit;
+  end;
+  Feito := False;
+  Muda(
+    procedure
+    var
+      C: TCanal;
+    begin
+      if Insere then
+        FNucleo.Memoria.InsereLinha(N);
+      // um canal novo, como o SAVE do rádio o grava: alta, larga, na varredura, sem tom e sem banco
+      C := Default(TCanal);
+      C.Numero := N;
+      C.Varre := True;
+      C.RX := F;
+      C.TX := F;
+      FNucleo.Memoria.PoeCanal(C);
+      Feito := True;
+    end);
+  if Feito and not Insere then
+    AcaoCanal(N)();
 end;
 
 procedure TJanela.NovoCanal;
 var
   N: Integer;
 begin
-  N := 1;
-  while (N <= CANAIS) and FNucleo.Memoria.Canal(N).Existe do
-    Inc(N);
-  if N > CANAIS then
-  begin
-    Mostra('Os 960 canais estão ocupados.');
-    Exit;
-  end;
-  Pergunta(Format('Canal %d: a frequência de RX, em MHz', [N]), '',
+  N := PrimeiroLivre(1);
+  if N = 0 then
+    Mostra(Format(Tr('Os %d canais estão ocupados.', 'All %d channels are taken.'), [CANAIS]))
+  else
+    PerguntaVarios(Tr('Canal novo', 'New channel'),
+                   [Format(Tr('Número (1 a %d)', 'Number (1 to %d)'), [CANAIS]),
+                    Tr('Frequência de RX, em MHz', 'RX frequency, in MHz')], [IntToStr(N), ''],
+      procedure(V: TArray<string>)
+      begin
+        PoeCanalNovo(V[0], V[1], False);
+      end);
+end;
+
+function TJanela.AcaoCanalNovo(N: Integer): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      Pergunta(Format(Tr('Canal %d: a frequência de RX, em MHz', 'Channel %d: the RX frequency, in MHz'), [N]), '',
+        procedure(V: string)
+        begin
+          PoeCanalNovo(IntToStr(N), V, False);
+        end);
+    end;
+end;
+
+procedure TJanela.MudaNumero(N: Integer);
+begin
+  Pergunta(Format(Tr('O número novo do canal %d (1 a %d)', 'The new number of channel %d (1 to %d)'), [N, CANAIS]),
+           IntToStr(N),
     procedure(V: string)
     var
-      F: Cardinal;
+      Para, K: Integer;
     begin
-      if not TextoFrequencia(V, F) or not FaixaRX(F) then
-      begin
-        Mostra('A frequência de RX vai em MHz, de 18 a 1000.');
-        Exit;
-      end;
+      Para := N;
+      K := 0;
       Muda(
         procedure
         var
-          C: TCanal;
+          Novo: Integer;
         begin
-          // um canal novo, como o SAVE do rádio o grava: alta, larga, na varredura, sem tom e sem banco
-          C := Default(TCanal);
-          C.Numero := N;
-          C.Varre := True;
-          C.RX := F;
-          C.TX := F;
-          FNucleo.Memoria.PoeCanal(C);
+          if not TryStrToInt(V.Trim, Novo) then
+            raise EConvertError.CreateFmt(Tr('O número vai de 1 a %d.', 'The number goes from 1 to %d.'), [CANAIS]);
+          K := FNucleo.Memoria.MoveCanal(N, Novo);
+          Para := Novo;
         end);
-      AcaoCanal(N)();
+      if Para = N then
+        Exit;
+      Desempilha;
+      AcaoCanal(Para)();
+      if K > 0 then
+        Mostra(Format(Tr('O canal %d foi para o %d, e os canais %1:d a %2:d desceram uma posição.',
+                         'Channel %d went to %d, and channels %1:d to %2:d moved down one position.'), [N, Para, K]));
     end);
+end;
+
+procedure TJanela.Duplica(N: Integer);
+var
+  Livre: Integer;
+begin
+  Livre := PrimeiroLivre(N + 1);
+  if Livre = 0 then
+    Livre := PrimeiroLivre(1);
+  if Livre = 0 then
+  begin
+    Mostra(Format(Tr('Os %d canais estão ocupados.', 'All %d channels are taken.'), [CANAIS]));
+    Exit;
+  end;
+  Muda(
+    procedure
+    var
+      C: TCanal;
+    begin
+      C := FNucleo.Memoria.Canal(N);
+      C.Numero := Livre;
+      FNucleo.Memoria.PoeCanal(C);
+    end);
+  Desempilha;
+  AcaoCanal(Livre)();
+end;
+
+{ As ferramentas dos canais }
+
+function TJanela.PaginaFerramentas: TArray<TLinha>;
+begin
+  Result := [
+    Linha(Tr('Escolher vários canais', 'Select several channels'),
+          Tr('ou segure o dedo num canal da lista', 'or press and hold a channel in the list'), '',
+      procedure
+      begin
+        FEscolhendo := True;
+        Desempilha;
+      end)];
+  if FCopiados <> nil then
+    Result := Result +
+      [Linha(Tr('Colar', 'Paste'),
+             NCanais(Length(FCopiados)) + Tr(', a partir de um número', ', from a number on'), '', ColaCanais)];
+  Result := Result + [
+    Linha(Tr('Mostrar os números vazios', 'Show the empty numbers'),
+          Tr('um toque num deles põe um canal ali', 'a tap on one of them puts a channel there'), SimNao(FVazios),
+      procedure
+      begin
+        FVazios := not FVazios;
+        Atualiza;
+      end),
+    Linha(Tr('Compactar', 'Compact'), Tr('os canais em 1, 2, 3..., sem os números vazios no meio',
+                                         'the channels as 1, 2, 3..., without the empty numbers in between'), '',
+      procedure
+      var
+        K: Integer;
+      begin
+        K := 0;
+        Muda(
+          procedure
+          begin
+            K := FNucleo.Memoria.Compacta;
+          end);
+        if K = 0 then
+        begin
+          FNucleo.Memoria.Desfaz;
+          Atualiza;
+          Mostra(Tr('Os canais já estão em sequência.', 'The channels are already in sequence.'));
+        end
+        else
+          Mostra(Format(Tr('Os canais ficaram de 1 a %d: %d mudaram de número.',
+                           'The channels now go from 1 to %d: %d changed number.'), [FNucleo.Memoria.Salvos, K]));
+      end),
+    Secao(Tr('CSV do CHIRP', 'CHIRP CSV')),
+    Linha(Tr('Importar', 'Import'), Tr('os canais de um arquivo .csv', 'the channels from a .csv file'), '',
+          ImportaCsv),
+    Linha(Tr('Salvar', 'Save'), Tr('os canais num arquivo .csv', 'the channels to a .csv file'), '',
+      procedure
+      begin
+        SalvaArquivo('BJ8300-canais.csv', 'text/csv', CsvDosCanais,
+          procedure(Erro: string)
+          begin
+            Mostra(IfThen(Erro = '', Tr('CSV salvo.', 'CSV saved.'),
+                          Tr('O CSV não foi salvo: ', 'The CSV was not saved: ') + Erro));
+          end);
+      end),
+    Linha(Tr('Compartilhar', 'Share'), Tr('por mensagem, e-mail ou outro app', 'by message, e-mail or another app'), '',
+      procedure
+      begin
+        Compartilha('BJ8300-canais.csv', 'text/csv', CsvDosCanais);
+      end)];
+end;
+
+// Os copiados entram um por número, na ordem, a partir do que o usuário disser: os números de onde vieram não importam.
+procedure TJanela.ColaCanais;
+begin
+  Pergunta(Format(Tr('Colar %s a partir de qual número?', 'Paste %s from which number on?'),
+                  [NCanais(Length(FCopiados))]), IntToStr(Max(1, PrimeiroLivre(1))),
+    procedure(V: string)
+    var
+      De, Cabem, K, Ocupados: Integer;
+      Cola: TProc;
+    begin
+      if not TryStrToInt(V.Trim, De) or (De < 1) or (De > CANAIS) then
+      begin
+        Mostra(Format(Tr('O número vai de 1 a %d.', 'The number goes from 1 to %d.'), [CANAIS]));
+        Exit;
+      end;
+      Cabem := Min(Length(FCopiados), CANAIS - De + 1);
+      Ocupados := 0;
+      for K := 0 to Cabem - 1 do
+        if FNucleo.Memoria.Canal(De + K).Existe then
+          Inc(Ocupados);
+      Cola :=
+        procedure
+        begin
+          Desempilha;
+          Muda(
+            procedure
+            var
+              C: TCanal;
+              I: Integer;
+            begin
+              for I := 0 to Cabem - 1 do
+              begin
+                C := FCopiados[I];
+                C.Numero := De + I;
+                FNucleo.Memoria.PoeCanal(C);
+              end;
+            end);
+          Mostra(Format(Tr('Colados do %d ao %d.', 'Pasted from %d to %d.'), [De, De + Cabem - 1]));
+        end;
+      if Ocupados = 0 then
+        Cola()
+      else
+        Confirma(Format(Tr('Do %d ao %d já há %s, que a colagem substitui. Colar mesmo assim?',
+                           'From %d to %d there is already %s, which the paste replaces. Paste anyway?'),
+                        [De, De + Cabem - 1, NCanais(Ocupados)]), Cola);
+    end);
+end;
+
+function TJanela.CsvDosCanais: TBytes;
+begin
+  Result := TEncoding.UTF8.GetPreamble + TEncoding.UTF8.GetBytes(CanaisParaCsv(FNucleo.Memoria));
+end;
+
+// O texto de um arquivo: pela marca do começo, em UTF-8 ou, se não for, no ANSI das planilhas do Windows.
+function TextoDe(const B: TBytes): string;
+var
+  E: TEncoding;
+  K: Integer;
+begin
+  E := nil;
+  K := TEncoding.GetBufferEncoding(B, E, TEncoding.UTF8);
+  try
+    Result := E.GetString(B, K, Length(B) - K);
+  except
+    on EEncodingError do
+      Result := TEncoding.GetEncoding(1252).GetString(B);
+  end;
+end;
+
+procedure TJanela.ImportaCsv;
+begin
+  EscolheArquivo('*/*', 'CSV|*.csv',
+    procedure(Endereco, Nome: string)
+    var
+      Novos: TArray<TCanal>;
+      Erros: TArray<string>;
+      Msg: string;
+      K: Integer;
+    begin
+      try
+        Novos := CsvParaCanais(TextoDe(LeArquivo(Endereco)), FNucleo.Memoria.Canal, Erros);
+      except
+        on E: Exception do
+        begin
+          Mostra(Tr('O CSV não abriu: ', 'The CSV did not open: ') + E.Message);
+          Exit;
+        end;
+      end;
+      for K := 0 to High(Erros) do
+        Anota('CSV: ' + Erros[K]);
+      if Novos = nil then
+      begin
+        Mostra(Tr('Nenhum canal no arquivo ', 'No channel in the file ') + Nome + '.');
+        Exit;
+      end;
+      Msg := Format(Tr('Importar %s? Os que já existem com o mesmo número são substituídos.',
+                       'Import %s? The existing ones with the same number are replaced.'), [NCanais(Length(Novos))]);
+      if Erros <> nil then
+        Msg := Msg + sLineBreak + sLineBreak + IfThen(Length(Erros) = 1,
+               Tr('1 linha não serve, e fica de fora:', '1 line does not fit, and stays out:'),
+               Format(Tr('%d linhas não servem, e ficam de fora:', '%d lines do not fit, and stay out:'),
+                      [Length(Erros)])) +
+               sLineBreak + string.Join(sLineBreak, Copy(Erros, 0, 5));
+      Confirma(Msg,
+        procedure
+        begin
+          Desempilha;
+          Muda(
+            procedure
+            var
+              C: TCanal;
+            begin
+              for C in Novos do
+                FNucleo.Memoria.PoeCanal(C);
+            end);
+          Mostra(Format(Tr('Importado: %s; falta gravar no rádio.',
+                           'Imported: %s; still to write to the radio.'), [NCanais(Length(Novos))]));
+        end);
+    end);
+end;
+
+{ Os campos de um canal, ou de vários de uma vez }
+
+// Um campo com opções: num canal só, o de duas opções troca com o toque; os outros abrem a página de escolha. Com
+// vários canais, o valor é o de todos, ou "vários".
+function TJanela.CampoDosCanais(const Ns: TArray<Integer>; const Titulo, Detalhe: string; const Opcoes: TArray<string>;
+  const Valor: TFunc<TCanal, Integer>; const Poe: TProc<PCanal, Integer>; const Texto: TFunc<TCanal, string>): TLinha;
+
+  function TextoDoCanal(N: Integer): string;
+  var
+    C: TCanal;
+  begin
+    C := FNucleo.Memoria.Canal(N);
+    if Assigned(Texto) then
+      Result := Texto(C)
+    else
+      Result := Opcoes[Valor(C)];
+  end;
+
+var
+  Atual, N: Integer;
+  S: string;
+begin
+  Atual := Valor(FNucleo.Memoria.Canal(Ns[0]));
+  S := TextoDoCanal(Ns[0]);
+  for N in Ns do
+    if TextoDoCanal(N) <> S then
+    begin
+      Atual := -1;
+      S := Tr('vários', 'several');
+      Break;
+    end;
+  if (Length(Opcoes) = 2) and (Length(Ns) = 1) then
+    Result := Linha(Titulo, IfThen(Detalhe = '', Tr('um toque troca', 'a tap switches'), Detalhe), S,
+      procedure
+      begin
+        MudaCanais(Ns, procedure(P: PCanal) begin Poe(P, 1 - Atual); end);
+      end)
+  else
+    Result := Linha(Titulo, Detalhe, S,
+      procedure
+      begin
+        Escolhe(Titulo, Opcoes, Atual,
+          procedure(V: Integer)
+          begin
+            MudaCanais(Ns, procedure(P: PCanal) begin Poe(P, V); end);
+          end);
+      end);
+end;
+
+function TJanela.CamposDosCanais(const Ns: TArray<Integer>): TArray<TLinha>;
+var
+  K, N: Integer;
+  Tons, Scrambles_, Grupos, Simples: TArray<string>;
+  B: string;
+begin
+  Tons := ListaDeTons;
+  SetLength(Scrambles_, Length(SCRAMBLES));
+  for K := 0 to High(SCRAMBLES) do
+    Scrambles_[K] := TextoScramble(SCRAMBLES[K]);
+  SetLength(Grupos, GRUPOS_DTMF);
+  for K := 0 to GRUPOS_DTMF - 1 do
+    Grupos[K] := IntToStr(K + 1);
+  Simples := [SimNao(False), SimNao(True)];
+  B := TextoBancos(FNucleo.Memoria.Canal(Ns[0]).Bancos);
+  for N in Ns do
+    if TextoBancos(FNucleo.Memoria.Canal(N).Bancos) <> B then
+      B := Tr('vários', 'several');
+  Result := [
+    CampoDosCanais(Ns, Tr('Tom de RX', 'RX tone'), Tr('CTCSS ou DCS', 'CTCSS or DCS'), Tons,
+      function(C: TCanal): Integer begin Result := IndexStr(TomTexto(C.TomRX), Tons); end,
+      procedure(P: PCanal; V: Integer) begin TomDeTexto(Tons[V], P.TomRX); end,
+      function(C: TCanal): string begin Result := TomTexto(C.TomRX); end),
+    CampoDosCanais(Ns, Tr('Tom de TX', 'TX tone'), Tr('CTCSS ou DCS', 'CTCSS or DCS'), Tons,
+      function(C: TCanal): Integer begin Result := IndexStr(TomTexto(C.TomTX), Tons); end,
+      procedure(P: PCanal; V: Integer) begin TomDeTexto(Tons[V], P.TomTX); end,
+      function(C: TCanal): string begin Result := TomTexto(C.TomTX); end),
+    CampoDosCanais(Ns, Tr('Potência', 'Power'), '', [NomeDaPotencia(ptAlta), NomeDaPotencia(ptMedia),
+      NomeDaPotencia(ptBaixa)],
+      function(C: TCanal): Integer begin Result := Ord(C.Potencia); end,
+      procedure(P: PCanal; V: Integer) begin P.Potencia := TPotencia(V); end),
+    CampoDosCanais(Ns, Tr('Largura', 'Bandwidth'), '', [Tr('Larga', 'Wide'), Tr('Estreita', 'Narrow')],
+      function(C: TCanal): Integer begin Result := Ord(C.Estreito); end,
+      procedure(P: PCanal; V: Integer) begin P.Estreito := V = 1; end),
+    CampoDosCanais(Ns, Tr('Modulação', 'Modulation'), '', ['FM', 'AM'],
+      function(C: TCanal): Integer begin Result := Ord(C.AM); end,
+      procedure(P: PCanal; V: Integer) begin P.AM := V = 1; end),
+    CampoDosCanais(Ns, Tr('Na varredura', 'In the scan'), '', Simples,
+      function(C: TCanal): Integer begin Result := Ord(C.Varre); end,
+      procedure(P: PCanal; V: Integer) begin P.Varre := V = 1; end),
+    CampoDosCanais(Ns, 'BCL', Tr('não transmite com o canal ocupado', 'does not transmit on a busy channel'), Simples,
+      function(C: TCanal): Integer begin Result := Ord(C.BCL); end,
+      procedure(P: PCanal; V: Integer) begin P.BCL := V = 1; end),
+    CampoDosCanais(Ns, 'Scramble', '', Scrambles_,
+      function(C: TCanal): Integer begin Result := IndexStr(TextoScramble(C.Scramble), Scrambles_); end,
+      procedure(P: PCanal; V: Integer) begin P.Scramble := SCRAMBLES[V]; end,
+      function(C: TCanal): string begin Result := TextoScramble(C.Scramble); end),
+    CampoDosCanais(Ns, 'ENCRYPT', '', [TextoEncrypt(0), TextoEncrypt(1), TextoEncrypt(2), TextoEncrypt(3)],
+      function(C: TCanal): Integer begin Result := C.Encrypt and 3; end,
+      procedure(P: PCanal; V: Integer) begin P.Encrypt := V; end),
+    CampoDosCanais(Ns, Tr('Grupo DTMF', 'DTMF group'), '', Grupos,
+      function(C: TCanal): Integer begin Result := C.Scode; end,
+      procedure(P: PCanal; V: Integer) begin P.Scode := V; end,
+      function(C: TCanal): string begin Result := IntToStr(C.Scode + 1); end),
+    CampoDosCanais(Ns, 'PTT-ID', '', ['OFF', 'BOT', 'EOT', 'BOTH'],
+      function(C: TCanal): Integer begin Result := C.PttId and 3; end,
+      procedure(P: PCanal; V: Integer) begin P.PttId := V; end),
+    Linha(Tr('Bancos', 'Banks'), Tr('em quais dos 16 entra', 'which of the 16 it goes into'),
+          IfThen(B = '', Tr('nenhum', 'none'), B),
+      procedure
+      begin
+        Empilha(Tr('Bancos', 'Banks'),
+          function: TArray<TLinha>
+          begin
+            Result := PaginaBancosDosCanais(Ns);
+          end);
+      end)];
 end;
 
 function TJanela.PaginaCanal(N: Integer): TArray<TLinha>;
 var
   C: TCanal;
-  K, ScrambleAtual: Integer;
-  Tons, TextosScramble, Grupos, PttIds: TArray<string>;
 begin
   C := FNucleo.Memoria.Canal(N);
   if not C.Existe then
   begin
-    Result := [Secao('Canal apagado')];
+    Result := [Secao(Tr('Canal apagado', 'Channel deleted'))];
     Exit;
   end;
-  Tons := ListaDeTons;
-  SetLength(TextosScramble, Length(SCRAMBLES));
-  ScrambleAtual := 0;
-  for K := 0 to High(SCRAMBLES) do
-  begin
-    TextosScramble[K] := TextoScramble(SCRAMBLES[K]);
-    if SCRAMBLES[K] = C.Scramble then
-      ScrambleAtual := K;
-  end;
-  PttIds := ['OFF', 'BOT', 'EOT', 'BOTH'];
-  SetLength(Grupos, GRUPOS_DTMF);
-  for K := 0 to GRUPOS_DTMF - 1 do
-    Grupos[K] := IntToStr(K + 1);
   Result := [
-    Linha('Nome', '', IfThen(C.Nome = '', '—', C.Nome),
+    Linha(Tr('Nome', 'Name'), '', IfThen(C.Nome = '', '—', C.Nome),
       procedure
       begin
-        Pergunta('Nome do canal (até 12)', FNucleo.Memoria.Canal(N).Nome,
+        Pergunta(Tr('Nome do canal (até 12)', 'Channel name (up to 12)'), FNucleo.Memoria.Canal(N).Nome,
           procedure(V: string)
           begin
-            MudaCanal(N, procedure(P: PCanal) begin P.Nome := NomeValido(UpperCase(V)); end);
+            MudaCanais([N], procedure(P: PCanal) begin P.Nome := NomeValido(UpperCase(V)); end);
           end);
       end),
-    Linha('Frequência de RX', '', FrequenciaTexto(C.RX),
+    Linha(Tr('Frequência de RX', 'RX frequency'), '', FrequenciaTexto(C.RX),
       procedure
       begin
-        Pergunta('RX, em MHz', FrequenciaTexto(FNucleo.Memoria.Canal(N).RX),
+        Pergunta(Tr('RX, em MHz', 'RX, in MHz'), FrequenciaTexto(FNucleo.Memoria.Canal(N).RX),
           procedure(V: string)
           begin
-            MudaCanal(N,
+            MudaCanais([N],
               procedure(P: PCanal)
               var
                 F: Cardinal;
               begin
                 if not TextoFrequencia(V, F) or not FaixaRX(F) then
-                  raise EConvertError.Create('A frequência de RX vai em MHz, de 18 a 1000.');
+                  raise EConvertError.Create(Tr('A frequência de RX vai em MHz, de 18 a 1000.',
+                                                'The RX frequency goes in MHz, from 18 to 1000.'));
                 if P.TX = P.RX then
                   P.TX := F;
                 P.RX := F;
               end);
           end);
       end),
-    Linha('Frequência de TX', 'vazia: o canal fica sem TX', IfThen(C.TX = 0, 'sem TX', FrequenciaTexto(C.TX)),
+    Linha(Tr('Frequência de TX', 'TX frequency'), Tr('vazia: o canal fica sem TX', 'empty: the channel has no TX'),
+          IfThen(C.TX = 0, Tr('sem TX', 'no TX'), FrequenciaTexto(C.TX)),
       procedure
       var
         Atual: Cardinal;
       begin
         Atual := FNucleo.Memoria.Canal(N).TX;
-        Pergunta('TX, em MHz (vazia: sem TX)', IfThen(Atual = 0, '', FrequenciaTexto(Atual)),
+        Pergunta(Tr('TX, em MHz (vazia: sem TX)', 'TX, in MHz (empty: no TX)'),
+                 IfThen(Atual = 0, '', FrequenciaTexto(Atual)),
           procedure(V: string)
           begin
-            MudaCanal(N,
+            MudaCanais([N],
               procedure(P: PCanal)
               var
                 F: Cardinal;
@@ -1214,122 +2255,52 @@ begin
                 else if TextoFrequencia(V, F) and FaixaRX(F) then
                   P.TX := F
                 else
-                  raise EConvertError.Create('A frequência de TX vai em MHz, de 18 a 1000; vazia, o canal fica ' +
-                                             'sem TX.');
+                  raise EConvertError.Create(Tr('A frequência de TX vai em MHz, de 18 a 1000; vazia, o canal ' +
+                                                'fica sem TX.',
+                                                'The TX frequency goes in MHz, from 18 to 1000; empty, the ' +
+                                                'channel has no TX.'));
               end);
           end);
-      end),
-    Linha('Tom de RX', 'CTCSS ou DCS', TomTexto(C.TomRX),
+      end)] + CamposDosCanais([N]) + [
+    Secao(Tr('A ordem', 'The order')),
+    Linha(Tr('Mudar o número', 'Change the number'),
+          Tr('com ele ocupado, os canais de lá descem uma posição',
+             'if it is taken, the channels there move down one position'), IntToStr(N),
       procedure
       begin
-        Escolhe('Tom de RX', Tons, Max(0, IndexStr(TomTexto(FNucleo.Memoria.Canal(N).TomRX), Tons)),
-          procedure(V: Integer)
-          var
-            T: Word;
+        MudaNumero(N);
+      end),
+    Linha(Tr('Pôr um canal novo aqui', 'Put a new channel here'),
+          Tr('este e os logo abaixo descem uma posição', 'this one and the ones right below move down one position'),
+      '',
+      procedure
+      begin
+        Pergunta(Format(Tr('Canal novo no %d: a frequência de RX, em MHz',
+                           'New channel on %d: the RX frequency, in MHz'), [N]), '',
+          procedure(V: string)
           begin
-            if TomDeTexto(Tons[V], T) then
-              MudaCanal(N, procedure(P: PCanal) begin P.TomRX := T; end);
+            PoeCanalNovo(IntToStr(N), V, True);
           end);
       end),
-    Linha('Tom de TX', 'CTCSS ou DCS', TomTexto(C.TomTX),
+    Linha(Tr('Duplicar', 'Duplicate'), Tr('uma cópia no próximo número vazio', 'a copy on the next empty number'), '',
       procedure
       begin
-        Escolhe('Tom de TX', Tons, Max(0, IndexStr(TomTexto(FNucleo.Memoria.Canal(N).TomTX), Tons)),
-          procedure(V: Integer)
-          var
-            T: Word;
-          begin
-            if TomDeTexto(Tons[V], T) then
-              MudaCanal(N, procedure(P: PCanal) begin P.TomTX := T; end);
-          end);
-      end),
-    Linha('Potência', '', POTENCIAS[C.Potencia],
-      procedure
-      begin
-        Escolhe('Potência', ['Alta', 'Média', 'Baixa'], Ord(FNucleo.Memoria.Canal(N).Potencia),
-          procedure(V: Integer)
-          begin
-            MudaCanal(N, procedure(P: PCanal) begin P.Potencia := TPotencia(V); end);
-          end);
-      end),
-    Linha('Largura', 'um toque troca', IfThen(C.Estreito, 'Estreita', 'Larga'),
-      procedure
-      begin
-        MudaCanal(N, procedure(P: PCanal) begin P.Estreito := not P.Estreito; end);
-      end),
-    Linha('Modulação', 'um toque troca', IfThen(C.AM, 'AM', 'FM'),
-      procedure
-      begin
-        MudaCanal(N, procedure(P: PCanal) begin P.AM := not P.AM; end);
-      end),
-    Linha('Na varredura', 'um toque troca', SimNao(C.Varre),
-      procedure
-      begin
-        MudaCanal(N, procedure(P: PCanal) begin P.Varre := not P.Varre; end);
-      end),
-    Linha('BCL', 'não transmite com o canal ocupado', SimNao(C.BCL),
-      procedure
-      begin
-        MudaCanal(N, procedure(P: PCanal) begin P.BCL := not P.BCL; end);
-      end),
-    Linha('Scramble', '', TextoScramble(C.Scramble),
-      procedure
-      begin
-        Escolhe('Scramble', TextosScramble, ScrambleAtual,
-          procedure(V: Integer)
-          begin
-            MudaCanal(N, procedure(P: PCanal) begin P.Scramble := SCRAMBLES[V]; end);
-          end);
-      end),
-    Linha('ENCRYPT', '', TextoEncrypt(C.Encrypt),
-      procedure
-      begin
-        Escolhe('ENCRYPT', [TextoEncrypt(0), TextoEncrypt(1), TextoEncrypt(2), TextoEncrypt(3)],
-          FNucleo.Memoria.Canal(N).Encrypt,
-          procedure(V: Integer)
-          begin
-            MudaCanal(N, procedure(P: PCanal) begin P.Encrypt := V; end);
-          end);
-      end),
-    Linha('Grupo DTMF', '', IntToStr(C.Scode + 1),
-      procedure
-      begin
-        Escolhe('Grupo DTMF', Grupos, FNucleo.Memoria.Canal(N).Scode,
-          procedure(V: Integer)
-          begin
-            MudaCanal(N, procedure(P: PCanal) begin P.Scode := V; end);
-          end);
-      end),
-    Linha('PTT-ID', '', PttIds[C.PttId and 3],
-      procedure
-      begin
-        Escolhe('PTT-ID', PttIds, FNucleo.Memoria.Canal(N).PttId and 3,
-          procedure(V: Integer)
-          begin
-            MudaCanal(N, procedure(P: PCanal) begin P.PttId := V; end);
-          end);
-      end),
-    Linha('Bancos', 'em quais dos 16 o canal entra', IfThen(C.Bancos = 0, 'nenhum', TextoBancos(C.Bancos)),
-      procedure
-      begin
-        Empilha(Format('Canal %d: bancos', [N]),
-          function: TArray<TLinha>
-          begin
-            Result := PaginaBancosDoCanal(N);
-          end);
+        Duplica(N);
       end),
     Secao(''),
-    Linha('Apagar o canal', '', '',
+    Linha(Tr('Apagar o canal', 'Delete the channel'), Tr('o número fica vazio', 'the number stays empty'), '',
       procedure
       begin
-        Confirma(Format('Apagar o canal %d?', [N]),
-          procedure
-          begin
-            Desempilha;
-            Muda(procedure begin FNucleo.Memoria.ApagaCanal(N); end);
-          end);
+        TiraCanais([N], False);
+      end),
+    Linha(Tr('Apagar e subir os de baixo', 'Delete and move up the ones below'),
+          Tr('os canais logo abaixo sobem uma posição', 'the channels right below move up one position'), '',
+      procedure
+      begin
+        TiraCanais([N], True);
       end)];
   Result[High(Result)].Cor := COR_VERMELHO;
+  Result[High(Result) - 1].Cor := COR_VERMELHO;
 end;
 
 { O rádio de AM, FM e SSB: as 15 memórias de cada modo (o LSB, o USB e o CW usam as do SSB), como os canais: uma
@@ -1350,21 +2321,52 @@ begin
   for B := Low(TBandaRadio) to High(TBandaRadio) do
   begin
     Result := Result + [Secao(Format('%s · %s', [BANDAS_RADIO[B], FaixasRadioTexto(B)])),
-                        Linha(Format('Nova memória de %s', [BANDAS_RADIO[B]]), 'no primeiro número livre', '+',
-                              AcaoNovaMemoriaRadio(B))];
+                        Linha(Format(Tr('Nova memória de %s', 'New %s memory'), [BANDAS_RADIO[B]]),
+                              Tr('no número que você quiser', 'on the number you want'), '+',
+                          AcaoNovaMemoriaRadio(B))];
     for N := 1 to MEMORIAS_RADIO do
     begin
       R := M.MemoriaRadio(B, N);
       if not R.Existe then
         Continue;
       if B = brSSB then
-        D := Format('largura %s · BFO %d Hz', [LARGURAS_SSB[R.Largura], R.Bfo])
+        D := Format(Tr('largura %s · BFO %d Hz', 'bandwidth %s · BFO %d Hz'), [LARGURAS_SSB[R.Largura], R.Bfo])
       else
         D := '';
       Result := Result + [Linha(Format('%s %.2d   %s', [BANDAS_RADIO[B], N, R.Nome]), D,
                                 FrequenciaRadioTexto(B, R.Freq), AcaoMemoriaRadio(B, N))];
     end;
   end;
+  if M.MemoriasRadio > 1 then
+  begin
+    Result := Result + [Secao('')];
+    for B := Low(TBandaRadio) to High(TBandaRadio) do
+      Result := Result +
+        [Linha(Format(Tr('Apagar todas as de %s', 'Delete all the %s ones'), [BANDAS_RADIO[B]]), '', '',
+               AcaoApagaBanda(B))];
+    for N := High(Result) - Ord(High(TBandaRadio)) to High(Result) do
+      Result[N].Cor := COR_VERMELHO;
+  end;
+end;
+
+function TJanela.AcaoApagaBanda(B: TBandaRadio): TProc;
+begin
+  Result :=
+    procedure
+    begin
+      Confirma(Format(Tr('Apagar todas as memórias de %s?', 'Delete all the %s memories?'), [BANDAS_RADIO[B]]),
+        procedure
+        begin
+          Muda(
+            procedure
+            var
+              N: Integer;
+            begin
+              for N := 1 to MEMORIAS_RADIO do
+                FNucleo.Memoria.ApagaMemoriaRadio(B, N);
+            end);
+        end);
+    end;
 end;
 
 function TJanela.AcaoMemoriaRadio(B: TBandaRadio; N: Integer): TProc;
@@ -1392,17 +2394,33 @@ begin
         Inc(N);
       if N > MEMORIAS_RADIO then
       begin
-        Mostra(Format('As %d memórias de %s estão ocupadas.', [MEMORIAS_RADIO, BANDAS_RADIO[B]]));
+        Mostra(Format(Tr('As %d memórias de %s estão ocupadas.', 'All %d %s memories are taken.'),
+                      [MEMORIAS_RADIO, BANDAS_RADIO[B]]));
         Exit;
       end;
-      Pergunta(Format('%s %.2d: a frequência (%s)', [BANDAS_RADIO[B], N, FaixasRadioTexto(B)]), '',
-        procedure(V: string)
+      PerguntaVarios(Format(Tr('Nova memória de %s', 'New %s memory'), [BANDAS_RADIO[B]]),
+                     [Format(Tr('Número (1 a %d)', 'Number (1 to %d)'), [MEMORIAS_RADIO]),
+                      Format(Tr('Frequência (%s)', 'Frequency (%s)'), [FaixasRadioTexto(B)])], [IntToStr(N), ''],
+        procedure(V: TArray<string>)
         var
           F: Cardinal;
+          N: Integer;
         begin
-          if not TextoFrequenciaRadio(B, V, F) then
+          if not TryStrToInt(V[0].Trim, N) or (N < 1) or (N > MEMORIAS_RADIO) then
           begin
-            Mostra(Format('A frequência do %s vai de %s.', [BANDAS_RADIO[B], FaixasRadioTexto(B)]));
+            Mostra(Format(Tr('O número vai de 1 a %d.', 'The number goes from 1 to %d.'), [MEMORIAS_RADIO]));
+            Exit;
+          end;
+          if FNucleo.Memoria.MemoriaRadio(B, N).Existe then
+          begin
+            Mostra(Format(Tr('A memória %s %.2d já existe.', 'The memory %s %.2d already exists.'),
+                          [BANDAS_RADIO[B], N]));
+            Exit;
+          end;
+          if not TextoFrequenciaRadio(B, V[1], F) then
+          begin
+            Mostra(Format(Tr('A frequência do %s vai de %s.', 'The %s frequency goes from %s.'),
+                          [BANDAS_RADIO[B], FaixasRadioTexto(B)]));
             Exit;
           end;
           Muda(
@@ -1443,66 +2461,67 @@ begin
   R := FNucleo.Memoria.MemoriaRadio(B, N);
   if not R.Existe then
   begin
-    Result := [Secao('Memória apagada')];
+    Result := [Secao(Tr('Memória apagada', 'Memory deleted'))];
     Exit;
   end;
   Result := [
-    Linha('Nome', '', IfThen(R.Nome = '', '—', R.Nome),
+    Linha(Tr('Nome', 'Name'), '', IfThen(R.Nome = '', '—', R.Nome),
       procedure
       begin
-        Pergunta('Nome da memória (até 12)', FNucleo.Memoria.MemoriaRadio(B, N).Nome,
+        Pergunta(Tr('Nome da memória (até 12)', 'Memory name (up to 12)'), FNucleo.Memoria.MemoriaRadio(B, N).Nome,
           procedure(V: string)
           begin
             MudaMemoriaRadio(B, N, procedure(P: PMemoriaRadio) begin P.Nome := NomeValido(UpperCase(V)); end);
           end);
       end),
-    Linha('Frequência', FaixasRadioTexto(B), FrequenciaRadioTexto(B, R.Freq),
+    Linha(Tr('Frequência', 'Frequency'), FaixasRadioTexto(B), FrequenciaRadioTexto(B, R.Freq),
       procedure
       begin
-        Pergunta('Frequência (' + FaixasRadioTexto(B) + ')',
+        Pergunta(Tr('Frequência (', 'Frequency (') + FaixasRadioTexto(B) + ')',
                  FrequenciaRadioTexto(B, FNucleo.Memoria.MemoriaRadio(B, N).Freq),
           procedure(V: string)
           var
             F: Cardinal;
           begin
             if not TextoFrequenciaRadio(B, V, F) then
-              Mostra(Format('A frequência do %s vai de %s.', [BANDAS_RADIO[B], FaixasRadioTexto(B)]))
+              Mostra(Format(Tr('A frequência do %s vai de %s.', 'The %s frequency goes from %s.'),
+                            [BANDAS_RADIO[B], FaixasRadioTexto(B)]))
             else
               MudaMemoriaRadio(B, N, procedure(P: PMemoriaRadio) begin P.Freq := F; end);
           end);
       end)];
   if B = brSSB then
     Result := Result + [
-      Linha('Largura', '', LARGURAS_SSB[R.Largura],
+      Linha(Tr('Largura', 'Bandwidth'), '', LARGURAS_SSB[R.Largura],
         procedure
         begin
-          Escolhe('Largura', LargurasSsb, FNucleo.Memoria.MemoriaRadio(B, N).Largura,
+          Escolhe(Tr('Largura', 'Bandwidth'), LargurasSsb, FNucleo.Memoria.MemoriaRadio(B, N).Largura,
             procedure(V: Integer)
             begin
               MudaMemoriaRadio(B, N, procedure(P: PMemoriaRadio) begin P.Largura := V; end);
             end);
         end),
-      Linha('BFO', Format('de %d a %d Hz', [BFO_MIN, BFO_MAX]), Format('%d Hz', [R.Bfo]),
+      Linha('BFO', Format(Tr('de %d a %d Hz', 'from %d to %d Hz'), [BFO_MIN, BFO_MAX]), Format('%d Hz', [R.Bfo]),
         procedure
         begin
-          Pergunta(Format('BFO em Hz (de %d a %d)', [BFO_MIN, BFO_MAX]),
+          Pergunta(Format(Tr('BFO em Hz (de %d a %d)', 'BFO in Hz (%d to %d)'), [BFO_MIN, BFO_MAX]),
                    IntToStr(FNucleo.Memoria.MemoriaRadio(B, N).Bfo),
             procedure(V: string)
             var
               X: Integer;
             begin
               if not TryStrToInt(Trim(V).Replace('+', ''), X) or (X < BFO_MIN) or (X > BFO_MAX) then
-                Mostra(Format('O BFO vai de %d a %d Hz.', [BFO_MIN, BFO_MAX]))
+                Mostra(Format(Tr('O BFO vai de %d a %d Hz.', 'The BFO goes from %d to %d Hz.'), [BFO_MIN, BFO_MAX]))
               else
                 MudaMemoriaRadio(B, N, procedure(P: PMemoriaRadio) begin P.Bfo := X; end);
             end);
         end)];
   Result := Result + [
     Secao(''),
-    Linha('Apagar a memória', '', '',
+    Linha(Tr('Apagar a memória', 'Delete the memory'), '', '',
       procedure
       begin
-        Confirma(Format('Apagar a memória %s %.2d?', [BANDAS_RADIO[B], N]),
+        Confirma(Format(Tr('Apagar a memória %s %.2d?', 'Delete the memory %s %.2d?'), [BANDAS_RADIO[B], N]),
           procedure
           begin
             Desempilha;
@@ -1512,31 +2531,98 @@ begin
   Result[High(Result)].Cor := COR_VERMELHO;
 end;
 
-function TJanela.AcaoBancoDoCanal(N, K: Integer): TProc;
+{ Os bancos }
+
+function NomeDoBanco(M: TMemoriaBJ8300; K: Integer): string;
+begin
+  Result := M.BancoNome(K);
+  if Result = '' then
+    Result := Format('BANK %.2d', [K + 1]);
+end;
+
+function TJanela.AcaoBancoDosCanais(const Ns: TArray<Integer>; K: Integer; Tirar: Boolean): TProc;
 begin
   Result :=
     procedure
     begin
-      MudaCanal(N, procedure(P: PCanal) begin P.Bancos := P.Bancos xor (1 shl K); end);
+      MudaCanais(Ns,
+        procedure(P: PCanal)
+        begin
+          if Tirar then
+            P.Bancos := P.Bancos and not (1 shl K)
+          else
+            P.Bancos := P.Bancos or 1 shl K;
+        end);
     end;
 end;
 
-function TJanela.PaginaBancosDoCanal(N: Integer): TArray<TLinha>;
+function TJanela.PaginaBancosDosCanais(const Ns: TArray<Integer>): TArray<TLinha>;
 var
-  K: Integer;
-  B: Word;
-  Nome: string;
+  K, N, Dentro: Integer;
 begin
-  B := FNucleo.Memoria.Canal(N).Bancos;
-  Result := [Secao('Toque para pôr ou tirar')];
+  Result := [Secao(Tr('Toque para pôr ou tirar', 'Tap to put in or take out'))];
   for K := 0 to BANCOS - 1 do
   begin
-    Nome := FNucleo.Memoria.BancoNome(K);
-    if Nome = '' then
-      Nome := Format('BANK %.2d', [K + 1]);
-    Result := Result + [Linha(Format('%d   %s', [K + 1, Nome]), '', IfThen(B shr K and 1 <> 0, '✓', ''),
-                              AcaoBancoDoCanal(N, K))];
+    Dentro := 0;
+    for N in Ns do
+      if FNucleo.Memoria.Canal(N).Bancos shr K and 1 <> 0 then
+        Inc(Dentro);
+    Result := Result + [Linha(Format('%d   %s', [K + 1, NomeDoBanco(FNucleo.Memoria, K)]), '',
+                              IfThen(Dentro = Length(Ns), '✓',
+                                     IfThen(Dentro = 0, '',
+                                            Format(Tr('%d de %d', '%d of %d'), [Dentro, Length(Ns)]))),
+                                AcaoBancoDosCanais(Ns, K, Dentro = Length(Ns)))];
   end;
+end;
+
+// Todos os canais, com os do banco marcados: um toque põe ou tira.
+function TJanela.PaginaCanaisDoBanco(K: Integer): TArray<TLinha>;
+var
+  N: Integer;
+  C: TCanal;
+  D, Busca: string;
+  Nele: Boolean;
+  L: TLinha;
+  Linhas: TList<TLinha>;
+begin
+  Busca := Buscado;
+  Linhas := TList<TLinha>.Create;
+  try
+    Linhas.Add(Secao(NCanais(FNucleo.Memoria.CanaisNoBanco(K)) +
+                     Tr(' no banco · toque para pôr ou tirar', ' in the bank · tap to put in or take out')));
+    for N := 1 to CANAIS do
+    begin
+      C := FNucleo.Memoria.Canal(N);
+      if not C.Existe then
+        Continue;
+      D := DetalheDoCanal(C);
+      if not CasaComBusca(C, D, Busca) then
+        Continue;
+      Nele := C.Bancos shr K and 1 <> 0;
+      L := Linha(TituloDoCanal(C), FrequenciaTexto(C.RX) + ' · ' + D, IfThen(Nele, '✓', ''),
+                 AcaoBancoDosCanais([N], K, Nele));
+      if Nele then
+        L.Cor := COR_VERDE;
+      Linhas.Add(L);
+    end;
+    Result := Linhas.ToArray;
+  finally
+    Linhas.Free;
+  end;
+end;
+
+// O banco K troca de lugar com o vizinho: o nome, os canais e em que vigias está ligado.
+procedure TJanela.TrocaBanco(K, Para: Integer);
+begin
+  Muda(
+    procedure
+    begin
+      FNucleo.Memoria.TrocaBancos(K, Para);
+    end);
+  Desempilha;
+  AcaoBanco(Para)();
+  Mostra(Format(Tr('O banco %d passou a ser o %d, e o %1:d o %0:d.', 'Bank %d became %d, and %1:d became %0:d.'),
+                [K + 1, Para + 1]));
 end;
 
 function TJanela.AcaoBanco(K: Integer): TProc;
@@ -1544,64 +2630,122 @@ begin
   Result :=
     procedure
     begin
-      Empilha(Format('Banco %d', [K + 1]),
+      Empilha(Format(Tr('Banco %d', 'Bank %d'), [K + 1]),
         function: TArray<TLinha>
-        var
-          Nome: string;
         begin
-          Nome := FNucleo.Memoria.BancoNome(K);
-          Result := [
-            Linha('Nome', 'vazio: o de fábrica, BANK nn', IfThen(Nome = '', Format('BANK %.2d', [K + 1]), Nome),
-              procedure
-              begin
-                Pergunta(Format('Nome do banco %d (até %d)', [K + 1, BANCO_NOME]), FNucleo.Memoria.BancoNome(K),
-                  procedure(V: string)
-                  begin
-                    Muda(procedure begin FNucleo.Memoria.PoeBancoNome(K, NomeValido(UpperCase(V))); end);
-                  end);
-              end),
-            // cada vigia tem os seus (V4.4T), como o BANKS > ACTIVE do rádio os liga na que está em evidência
-            Linha('Ligado no A', 'o BANKS > ACTIVE do rádio no A; um toque troca',
-                  SimNao(FNucleo.Memoria.BancoAtivo(K, 0)),
-              procedure
-              begin
-                Muda(procedure begin FNucleo.Memoria.PoeBancoAtivo(K, not FNucleo.Memoria.BancoAtivo(K, 0), 0); end);
-              end),
-            Linha('Ligado no B', 'idem, no B', SimNao(FNucleo.Memoria.BancoAtivo(K, 1)),
-              procedure
-              begin
-                Muda(procedure begin FNucleo.Memoria.PoeBancoAtivo(K, not FNucleo.Memoria.BancoAtivo(K, 1), 1); end);
-              end),
-            Linha('Ligado na C', 'idem, na C (no TRIPLE); até a V4.3T valem os do A nas três',
-                  SimNao(FNucleo.Memoria.BancoAtivo(K, 2)),
-              procedure
-              begin
-                Muda(procedure begin FNucleo.Memoria.PoeBancoAtivo(K, not FNucleo.Memoria.BancoAtivo(K, 2), 2); end);
-              end),
-            Linha('Canais nele', 'eles se põem no banco pela página de cada canal',
-                  IntToStr(FNucleo.Memoria.CanaisNoBanco(K)))];
+          Result := PaginaBanco(K);
         end);
     end;
+end;
+
+function TJanela.PaginaBanco(K: Integer): TArray<TLinha>;
+begin
+  Result := [
+    Linha(Tr('Nome', 'Name'), Tr('vazio: o de fábrica, BANK nn', 'empty: the stock one, BANK nn'),
+          NomeDoBanco(FNucleo.Memoria, K),
+      procedure
+      begin
+        Pergunta(Format(Tr('Nome do banco %d (até %d)', 'Name of bank %d (up to %d)'), [K + 1, BANCO_NOME]),
+                 FNucleo.Memoria.BancoNome(K),
+          procedure(V: string)
+          begin
+            Muda(procedure begin FNucleo.Memoria.PoeBancoNome(K, NomeValido(UpperCase(V))); end);
+          end);
+      end),
+    Linha(Tr('Canais nele', 'Channels in it'), Tr('pôr e tirar', 'put in and take out'),
+          IntToStr(FNucleo.Memoria.CanaisNoBanco(K)),
+      procedure
+      begin
+        Empilha(NomeDoBanco(FNucleo.Memoria, K),
+          function: TArray<TLinha>
+          begin
+            Result := PaginaCanaisDoBanco(K);
+          end, True);
+      end),
+    // cada vigia tem os seus (V4.4T), como o BANKS > ACTIVE do rádio os liga na que está em evidência
+    Linha(Tr('Ligado no A', 'On in A'), Tr('o BANKS > ACTIVE do rádio no A; um toque troca',
+                                           'the radio''s BANKS > ACTIVE on A; a tap switches'), SimNao(FNucleo.Memoria.BancoAtivo(K, 0)),
+      procedure
+      begin
+        Muda(procedure begin FNucleo.Memoria.PoeBancoAtivo(K, not FNucleo.Memoria.BancoAtivo(K, 0), 0); end);
+      end),
+    Linha(Tr('Ligado no B', 'On in B'), Tr('idem, no B', 'the same, on B'), SimNao(FNucleo.Memoria.BancoAtivo(K, 1)),
+      procedure
+      begin
+        Muda(procedure begin FNucleo.Memoria.PoeBancoAtivo(K, not FNucleo.Memoria.BancoAtivo(K, 1), 1); end);
+      end),
+    Linha(Tr('Ligado na C', 'On in C'), Tr('idem, na C; até a V4.3T valem os do A nas três',
+                                           'the same, on C; up to V4.3T the ones of A apply to all three'), SimNao(FNucleo.Memoria.BancoAtivo(K, 2)),
+      procedure
+      begin
+        Muda(procedure begin FNucleo.Memoria.PoeBancoAtivo(K, not FNucleo.Memoria.BancoAtivo(K, 2), 2); end);
+      end)];
+  if K > 0 then
+    Result := Result +
+      [Linha(Tr('Subir o banco', 'Move the bank up'),
+             Format(Tr('troca de lugar com o %d', 'trades places with %d'), [K]), '▲',
+      procedure
+      begin
+        TrocaBanco(K, K - 1);
+      end)];
+  if K < BANCOS - 1 then
+    Result := Result +
+      [Linha(Tr('Descer o banco', 'Move the bank down'),
+             Format(Tr('troca de lugar com o %d', 'trades places with %d'), [K + 2]), '▼',
+      procedure
+      begin
+        TrocaBanco(K, K + 1);
+      end)];
 end;
 
 function TJanela.PaginaBancos: TArray<TLinha>;
 var
   K: Integer;
-  Nome: string;
   M: TMemoriaBJ8300;
 begin
   M := FNucleo.Memoria;
   Result := nil;
   for K := 0 to BANCOS - 1 do
   begin
-    Nome := M.BancoNome(K);
-    if Nome = '' then
-      Nome := Format('BANK %.2d', [K + 1]);
-    Result := Result + [Linha(Format('%d   %s', [K + 1, Nome]), Format('%d canais', [M.CanaisNoBanco(K)]),
-                              IfThen(LigadoEm(M, K) <> '', LigadoEm(M, K), 'desligado'), AcaoBanco(K))];
+    Result := Result +
+      [Linha(Format('%d   %s', [K + 1, NomeDoBanco(M, K)]),
+             NCanais(M.CanaisNoBanco(K)),
+      IfThen(LigadoEm(M, K) <> '', LigadoEm(M, K), Tr('desligado', 'off')), AcaoBanco(K))];
     if LigadoEm(M, K) = '' then
       Result[High(Result)].CorDireita := COR_TEXTO_FRACO;
   end;
+  Result := Result + [Secao(''),
+    Linha(Tr('Pelas zonas de fábrica', 'From the stock zones'),
+          Tr('os canais 1 a 64 no banco 1, 65 a 128 no 2...', 'channels 1 to 64 in bank 1, 65 to 128 in 2...'), '',
+      procedure
+      begin
+        Confirma(Tr('Pôr os canais de cada zona de fábrica no banco do mesmo número?',
+                    'Put the channels of each stock zone in the bank with the same number?') + sLineBreak + sLineBreak +
+                 Tr('A zona 1 é a dos canais 1 a 64, a 2 a dos canais 65 a 128, e assim até a 15 (897 a 960). ' +
+                    'Nenhum canal sai dos bancos em que já está, e Desfazer volta.',
+                    'Zone 1 is channels 1 to 64, zone 2 channels 65 to 128, and so on up to zone 15 (897 to ' +
+                    '960). No channel leaves the banks it is already in, and Undo brings it back.'),
+          procedure
+          var
+            K: Integer;
+          begin
+            K := 0;
+            Muda(
+              procedure
+              begin
+                K := FNucleo.Memoria.BancosPelasZonas;
+              end);
+            if K = 0 then
+            begin
+              FNucleo.Memoria.Desfaz;
+              Atualiza;
+              Mostra(Tr('Nada mudou: os canais já estão no banco da zona deles.',
+                        'Nothing changed: the channels are already in their zone''s bank.'));
+            end
+            else
+              Mostra(Format(Tr('Postos no banco da zona: %s.', 'Put in the bank of the zone: %s.'), [NCanais(K)]));
+          end);
+      end)];
 end;
 
 { Os ajustes }
@@ -1622,12 +2766,29 @@ end;
 function TJanela.PaginaAjustes: TArray<TLinha>;
 var
   P: TPasta;
+  L: TLinha;
+  Busca: string;
 begin
   if FNucleo.Memoria.Vazia then
     Exit(PaginaVazia);
-  Result := [Secao('O menu do rádio')];
+  Busca := Buscado;
+  if Busca <> '' then
+  begin
+    // os ajustes de todas as pastas que casam, cada um com a pasta dele embaixo
+    Result := nil;
+    for P in FNucleo.Menu.Pastas do
+      for L in PaginaPasta(P) do
+        if not L.Secao and (P.Nome + ' › ' + L.Titulo).ToUpper.Contains(Busca) then
+        begin
+          Result := Result + [L];
+          Result[High(Result)].Detalhe := P.Nome + IfThen(L.CorDireita = COR_AMBAR, ' · ' + L.Detalhe);
+        end;
+    Result := [Secao(Format(Tr('%d ajustes', '%d settings'), [Length(Result)]))] + Result;
+    Exit;
+  end;
+  Result := [Secao(Tr('O menu do rádio', 'The radio''s menu'))];
   for P in FNucleo.Menu.Pastas do
-    Result := Result + [Linha(P.Nome, Format('%d itens', [P.Itens.Count]), '', AcaoPasta(P))];
+    Result := Result + [Linha(P.Nome, Format(Tr('%d itens', '%d items'), [P.Itens.Count]), '', AcaoPasta(P))];
 end;
 
 function TJanela.AcaoItem(It: TItem): TProc;
@@ -1654,7 +2815,7 @@ begin
   Result :=
     procedure
     begin
-      Pergunta(Format('%s (até %d)', [Nome, Maximo]), FNucleo.Memoria.Texto(Nome),
+      Pergunta(Format(Tr('%s (até %d)', '%s (up to %d)'), [Nome, Maximo]), FNucleo.Memoria.Texto(Nome),
         procedure(V: string)
         begin
           Muda(procedure begin FNucleo.Memoria.PoeTexto(Nome, TextoDoCampo(Nome, V, Maximo)); end);
@@ -1667,7 +2828,8 @@ begin
   Result :=
     procedure
     begin
-      Pergunta(Format('VFO %s, em MHz', [Chr(Ord('A') + K)]), FrequenciaTexto(FNucleo.Memoria.Frequencia(K)),
+      Pergunta(Format(Tr('VFO %s, em MHz', 'VFO %s, in MHz'), [Chr(Ord('A') + K)]),
+               FrequenciaTexto(FNucleo.Memoria.Frequencia(K)),
         procedure(V: string)
         begin
           Muda(
@@ -1676,7 +2838,8 @@ begin
               F: Cardinal;
             begin
               if not TextoFrequencia(V, F) or not FaixaRX(F) then
-                raise EConvertError.Create('A frequência vai em MHz, de 18 a 1000.');
+                raise EConvertError.Create(Tr('A frequência vai em MHz, de 18 a 1000.',
+                                              'The frequency goes in MHz, from 18 to 1000.'));
               FNucleo.Memoria.PoeFrequencia(K, F);
             end);
         end);
@@ -1688,7 +2851,8 @@ begin
   Result :=
     procedure
     begin
-      Pergunta(Format('Offset do VFO %s, em MHz', [Chr(Ord('A') + K)]), TextoOffsetVfo(FNucleo.Memoria.Offset(K)),
+      Pergunta(Format(Tr('Offset do VFO %s, em MHz', 'VFO %s offset, in MHz'), [Chr(Ord('A') + K)]),
+               TextoOffsetVfo(FNucleo.Memoria.Offset(K)),
         procedure(V: string)
         begin
           Muda(
@@ -1697,7 +2861,8 @@ begin
               F: Cardinal;
             begin
               if not TextoOffset(V, F) then
-                raise EConvertError.Create('O offset vai em MHz, até 999.999, de kHz em kHz.');
+                raise EConvertError.Create(Tr('O offset vai em MHz, até 999.999, de kHz em kHz.',
+                                              'The offset goes in MHz, up to 999.999, in 1 kHz steps.'));
               FNucleo.Memoria.PoeOffset(K, F);
             end);
         end);
@@ -1709,7 +2874,8 @@ begin
   Result :=
     procedure
     begin
-      Pergunta(Format('Código do grupo %d (até %d dígitos)', [K + 1, DIGITOS_GRUPO]), FNucleo.Memoria.GrupoDtmf(K),
+      Pergunta(Format(Tr('Código do grupo %d (até %d dígitos)', 'Group %d code (up to %d digits)'),
+                      [K + 1, DIGITOS_GRUPO]), FNucleo.Memoria.GrupoDtmf(K),
         procedure(V: string)
         begin
           Muda(procedure begin FNucleo.Memoria.PoeGrupoDtmf(K, SoDtmf(V, DIGITOS_GRUPO)); end);
@@ -1732,7 +2898,10 @@ begin
     V := M.Valor(It);
     L := Linha(It.Rotulo, '', It.Valores[V].Texto, AcaoItem(It));
     if V <> M.ValorOriginal(It) then
+    begin
       L.CorDireita := COR_AMBAR;   // mudou desde a leitura
+      L.Detalhe := Tr('era ', 'it was ') + It.Valores[M.ValorOriginal(It)].Texto;
+    end;
     Result := Result + [L];
   end;
   // os campos que o Tempra Link do Windows põe nas mesmas pastas
@@ -1750,18 +2919,22 @@ begin
                                 AcaoOffsetVfo(K))];
   if P.Nome = 'DTMF' then
     for K := 0 to GRUPOS_DTMF - 1 do
-      Result := Result + [Linha(Format('GROUP %d (código)', [K + 1]), '',
+      Result := Result + [Linha(Format(Tr('GROUP %d (código)', 'GROUP %d (code)'), [K + 1]), '',
                                 IfThen(M.GrupoDtmf(K) = '', '—', M.GrupoDtmf(K)), AcaoGrupoDtmf(K))];
   if P.Nome = 'TX' then
   begin
     // v192: três melodias e três sons; o item ROGER, acima, escolhe qual o rádio toca
-    Result := Result + [Secao('ROGER: as melodias e os sons')];
+    Result := Result + [Secao(Tr('ROGER: as melodias e os sons', 'ROGER: the melodies and the sounds'))];
     for K := 0 to MELODIAS - 1 do
-      Result := Result + [Linha(Format('CUSTOM %d', [K + 1]), 'as notas que o ROGER em CUSTOM toca',
-                                Format('%d notas', [Length(M.Notas(K))]), AcaoMelodia(K))];
+      Result := Result +
+        [Linha(Format('CUSTOM %d', [K + 1]),
+               Tr('as notas que o ROGER em CUSTOM toca', 'the notes that ROGER on CUSTOM plays'),
+        Format(Tr('%d notas', '%d notes'), [Length(M.Notas(K))]), AcaoMelodia(K))];
     for K := 0 to SONS - 1 do
-      Result := Result + [Linha(Format('SOUND %d', [K + 1]), 'até 3 s de um MP3 ou WAV (firmware v192)',
-                                TextoSomNoRadio(K), AcaoSom(K))];
+      Result := Result +
+        [Linha(Format('SOUND %d', [K + 1]),
+               Tr('até 3 s de um MP3 ou WAV (firmware V4.6T)', 'up to 3 s of an MP3 or WAV (firmware V4.6T)'),
+        TextoSomNoRadio(K), AcaoSom(K))];
   end;
 end;
 
@@ -1799,7 +2972,7 @@ begin
   else if DescreveSom(FNucleo.CabecalhosSom[K], Nome, Ms) then
     Result := Format('%s, %s s', [Nome, FormatFloat('0.0', Ms / 1000)])
   else
-    Result := 'vazio';
+    Result := Tr('vazio', 'empty');
 end;
 
 // o som do arquivo do SOUND K, do começo escolhido até 3 s, em 8 kHz
@@ -1813,20 +2986,22 @@ begin
     A := AmostrasDoSom(FSonsCel[K].Arquivo, FSonsCel[K].InicioMs, SOM_MAX_MS, Taxa);
     FSonsCel[K].Amostras := SomDe8kHz(A, Taxa);
     if FSonsCel[K].Amostras = nil then
-      Mostra('O trecho escolhido é só silêncio.');
+      Mostra(Tr('O trecho escolhido é só silêncio.', 'The chosen part is only silence.'));
   except
     on E: Exception do
-      Mostra('O som não abriu: ' + E.Message);
+      Mostra(Tr('O som não abriu: ', 'The sound did not open: ') + E.Message);
   end;
 end;
 
 function TJanela.PaginaSom(K: Integer): TArray<TLinha>;
 begin
-  Result := [Secao(Format('No rádio: %s. Escolha SOUND %d no ROGER para ele tocar.', [TextoSomNoRadio(K), K + 1])),
-    Linha('Escolher um MP3 ou WAV', 'até 3 s, do começo escolhido, em 8 kHz', FSonsCel[K].Nome,
+  Result := [Secao(Tr('No rádio: ', 'On the radio: ') + TextoSomNoRadio(K)),
+    Linha(Tr('Escolher um MP3 ou WAV', 'Choose an MP3 or WAV'),
+          Format(Tr('até 3 s; toca com o ROGER em SOUND %d', 'up to 3 s; it plays with ROGER on SOUND %d'), [K + 1]),
+      FSonsCel[K].Nome,
       procedure
       begin
-        EscolheSom(
+        EscolheArquivo('audio/*', FILTRO_SOM,
           procedure(Arquivo, Nome: string)
           begin
             FSonsCel[K].Arquivo := Arquivo;
@@ -1837,18 +3012,20 @@ begin
           end);
       end)];
   if FSonsCel[K].Arquivo <> '' then
-    Result := Result + [Linha('Começar em', 'segundos desde o começo do arquivo',
+    Result := Result +
+      [Linha(Tr('Começar em', 'Start at'),
+             Tr('segundos desde o começo do arquivo', 'seconds from the start of the file'),
       FormatFloat('0.0', FSonsCel[K].InicioMs / 1000) + ' s',
       procedure
       begin
-        Pergunta('Começar em (s)', FormatFloat('0.0', FSonsCel[K].InicioMs / 1000),
+        Pergunta(Tr('Começar em (s)', 'Start at (s)'), FormatFloat('0.0', FSonsCel[K].InicioMs / 1000),
           procedure(V: string)
           var
             S: Double;
           begin
             if not TryStrToFloat(Trim(V).Replace(',', '.'), S, TFormatSettings.Invariant) or (S < 0) then
             begin
-              Mostra('O começo vai em segundos.');
+              Mostra(Tr('O começo vai em segundos.', 'The start goes in seconds.'));
               Exit;
             end;
             FSonsCel[K].InicioMs := Round(S * 1000);
@@ -1858,36 +3035,42 @@ begin
       end)];
   if FSonsCel[K].Amostras <> nil then
     Result := Result + [
-      Linha('Ouvir no celular', Format('%s s, como vai para o rádio', [FormatFloat('0.0',
-            Length(FSonsCel[K].Amostras) / SOM_TAXA)]), '▶',
+      Linha(Tr('Ouvir no celular', 'Listen on the phone'),
+            Format(Tr('%s s, como vai para o rádio', '%s s, as it goes to the radio'),
+                   [FormatFloat('0.0', Length(FSonsCel[K].Amostras) / SOM_TAXA)]), '▶',
         procedure
         begin
           TocaWav(WavDoSom(FSonsCel[K].Amostras));
         end),
-      Linha('Gravar no rádio', 'no lugar do que está no SOUND', '',
+      Linha(Tr('Gravar no rádio', 'Write to radio'),
+            Tr('no lugar do que está no SOUND', 'in place of what is in the SOUND'), '',
         procedure
         begin
-          Confirma(Format('Gravar este som no SOUND %d do rádio? O que está nele hoje é substituído.', [K + 1]),
+          Confirma(Format(Tr('Gravar este som no SOUND %d do rádio? O que está nele hoje é substituído.',
+                             'Write this sound to the radio''s SOUND %d? What is in it today is replaced.'), [K + 1]),
             procedure
             var
               R: TBytes;
             begin
               R := RegistroDoSom(FSonsCel[K].Amostras, ChangeFileExt(FSonsCel[K].Nome, ''));
-              Tarefa(Format('Gravando o SOUND %d', [K + 1]), False,
+              Tarefa(Format(Tr('Gravando o SOUND %d', 'Writing SOUND %d'), [K + 1]), False,
                 procedure(Esperar: TFunc<Boolean>; Progresso: TProc<Integer, Integer>; Fim: TFimTarefa)
                 begin
                   FNucleo.GravaSom(K, R, Esperar, Progresso, Fim);
                 end);
             end);
         end)];
-  Result := Result + [Secao(''), Linha('Apagar do rádio', 'o SOUND fica vazio, e com ele no ROGER o rádio não toca nada',
-    '',
+  Result := Result +
+    [Secao(''),
+     Linha(Tr('Apagar do rádio', 'Delete from the radio'),
+           Tr('o SOUND fica vazio, e com ele no ROGER o rádio não toca nada',
+              'the SOUND becomes empty, and with it in ROGER the radio plays nothing'), '',
     procedure
     begin
-      Confirma(Format('Apagar o SOUND %d do rádio?', [K + 1]),
+      Confirma(Format(Tr('Apagar o SOUND %d do rádio?', 'Delete SOUND %d from the radio?'), [K + 1]),
         procedure
         begin
-          Tarefa(Format('Apagando o SOUND %d', [K + 1]), False,
+          Tarefa(Format(Tr('Apagando o SOUND %d', 'Deleting SOUND %d'), [K + 1]), False,
             procedure(Esperar: TFunc<Boolean>; Progresso: TProc<Integer, Integer>; Fim: TFimTarefa)
             begin
               FNucleo.GravaSom(K, nil, Esperar, Progresso, Fim);
@@ -1908,7 +3091,7 @@ var
   N: Integer;
 begin
   if Hz <= 0 then
-    Exit('pausa');
+    Exit(Tr('pausa', 'pause'));
   N := Round(69 + 12 * Log2(Hz / 440));
   Result := NOMES[N mod 12] + IntToStr(N div 12 - 1);
 end;
@@ -1916,7 +3099,7 @@ end;
 function TextoNota(const N: TNota): string;
 begin
   if N.Hz = 0 then
-    Result := 'pausa'
+    Result := Tr('pausa', 'pause')
   else
     Result := Format('%d Hz  (%s)', [N.Hz, NomeDaNota(N.Hz)]);
 end;
@@ -1958,7 +3141,7 @@ begin
     FSom.Play;
   except
     on E: Exception do
-      Mostra('O som não tocou: ' + E.Message);
+      Mostra(Tr('O som não tocou: ', 'The sound did not play: ') + E.Message);
   end;
 end;
 
@@ -1972,15 +3155,17 @@ begin
   if Inserir then
   begin
     Hz := '880';
-    Ms := '100';
+    Ms := IntToStr(FNotaMs);
   end
   else
   begin
     Hz := IntToStr(N[K].Hz);
     Ms := IntToStr(N[K].Ms);
   end;
-  PerguntaVarios(IfThen(Inserir, Format('Nota nova (a %dª)', [K + 1]), Format('Nota %d', [K + 1])),
-    ['Hz (0 = pausa, ou de 300 a 3000)', 'ms (de 10 a 1000)'], [Hz, Ms],
+  PerguntaVarios(IfThen(Inserir, Format(Tr('Nota nova (a %dª)', 'New note (number %d)'), [K + 1]),
+                        Format(Tr('Nota %d', 'Note %d'), [K + 1])),
+    [Tr('Hz (0 = pausa, ou de 300 a 3000)', 'Hz (0 = pause, or 300 to 3000)'),
+     Tr('ms (de 10 a 1000)', 'ms (10 to 1000)')], [Hz, Ms],
     procedure(V: TArray<string>)
     var
       Nova: TNota;
@@ -1990,11 +3175,12 @@ begin
       if not TryStrToInt(Trim(V[0]), H) or not TryStrToInt(Trim(V[1]), D) or (H < 0) or (H > 65535) or (D < 0) or
          (D > 65535) then
       begin
-        Mostra('O Hz e os ms vão em números inteiros.');
+        Mostra(Tr('O Hz e os ms vão em números inteiros.', 'The Hz and the ms go in whole numbers.'));
         Exit;
       end;
       Nova.Hz := H;
       Nova.Ms := D;
+      FNotaMs := D;
       M := Copy(FNucleo.Memoria.Notas(FMelodia));
       if Inserir then
         Insert(Nova, M, K)
@@ -2009,7 +3195,7 @@ begin
   Result :=
     procedure
     begin
-      Empilha(Format('Nota %d', [K + 1]),
+      Empilha(Format(Tr('Nota %d', 'Note %d'), [K + 1]),
         function: TArray<TLinha>
         begin
           Result := PaginaNota(K);
@@ -2024,31 +3210,48 @@ begin
   N := FNucleo.Memoria.Notas(FMelodia);
   if K > High(N) then
   begin
-    Result := [Secao('Nota apagada')];
+    Result := [Secao(Tr('Nota apagada', 'Note deleted'))];
     Exit;
   end;
   Result := [
-    Linha('Mudar', Format('%s, %d ms', [TextoNota(N[K]), N[K].Ms]), '',
+    Linha(Tr('Mudar', 'Change'), Format('%s, %d ms', [TextoNota(N[K]), N[K].Ms]), '',
       procedure
       begin
         PerguntaNota(K, False);
       end),
-    Linha('Ouvir esta', '', '▶',
+    Linha(Tr('Ouvir esta', 'Listen to this one'), '', '▶',
       procedure
       begin
         Toca([FNucleo.Memoria.Notas(FMelodia)[K]]);
       end),
-    Linha('Pôr uma antes desta', '', '',
+    Linha(Tr('Ouvir daqui em diante', 'Listen from here on'), '', '▶',
+      procedure
+      begin
+        Toca(Copy(FNucleo.Memoria.Notas(FMelodia), K, MaxInt));
+      end),
+    Linha(Tr('Pôr uma antes desta', 'Put one before this'), '', '',
       procedure
       begin
         PerguntaNota(K, True);
       end),
-    Linha('Pôr uma depois desta', '', '',
+    Linha(Tr('Pôr uma depois desta', 'Put one after this'), '', '',
       procedure
       begin
         PerguntaNota(K + 1, True);
       end),
-    Linha('Apagar esta nota', '', '',
+    Linha(Tr('Pôr uma pausa depois desta', 'Put a pause after this'), Tr('de 50 ms', '50 ms long'), '',
+      procedure
+      var
+        M: TArray<TNota>;
+        Pausa: TNota;
+      begin
+        Pausa.Hz := 0;
+        Pausa.Ms := 50;
+        M := Copy(FNucleo.Memoria.Notas(FMelodia));
+        Insert(Pausa, M, K + 1);
+        PoeNotas(M);
+      end),
+    Linha(Tr('Apagar esta nota', 'Delete this note'), '', '',
       procedure
       var
         M: TArray<TNota>;
@@ -2059,6 +3262,83 @@ begin
         PoeNotas(M);
       end)];
   Result[High(Result)].Cor := COR_VERMELHO;
+  if K > 0 then
+    Insert(Linha(Tr('Passar para antes', 'Move earlier'),
+                 Tr('troca com a nota de cima', 'trades with the note above'), '▲',
+      procedure
+      begin
+        MoveNota(K, K - 1);
+      end), Result, High(Result));
+  if K < High(N) then
+    Insert(Linha(Tr('Passar para depois', 'Move later'),
+                 Tr('troca com a nota de baixo', 'trades with the note below'), '▼',
+      procedure
+      begin
+        MoveNota(K, K + 1);
+      end), Result, High(Result));
+end;
+
+procedure TJanela.MoveNota(K, Para: Integer);
+var
+  M: TArray<TNota>;
+  N: TNota;
+begin
+  M := Copy(FNucleo.Memoria.Notas(FMelodia));
+  N := M[K];
+  M[K] := M[Para];
+  M[Para] := N;
+  Desempilha;
+  PoeNotas(M);
+  AcaoNota(Para)();
+end;
+
+{ A melodia de um arquivo, do começo e com a duração pedidos: o MIDI pelas notas, o resto pelo som (uma aproximação, que
+  se ouve no celular e se ajusta à mão). }
+procedure TJanela.ImportaMelodia;
+begin
+  EscolheArquivo('audio/*', FILTRO_SOM,
+    procedure(Endereco, Nome: string)
+    begin
+      PerguntaVarios(Nome,
+                     [Tr('Começar em (s)', 'Start at (s)'),
+                      Format(Tr('Duração (s, até %d)', 'Length (s, up to %d)'), [ROGER_TOTAL_MS div 1000])],
+        ['0', IntToStr(ROGER_TOTAL_MS div 1000)],
+        procedure(V: TArray<string>)
+        var
+          Inicio, Duracao: Double;
+          D: TBytes;
+          N: TArray<TNota>;
+          Taxa, Ms: Integer;
+        begin
+          if not TryStrToFloat(V[0].Trim.Replace(',', '.'), Inicio, TFormatSettings.Invariant) or (Inicio < 0) or
+             not TryStrToFloat(V[1].Trim.Replace(',', '.'), Duracao, TFormatSettings.Invariant) or (Duracao < 0.1) or
+             (Duracao > ROGER_TOTAL_MS / 1000) then
+          begin
+            Mostra(Format(Tr('O começo vai em segundos, e a duração de 0,1 a %d s.',
+                             'The start goes in seconds, and the length from 0.1 to %d s.'), [ROGER_TOTAL_MS div 1000]));
+            Exit;
+          end;
+          Ms := Round(Duracao * 100) * 10;
+          try
+            D := LeArquivo(Endereco);
+            if (Length(D) > 4) and CompareMem(@D[0], PAnsiChar('MThd'), 4) then
+              N := NotasDoMidi(D, Round(Inicio * 1000), Ms)
+            else
+              // mais 3 s depois do pedido: o silêncio do começo não conta (como o NotasDoArquivo do PC)
+              N := NotasDoSom(AmostrasDoSom(Endereco, Round(Inicio * 1000), Ms + 3000, Taxa), Taxa, Ms);
+          except
+            on E: Exception do
+            begin
+              Mostra(Nome + ': ' + E.Message);
+              Exit;
+            end;
+          end;
+          if N = nil then
+            Mostra(Tr('Nenhuma nota nesse trecho.', 'No note in that part.'))
+          else
+            PoeNotas(N);
+        end);
+    end);
 end;
 
 function TJanela.PaginaRoger: TArray<TLinha>;
@@ -2072,33 +3352,50 @@ begin
   for K := 0 to High(N) do
     Inc(Total, N[K].Ms);
   if N = nil then
-    Result := [Secao(Format('Nenhuma nota: o CUSTOM %d fica calado', [FMelodia + 1]))]
+    Result := [Secao(Format(Tr('Nenhuma nota: o CUSTOM %d fica calado', 'No notes: CUSTOM %d stays silent'),
+                            [FMelodia + 1]))]
   else if NotasValidas(N, Erro) then
-    Result := [Secao(Format('%d de %d notas · %s s de %d s', [Length(N), ROGER_NOTAS, FormatFloat('0.00', Total / 1000),
-                            ROGER_TOTAL_MS div 1000]))]
+    Result := [Secao(Format(Tr('%d de %d notas · %s s de %d s', '%d of %d notes · %s s of %d s'),
+                            [Length(N), ROGER_NOTAS, FormatFloat('0.00', Total / 1000), ROGER_TOTAL_MS div 1000]))]
   else
     Result := [Secao(Erro)];
   if N <> nil then
-    Result := Result + [Linha('Ouvir no celular', 'como o rádio toca: um tom puro por vez', '▶',
+    Result := Result +
+      [Linha(Tr('Ouvir no celular', 'Listen on the phone'),
+             Tr('como o rádio toca: um tom puro por vez', 'as the radio plays it: one pure tone at a time'), '▶',
       procedure
       begin
         Toca(FNucleo.Memoria.Notas(FMelodia));
       end)];
-  Result := Result + [Linha('Acrescentar uma nota', 'no fim', '+',
+  Result := Result + [Linha(Tr('Acrescentar uma nota', 'Add a note'), Tr('no fim', 'at the end'), '+',
     procedure
     begin
       PerguntaNota(Length(FNucleo.Memoria.Notas(FMelodia)), True);
-    end)];
+    end),
+    Linha(Tr('Modelos', 'Presets'), Tr('uma melodia pronta, no lugar desta', 'a ready melody, in place of this one'),
+          '',
+    procedure
+    begin
+      Escolhe(Tr('Modelos', 'Presets'), NomesDosModelos, -1,
+        procedure(V: Integer)
+        begin
+          PoeNotas(NotasDoModelo(V));
+        end);
+    end),
+    Linha(Tr('Importar de um MIDI ou som', 'Import from a MIDI or sound'),
+          Tr('as notas de um arquivo, no lugar desta melodia', 'the notes of a file, in place of this melody'), '',
+      ImportaMelodia)];
   if N <> nil then
   begin
-    Result := Result + [Secao('As notas, na ordem')];
+    Result := Result + [Secao(Tr('As notas, na ordem', 'The notes, in order'))];
     for K := 0 to High(N) do
       Result := Result + [Linha(Format('%d   %s', [K + 1, TextoNota(N[K])]), '', Format('%d ms', [N[K].Ms]),
                                 AcaoNota(K))];
-    Result := Result + [Secao(''), Linha('Apagar todas', 'o CUSTOM fica calado', '',
+    Result := Result +
+      [Secao(''), Linha(Tr('Apagar todas', 'Delete all'), Tr('o CUSTOM fica calado', 'CUSTOM stays silent'), '',
       procedure
       begin
-        Confirma('Apagar todas as notas do ROGER CUSTOM?',
+        Confirma(Tr('Apagar todas as notas do ROGER CUSTOM?', 'Delete all the ROGER CUSTOM notes?'),
           procedure
           begin
             PoeNotas(nil);
@@ -2110,27 +3407,69 @@ end;
 
 { Mais }
 
+function NomeParaFora: string;
+begin
+  Result := 'BJ8300-' + FormatDateTime('yyyymmdd-hhnnss', Now) + EXTENSAO;
+end;
+
+// O que tira os anúncios: a compra única, ou 24 h por vídeo (a unit Anuncios).
+function TJanela.LinhasDosAnuncios: TArray<TLinha>;
+var
+  Detalhe: string;
+begin
+  if FAnuncios.Comprado then
+  begin
+    Result := [Linha(Tr('Sem anúncios', 'No ads'), Tr('comprado: obrigado por apoiar o projeto',
+                                                      'purchased: thank you for supporting the project'), '')];
+    if FAnuncios.Simulada then
+      Result[0].Acao := FAnuncios.DesfazSimulada;
+    Exit;
+  end;
+  Detalhe := Tr('compra única, vale para sempre', 'one-time purchase, yours forever');
+  if FAnuncios.Pendente then
+    Detalhe := Tr('pagamento em análise na Play Store', 'payment pending at the Play Store');
+  Result := [Linha(Tr('Tirar os anúncios', 'Remove the ads'), Detalhe, FAnuncios.Preco, FAnuncios.Compra)];
+  Detalhe := Tr('assistindo a um vídeo', 'by watching a video');
+  if FAnuncios.CarregandoVideo then
+    Detalhe := Tr('carregando o vídeo...', 'loading the video...')
+  else if FAnuncios.SemAnunciosAte <> 0 then
+    Detalhe := Tr('sem anúncios até ', 'no ads until ') + FormatDateTime('dd/mm hh:nn', FAnuncios.SemAnunciosAte) +
+      Tr('; outro vídeo soma mais 24 horas', '; another video adds 24 more hours');
+  Result := Result + [Linha(Tr('24 horas sem anúncios', '24 hours with no ads'), Detalhe, '', FAnuncios.VeVideo),
+    Linha(Tr('Restaurar a compra', 'Restore the purchase'),
+          Tr('feita antes, com esta conta do Google', 'made before, with this Google account'), '', FAnuncios.Restaura)];
+  if FAnuncios.PrivacidadeNecessaria then
+    Result := Result + [Linha(Tr('Privacidade dos anúncios', 'Ad privacy'),
+                              Tr('rever o consentimento', 'review your consent'), '', FAnuncios.MostraPrivacidade)];
+end;
+
 function TJanela.PaginaMais: TArray<TLinha>;
 var
   M: TMemoriaBJ8300;
   Lado: string;
   L: TLinha;
+  Novo: Boolean;
 begin
   M := FNucleo.Memoria;
-  Result := [Secao('O rádio'),
-             Linha('Ler do rádio', IfThen(M.Vazia, 'os canais, os bancos e os ajustes', FNucleo.Origem), '', Ler)];
+  Result := [Secao(Tr('O rádio', 'The radio')),
+             Linha(Tr('Ler do rádio', 'Read from radio'),
+                   IfThen(M.Vazia,
+                          Tr('os canais, os bancos e os ajustes', 'the channels, the banks and the settings'),
+               FNucleo.Origem), '', Ler)];
   if not M.Vazia then
   begin
     if M.DoArquivo then
-      L := Linha('Gravar no rádio', 'restaura o backup aberto', '', Gravar)
+      L := Linha(Tr('Gravar no rádio', 'Write to radio'), Tr('restaura o backup aberto', 'restores the open backup'),
+                 '', Gravar)
     else
-      L := Linha('Gravar no rádio', IfThen(M.Mudou, 'as mudanças desta memória', 'nada mudou desde a leitura'), '',
-                 Gravar);
+      L := Linha(Tr('Gravar no rádio', 'Write to radio'),
+                 IfThen(M.Mudou, Tr('as mudanças desta memória', 'the changes in this memory'),
+                        Tr('nada mudou desde a leitura', 'nothing changed since it was read')), '', Gravar);
     if M.PodeGravar then
       L.Cor := COR_AMBAR;
     Result := Result + [L];
     if M.PodeDesfazer then
-      Result := Result + [Linha('Desfazer a última mudança', '', '',
+      Result := Result + [Linha(Tr('Desfazer a última mudança', 'Undo the last change'), '', '',
         procedure
         begin
           FNucleo.Memoria.Desfaz;
@@ -2140,30 +3479,62 @@ begin
 
   Result := Result + [Secao('Backups')];
   if not M.Vazia then
-    Result := Result + [Linha('Guardar um backup agora', 'a memória de agora, com as mudanças', '',
-      procedure
-      var
-        Arq: string;
-      begin
-        try
-          Arq := FNucleo.SalvaBackup;
-          Mostra('Backup guardado: ' + System.IOUtils.TPath.GetFileName(Arq));
-        except
-          on E: Exception do
-            Mostra('O backup não foi guardado: ' + E.Message);
-        end;
-        Atualiza;
-      end)];
-  Result := Result + [Linha('Abrir um backup', IfThen(Length(FNucleo.Backups) = 1, '1 guardado neste celular',
-                             Format('%d guardados neste celular', [Length(FNucleo.Backups)])), '',
+    Result := Result + [
+      Linha(Tr('Guardar um backup agora', 'Keep a backup now'),
+            Tr('neste celular, com o nome que você der', 'on this phone, with the name you give it'), '',
+        procedure
+        begin
+          Pergunta(Tr('Nome do backup', 'Backup name'), RADIO_NOME + ' ' + FormatDateTime('dd-mm-yyyy hh"h"nn', Now),
+            procedure(V: string)
+            begin
+              try
+                Mostra(Tr('Backup guardado: ', 'Backup kept: ') +
+                       System.IOUtils.TPath.GetFileNameWithoutExtension(FNucleo.GuardaBackup(V)));
+              except
+                on E: Exception do
+                  Mostra(Tr('O backup não foi guardado: ', 'The backup was not kept: ') + E.Message);
+              end;
+              Atualiza;
+            end);
+        end),
+      Linha(Tr('Salvar em um arquivo', 'Save to a file'),
+            Tr('nos Documentos, no Drive ou onde você quiser', 'in Documents, on Drive or wherever you want'), '',
+        procedure
+        begin
+          SalvaArquivo(NomeParaFora, 'application/octet-stream', FNucleo.BackupDeAgora,
+            procedure(Erro: string)
+            begin
+              Mostra(IfThen(Erro = '', Tr('Backup salvo.', 'Backup saved.'),
+                            Tr('O backup não foi salvo: ', 'The backup was not saved: ') + Erro));
+            end);
+        end),
+      Linha(Tr('Compartilhar', 'Share'), Tr('a memória de agora, para outro celular ou para o PC',
+                                            'the memory as it is now, to another phone or to the PC'), '',
+        procedure
+        begin
+          Compartilha(NomeParaFora, 'application/octet-stream', FNucleo.BackupDeAgora);
+        end)];
+  Result := Result +
+    [Linha(Tr('Abrir um backup', 'Open a backup'),
+           IfThen(Length(FNucleo.Backups) = 1, Tr('1 guardado neste celular', '1 kept on this phone'),
+                  Format(Tr('%d guardados neste celular', '%d kept on this phone'), [Length(FNucleo.Backups)])), '',
     procedure
     begin
       Empilha('Backups', PaginaBackups);
     end)];
 
-  Result := Result + [Secao('Aviso de recepção')];
-  L := Linha('Avisar quando o rádio receber', 'notificação no celular, com o controle remoto aberto',
-             IfThen(FAvisa, 'Ligado', 'Desligado'),
+  Result := Result + [Secao(Tr('Tela', 'Screen')),
+    Linha(Tr('Logo de abertura', 'Boot logo'),
+          Tr('a imagem que aparece quando o rádio liga', 'the picture shown when the radio turns on'), '',
+      procedure
+      begin
+        Empilha(Tr('Logo de abertura', 'Boot logo'), PaginaLogo);
+      end)];
+
+  Result := Result + [Secao(Tr('Aviso de recepção', 'Receive alert'))];
+  L := Linha(Tr('Avisar quando o rádio receber', 'Alert when the radio receives'),
+             Tr('com o controle remoto aberto', 'with the remote control open'),
+    IfThen(FAvisa, Tr('Ligado', 'On'), Tr('Desligado', 'Off')),
     procedure
     begin
       LigaAviso(not FAvisa);
@@ -2171,14 +3542,15 @@ begin
   if not FAvisa then
     L.CorDireita := COR_TEXTO_FRACO;
   if FAvisoLado = '' then
-    Lado := 'qualquer'
+    Lado := Tr('qualquer', 'any')
   else
     Lado := FAvisoLado;
   Result := Result + [L,
-    Linha('Lado', 'de quem receber', Lado,
+    Linha(Tr('Lado', 'Side'), Tr('de quem receber', 'the one receiving'), Lado,
       procedure
       begin
-        Escolhe('Avisar do lado', ['Qualquer', 'A', 'B', 'C'], Max(0, Pos(FAvisoLado, 'ABC')),
+        Escolhe(Tr('Avisar do lado', 'Alert for the side'), [Tr('Qualquer', 'Any'), 'A', 'B', 'C'],
+                Max(0, Pos(FAvisoLado, 'ABC')),
           procedure(V: Integer)
           begin
             if V = 0 then
@@ -2189,7 +3561,8 @@ begin
             Atualiza;
           end);
       end),
-    Linha('Som do aviso', 'um toque troca', IfThen(FAvisoSom, 'Ligado', 'Desligado'),
+    Linha(Tr('Som do aviso', 'Alert sound'), Tr('um toque troca', 'a tap switches'),
+          IfThen(FAvisoSom, Tr('Ligado', 'On'), Tr('Desligado', 'Off')),
       procedure
       begin
         FAvisoSom := not FAvisoSom;
@@ -2197,16 +3570,205 @@ begin
         Atualiza;
       end)];
 
-  Result := Result + [Secao('Ligação'),
-    Linha('Trocar de rádio', FNucleo.Nome, '', MostraConectar),
-    Linha('Registro', 'o que aconteceu na ligação com o rádio', '',
+  Result := Result + [Secao(Tr('Ligação', 'Connection')),
+    Linha(Tr('Trocar de rádio', 'Change radio'), FNucleo.Nome, '', MostraConectar),
+    Linha(Tr('Registro', 'Log'), Tr('o que aconteceu na ligação com o rádio',
+                                    'what happened on the connection with the radio'), '',
       procedure
       begin
-        Empilha('Registro', PaginaRegistro);
+        Empilha(Tr('Registro', 'Log'), PaginaRegistro);
       end),
-    Secao('Sobre'),
-    Linha('Tempra Link do ' + RADIO_NOME, IfThen(M.Versao = '', 'versão ' + VERSAO_APP + ' do app',
-          'versão ' + VERSAO_APP + ' do app · firmware ' + M.Versao), '')];
+    Secao(Tr('Anúncios', 'Ads'))] + LinhasDosAnuncios + [
+    Secao(Tr('Sobre', 'About')),
+    Linha(Tr('Tempra Link do ', 'Tempra Link for the ') + RADIO_NOME, Tr('versão ', 'version ') + VERSAO_APP +
+          IfThen(FNucleo.Versao = '', '', Tr(' · firmware do rádio ', ' · radio firmware ') + FNucleo.Versao), '')];
+  if FProcura.MaisNovo.Versao = '' then
+    L := Linha(Tr('Procurar firmware novo', 'Look for new firmware'),
+               Tr('no GitHub, pela internet', 'on GitHub, over the internet'), '', ProcuraFirmware)
+  else
+  begin
+    Novo := (FNucleo.Versao <> '') and (ComparaVersoes(FProcura.MaisNovo.Versao, FNucleo.Versao) > 0);
+    L := Linha(IfThen(Novo, Tr('Há um firmware novo para o rádio', 'There is a new firmware for the radio'),
+                      Tr('Firmware mais novo', 'Newest firmware')),
+      Tr('grava-se pelo Tempra Link do Windows', 'written with Tempra Link for Windows'), 'V' +
+      FProcura.MaisNovo.Versao,
+      procedure
+      begin
+        AbreEndereco(PAGINA_RELEASES);
+      end);
+    if Novo then
+      L.Cor := COR_AMBAR;
+  end;
+  Result := Result + [L];
+end;
+
+// Os releases do GitHub, em segundo plano; sem internet, fica como está.
+procedure TJanela.ProcuraFirmware;
+begin
+  FProcurou := True;
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      P: TProcura;
+      Erro: string;
+    begin
+      Erro := ProcuraReleases(REPOSITORIO, FAIXA, PREFIXO_FIRMWARE, '.anc', PREFIXO_PROGRAMA, P);
+      TThread.Queue(nil,
+        procedure
+        begin
+          if Erro <> '' then
+            Anota('GitHub: ' + Erro)
+          else
+            FProcura := P;
+          if FNoApp and (FAba = abMais) and (Length(FPilhas[abMais]) = 1) then
+            Atualiza;
+        end);
+    end).Start;
+end;
+
+{ O logo de abertura }
+
+procedure TJanela.PoeLogo(const Logo: TBytes);
+begin
+  FreeAndNil(FLogoFigura);
+  FLogo := Logo;
+  FLogoFigura := LogoParaBitmap(Logo);
+end;
+
+// Da imagem escolhida, com o enquadramento e o giro de agora.
+procedure TJanela.RefazLogo;
+begin
+  try
+    PoeLogo(ImagemParaLogo(FLogoImagem, FLogoInteira, FLogoGiro));
+  except
+    on E: Exception do
+    begin
+      FLogoImagem := nil;
+      FLogoNome := '';
+      Mostra(E.Message);
+    end;
+  end;
+  Atualiza;
+end;
+
+function TJanela.PaginaLogo: TArray<TLinha>;
+begin
+  Result := nil;
+  if FLogo <> nil then
+    Result := [LinhaComFigura(FLogoFigura)];
+  Result := Result + [
+    Linha(Tr('Escolher uma imagem', 'Choose a picture'),
+          Tr('PNG ou JPG; vai em 160 x 138', 'PNG or JPG; it goes in at 160 x 138'), FLogoNome,
+      procedure
+      begin
+        EscolheArquivo('image/*', 'PNG, JPG, BMP|*.png;*.jpg;*.jpeg;*.bmp',
+          procedure(Endereco, Nome: string)
+          begin
+            try
+              FLogoImagem := LeArquivo(Endereco);
+            except
+              on E: Exception do
+              begin
+                Mostra(E.Message);
+                Exit;
+              end;
+            end;
+            FLogoNome := Nome;
+            FLogoGiro := 0;
+            RefazLogo;
+          end);
+      end)];
+  if FLogoImagem <> nil then
+    Result := Result + [
+      Linha(Tr('Enquadramento', 'Framing'), Tr('um toque troca', 'a tap switches'),
+            IfThen(FLogoInteira, Tr('Inteira, com faixas', 'Whole, with bars'),
+                   Tr('Preenche a tela', 'Fills the screen')),
+        procedure
+        begin
+          FLogoInteira := not FLogoInteira;
+          RefazLogo;
+        end),
+      Linha(Tr('Girar', 'Rotate'), Tr('um quarto de volta para a direita', 'a quarter turn to the right'), '↻',
+        procedure
+        begin
+          FLogoGiro := (FLogoGiro + 1) and 3;
+          RefazLogo;
+        end)];
+  Result := Result + [
+    Linha(Tr('Ler do rádio', 'Read from radio'), Tr('o logo que está nele', 'the logo that is on it'), '',
+      procedure
+      begin
+        Tarefa(Tr('Lendo o logo', 'Reading the logo'), False,
+          procedure(Esperar: TFunc<Boolean>; Progresso: TProc<Integer, Integer>; Fim: TFimTarefa)
+          begin
+            FNucleo.LeLogo(
+              procedure(L: TBytes)
+              begin
+                FLogoImagem := nil;
+                FLogoNome := '';
+                PoeLogo(L);
+              end, Esperar, Progresso, Fim);
+          end);
+      end)];
+  if FLogo <> nil then
+  begin
+    Result := Result + [
+      Linha(Tr('Gravar no rádio', 'Write to radio'),
+            Tr('no lugar do logo que está nele (firmware V4.6T ou mais novo)',
+               'in place of the logo that is on it (firmware V4.6T or newer)'), '',
+        procedure
+        begin
+          Confirma(Tr('Gravar este logo no rádio?', 'Write this logo to the radio?') + sLineBreak + sLineBreak +
+                   Tr('O que está nele hoje é substituído. Para guardar uma cópia, responda Não e use antes Ler do ' +
+                      'rádio e Salvar como PNG.',
+            'The one on it today is replaced. To keep a copy, answer No and use Read from radio and Save as PNG ' +
+            'first.'),
+            procedure
+            begin
+              Tarefa(Tr('Gravando o logo', 'Writing the logo'), False,
+                procedure(Esperar: TFunc<Boolean>; Progresso: TProc<Integer, Integer>; Fim: TFimTarefa)
+                begin
+                  FNucleo.GravaLogo(FLogo, Esperar, Progresso, Fim);
+                end);
+            end);
+        end),
+      Linha(Tr('Salvar como PNG', 'Save as PNG'), '', '',
+        procedure
+        begin
+          SalvaArquivo('BJ8300-logo.png', 'image/png', LogoParaPng(FLogo),
+            procedure(Erro: string)
+            begin
+              Mostra(IfThen(Erro = '', Tr('Imagem salva.', 'Picture saved.'),
+                            Tr('A imagem não foi salva: ', 'The picture was not saved: ') + Erro));
+            end);
+        end)];
+    Result[High(Result) - 1].Cor := COR_AMBAR;
+  end;
+end;
+
+// Abre um backup no lugar da memória de agora, depois de perguntar pelas mudanças que se perderiam.
+procedure TJanela.AbreBackup(const Abre: TProc);
+begin
+  Descarta(
+    procedure
+    begin
+      try
+        Abre();
+      except
+        on E: Exception do
+        begin
+          Mostra(Tr('O backup não abriu: ', 'The backup did not open: ') + E.Message);
+          Exit;
+        end;
+      end;
+      SetLength(FPilhas[abCanais], 1);
+      SetLength(FPilhas[abAjustes], 1);
+      SetLength(FPilhas[abMais], 1);
+      VaiAba(abCanais);
+      Mostra(Format(Tr('Backup aberto, com %s. Gravar no rádio põe o que ele tem no rádio.',
+                       'Backup open, with %s. Write to radio puts what it has on the radio.'),
+                    [NCanais(FNucleo.Memoria.Salvos)]));
+    end);
 end;
 
 function TJanela.AcaoBackup(const Arquivo: string): TProc;
@@ -2214,42 +3776,126 @@ begin
   Result :=
     procedure
     begin
-      Descarta(
-        procedure
+      Empilha('Backup',
+        function: TArray<TLinha>
         begin
-          try
-            FNucleo.AbreBackup(Arquivo);
-            SetLength(FPilhas[abCanais], 1);
-            SetLength(FPilhas[abAjustes], 1);
-            Desempilha;
-            Mostra(Format('Backup aberto: %d canais salvos. Gravar no rádio põe o que ele tem no rádio.',
-                          [FNucleo.Memoria.Salvos]));
-          except
-            on E: Exception do
-              Mostra('O backup não abriu: ' + E.Message);
-          end;
-          Atualiza(True);
+          Result := PaginaBackup(Arquivo);
         end);
     end;
 end;
 
-function TJanela.PaginaBackups: TArray<TLinha>;
+// O nome de um backup na lista: a data, no que a leitura guarda, ou o que o usuário deu.
+function TituloDoBackup(const Arquivo: string): string;
 var
-  Arq, Nome: string;
   Quando: TDateTime;
 begin
-  Result := nil;
-  for Arq in FNucleo.Backups do
+  Result := System.IOUtils.TPath.GetFileNameWithoutExtension(Arquivo);
+  if DataDoBackup(Result, Quando) then
+    Result := FormatDateTime('dd/mm/yyyy hh:nn', Quando);
+end;
+
+function TJanela.PaginaBackup(const Arquivo: string): TArray<TLinha>;
+begin
+  if not TFile.Exists(Arquivo) then
   begin
-    Nome := System.IOUtils.TPath.GetFileNameWithoutExtension(Arq);
-    if DataDoBackup(Nome, Quando) then
-      Result := Result + [Linha(FormatDateTime('dd/mm/yyyy hh:nn', Quando), Nome, '', AcaoBackup(Arq))]
-    else
-      Result := Result + [Linha(Nome, '', '', AcaoBackup(Arq))];
+    Result := [Secao(Tr('Backup apagado', 'Backup deleted'))];
+    Exit;
   end;
-  if Result = nil then
-    Result := [Secao('Nenhum backup guardado'),
-               Linha('Cada leitura guarda um', 'e também o Guardar um backup agora, na aba Mais')];
+  Result := [
+    Secao(TituloDoBackup(Arquivo)),
+    Linha(Tr('Abrir', 'Open'), Tr('os canais e os ajustes dele, para ver, mudar ou gravar no rádio',
+                                  'its channels and settings, to see, change or write to the radio'), '',
+      procedure
+      begin
+        AbreBackup(
+          procedure
+          begin
+            FNucleo.AbreBackup(Arquivo);
+          end);
+      end),
+    Linha(Tr('Salvar em um arquivo', 'Save to a file'),
+          Tr('nos Documentos, no Drive ou onde você quiser', 'in Documents, on Drive or wherever you want'), '',
+      procedure
+      begin
+        SalvaArquivo(ExtractFileName(Arquivo), 'application/octet-stream', TFile.ReadAllBytes(Arquivo),
+          procedure(Erro: string)
+          begin
+            Mostra(IfThen(Erro = '', Tr('Backup salvo.', 'Backup saved.'),
+                          Tr('O backup não foi salvo: ', 'The backup was not saved: ') + Erro));
+          end);
+      end),
+    Linha(Tr('Compartilhar', 'Share'), Tr('para outro celular ou para o PC', 'to another phone or to the PC'), '',
+      procedure
+      begin
+        Compartilha(ExtractFileName(Arquivo), 'application/octet-stream', TFile.ReadAllBytes(Arquivo));
+      end),
+    Linha(Tr('Apagar', 'Delete'), '', '',
+      procedure
+      begin
+        Confirma(Tr('Apagar este backup do celular?', 'Delete this backup from the phone?'),
+          procedure
+          begin
+            TFile.Delete(Arquivo);
+            Desempilha;
+          end);
+      end)];
+  Result[High(Result)].Cor := COR_VERMELHO;
+end;
+
+function TJanela.PaginaBackups: TArray<TLinha>;
+var
+  Arq: string;
+  Auto, Todos: TArray<string>;
+begin
+  Todos := FNucleo.Backups;
+  Auto := FNucleo.Automaticos;
+  Result := [Linha(Tr('Abrir um arquivo de fora', 'Open a file from outside'), Tr('um ', 'a ') + EXTENSAO +
+                   Tr(' do Tempra Link do Windows ou de outro celular',
+                      ' from Tempra Link for Windows or from another phone'), '',
+    procedure
+    begin
+      EscolheArquivo('*/*', FILTRO_BACKUP,
+        procedure(Endereco, Nome: string)
+        begin
+          AbreBackup(
+            procedure
+            begin
+              FNucleo.AbreDeFora(LeArquivo(Endereco), Nome);
+            end);
+        end);
+    end)];
+  if Todos = nil then
+  begin
+    Result := Result + [Secao(Tr('Nenhum backup guardado', 'No backup kept')),
+      Linha(Tr('Cada leitura guarda um', 'Each reading keeps one'),
+            Tr('e também o Guardar um backup agora, na aba Mais', 'and so does Keep a backup now, in the More tab'))];
+    Exit;
+  end;
+  Result := Result + [Secao(Tr('Neste celular: ', 'On this phone: ') + TextoDoResumo(Resume(Todos)))];
+  for Arq in Todos do
+    Result := Result +
+      [Linha(TituloDoBackup(Arq),
+             IfThen(IndexStr(Arq, Auto) >= 0, Tr('da leitura do rádio', 'from reading the radio'),
+                    Tr('guardado por você', 'kept by you')), '', AcaoBackup(Arq))];
+  if Auto <> nil then
+  begin
+    Result := Result +
+      [Secao(Format(Tr('Das leituras ficam os %d mais novos', 'Of the readings, the %d newest stay'),
+                    [BACKUPS_MANTIDOS])),
+      Linha(Tr('Apagar os das leituras', 'Delete the ones from readings'),
+            Tr('os que você guardou ficam', 'the ones you kept stay'), IntToStr(Length(Auto)),
+        procedure
+        begin
+          Confirma(Format(Tr('Apagar os %d backups das leituras? Os que você guardou com um nome ficam.',
+                             'Delete the %d backups from readings? The ones you kept with a name stay.'), [Length(Auto)]),
+            procedure
+            begin
+              MantemOsPrimeiros(FNucleo.Automaticos, 0);
+              Atualiza;
+            end);
+        end)];
+    Result[High(Result)].Cor := COR_VERMELHO;
+  end;
 end;
 
 function TJanela.AcaoLinhaRegistro(const S: string): TProc;
@@ -2265,12 +3911,19 @@ function TJanela.PaginaRegistro: TArray<TLinha>;
 var
   S: string;
 begin
-  Result := [Linha('Atualizar', ArquivoDoRegistro, '',
+  Result := [Linha(Tr('Atualizar', 'Refresh'), ArquivoDoRegistro, '',
                procedure
                begin
                  Atualiza(True);
                end),
-             Secao('O mais novo primeiro')];
+             Linha(Tr('Compartilhar', 'Share'),
+                   Tr('para pedir ajuda com a ligação do rádio', 'to ask for help with the connection to the radio'),
+               '',
+               procedure
+               begin
+                 CompartilhaTexto('Tempra Link ' + VERSAO_APP, string.Join(sLineBreak, UltimasLinhas));
+               end),
+             Secao(Tr('O mais novo primeiro', 'The newest first'))];
   // a linha é "dd/mm hh:nn:ss.zzz  texto": o texto no título, a hora embaixo, e um toque mostra tudo
   for S in UltimasLinhas do
     Result := Result + [Linha(Copy(S, 21, MaxInt), Copy(S, 1, 18), '', AcaoLinhaRegistro(S))];
@@ -2281,8 +3934,9 @@ end;
 // Com mudanças não gravadas, pergunta antes de perdê-las.
 procedure TJanela.Descarta(const Depois: TProc);
 begin
-  if FNucleo.Memoria.Mudou then
-    Confirma('Há mudanças que não foram gravadas no rádio. Descartar?', Depois)
+  if FNucleo.PorGravar then
+    Confirma(Tr('Há mudanças que não foram gravadas no rádio. Descartar?',
+                'There are changes that were not written to the radio. Discard them?'), Depois)
   else
     Depois();
 end;
@@ -2292,7 +3946,7 @@ begin
   Descarta(
     procedure
     begin
-      Tarefa('Lendo o rádio', True);
+      Tarefa(Tr('Lendo o rádio', 'Reading the radio'), True);
     end);
 end;
 
@@ -2304,7 +3958,7 @@ end;
 procedure TJanela.CancelaClick(Sender: TObject);
 begin
   FNucleo.Cancela;
-  FVeuTexto.Text := 'Cancelando...';
+  FVeuTexto.Text := Tr('Cancelando...', 'Cancelling...');
 end;
 
 procedure TJanela.Gravar;
@@ -2320,26 +3974,35 @@ begin
   if not M.PodeGravar then
   begin
     M.Desfaz;
-    Mostra('Não há o que gravar: o rádio já tem esta memória.');
+    Mostra(Tr('Não há o que gravar: o rádio já tem esta memória.',
+              'There is nothing to write: the radio already has this memory.'));
     Exit;
   end;
   if M.DoArquivo then
-    Msg := 'Restaurar no rádio o backup aberto?' + sLineBreak + sLineBreak + 'Tudo o que nele é diferente do rádio ' +
-           'vai por cima: canais, ajustes, bancos, textos, DTMF, VFOs, memórias do rádio e ROGER. A calibração do ' +
-           'rádio fica como está.' + sLineBreak + sLineBreak + 'O rádio fica mudo enquanto grava, e se os bancos ' +
-           'mudarem, é preciso desligar e ligar o rádio depois para ele montá-los'
+    Msg := Tr('Restaurar no rádio o backup aberto?', 'Restore the open backup to the radio?') + sLineBreak +
+      sLineBreak +
+      Tr('Tudo o que nele é diferente do rádio vai por cima: canais, ajustes, bancos, textos, DTMF, VFOs, memórias ' +
+         'do rádio e ROGER. A calibração do rádio fica como está.',
+      'Everything in it that differs from the radio is written over: channels, settings, banks, texts, DTMF, VFOs, ' +
+      'radio memories and ROGER. The radio''s calibration stays as it is.') + sLineBreak + sLineBreak +
+      Tr('O rádio fica mudo enquanto grava, e se os bancos mudarem, é preciso desligar e ligar o rádio depois para ' +
+         'ele montá-los',
+      'The radio is muted while writing, and if the banks change, the radio must be turned off and on afterwards ' +
+      'to build them')
   else
   begin
-    Msg := Format('Gravar no rádio: %d mudanças (blocos de canais, ajustes, bancos e textos)?', [Length(M.Mudancas)]) +
-           sLineBreak + sLineBreak + 'O rádio fica mudo enquanto grava';
+    Msg := Format(Tr('Gravar no rádio: %d mudanças (blocos de canais, ajustes, bancos e textos)?',
+                     'Write to the radio: %d changes (blocks of channels, settings, banks and texts)?'), [Length(M.Mudancas)]) +
+           sLineBreak + sLineBreak + Tr('O rádio fica mudo enquanto grava', 'The radio is muted while writing');
     if M.MudouBancos then
-      Msg := Msg + ', e depois é preciso desligar e ligar o rádio para ele montar os bancos';
+      Msg := Msg + Tr(', e depois é preciso desligar e ligar o rádio para ele montar os bancos',
+                      ', and afterwards the radio must be turned off and on to build the banks');
   end;
   TDialogService.MessageDialog(Msg + '.', TMsgDlgType.mtConfirmation, [TMsgDlgBtn.mbYes, TMsgDlgBtn.mbNo], TMsgDlgBtn.mbNo, 0,
     procedure(const R: TModalResult)
     begin
       if R = mrYes then
-        Tarefa('Gravando no rádio', False)
+        Tarefa(Tr('Gravando no rádio', 'Writing to the radio'), False)
       else
       begin
         FNucleo.Memoria.Desfaz;
@@ -2359,7 +4022,7 @@ var
 begin
   FRadio.Desliga;
   FVeuTitulo.Text := Titulo;
-  FVeuTexto.Text := 'Conectando ao rádio...';
+  FVeuTexto.Text := Tr('Conectando ao rádio...', 'Connecting to the radio...');
   FVeuCheio.Width := 0;
   FVeu.Visible := True;
   FVeu.BringToFront;
@@ -2374,7 +4037,7 @@ begin
       if Total <= 0 then
         Exit;
       FVeuCheio.Width := FVeuBarra.Width * Min(1, Feito / Total);
-      FVeuTexto.Text := Format('%d de %d blocos', [Feito, Total]);
+      FVeuTexto.Text := Format(Tr('%d de %d blocos', '%d of %d blocks'), [Feito, Total]);
     end;
   Fim :=
     procedure(Ok: Boolean; const Mensagem: string)
@@ -2386,7 +4049,15 @@ begin
         SetLength(FPilhas[abAjustes], 1);
       end;
       Atualiza(Ok and Ler_);
-      Mostra(Mensagem);
+      if not Ok or Ler_ or Assigned(Corre) then
+        Mostra(Mensagem)
+      else
+        // a gravação terminou: o anúncio, se for a vez dele, só depois de a pessoa ler e fechar o aviso
+        Mostra(Mensagem,
+          procedure
+          begin
+            FAnuncios.Gravou(FNucleo.Demonstracao);
+          end);
     end;
   if Assigned(Corre) then
     Corre(Esperar, Progresso, Fim)   // v192: gravar ou apagar um SOUND

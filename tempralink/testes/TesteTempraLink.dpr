@@ -11,12 +11,43 @@
 uses
   System.SysUtils, System.Classes, System.IOUtils, System.ZLib, System.Math, System.StrUtils, System.RegularExpressions,
   Idioma, Transporte, CaboBJ, Ajustes, BJ8300, Csv, Logo, LogoFormato, Remoto, TelaBJ, SimuladorBJ, GravadorBJ,
-  SimuladorUpdate, Atualizacao, Compatibilidade, Guardados, SomRoger;
+  SimuladorUpdate, Atualizacao, Compatibilidade, Guardados, SomRoger, System.DateUtils,
+  RegrasAnuncio in 'celular\RegrasAnuncio.pas';
 
 var
   Pasta: string;
   Erros: Integer;
   Menu: TMenu;
+
+procedure Confere(Ok: Boolean; const Oque: string); forward;
+
+// Quando o app do celular pode mostrar um anúncio (celular\RegrasAnuncio.pas).
+procedure TesteAnuncios;
+var
+  R: TRegrasAnuncio;
+  T: TDateTime;
+begin
+  T := EncodeDateTime(2026, 12, 22, 12, 0, 0, 0);
+  R := Default(TRegrasAnuncio);
+  R.Aberturas := 1;
+  Confere(not R.PodeMostrar(T), 'anúncios: nenhum na primeira abertura');
+  R.Aberturas := 2;
+  Confere(not R.PodeMostrar(T), 'anúncios: nenhum na segunda');
+  R.Aberturas := 3;
+  Confere(R.PodeMostrar(T), 'anúncios: da terceira em diante, sim');
+  R.Ultimo := T;
+  Confere(not R.PodeMostrar(IncSecond(T, 299)) and R.PodeMostrar(IncSecond(T, 300)), 'anúncios: 5 minutos entre dois');
+  R.ViuVideo(T);
+  Confere(R.SemAnuncios(IncSecond(T, 86399)) and not R.PodeMostrar(IncHour(T, 23)) and R.PodeMostrar(IncHour(T, 24)),
+          'anúncios: o vídeo dá 24 h sem eles');
+  R.ViuVideo(IncHour(T, 10));
+  Confere(R.SemAnuncios(IncHour(T, 47)) and not R.SemAnuncios(IncHour(T, 48)), 'anúncios: dois vídeos somam 48 h');
+  R.ViuVideo(IncHour(T, 100));
+  Confere(R.SemAnuncios(IncHour(T, 123)) and not R.SemAnuncios(IncHour(T, 124)),
+          'anúncios: um vídeo depois de vencido conta de agora');
+  R.Comprado := True;
+  Confere(R.SemAnuncios(IncYear(T, 50)) and not R.PodeMostrar(IncYear(T, 50)), 'anúncios: quem comprou nunca mais vê um');
+end;
 
 function Iguais(const A, B: TBytes): Boolean;
 begin
@@ -2680,6 +2711,7 @@ begin
       TesteFirmwareNoRadio;
       TesteGravadorBJ;
       TesteAtualizacao;
+      TesteAnuncios;
     finally
       Menu.Free;
     end;
