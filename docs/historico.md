@@ -32,7 +32,7 @@ abrir o app; a tela sem internet, com a barra e o voltar presos até o fim; e o 
 abertura, a leitura e o vídeo foram vistos também num build com o R8. No rádio, pelo Bluetooth: conectar e ir direto ler (77 canais,
 20 s), o rádio lembrado ao abrir de novo e a tela no controle remoto (75 quadros inteiros, nenhum estragado). No PC, os testes do
 Tempra Link passaram. **A gravação num rádio de verdade não foi repetida na 1.1**; na 1.0, o dono a fez pelo Bluetooth.
-A 1.1 foi enviada para a revisão da Play Store no mesmo dia.
+A 1.1 foi aprovada pela Play Store e entrou no ar no mesmo dia.
 
 **A documentação.** O app ganhou uma [página própria na wiki](wiki/celular.md), com as telas, e uma seção no README, as duas com o
 botão da Play Store. As telas (`docs/imagens/celular-*.png`) são as capturas da demonstração, sem a barra do Android.

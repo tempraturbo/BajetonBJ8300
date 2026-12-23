@@ -33,7 +33,7 @@ hours when watched to the end. The opening, the reading and the video were also 
 Bluetooth: connecting and going straight to read (77 channels, 20 s), the remembered radio on the next opening and the screen in the
 remote control (75 whole frames, none damaged). On the PC, Tempra Link's tests passed. **Writing to a real radio was not repeated on
 1.1**; on 1.0, the owner did it over Bluetooth.
-1.1 was sent to the Play Store review on the same day.
+The Play Store approved 1.1 and it went live on the same day.
 
 **The documentation.** The app got a [page of its own in the wiki](wiki/celular.en.md), with the screens, and a section in the README, both
 with the Play Store button. The screens (`docs/imagens/celular-*.png`) are the captures of the demo, without Android's bar.
