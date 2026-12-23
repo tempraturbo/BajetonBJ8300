@@ -5,6 +5,19 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link for Android — Dec 23 — scrolling the radio list no longer connects to them (after 1.1)
+
+- **The touch that turns into a scroll.** On the connect screen, scrolling the list starting on top of a radio connected to it when
+  the finger lifted: FMX clicks on release even after a scroll, because the card moves along with the finger. Now the click only
+  counts if the finger lifted close to where it went down (20 dp). The channel list already decided this by itself, and the PTT and
+  the remote control keys do not use that click: nothing changes there.
+- **The FMX timer fix costs less.** A stopped timer is now only freed when the next one dies. Before, freeing it went through the
+  main thread's queue and woke it about ten times a second with the app idle. Two window adjustments only worked because of that and
+  moved to a timer: the margins of the system bars, on Android 15 and later, and the search field underline.
+
+The touch was tested on the PC, on the real screen with an imitated touch: all eight cases right, and without the fix scrolling the
+list connected. **None of this has run on the phone yet.** It goes into the next Play Store version.
+
 ## Tempra Link for Android 1.1 — Dec 23 — the remembered radio and the ads the owner asked for
 
 Version 1.0 is on the [Play Store](https://play.google.com/store/apps/details?id=com.tempraturbo.tempralink) since Dec 23. Using it with the radio, the

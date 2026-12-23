@@ -21,7 +21,8 @@ uses
   System.DateUtils, System.IniFiles, System.Generics.Collections, FMX.Types, FMX.Controls, FMX.Forms, FMX.Graphics,
   FMX.Objects, FMX.Layouts, FMX.Edit, FMX.Platform, FMX.DialogService, FMX.Media, System.Notification, Transporte,
   Bluetooth, Remoto, BJ8300, Ajustes, TemaCelular, ModeloRadio, ListaCelular, RadioCelular, TelaConectar, TelaRadio,
-  Melodia, Compatibilidade, RadiosLembrados, Atualizacao, Anuncios, TelaSemInternet;
+  Melodia, Compatibilidade, RadiosLembrados, Atualizacao, Anuncios, TelaSemInternet,
+  CorrecoesFMX;   // sempre a última: o TForm é o dela (o toque)
 
 type
   TAba = (abRadio, abCanais, abAjustes, abMais);
@@ -111,8 +112,11 @@ type
     FAnuncios: TAnuncios;
     FSemInternet: TTelaSemInternet;
     FProcura: TProcura;
+    FRelogioRecuos, FRelogioSublinhado: TTimer;   // a próxima tentativa de cada um (TentaDeNovo); no Tag, quantas faltam
     function AppEvento(Evento: TApplicationEvent; Contexto: TObject): Boolean;
     procedure PoeRecuos(Tentativas: Integer);
+    function CriaRelogio(Ms: Integer): TTimer;
+    procedure TentaDeNovo(Sender: TObject);
     procedure CriaBusca;
     procedure BuscaMudou(Sender: TObject);
     procedure TiraSublinhado(Tentativas: Integer);
@@ -429,6 +433,8 @@ begin
   FNotaMs := 100;
   FLogoInteira := True;
   LeConfig;
+  FRelogioRecuos := CriaRelogio(100);
+  FRelogioSublinhado := CriaRelogio(50);
   CriaBarra;
   CriaNav;
   FCorpo := Caixa(Self, COR_FUNDO, 0);
@@ -587,16 +593,34 @@ begin
       end);
   end
   else if Tentativas > 1 then
-    TThread.ForceQueue(nil,
-      procedure
-      begin
-        PoeRecuos(Tentativas - 1);
-      end, 100);
+  begin
+    FRelogioRecuos.Tag := Tentativas - 1;
+    FRelogioRecuos.Enabled := True;
+  end;
 end;
 {$ELSE}
 begin
 end;
 {$ENDIF}
+
+function TJanela.CriaRelogio(Ms: Integer): TTimer;
+begin
+  Result := TTimer.Create(Self);
+  Result.Enabled := False;
+  Result.Interval := Ms;
+  Result.OnTimer := TentaDeNovo;
+end;
+
+// Um timer, e não o TThread.ForceQueue com atraso: no Android o Delphi só olha a fila da thread principal quando alguém
+// a acorda, e o prazo vencido não acorda ninguém.
+procedure TJanela.TentaDeNovo(Sender: TObject);
+begin
+  TTimer(Sender).Enabled := False;
+  if Sender = FRelogioRecuos then
+    PoeRecuos(FRelogioRecuos.Tag)
+  else
+    TiraSublinhado(FRelogioSublinhado.Tag);
+end;
 
 function TJanela.AppEvento(Evento: TApplicationEvent; Contexto: TObject): Boolean;
 var
@@ -711,11 +735,10 @@ begin
   if FBusca.FindStyleResource<TControl>('background', Fundo) then
     Fundo.Visible := False
   else if Tentativas > 1 then
-    TThread.ForceQueue(nil,
-      procedure
-      begin
-        TiraSublinhado(Tentativas - 1);
-      end, 50);
+  begin
+    FRelogioSublinhado.Tag := Tentativas - 1;
+    FRelogioSublinhado.Enabled := True;
+  end;
 end;
 {$ELSE}
 begin

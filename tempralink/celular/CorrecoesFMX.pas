@@ -1,27 +1,67 @@
 ﻿unit CorrecoesFMX;
 
 { As correções do FMX do Delphi 12.2 que o app precisa, por fora: nada de cópia de unit do Delphi, que é da Embarcadero e
-  não pode ir para o repositório. É o jeito da UCorrecoesFMX do beep.ninja.
+  não pode ir para o repositório. É o jeito da UCorrecoesFMX do beep.ninja. São duas.
+
+  O toque que virou rolagem não clica: o FMX clica ao soltar mesmo depois de uma rolagem, porque o controle anda junto
+  com o dedo. Na tela de conectar, rolar a lista começando num rádio conectava nele. O TForm daqui só deixa o clique ir
+  se o dedo subiu perto de onde desceu; com o mouse nada muda. Por isso esta unit é a última do uses da JanelaCelular:
+  com a FMX.Forms depois dela, o TForm volta a ser o do FMX, sem erro de compilação. As páginas (ListaCelular) já
+  decidiam sozinhas, com um limite menor. O segundo de dois toques rápidos segue sem clicar, como o FMX faz: ele cairia
+  no que o primeiro abriu.
 
   O timer do Android: ao parar um timer, o FMX libera o objeto que o Java chama no meio do próprio run (o
   TTimerRunnable.run da FMX.Platform.Timer.Android). Com o log de mensagens do Looper ligado (o realme liga), o Android
   chama o toString desse objeto logo depois do run, já liberado, e o app cai: "NativeDispatchException: RTTI for type
-  toString was not found". Aqui o serviço de timer do FMX é trocado por um igual, que libera o objeto numa mensagem
-  seguinte. A FMX.Platform registra o dela no initialization, que roda antes deste porque esta unit a usa. }
+  toString was not found". Aqui o serviço de timer do FMX é trocado por um igual, em que o timer parado só se libera
+  quando o seguinte morre. Liberar pelo ForceQueue também resolve, mas acorda a thread principal mais uma vez a cada
+  timer, e o FMX mata uns dez por segundo com o app parado: num Redmi, 27% a mais de CPU no fundo. A FMX.Platform
+  registra o dela no initialization, que roda antes deste porque esta unit a usa. }
 
 interface
+
+uses
+  System.Types, System.UITypes, System.Classes, FMX.Types, FMX.Forms;
+
+type
+  TForm = class(FMX.Forms.TForm)
+  private
+    FDesceu: TPointF;   // onde o dedo desceu, na janela
+  public
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; AFormX, AFormY: Single); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; AFormX, AFormY: Single;
+      DoClick: Boolean = True); override;
+  end;
 
 implementation
 
 {$IFDEF ANDROID}
 uses
-  System.SysUtils, System.Classes, System.Diagnostics, Androidapi.JNIBridge, Androidapi.JNI.JavaTypes,
-  Androidapi.JNI.Os, Androidapi.Helpers, FMX.Types, FMX.Platform, FMX.Forms;
+  System.SysUtils, System.Diagnostics, Androidapi.JNIBridge, Androidapi.JNI.JavaTypes,
+  Androidapi.JNI.Os, Androidapi.Helpers, FMX.Platform;
+{$ENDIF}
 
+const
+  ANDOU_MAX = 20;   // dp: até onde o dedo anda e o toque ainda é toque, a conta do FMX para o OnTap
+
+procedure TForm.MouseDown(Button: TMouseButton; Shift: TShiftState; AFormX, AFormY: Single);
+begin
+  FDesceu := PointF(AFormX, AFormY);
+  inherited;
+end;
+
+procedure TForm.MouseUp(Button: TMouseButton; Shift: TShiftState; AFormX, AFormY: Single; DoClick: Boolean);
+begin
+  inherited MouseUp(Button, Shift, AFormX, AFormY,
+    DoClick and (not (ssTouch in Shift) or (FDesceu.Distance(PointF(AFormX, AFormY)) <= ANDOU_MAX)));
+end;
+
+{$IFDEF ANDROID}
 type
   TRelogio = class(TJavaLocal, JRunnable)
   private
-    FIntervalo: Integer;
+    class var FMorto: TRelogio;
+    var FIntervalo: Integer;
     FAcao: TTimerProc;
     FParado: Boolean;
   public
@@ -46,8 +86,12 @@ end;
 procedure TRelogio.run;
 begin
   if FParado then
-    // nunca aqui dentro: o Looper ainda usa este objeto depois do run
-    TThread.ForceQueue(nil, procedure begin Free end)
+  begin
+    // nunca se libera aqui: o Looper ainda usa este objeto depois do run. Quem o libera é o próximo que morrer, e até lá
+    // o Looper já o largou
+    FMorto.Free;
+    FMorto := Self;
+  end
   else
   begin
     try

@@ -5,6 +5,19 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link do Android — 23/12 — rolar a lista de rádios não conecta mais neles (depois da 1.1)
+
+- **O toque que vira rolagem.** Na tela de conectar, rolar a lista começando em cima de um rádio conectava nele ao soltar o
+  dedo: o FMX clica ao soltar mesmo depois de uma rolagem, porque o cartão anda junto com o dedo. Agora o clique só vale se o dedo
+  subiu perto de onde desceu (20 dp). A lista de canais já decidia isso sozinha, e o PTT e as teclas do controle remoto não usam
+  esse clique: neles nada muda.
+- **A correção do timer do FMX gasta menos.** O timer parado agora só se libera quando o seguinte morre. Antes a liberação passava
+  pela fila da thread principal e a acordava umas dez vezes por segundo com o app parado. Dois ajustes da janela só funcionavam por
+  causa disso e passaram para um timer: as margens das barras do sistema, no Android 15 em diante, e o sublinhado do campo de busca.
+
+O toque foi testado no PC, na tela de verdade e com o toque imitado: os oito casos certos, e sem a correção rolar a lista conectava.
+**No celular nada disto rodou ainda.** Entra na próxima versão da Play Store.
+
 ## Tempra Link do Android 1.1 — 23/12 — o rádio lembrado e os anúncios que o dono pediu
 
 A versão 1.0 está na [Play Store](https://play.google.com/store/apps/details?id=com.tempraturbo.tempralink) desde 23/12. Usando-a com o rádio, o dono viu
