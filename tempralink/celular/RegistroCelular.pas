@@ -1,7 +1,7 @@
 ﻿unit RegistroCelular;
 
 { O registro do app no celular: cada linha com a hora, em memória (as últimas, para a página Registro) e no arquivo
-  registro.txt da pasta do app, que o adb lê sem root num APK de depuração (run-as tempralink.bj8300 cat
+  registro.txt da pasta do app, que o adb lê sem root num APK de depuração (run-as com.tempraturbo.tempralink.teste cat
   files/registro.txt). É por ele que se sabe o que o rádio fez num teste longe do PC: as quedas do controle remoto, o
   PTT, os intervalos sem resposta e os erros da leitura e da gravação. De qualquer thread. }
 

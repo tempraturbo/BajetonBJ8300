@@ -32,6 +32,7 @@ PAGINAS = {
     'gravar.md': ('Gravar-o-firmware', '📥 Gravar o firmware'),
     'ksun-hf123d.md': ('Usar-no-KSUN-HF123D', '📟 No KSUN HF123D'),
     'tempra-link.md': ('Manual-do-Tempra-Link', '💻 Manual do Tempra Link'),
+    'celular.md': ('Tempra-Link-no-Android', '📱 Tempra Link no Android'),
     'chirp.md': ('Usando-o-CHIRP', '🔌 Usando o CHIRP'),
     'versoes.md': ('Versões', '🗂️ Versões'),
     'desenvolvimento.md': ('Desenvolvimento', '🛠️ Desenvolvimento'),
@@ -40,6 +41,7 @@ PAGINAS = {
     'gravar.en.md': ('Flashing-the-firmware', '📥 Flashing the firmware'),
     'ksun-hf123d.en.md': ('Using-it-on-the-KSUN-HF123D', '📟 On the KSUN HF123D'),
     'tempra-link.en.md': ('Tempra-Link-manual', '💻 Tempra Link manual'),
+    'celular.en.md': ('Tempra-Link-on-Android', '📱 Tempra Link on Android'),
     'chirp.en.md': ('Using-CHIRP', '🔌 Using CHIRP'),
     'versoes.en.md': ('Versions', '🗂️ Versions'),
     'desenvolvimento.en.md': ('Development', '🛠️ Development'),
@@ -48,7 +50,7 @@ PAGINAS = {
 
 # As páginas que são manuais: o índice delas vai no alto da própria página (entre os marcadores, refeito pelo
 # --indices) e na lateral da wiki, com as seções abaixo do nome da página e as subseções de cada uma abrindo e fechando.
-MANUAIS = ('radio.md', 'tempra-link.md', 'radio.en.md', 'tempra-link.en.md')
+MANUAIS = ('radio.md', 'tempra-link.md', 'celular.md', 'radio.en.md', 'tempra-link.en.md', 'celular.en.md')
 INDICE_INI = '<!-- indice: gerado pelo tools/gera_wiki.py --indices; não editar à mão -->'
 INDICE_FIM = '<!-- /indice -->'
 INDICE = re.compile(re.escape(INDICE_INI) + r'\n.*?' + re.escape(INDICE_FIM), re.S)

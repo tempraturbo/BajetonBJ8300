@@ -14,6 +14,7 @@ O "T" da versão é de **Tempra**.
 
 <p align="center">
   <a href="https://github.com/tempraturbo/BajetonBJ8300/releases/latest"><img src="https://img.shields.io/badge/Baixar%20a%20V4.7T-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Baixar a V4.7T"></a>
+  <a href="https://play.google.com/store/apps/details?id=com.tempraturbo.tempralink"><img src="https://img.shields.io/badge/App%20para%20Android-01875f?style=for-the-badge&logo=googleplay&logoColor=white" alt="O app para Android, na Play Store"></a>
   <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki"><img src="https://img.shields.io/badge/Documenta%C3%A7%C3%A3o%20completa-0969da?style=for-the-badge&logo=bookstack&logoColor=white" alt="Documentação completa"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=2VPWYBMKBSJX6"><img src="https://img.shields.io/badge/Doar%20com-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Doar com PayPal"></a>
 </p>
@@ -27,6 +28,7 @@ O "T" da versão é de **Tempra**.
 
 - [📻 O que o rádio ganha](#-o-que-o-rádio-ganha)
 - [💻 Tempra Link: o rádio pelo PC](#-tempra-link-o-rádio-pelo-pc)
+- [📱 **Tempra Link no celular: o rádio pelo Android**](#-tempra-link-no-celular-o-rádio-pelo-android)
 - [📥 Como gravar o firmware](#-como-gravar-o-firmware-passo-a-passo): [pelo Tempra Link](#-pelo-tempra-link-automático) ou [pelo BinTalk](#-pelo-bintalk-o-gravador-de-fábrica)
 - [📟 **KSUN HF123D: o mesmo firmware serve**](#-ksun-hf123d-o-mesmo-firmware-serve)
 - [🔌 Como usar o CHIRP](#-como-usar-o-chirp-com-este-firmware)
@@ -100,10 +102,42 @@ baixar nada à mão) e depois programa o rádio inteiro pelo cabo. Um `.exe` só
 - 🎵 **ROGER CUSTOM e SOUND:** três melodias compostas num piano (ou importadas de MIDI e de som) e três sons de
   MP3 ou WAV, que tocam no fim do câmbio.
 - 💾 **Backup** a cada leitura, e **se atualiza sozinho** pelo GitHub.
-- 📱 **No celular:** o app para Android está a caminho, pela Play Store.
+- 📱 **No celular também:** [o app para Android](#-tempra-link-no-celular-o-rádio-pelo-android), pelo Bluetooth.
 
 **[⬇️ Baixar o Tempra Link](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)** ·
 **[📖 O manual, com todas as telas](https://github.com/tempraturbo/BajetonBJ8300/wiki/Manual-do-Tempra-Link)**
+
+---
+
+## 📱 Tempra Link no celular: o rádio pelo Android
+
+O Tempra Link também é um app, **de graça na Play Store**. Pelo Bluetooth, sem cabo nenhum, o celular vira o **controle
+remoto** do rádio, com a tela dele ao vivo, e programa tudo: canais, bancos e ajustes.
+
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.tempraturbo.tempralink"><img src="https://img.shields.io/badge/Baixar%20na%20Play%20Store-01875f?style=for-the-badge&logo=googleplay&logoColor=white" alt="Baixar o Tempra Link na Play Store" height="44"></a>
+</p>
+
+| | | | |
+|:---:|:---:|:---:|:---:|
+| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-no-Android#3-controle-remoto"><img src="docs/imagens/celular-remoto.png" alt="O controle remoto no celular, com a tela do rádio" width="200"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-no-Android#5-canais"><img src="docs/imagens/celular-canais.png" alt="Os canais no celular" width="200"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-no-Android#6-bancos"><img src="docs/imagens/celular-bancos.png" alt="Os bancos no celular" width="200"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-no-Android#9-roger-custom-e-sound"><img src="docs/imagens/celular-roger.png" alt="O ROGER no celular" width="200"></a> |
+| [**Controle remoto**, com a tela do rádio](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-no-Android#3-controle-remoto) | [**Canais**, com busca](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-no-Android#5-canais) | [**Os 16 bancos**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-no-Android#6-bancos) | [**ROGER** com a sua melodia ou o seu som](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-no-Android#9-roger-custom-e-sound) |
+
+- 🎛️ **O rádio na mão, à distância:** a tela dele ao vivo, todas as teclas e o PTT.
+- 📻 **Canais e bancos:** criar, buscar, duplicar e mudar vários de uma vez, o CSV do CHIRP e as memórias de AM, FM e SSB.
+- ⚙️ **O menu inteiro do rádio**, com busca, e os textos escritos no teclado do celular.
+- 🎵 **ROGER e logo de abertura:** a sua melodia, até 3 segundos de um MP3 ou WAV, e a sua imagem.
+- 💾 **Backups** que abrem também no Tempra Link do Windows.
+- 🔔 **Aviso no celular** quando o rádio recebe.
+- 🧪 **Sem rádio por perto?** A demonstração abre o app inteiro com um rádio simulado.
+
+> [!IMPORTANT]
+> O rádio precisa estar com o **firmware TEMPRA V4.3T ou mais novo** e com o **SYSTEM > BLUETOOTH** em ON. O celular não grava
+> firmware: isso se faz uma vez, pelo cabo, [no PC](#-como-gravar-o-firmware-passo-a-passo). Serve no BJ-8300 e no KSUN HF123D, em
+> Android 8.0 ou mais novo, de 64 bits.
+
+**[⬇️ Baixar na Play Store](https://play.google.com/store/apps/details?id=com.tempraturbo.tempralink)** ·
+**[📖 O manual do app, com as telas](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-no-Android)**
 
 ---
 
@@ -190,6 +224,7 @@ fábrica do CHIRP (Bajeton BJ7800 e Radtel RT-920) não servem para este firmwar
 |---|---|
 | 📻 **[Funções do rádio](https://github.com/tempraturbo/BajetonBJ8300/wiki/Fun%C3%A7%C3%B5es-do-r%C3%A1dio)** | o manual do rádio: o teclado e os atalhos, a tela principal, o menu e cada item das 20 pastas |
 | 💻 **[Tempra Link](https://github.com/tempraturbo/BajetonBJ8300/wiki/Manual-do-Tempra-Link)** | o manual, na ordem das páginas do programa, com as telas |
+| 📱 **[Tempra Link no Android](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-no-Android)** | o app do celular: conectar, o controle remoto, os canais, os ajustes e os backups |
 | 📥 **[Gravar o firmware](https://github.com/tempraturbo/BajetonBJ8300/wiki/Gravar-o-firmware)** | os dois caminhos, o driver do cabo, os erros e a volta ao de fábrica |
 | 📟 **[No KSUN HF123D](https://github.com/tempraturbo/BajetonBJ8300/wiki/Usar-no-KSUN-HF123D)** | as teclas, como gravar e como voltar ao de fábrica dele |
 | 🔌 **[CHIRP](https://github.com/tempraturbo/BajetonBJ8300/wiki/Usando-o-CHIRP)** | o módulo, os bancos no CHIRP e como o driver funciona |

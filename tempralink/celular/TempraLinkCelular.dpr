@@ -10,6 +10,7 @@ uses
   CorrecoesFMX in 'CorrecoesFMX.pas',
   JanelaCelular in 'JanelaCelular.pas' {Janela},
   TelaConectar in 'TelaConectar.pas',
+  TelaSemInternet in 'TelaSemInternet.pas',
   TelaRadio in 'TelaRadio.pas',
   TemaCelular in 'TemaCelular.pas',
   ModeloRadio in 'ModeloRadio.pas',
@@ -24,8 +25,7 @@ uses
   Anuncios in 'Anuncios.pas',
   AnunciosIDs in 'AnunciosIDs.pas',
   RegrasAnuncio in 'RegrasAnuncio.pas',
-  UAdMob in 'play\UAdMob.pas',
-  UCompra in 'play\UCompra.pas';
+  UAdMob in 'play\UAdMob.pas';
 
 begin
   Application.Initialize;

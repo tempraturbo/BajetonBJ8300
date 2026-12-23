@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Passa o lado Java do app pelo R8 (r8.ps1) logo depois que a RAD monta o
+  classes.dex, no Deploy. O TempraLinkCelular.dproj importa este arquivo.
+
+  Liga sozinho no .aab da Play (BT_BuildType=AppStore), como o loja.ps1 faz.
+  Nos outros builds de Android (o APK de Debug), so com /p:TempraR8=true: o R8
+  leva minutos, e o Debug e para ir e voltar rapido.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <TempraR8 Condition="'$(TempraR8)'=='' And '$(BT_BuildType)'=='AppStore'">true</TempraR8>
+  </PropertyGroup>
+
+  <Target Name="TempraR8" AfterTargets="BuildClassesDex"
+      Condition="'$(TempraR8)'=='true' And ('$(Platform)'=='$(cAndroidArm32Platform)' Or '$(Platform)'=='$(cAndroidArm64Platform)')"
+      Inputs="$(BuildClassesDexStampFile);$(APK_OutputDir)lib$(MSBuildProjectName).so;$(MSBuildThisFileDirectory)r8.ps1;$(MSBuildThisFileDirectory)regras.pro"
+      Outputs="$(APK_OutputDir)r8\R8.stamp">
+    <MakeDir Directories="$(APK_OutputDir)r8"/>
+    <WriteLinesToFile File="$(APK_OutputDir)r8\jars.txt" Lines="@(_ClasspathFiles)" Overwrite="True"/>
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)r8.ps1&quot; -Jars &quot;$(APK_OutputDir)r8\jars.txt&quot; -Aars &quot;@(_AndroidLibFiles)&quot; -So &quot;$(APK_OutputDir)lib$(MSBuildProjectName).so&quot; -Manifesto &quot;$(MergedManifestFile)&quot; -Recursos &quot;$(CompiledResDir.TrimEnd('\'))&quot; -Aapt2 &quot;$(AAPT2_TOOL)&quot; -AndroidJar &quot;$(SDKApiLevelPath)&quot; -Java &quot;$(JAVA_TOOL)&quot; -Trabalho &quot;$(APK_OutputDir)r8&quot; -Saida &quot;$(ClassesDir)&quot;"/>
+    <Touch Files="$(APK_OutputDir)r8\R8.stamp" AlwaysCreate="True"/>
+  </Target>
+
+  <!-- Sem o R8, o dex tem de ser o da RAD: se a pasta ainda tem o do R8 (de um
+       build anterior com ele), apaga o carimbo do BuildClassesDex para refaze-lo. -->
+  <Target Name="TempraSemR8" BeforeTargets="BuildClassesDex"
+      Condition="'$(TempraR8)'!='true' And Exists('$(APK_OutputDir)r8\R8.stamp')">
+    <Delete Files="$(BuildClassesDexStampFile);$(APK_OutputDir)r8\R8.stamp"/>
+  </Target>
+</Project>

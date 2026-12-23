@@ -312,8 +312,8 @@ begin
       Result := Tr('A tela parou de vir: o rádio está no APRS ou no Morse, ou o firmware é anterior à v162.',
                    'The screen stopped coming: the radio is in APRS or Morse, or the firmware is older than v162.');
     TELA_BJ_ERRO_VERSAO, TELA_BJ_ERRO_TAMANHO:
-      Result := Tr('Este Tempra Link não conhece a tela deste firmware: use os dois da mesma versão.',
-                   'This Tempra Link does not know this firmware''s screen: use both from the same version.');
+      Result := Tr('A tela do rádio é de outra versão: atualize o Tempra Link e o firmware do rádio.',
+                   'The radio''s screen is from another version: update Tempra Link and the radio''s firmware.');
   else
     Result := '';
   end;

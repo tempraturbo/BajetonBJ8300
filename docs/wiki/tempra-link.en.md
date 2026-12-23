@@ -449,8 +449,9 @@ With the radio's **BLUETOOTH** ON (SYSTEM folder), the last item of the port lis
 Bluetooth for 6 s, and the ones found join the list. Only radios named **BJ8300-TEMPRA** show up, the firmware's name
 since V4.3T: with an older one, named walkie-talkie like the stock firmware, flash V4.7T over the cable. Over Bluetooth
 go reading, writing the channels and the remote control, with the screen; the firmware only flashes over the cable. On
-the radio, the remote control over Bluetooth worked with the phone app and with the PC one, and on the PC with the
-screen too, which needs V4.3T; reading and writing over it have not been tested yet.
+the radio, the remote control over Bluetooth, with the screen, which needs V4.3T, worked with the
+[phone app](celular.en.md) and with the PC one. Reading and writing over it worked with the phone app; with the PC one they
+have not been tested yet.
 
 **From Bluetooth to the cable.** After any exchange over Bluetooth, the radio stops listening to the cable until a read
 or write ends, or until it is turned off and on. Reading and writing end that way on their own, and so does the remote
@@ -478,27 +479,16 @@ halfway, or the radio was used by another program over Bluetooth, turn the radio
 
 <a id="16-the-phone-app-android"></a>
 
-Tempra Link on the phone, over the radio's Bluetooth, in Portuguese or English, with what the PC one does:
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.tempraturbo.tempralink"><img src="https://img.shields.io/badge/Get%20it%20on%20the%20Play%20Store-01875f?style=for-the-badge&logo=googleplay&logoColor=white" alt="Get Tempra Link on the Play Store" height="40"></a>
+</p>
 
-- **Remote control**, with the radio's screen. With the app in the background, PTT releases by itself.
-- **Channels**, with a search: create one on any number, change its number, duplicate, compact, and press and hold a
-  channel to select several and edit, copy or delete them all at once. The CHIRP CSV goes in and out here.
-- **Banks**, the AM/FM/SSB **radio memories** and the **settings**, with a search across every folder.
-- **ROGER CUSTOM** (presets, MIDI and sound) and **ROGER SOUND**.
-- **Boot logo**: choose the picture, frame it, rotate it, write it and read the radio's.
-- **Backups**, which open on the PC one and the other way round, as a file or through Android's Share.
-- **Receive alert**, a new firmware notice and a demo with no radio.
+Tempra Link is on the phone too, over the radio's Bluetooth: the remote control with its screen, the channels, the banks, the
+settings, ROGER, the boot logo and the backups, which open on the PC one and the other way round. It is free.
 
-The app is free, with few ads: a full screen one now and then, after writing to the radio, and never in the remote
-control. In the **More** tab, a video watched to the end gives 24 hours without them, and a one-time purchase removes them
-for good.
+**[📱 The phone app manual](celular.en.md)**, with the screens.
 
-Only on the PC one: flashing firmware, the cable and the ROGER piano. The search shows only radios named **BJ8300-TEMPRA**
-([Bluetooth](#13-bluetooth-experimental)). It remembers the radios used before, with a nickname for each, and connects
-to them without the full search; with a firmware it does not work with, it only warns and opens the releases page,
-because the phone does not flash firmware. It will come out on the **Play Store**; for now there is no
-published APK, and whoever has Delphi builds it with `tempralink/celular/compilar.ps1`. On the radio, only the remote control
-was tested.
+The phone does not flash firmware: that stays with this one, over the cable ([Firmware](#10-firmware)).
 
 ---
 

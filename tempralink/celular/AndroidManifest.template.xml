@@ -62,7 +62,7 @@
             android:exported="false"
             android:enabled="false" />
 <%application-meta-data%>
-        <!-- o ID do app no AdMob: o de TESTE do Google; o de verdade entra na versão da Play (AnunciosIDs.pas) -->
+        <!-- o ID do app no AdMob: aqui, sempre o de TESTE do Google; o de verdade entra na versão da Play (AnunciosIDs.pas) -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-3940256099942544~3347511713" />

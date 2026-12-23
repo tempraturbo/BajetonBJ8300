@@ -30,3 +30,19 @@ tempralink/celular/*.res
 tempralink/celular/deployedassets.txt
 tempralink/celular/play/sdk/
 tempralink/celular/play/ponte.jar
+
+# Segredos: nunca vao ao repositorio. A pasta guarda o certificado de envio da Play Store e os IDs de verdade do AdMob
+# (o "git clean -fdx" a apaga: tenha uma copia fora daqui)
+segredos/
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.apk
+*.aab
+*.apks
+
+# A versao da loja, com os IDs de verdade dentro
+tempralink/celular/entregas/
+# as imagens da página da loja, que o gera_graficos.py refaz das capturas
+tempralink/celular/loja/graficos/

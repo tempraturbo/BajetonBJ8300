@@ -1,15 +1,12 @@
 ﻿<#
 .SYNOPSIS
-  Deixa prontas as bibliotecas do Google (anúncios e compra) de que o app do celular precisa. O compilar.ps1 o chama.
+  Deixa prontas as bibliotecas do Google (anúncios) de que o app do celular precisa. O compilar.ps1 o chama.
 .DESCRIPTION
-  1. sdk\: os .aar e .jar do Google Mobile Ads 25.5.0, do UMP 4.0.0 e do Play Billing 8.3.0, baixados do Maven do Google
+  1. sdk\: os .aar e .jar do Google Mobile Ads 25.5.0 e do UMP 4.0.0, baixados do Maven do Google
      e do Maven Central. Eles não ficam no repositório (a licença deles é a do Google); a versão e o SHA-256 de cada um
      estão travados aqui embaixo, e um arquivo que não confere é recusado.
   2. ponte.jar: as pontes Java de java\src, compiladas com o JDK e o android.jar que o RAD Studio usa.
   Só faz o que falta: com tudo no lugar, volta na hora.
-
-  O Billing é o 8.3.0, e não o 9: o 9.2.1 chama ActivityOptionsCompat.setPendingIntentBackgroundActivityStartMode, que o
-  androidx.core 1.10.1 do Delphi 12.2 não tem, e cairia na tela de compra.
 #>
 $ErrorActionPreference = 'Stop'
 $google = 'https://dl.google.com/android/maven2'
@@ -23,7 +20,6 @@ $pecas = @(
   @($google, 'androidx/privacysandbox/ads/ads-adservices-java/1.0.0-beta05/ads-adservices-java-1.0.0-beta05.aar', '97EA532B46BC83F5ACE407E242A7ACCDD82B84A03775D96EAF5CE160CEBDBB9C'),
   @($google, 'androidx/webkit/webkit/1.12.1/webkit-1.12.1.aar', '18A0A51AD129E0C8563F031D46C8A7E61169F56AE84E562A0D75686941262111'),
   @($google, 'androidx/work/work-runtime/2.7.0/work-runtime-2.7.0.aar', '88823E00BA9AAE6DC6436AED5928C070D68A62C2581DE96E655CA86F030E72A9'),
-  @($google, 'com/android/billingclient/billing/8.3.0/billing-8.3.0.aar', '9810B5CD47E20BC82B354F3583C9D3BF7C42B33E64E192DCE0495D036A85F505'),
   @($google, 'com/google/android/gms/play-services-ads/25.5.0/play-services-ads-25.5.0.aar', '9C27B4A694954E13B4F60C071F894E579340452E250056FA43A1768CA93DDB29'),
   @($google, 'com/google/android/gms/play-services-ads-api/25.5.0/play-services-ads-api-25.5.0.aar', 'CF6D18D864C00A0A8AF7003CCAA4813FC1A9718F6B6C683AA68512316FC3FAE2'),
   @($google, 'com/google/android/gms/play-services-basement/18.9.0/play-services-basement-18.9.0.aar', 'C6ED7236B1B3CE0296B508A5C0A09108FD52D83559D35CAD2639505CD04AB255'),

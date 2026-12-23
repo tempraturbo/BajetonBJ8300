@@ -5,6 +5,38 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## Tempra Link do Android 1.1 — 23/12 — o rádio lembrado e os anúncios que o dono pediu
+
+A versão 1.0 está na [Play Store](https://play.google.com/store/apps/details?id=com.tempraturbo.tempralink) desde 23/12. Usando-a com o rádio, o dono viu
+que o app não lembrava o último rádio, e pediu mais anúncios e um aviso para quando não há internet.
+
+- **O rádio lembrado.** Só o controle remoto guardava o rádio, uns segundos depois de conectar. Quem conectava e ia direto aos
+  Canais para ler nunca o tinha guardado. Agora uma leitura ou uma gravação concluída também o guarda.
+- **Anúncios:** ao abrir o app (tem 5 s para carregar, e qualquer toque o cancela: quem abre pode querer falar na hora), depois de
+  ler e depois de gravar, cada um com o seu bloco no AdMob. O mínimo entre dois cai de 5 para 3 minutos, e passa a valer também
+  depois de fechar e abrir o app, porque o horário do último fica guardado. Continua sem nenhum nas duas primeiras aberturas e
+  no controle remoto, e o vídeo premiado continua dando 24 horas sem eles.
+- **Sem internet** (`TelaSemInternet.pas`): no lugar do anúncio de depois de ler ou de gravar entra uma tela com uma barra de 5 s,
+  que só fecha quando a barra enche. Na abertura não aparece nada. Bloquear a internet só do app não tira os anúncios: quem os
+  pede é o Google Play Services.
+- **O app de teste** tem um pacote próprio, `com.tempraturbo.tempralink.teste`, e fica ao lado do da loja sem apagar os backups dele;
+  o `compilar.ps1 -R8` passa o lado Java pelo R8, como na versão da loja.
+
+**Desde a 1.0:** o pacote passou a `com.tempraturbo.tempralink`; a compra única saiu do app antes do lançamento (só o vídeo tira os
+anúncios); o `loja.ps1` gera o `.aab` assinado, com os IDs de verdade do AdMob e o certificado fora do repositório; o R8 encolhe
+o lado Java; e a `libtelabj.so` tem o RELRO em páginas de 16 KB.
+
+Testado num Redmi K20 Pro (Android 16), só com anúncios de teste do Google: as duas primeiras aberturas sem anúncio, a terceira com
+ele, e o toque que o cancela; o de depois de ler e o de depois de gravar (este na demonstração); os 3 minutos, também ao fechar e
+abrir o app; a tela sem internet, com a barra e o voltar presos até o fim; e o vídeo, que só deu as 24 horas visto até o fim. A
+abertura, a leitura e o vídeo foram vistos também num build com o R8. No rádio, pelo Bluetooth: conectar e ir direto ler (77 canais,
+20 s), o rádio lembrado ao abrir de novo e a tela no controle remoto (75 quadros inteiros, nenhum estragado). No PC, os testes do
+Tempra Link passaram. **A gravação num rádio de verdade não foi repetida na 1.1**; na 1.0, o dono a fez pelo Bluetooth.
+A 1.1 foi enviada para a revisão da Play Store no mesmo dia.
+
+**A documentação.** O app ganhou uma [página própria na wiki](wiki/celular.md), com as telas, e uma seção no README, as duas com o
+botão da Play Store. As telas (`docs/imagens/celular-*.png`) são as capturas da demonstração, sem a barra do Android.
+
 ## v209 (V4.7T) — 22/12 — o bipe do QUICK ACCESS igual ao do menu: a V4.7T do release
 
 O dono ouviu no rádio, no QUICK ACCESS da v208, um chiado estourado no lugar do bipe do menu.

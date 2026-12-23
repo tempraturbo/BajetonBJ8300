@@ -76,9 +76,10 @@ def compila(alvos, pasta):
     if 'android' in alvos:
         feitos.append(os.path.join(pasta, 'libtelabj.so'))
         # os segmentos alinhados em 16 KB: com os 4 KB de fábrica do NDK r21, o Android 15 em diante avisa que o app
-        # não é compatível com as páginas de 16 KB (e num aparelho delas ele não abre)
+        # não é compatível com as páginas de 16 KB (e num aparelho delas ele não abre). O common-page-size põe também o
+        # fim do RELRO em 16 KB: o Android arredonda para cima a parte que trava como só leitura, e a .bss cairia nela
         subprocess.run([clang_ndk(), '--target=aarch64-linux-android23', '-shared', '-fPIC', '-fvisibility=hidden',
-                        '-Wl,-z,max-page-size=16384', *OPCOES, '-o', feitos[-1], FONTE], check=True)
+                        '-Wl,-z,max-page-size=16384,-z,common-page-size=16384', *OPCOES, '-o', feitos[-1], FONTE], check=True)
     return feitos
 
 

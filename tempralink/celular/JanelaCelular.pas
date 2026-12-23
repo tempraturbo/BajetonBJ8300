@@ -21,7 +21,7 @@ uses
   System.DateUtils, System.IniFiles, System.Generics.Collections, FMX.Types, FMX.Controls, FMX.Forms, FMX.Graphics,
   FMX.Objects, FMX.Layouts, FMX.Edit, FMX.Platform, FMX.DialogService, FMX.Media, System.Notification, Transporte,
   Bluetooth, Remoto, BJ8300, Ajustes, TemaCelular, ModeloRadio, ListaCelular, RadioCelular, TelaConectar, TelaRadio,
-  Melodia, Compatibilidade, RadiosLembrados, Atualizacao, Anuncios;
+  Melodia, Compatibilidade, RadiosLembrados, Atualizacao, Anuncios, TelaSemInternet;
 
 type
   TAba = (abRadio, abCanais, abAjustes, abMais);
@@ -85,7 +85,7 @@ type
     FAvisa, FAvisoSom: Boolean;
     FAvisoLado: string;      // '' qualquer, ou 'A', 'B', 'C'
     FUltimoRX: Integer;
-    FLembrar: TRadioBLE;      // o rádio escolhido agora: entra nos lembrados quando o controle remoto falar com ele
+    FLembrar: TRadioBLE;      // o rádio escolhido agora: entra nos lembrados quando responder (LembraRadio)
     FPerguntaAplica: TProc<TArray<string>>;   // o que fazer com a resposta da caixa aberta (só há uma de cada vez)
     FForaDaFrente: Boolean;
     FCaixas: TArray<TProc>;                   // as que esperam o app voltar à frente
@@ -109,6 +109,7 @@ type
     // o firmware no GitHub
     FProcurou: Boolean;
     FAnuncios: TAnuncios;
+    FSemInternet: TTelaSemInternet;
     FProcura: TProcura;
     function AppEvento(Evento: TApplicationEvent; Contexto: TObject): Boolean;
     procedure PoeRecuos(Tentativas: Integer);
@@ -139,6 +140,7 @@ type
     procedure CancelaClick(Sender: TObject);
     procedure PerguntaFechou(Sender: TObject; const R: TModalResult; const Valores: array of string);
     procedure MarcaChave;
+    procedure LembraRadio;
     procedure AoEstado(E: TEstadoRadio);
     // as páginas
     function PaginaVazia: TArray<TLinha>;
@@ -234,6 +236,7 @@ type
     procedure GuardaConfig;
   public
     destructor Destroy; override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; AFormX, AFormY: Single); override;
   end;
 
 var
@@ -262,10 +265,12 @@ const
   REPOSITORIO = 'tempraturbo/BajetonBJ8300';
   PREFIXO_FIRMWARE = 'BJ8300_BANK_v';
   PREFIXO_PROGRAMA = 'TempraLink-BJ8300_v';
-  PAGINA_RELEASES = 'https://github.com/' + REPOSITORIO + '/releases';
+  PAGINA_RELEASES = 'https://github.com/' + REPOSITORIO + '/releases';   // o firmware do rádio
+  PAGINA_APP = 'https://play.google.com/store/apps/details?id=com.tempraturbo.tempralink';   // o app
+  PAGINA_PRIVACIDADE = 'https://tempraturbo.com.br/tempralink/privacidade.html';
   FILTRO_BACKUP = 'Tempra Link|*' + EXTENSAO;
   FILTRO_SOM = 'MP3, WAV, MIDI|*.mp3;*.wav;*.wma;*.m4a;*.aac;*.flac;*.mid;*.midi';
-  VERSAO_APP = '1.0';  // a mesma do versionName do TempraLinkCelular.dproj
+  VERSAO_APP = '1.1';  // a mesma do versionName do TempraLinkCelular.dproj
 
 {$IFDEF ANDROID}
 type
@@ -507,6 +512,7 @@ begin
       TrocaDeRadio('',
         procedure
         begin
+          FLembrar := Default(TRadioBLE);   // o de antes, que não respondeu: quem vai responder é a demonstração
           FNucleo.UsaDemonstracao;
           Anota(Tr('Demonstração', 'Demo'));
           EntraNoApp;
@@ -524,7 +530,13 @@ begin
   SetLength(FPilhas[abMais], 1);
   FPilhas[abMais][0].Titulo := NomeDaAba(abMais);
   FPilhas[abMais][0].Monta := PaginaMais;
+  FSemInternet := TTelaSemInternet.Create(Self);
   FAnuncios := TAnuncios.Create;
+  FAnuncios.OnSemInternet :=
+    procedure
+    begin
+      FSemInternet.Abre;
+    end;
   FAnuncios.OnAviso :=
     procedure(Msg: string)
     begin
@@ -593,7 +605,10 @@ var
 begin
   case Evento of
     TApplicationEvent.WillBecomeInactive:
-      FRadio.SoltaTudo;
+      begin
+        FRadio.SoltaTudo;
+        FAnuncios.DesisteDaAbertura;
+      end;
     TApplicationEvent.EnteredBackground:
       begin
         FForaDaFrente := True;
@@ -603,7 +618,6 @@ begin
     TApplicationEvent.BecameActive:
       begin
         PoeRecuos(1);   // a navegação do sistema pode ter mudado
-        FAnuncios.Voltou;
         FForaDaFrente := False;
         Caixas := FCaixas;
         FCaixas := nil;
@@ -649,6 +663,7 @@ begin
   FLista.Free;
   FNucleo.Free;
   FAnuncios.Free;
+  FSemInternet.Free;
   FLogoFigura.Free;
   inherited;
 end;
@@ -1009,7 +1024,7 @@ begin
   FChave.Visible := FAba = abRadio;
   FGravar.Visible := (FAba <> abRadio) and FNucleo.Memoria.PodeGravar;
   if FGravar.Visible then
-    FAnuncios.VaiGravar;
+    FAnuncios.Prepara(False);
   if FAba = abRadio then
   begin
     FBuscaCaixa.Visible := False;
@@ -1068,7 +1083,12 @@ end;
 
 procedure TJanela.FormKeyUp(Sender: TObject; var Key: Word; var KeyChar: Char; Shift: TShiftState);
 begin
-  if (Key = vkHardwareBack) and FNoApp then
+  if (Key = vkHardwareBack) and FSemInternet.Aberta then
+  begin
+    Key := 0;
+    FSemInternet.Fecha;
+  end
+  else if (Key = vkHardwareBack) and FNoApp then
   begin
     Key := 0;
     Volta(nil);
@@ -1080,6 +1100,14 @@ begin
   else if Key = vkPrior then
     FLista.Rolagem := FLista.Rolagem - 500;
 {$ENDIF}
+end;
+
+// Todo toque passa por aqui antes de chegar ao que foi tocado: com um, o anúncio de abertura já não aparece.
+procedure TJanela.MouseDown(Button: TMouseButton; Shift: TShiftState; AFormX, AFormY: Single);
+begin
+  if FAnuncios <> nil then
+    FAnuncios.DesisteDaAbertura;
+  inherited;
 end;
 
 { O controle remoto }
@@ -1138,43 +1166,48 @@ begin
       end);
 end;
 
-// O firmware do rádio não é um com que o app trabalha: nada do rádio funciona, e o app diz o que fazer. O celular não
-// grava firmware: o firmware vem da página de releases, e grava-se pelo Tempra Link do Windows.
+// O firmware do rádio não é um com que o app trabalha: nada do rádio funciona, e o app diz o que fazer. Com o firmware
+// mais novo que o app, é o app que se atualiza, pela Play Store. Com o mais velho, o firmware: o celular não o grava, e
+// quem grava é o Tempra Link do Windows.
 procedure TJanela.Incompativel(Motivo: TIncompativel; const Msg: string);
-var
-  Texto: string;
 begin
   FRadio.Desliga;
   MostraConectar;
   FConectar.Avisa(Msg, COR_AMBAR);
   if Motivo = inNova then
-    Texto := Msg + #10#10 + Tr('Atualize o Tempra Link do celular: a versão nova sai na página de releases do ' +
-                            'projeto, no GitHub.',
-                            'Update Tempra Link on the phone: the new version comes out on the project''s ' +
-                            'releases page, on GitHub.')
+    Confirma(Msg + #10#10 + Tr('Atualize o Tempra Link do celular pela Play Store. Abrir a Play Store agora?',
+                               'Update Tempra Link on the phone from the Play Store. Open the Play Store now?'),
+      procedure
+      begin
+        AbreEndereco(PAGINA_APP);
+      end)
   else
-    Texto := Msg + #10#10 + Tr('O celular não grava firmware. Baixe o firmware TEMPRA mais novo na página de ' +
-                            'releases do projeto, no GitHub, e grave-o pelo Tempra Link do Windows, que baixa e ' +
-                            'grava sozinho.',
-                            'The phone does not write firmware. Download the newest TEMPRA firmware from the ' +
-                            'project''s releases page, on GitHub, and write it with Tempra Link for Windows, ' +
-                            'which downloads and writes it by itself.');
-  Confirma(Texto + #10#10 + Tr('Abrir a página de releases agora?', 'Open the releases page now?'),
-    procedure
-    begin
-      AbreEndereco(PAGINA_RELEASES);
-    end);
+    Confirma(Msg + #10#10 + Tr('O celular não grava firmware. Baixe o firmware TEMPRA mais novo na página de ' +
+                               'releases do projeto, no GitHub, e grave-o pelo Tempra Link do Windows, que baixa e ' +
+                               'grava sozinho.',
+                               'The phone does not write firmware. Download the newest TEMPRA firmware from the ' +
+                               'project''s releases page, on GitHub, and write it with Tempra Link for Windows, ' +
+                               'which downloads and writes it by itself.') +
+             #10#10 + Tr('Abrir a página de releases agora?', 'Open the releases page now?'),
+      procedure
+      begin
+        AbreEndereco(PAGINA_RELEASES);
+      end);
+end;
+
+// O rádio escolhido respondeu, ao controle remoto, à leitura ou à gravação: ele entra (ou sobe) nos lembrados.
+procedure TJanela.LembraRadio;
+begin
+  if FLembrar.Endereco = '' then
+    Exit;
+  Lembra(FLembrar.Endereco, FLembrar.Nome);
+  FLembrar := Default(TRadioBLE);
+  FConectar.MostraRadios;
 end;
 
 procedure TJanela.AoEstado(E: TEstadoRadio);
 begin
-  // o controle remoto falou com o rádio: ele entra (ou sobe) nos lembrados
-  if FLembrar.Endereco <> '' then
-  begin
-    Lembra(FLembrar.Endereco, FLembrar.Nome);
-    FLembrar := Default(TRadioBLE);
-    FConectar.MostraRadios;
-  end;
+  LembraRadio;
   MarcaChave;
   if (E.RX = 4) and (FUltimoRX >= 0) and (FUltimoRX <> 4) and FAvisa and
      ((FAvisoLado = '') or (FAvisoLado = E.Letra)) then
@@ -3426,32 +3459,18 @@ begin
   Result := 'BJ8300-' + FormatDateTime('yyyymmdd-hhnnss', Now) + EXTENSAO;
 end;
 
-// O que tira os anúncios: a compra única, ou 24 h por vídeo (a unit Anuncios).
+// O que tira os anúncios: 24 h por vídeo (a unit Anuncios).
 function TJanela.LinhasDosAnuncios: TArray<TLinha>;
 var
   Detalhe: string;
 begin
-  if FAnuncios.Comprado then
-  begin
-    Result := [Linha(Tr('Sem anúncios', 'No ads'), Tr('comprado: obrigado por apoiar o projeto',
-                                                      'purchased: thank you for supporting the project'), '')];
-    if FAnuncios.Simulada then
-      Result[0].Acao := FAnuncios.DesfazSimulada;
-    Exit;
-  end;
-  Detalhe := Tr('compra única, vale para sempre', 'one-time purchase, yours forever');
-  if FAnuncios.Pendente then
-    Detalhe := Tr('pagamento em análise na Play Store', 'payment pending at the Play Store');
-  Result := [Linha(Tr('Tirar os anúncios', 'Remove the ads'), Detalhe, FAnuncios.Preco, FAnuncios.Compra)];
   Detalhe := Tr('assistindo a um vídeo', 'by watching a video');
   if FAnuncios.CarregandoVideo then
     Detalhe := Tr('carregando o vídeo...', 'loading the video...')
   else if FAnuncios.SemAnunciosAte <> 0 then
     Detalhe := Tr('sem anúncios até ', 'no ads until ') + FormatDateTime('dd/mm hh:nn', FAnuncios.SemAnunciosAte) +
       Tr('; outro vídeo soma mais 24 horas', '; another video adds 24 more hours');
-  Result := Result + [Linha(Tr('24 horas sem anúncios', '24 hours with no ads'), Detalhe, '', FAnuncios.VeVideo),
-    Linha(Tr('Restaurar a compra', 'Restore the purchase'),
-          Tr('feita antes, com esta conta do Google', 'made before, with this Google account'), '', FAnuncios.Restaura)];
+  Result := [Linha(Tr('24 horas sem anúncios', '24 hours with no ads'), Detalhe, '', FAnuncios.VeVideo)];
   if FAnuncios.PrivacidadeNecessaria then
     Result := Result + [Linha(Tr('Privacidade dos anúncios', 'Ad privacy'),
                               Tr('rever o consentimento', 'review your consent'), '', FAnuncios.MostraPrivacidade)];
@@ -3613,7 +3632,12 @@ begin
     if Novo then
       L.Cor := COR_AMBAR;
   end;
-  Result := Result + [L];
+  Result := Result + [L,
+    Linha(Tr('Política de privacidade', 'Privacy policy'), Tr('abre no navegador', 'opens in the browser'), '',
+      procedure
+      begin
+        AbreEndereco(PAGINA_PRIVACIDADE);
+      end)];
 end;
 
 // Os releases do GitHub, em segundo plano; sem internet, fica como está.
@@ -4040,6 +4064,8 @@ begin
   FVeuCheio.Width := 0;
   FVeu.Visible := True;
   FVeu.BringToFront;
+  if not Assigned(Corre) then
+    FAnuncios.Prepara(Ler_);
   Esperar :=
     function: Boolean
     begin
@@ -4057,20 +4083,22 @@ begin
     procedure(Ok: Boolean; const Mensagem: string)
     begin
       FVeu.Visible := False;
+      if Ok then
+        LembraRadio;
       if Ok and Ler_ then
       begin
         SetLength(FPilhas[abCanais], 1);
         SetLength(FPilhas[abAjustes], 1);
       end;
       Atualiza(Ok and Ler_);
-      if not Ok or Ler_ or Assigned(Corre) then
+      if not Ok or Assigned(Corre) then
         Mostra(Mensagem)
       else
-        // a gravação terminou: o anúncio, se for a vez dele, só depois de a pessoa ler e fechar o aviso
+        // leu ou gravou: o anúncio, se for a vez dele, só depois de a pessoa ler e fechar o aviso
         Mostra(Mensagem,
           procedure
           begin
-            FAnuncios.Gravou(FNucleo.Demonstracao);
+            FAnuncios.Terminou(Ler_, FNucleo.Demonstracao);
           end);
     end;
   if Assigned(Corre) then

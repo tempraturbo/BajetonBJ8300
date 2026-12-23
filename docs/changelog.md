@@ -5,6 +5,39 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## Tempra Link for Android 1.1 — Dec 23 — the remembered radio and the ads the owner asked for
+
+Version 1.0 is on the [Play Store](https://play.google.com/store/apps/details?id=com.tempraturbo.tempralink) since Dec 23. Using it with the radio, the
+owner found that the app did not remember the last radio, and asked for more ads and for a notice when there is no internet.
+
+- **The remembered radio.** Only the remote control stored the radio, a few seconds after connecting. Whoever connected and went
+  straight to Channels to read never had it stored. Now a finished reading or writing stores it too.
+- **Ads:** when the app opens (it has 5 s to load, and any touch cancels it: whoever opens the app may want to talk at once),
+  after reading and after writing, each with its own AdMob ad unit. The minimum between two drops from 5 to 3 minutes, and it now holds
+  after closing and opening the app, because the time of the last one is stored. Still none in the first two openings nor in
+  the remote control, and the rewarded video still gives 24 hours without them.
+- **No internet** (`TelaSemInternet.pas`): a screen with a 5 s bar takes the place of the ad after reading or writing, and only
+  closes when the bar fills. When the app opens, nothing shows. Blocking the internet of the app alone does not stop the ads: Google
+  Play Services is what asks for them.
+- **The test build** has its own package, `com.tempraturbo.tempralink.teste`, so it sits next to the store's without erasing its
+  backups, and `compilar.ps1 -R8` runs the Java side through R8, as in the store version.
+
+**Since 1.0:** the package became `com.tempraturbo.tempralink`; the one-time purchase left the app before the launch (only the video
+removes the ads); `loja.ps1` builds the signed `.aab`, with the real AdMob IDs and the certificate kept out of the repository; R8
+shrinks the Java side; and `libtelabj.so` has its RELRO on 16 KB pages.
+
+Tested on a Redmi K20 Pro (Android 16), with Google's test ads only: the first two openings with no ad, the third with one, and
+the touch that cancels it; the one after reading and the one after writing (the latter in the demo); the 3 minutes, also when closing
+and opening the app; the no internet screen, with the bar and the back key held until the end; and the video, which only gave the 24
+hours when watched to the end. The opening, the reading and the video were also seen on a build with R8. On the radio, over
+Bluetooth: connecting and going straight to read (77 channels, 20 s), the remembered radio on the next opening and the screen in the
+remote control (75 whole frames, none damaged). On the PC, Tempra Link's tests passed. **Writing to a real radio was not repeated on
+1.1**; on 1.0, the owner did it over Bluetooth.
+1.1 was sent to the Play Store review on the same day.
+
+**The documentation.** The app got a [page of its own in the wiki](wiki/celular.en.md), with the screens, and a section in the README, both
+with the Play Store button. The screens (`docs/imagens/celular-*.png`) are the captures of the demo, without Android's bar.
+
 ## v209 (V4.7T) — Dec 22 — the QUICK ACCESS beep matches the menu's: the release's V4.7T
 
 On the radio, in v208's QUICK ACCESS, the owner heard a blown-out hiss instead of the menu's beep.

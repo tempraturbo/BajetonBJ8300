@@ -36,7 +36,7 @@ begin
   R.Aberturas := 3;
   Confere(R.PodeMostrar(T), 'anúncios: da terceira em diante, sim');
   R.Ultimo := T;
-  Confere(not R.PodeMostrar(IncSecond(T, 299)) and R.PodeMostrar(IncSecond(T, 300)), 'anúncios: 5 minutos entre dois');
+  Confere(not R.PodeMostrar(IncSecond(T, 179)) and R.PodeMostrar(IncSecond(T, 180)), 'anúncios: 3 minutos entre dois');
   R.ViuVideo(T);
   Confere(R.SemAnuncios(IncSecond(T, 86399)) and not R.PodeMostrar(IncHour(T, 23)) and R.PodeMostrar(IncHour(T, 24)),
           'anúncios: o vídeo dá 24 h sem eles');
@@ -45,8 +45,6 @@ begin
   R.ViuVideo(IncHour(T, 100));
   Confere(R.SemAnuncios(IncHour(T, 123)) and not R.SemAnuncios(IncHour(T, 124)),
           'anúncios: um vídeo depois de vencido conta de agora');
-  R.Comprado := True;
-  Confere(R.SemAnuncios(IncYear(T, 50)) and not R.PodeMostrar(IncYear(T, 50)), 'anúncios: quem comprou nunca mais vê um');
 end;
 
 function Iguais(const A, B: TBytes): Boolean;

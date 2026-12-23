@@ -139,13 +139,13 @@ O `Bluetooth.pas` procura os aparelhos BLE pelo Bluetooth do Windows, conecta no
 serviços e características que ele anuncia e usa a característica `FFE1` como cabo: pela leitura do firmware (seção
 37 da engenharia reversa), o que se escreve nela cai no mesmo buffer que o cabo enche, e a resposta volta por
 notificação. Sem a `FFE1`, ele tenta o primeiro serviço fora dos padrões com uma característica de escrita e uma de
-notificação. No rádio, o controle remoto pelo Bluetooth funcionou com o app do celular; a leitura e a gravação por ele
-ainda não foram testadas.
+notificação. No rádio, o controle remoto, a leitura e a gravação pelo Bluetooth funcionaram com o app do celular; pelo
+programa do Windows, a leitura e a gravação por ele ainda não foram testadas.
 
 ## O app do celular (Android)
 
-A pasta `celular/` é o Tempra Link no Android (a versão 1.0, ainda sem APK publicado: o `versionName` do projeto e o
-`VERSAO_APP` do `JanelaCelular.pas`), pelo Bluetooth do rádio, com as unidades do programa do Windows para a
+A pasta `celular/` é o Tempra Link no Android ([na Play Store](https://play.google.com/store/apps/details?id=com.tempraturbo.tempralink);
+a versão é o `versionName` do projeto e o `VERSAO_APP` do `JanelaCelular.pas`), pelo Bluetooth do rádio, com as unidades do programa do Windows para a
 memória, o menu, o controle remoto, o Bluetooth, o ROGER CUSTOM e a tela do rádio (a `tela/libtelabj.so`). A primeira
 tela mostra os rádios usados antes (`RadiosLembrados.pas`, cada um com o apelido que se der a ele; um toque
 conecta, com uma procura que para assim que o rádio aparece) e procura os outros (ou abre a demonstração, com um
@@ -158,7 +158,19 @@ releases, porque o celular não grava firmware.
 
 O `celular\compilar.ps1` compila sem a IDE (o msbuild do Delphi) o APK de depuração, porque no Android64 o Delphi só
 faz APK em Debug, e com `-Instala` o instala pelo adb; com `-Windows`, sai um `.exe` para testar as telas no PC com o
-rádio simulado. No rádio, só o controle remoto foi testado.
+rádio simulado. Esse APK tem um pacote próprio (`com.tempraturbo.tempralink.teste`, "Tempra Link (teste)") e fica ao lado
+do app da loja, sem apagar os backups dele. Com `-R8`, o lado Java passa pelo R8, como na versão da loja.
+
+O `celular\loja.ps1` gera o `.aab` da Play Store. O repositório só tem os IDs de **teste** do AdMob: os de verdade e o
+certificado de envio ficam em `celular\segredos\`, que nunca vai ao git, e entram numa cópia temporária na hora do build. A
+senha não fica em lugar nenhum. O script confere o que saiu (pacote, versão, 16 KB, IDs, assinatura) e o deixa em
+`celular\entregas\`, também fora do git. Os textos e as capturas da página da loja estão em `celular\loja\`; as imagens dela saem do
+`gera_graficos.py`, em `graficos\`, fora do git.
+
+Os anúncios (`Anuncios.pas`, com as regras em `RegrasAnuncio.pas`, que o teste confere): ao abrir o app, depois de ler e
+depois de gravar, cada um com o seu bloco no AdMob, com 3 minutos ou mais entre dois e nenhum nas duas primeiras aberturas nem
+no controle remoto. Sem internet, a `TelaSemInternet.pas` entra no lugar dos dois últimos. O vídeo premiado dá 24 horas sem
+anúncios, e só quando o Google avisa que ele foi visto até o fim.
 
 ## Compilar e testar
 
