@@ -86,8 +86,10 @@ static void alto_falante(unsigned k)
  * esta aberta; e o fim do som chega em duas mensagens para a mesma tarefa, que nao as le: o som ficaria "tocando", com o
  * receptor desligado (o 0x30 em 0), ate a tela fechar. Entao a tela serve a fila (som_passo, a cada volta) e fecha o som
  * quando o decodificador acaba, com a parada que a fabrica usa quando uma tecla corta o bipe da outra.
- * O tocador e o [0x14098]: o [+8] e o arquivo .sin, que comeca pelo decodificador, e o [+16] o item da lista dele. O
- * b[94] do decodificador e o estado (1 tocando), e o [28] do item a rotina do fim.
+ * O tocador e o [0x14098]: o [+8] e o arquivo .sin, que comeca pelo decodificador, e o [+16] o item da lista dele, com a
+ * rotina do fim no [28]. O b[94] do decodificador e o estado: 1 gera amostras, 3 espera a saida esvaziar (quase o som
+ * todo), 4 ela esvaziou e 2 acabou, quando a fabrica manda a mensagem do fim. Ate a v208 a tela fechava o som em
+ * qualquer um que nao fosse o 1: ele era cortado mal comecava, e saia um chiado no lugar do bipe (v209).
  * Nenhuma das duas mensagens sai, porque ficariam na fila da tarefa, duas por tecla: o gancho_som_fim registra o som sem
  * o tratador do decodificador (com a tela aberta, o INJETA em SOM_NOSSO; a contagem da injecao vai so ate 112), e o item
  * fica sem a rotina do fim. */
@@ -96,6 +98,7 @@ static void alto_falante(unsigned k)
 #define SOM_TOCADOR  RAM(u32, 0x00014098)
 #define SQL_SEGURA   RAM(u8, 0x0001534F)     /* o fechamento do som o poe em 8, e o tique o desce: o squelch assenta */
 #define SOM_NOSSO    127u
+#define SOM_ACABOU   2
 
 void gancho_som_fim(u32 decodificador, u32 tratador, u32 id)
 {
@@ -110,11 +113,11 @@ static void som_passo(u32 desde)
 
     if (SOM_TOCANDO) {
         sin = t ? RAM(u32, t + 8) : 0;
-        if (sin && RAM(u8, RAM(u32, sin) + 94) == 1 && TIQUE_MS - desde < 500)
+        if (sin && RAM(u8, RAM(u32, sin) + 94) != SOM_ACABOU && TIQUE_MS - desde < 500)
             return;
         SOM_TOCANDO = 0;
+        SOM_PARA();                            /* na ordem da fabrica: o som, e depois o amplificador */
         PEDE_AMPLI(4);
-        SOM_PARA();
     }
     FILA_SONS();
     t = SOM_TOCADOR;

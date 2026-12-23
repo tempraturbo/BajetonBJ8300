@@ -1,9 +1,9 @@
 """Confere no PC a tela do QUICK ACCESS (firmware/src/rapido.c, rapido_tela) com o bipe das teclas (v205). A tela sai do
 proprio fonte e roda sobre uma imitacao do tempo, das teclas, da fila de sons (0x01E38B4C e 0x01E405E2) e do
 decodificador (docs/engenharia-reversa.md, secao 67): o som desliga o receptor e, no fim, mandaria duas mensagens para a
-tarefa da interface, parada na tela. Confere qual bipe cada tecla da, que nenhuma mensagem sai, que o receptor e o
-alto-falante voltam depois de cada som, que a tela so devolve com o som fechado, e que um decodificador que nunca acaba
-nao prende o radio.
+tarefa da interface, parada na tela. Confere qual bipe cada tecla da, que cada um toca inteiro (v209), que nenhuma
+mensagem sai, que o receptor e o alto-falante voltam depois de cada som, que a tela so devolve com o som fechado, e que
+um decodificador que nunca acaba nao prende o radio.
 Precisa do zig (pip install ziglang). Uso: python -I tests/teste_rapido.py
 """
 import os
@@ -35,7 +35,7 @@ static u8 ram[0x20000];
 
 struct toque { u32 de, ate; unsigned k; };
 static const struct toque *toques;
-static int n_toques, receptor, falante, portadora, travado, mensagens, preso, desenhos, sons;
+static int n_toques, receptor, falante, portadora, travado, mensagens, preso, desenhos, sons, cortados, ampli;
 static u32 agora, som_ate;
 static int bipes[64], n_bipes;
 static u8 vagas[RAPIDAS];
@@ -51,10 +51,13 @@ static void passa(u32 ms)
             RAM(u8, 0x1534F)--;
         if (agora % 100 == 0 && RAM(u16, 0x14C0A))
             RAM(u16, 0x14C0A)--;
-        if (RAM(u32, 0x14098) && RAM(u8, DECOD + 94) == 1 && agora >= som_ate && !travado) {
+        if (!RAM(u32, 0x14098) || RAM(u8, DECOD + 94) == 2)
+            continue;
+        if (agora >= som_ate && !travado) {
             RAM(u8, DECOD + 94) = 2;
             mensagens += (RAM(u32, DECOD + 60) != 0) + (RAM(u32, ITEM + 28) != 0);
-        }
+        } else                                 /* 1 gera, 3 a saida cheia (quase o som todo), 4 ela esvaziou */
+            RAM(u8, DECOD + 94) = agora % 8 == 0 ? 4 : agora % 8 == 1 ? 1 : 3;
     }
 }
 unsigned remoto_tecla(void)
@@ -74,7 +77,11 @@ void WDT(void) {}
 void ESPERA_2MS(unsigned n) { passa(2 * n); }
 unsigned REG_R(unsigned r) { return r == 0x0C && portadora && receptor ? 2 : 0; }
 void AUDIO_DO_CHIP(unsigned k) { falante = (int)k; }
-void PEDE_AMPLI(unsigned k) { (void)k; }
+void PEDE_AMPLI(unsigned k)
+{
+    if (k == 4)                                /* como a fabrica: o som para, e depois o amplificador solta */
+        ampli = 0, cortados += RAM(u32, 0x14098) != 0;
+}
 void AMPLI(unsigned k) { (void)k; }
 void LUZ_ABR(void) {}
 void TEMPO_MENU(void) { RAM(u16, 0x14C0A) = 80; }
@@ -91,7 +98,14 @@ void BIPE(unsigned n)
     RAM(u8, 0x14925) = 0;
     RAM(u8, 0x14926) = 1;
 }
-void SOM_PARA(void) { RAM(u32, 0x14098) = 0; }
+/* a tela so para o som que acabou; quem corta um bipe pelo outro e a FILA_SONS, como na fabrica */
+void SOM_PARA(void)
+{
+    cortados += RAM(u32, 0x14098) && RAM(u8, DECOD + 94) != 2 && !travado;
+    RAM(u32, 0x14098) = 0;
+}
+/* a duracao dos .sin de fabrica, em ms: do B0 ao B7 */
+static const u8 dura[] = {38, 87, 87, 94, 178, 80, 106, 1};
 void FILA_SONS(void)
 {
     if (RAM(u8, 0x14924) != 1 || RAM(u8, 0x14925))
@@ -104,7 +118,7 @@ void FILA_SONS(void)
     }
     RAM(u8, 0x14926)--;
     receptor = falante = 0;
-    SOM_PARA();
+    ampli = 1;
     RAM(u32, 0x14098) = TOCADOR;
     RAM(u32, TOCADOR + 8) = ARQUIVO;
     RAM(u32, TOCADOR + 16) = ITEM;
@@ -113,7 +127,7 @@ void FILA_SONS(void)
     RAM(u8, DECOD + 94) = 1;
     gancho_som_fim(DECOD, 0x01E3FCF6, 7);
     RAM(u8, 0x14925) = 1;
-    som_ate = agora + 110;
+    som_ate = agora + dura[bipes[n_bipes - 1]];
     sons++;
 }
 ''' + bloco + r'''
@@ -130,7 +144,7 @@ static unsigned roda(unsigned modo, unsigned volta, const struct toque *t, int n
 
     toques = t;
     n_toques = n;
-    n_bipes = mensagens = desenhos = sons = 0;
+    n_bipes = mensagens = desenhos = sons = cortados = ampli = 0;
     agora = 0;
     receptor = 1;
     RAM(u32, 0x14810) = 0;
@@ -148,7 +162,7 @@ static int seq(int n, const int *b)
 #define SEQ(...) seq(sizeof((int[]){__VA_ARGS__}) / sizeof(int), (int[]){__VA_ARGS__})
 #define RODA(modo, volta, ...) \
     roda(modo, volta, (struct toque[]){__VA_ARGS__}, sizeof((struct toque[]){__VA_ARGS__}) / sizeof(struct toque))
-#define LIMPO (!preso && !mensagens)
+#define LIMPO (!preso && !mensagens && !cortados && !ampli)
 
 int main(void)
 {
@@ -160,7 +174,7 @@ int main(void)
 
     v = RODA(RAPIDO_LISTA, 0, {0, 300, 13}, {600, 700, 4}, {900, 1000, 3}, {1200, 1300, 4}, {1500, 1600, 2});
     confere("lista: abre com o 6, a de baixo 2, a de cima 1, o OK 6, e devolve o destino", v == 7 && SEQ(6, 2, 1, 2, 6));
-    confere("lista: cada bipe tocou, nenhuma mensagem saiu, e a volta e com o som fechado", sons == 5 && LIMPO);
+    confere("lista: cada bipe tocou inteiro, nenhuma mensagem saiu, e a volta e com o som fechado", sons == 5 && LIMPO);
     v = RODA(RAPIDO_LISTA, 0, {500, 600, 8});
     confere("lista: o numero 3 da o 6 e devolve a terceira", v == 22 && SEQ(6, 6) && LIMPO);
     v = RODA(RAPIDO_LISTA, 0, {500, 600, 5});

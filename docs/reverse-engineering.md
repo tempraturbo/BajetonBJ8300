@@ -5442,7 +5442,7 @@ function, short and long; with the light on, it acts and reloads the time. PTTB 
 - The end of the sound arrives as messages to the task that started it: one from the decoder (the handler `0x01E2F256`
   registers, called only at `0x01E306B0`) and one from the player's list item (its `[28]`).
 - The player is `[0x14098]`: `[+8]` the file, which starts with the decoder, and `[+16]` the item. The decoder's `b[94]` is
-  its state (1 playing, 2 finished). `0x01E402AC` stops the sound and gives everything back; it is what `tone_play` calls
+  its state (the five values are below). `0x01E402AC` stops the sound and gives everything back; it is what `tone_play` calls
   when one key cuts another's beep.
 
 **Why the screen was silent.** QUICK ACCESS runs inside the interface and holds it until it leaves. A beep would stay in
@@ -5454,6 +5454,22 @@ the sound with the stock stop. Neither message goes out, so the task's queue doe
 through `gancho_som_fim`, which registers no handler while the screen is open (`INJETA` at 127), and the item loses its
 end routine. After each sound the speaker follows the squelch again, and a sound that has not ended in 0.5 s is closed by
 force. The screen only returns with the sound closed.
+
+**The hissing beep (v209).** Up to v208 the owner heard a blown-out hiss there, not the menu's beep. `som_passo` closed the
+sound when `b[94]` stopped being 1, and 1 does not mean "playing". The decoder task's loop (`0x51A6`, in RAM) shows the cycle:
+
+| `b[94]` | What it is | Who sets it |
+|---|---|---|
+| 1 | generating samples | the start (`0x01E2F26C`) and the loop, on resuming (`0x5324`) |
+| 3 | the output is full: waiting for it to drain, which is most of the sound | the write to the output (`0x5394`) |
+| 4 | the output drained | `0x516E`; the loop sets it to 1 |
+| 5 | stopped by another sound | `0x01E2F3A8` |
+| 2 | finished: the end message goes out | the loop (`0x534A`), or the file read (`0x01E2F3BA`) |
+
+So the screen cut the sound on the first pass that found the output full, in the middle of the wave, instead of playing the
+beep's 38 to 106 ms. Now it closes only at 2, the same moment as the stock message, and in the same order: the sound stops,
+then the amplifier is released. `teste_rapido.py` imitated a decoder that stayed at 1 until the end, which is why it missed
+this; it now runs the cycle, with the length of each `.sin`, and fails a sound that is cut.
 
 The sounds are the menu's: 6 for OK, the number and opening; 1 and 2 the arrows; 2 the EXIT that goes back and 3 the one
 that closes; 0 a key with no function. A held arrow beeps only at the start. Coming back from a folder, the exit beep stays

@@ -5,13 +5,32 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v209 (V4.7T) — 22/12 — o bipe do QUICK ACCESS igual ao do menu: a V4.7T do release
+
+O dono ouviu no rádio, no QUICK ACCESS da v208, um chiado estourado no lugar do bipe do menu.
+
+- **A causa:** a tela fechava o som quando o estado do decodificador deixava de ser 1, e ele passa quase o som todo no 3, à
+  espera da saída esvaziar. O bipe era cortado mal começava.
+- **A correção** (`rapido.c`): o som só fecha no estado 2, o do fim, como na fábrica, e o amplificador solta depois dele. Vale
+  também para KEYS > QUICK ACCESS e para o aviso do KEYPAD, que são a mesma tela. Os sons de cada tecla não mudam, e com o KEY
+  BEEP em OFF nada toca.
+- **O teste** (`teste_rapido.py`) imita agora o ciclo do decodificador e a duração de cada bipe, e reprova o código da v208.
+- **O UV-17L** não tem o defeito: lá todo bipe de tecla sai da mesma rotina, em qualquer tela.
+
+O mapa dos estados: `docs/engenharia-reversa.md`, seção 67. O dono gravou esta versão e aprovou o bipe, e ela passou
+a ser a **V4.7T** do release, no lugar da v208: `firmware/releases/BJ8300_BANK_v4.7T.anc`, sha256
+`5495c6beee7efc0a5f8744af7e6ce53e57be00fd27b193eb1c200f76115ad041`. O nome e a versão não
+mudam, nem o Tempra Link 1.7 e o módulo do CHIRP. Testado no PC: as conferências, a pilha e 16 suítes (a do SSTV não rodou,
+por falta das bibliotecas dela).
+
 ## V4.7T — 22/12 — a STYLE, o KSUN HF123D, a WATERFALL mais rápida e o Tempra Link 1.7
 
 A v208 vira a **V4.7T**: o mesmo código (o `VERSION` e o cabo já respondiam `V4.7T` desde a v206). Entra no release tudo o que
 veio da v205 à v208: a pasta **STYLE** (os 8 temas, a cor da frequência e a barra S), o **SYSTEM > KEYPAD** para o KSUN
 HF123D, a **WATERFALL** mais rápida, as laterais que só acendem a tela no primeiro toque, o bipe do QUICK ACCESS, o vermelho
-mais claro e as telas com mais espaço. O firmware: `firmware/releases/BJ8300_BANK_v4.7T.anc`, sha256
-`e30b1e1657173b02a91129012c30da46fab1d4b6998a54a20c84f780cc83ebe5`.
+mais claro e as telas com mais espaço. O firmware: `BJ8300_BANK_v4.7T.anc`, sha256
+`e30b1e1657173b02a91129012c30da46fab1d4b6998a54a20c84f780cc83ebe5`; no mesmo dia, o arquivo
+do release foi trocado pelo da v209, acima.
 
 - **O KSUN HF123D.** O firmware de fábrica dele entra no repositório, `firmware/original/HF123D_V0.09_260126.anc` (sha256
   `b3f9c9251a6d61df1e158eb94cc05540221a6b78fde6eed55a206806aa774050`), e o Tempra Link passa a perguntar, no **Voltar ao de
@@ -27,8 +46,9 @@ mais claro e as telas com mais espaço. O firmware: `firmware/releases/BJ8300_BA
 - **O app do Android** ainda não sai: virá pela Play Store.
 
 Testado no PC: as conferências e a pilha do build, 16 suítes (a do SSTV não rodou, por falta das bibliotecas dela) e os testes
-do Tempra Link, com a gravação simulada do V0.09. **Não há registro de teste no rádio** da v205 em diante: a espera de 4 ms
-da WATERFALL, a VFO/MR e a A/B num HF123D e a volta ao V0.09 pelo Tempra Link seguem por provar.
+do Tempra Link, com a gravação simulada do V0.09. No rádio, o dono confirmou o
+bipe do QUICK ACCESS (na v209). **Do resto, da v205 em diante, não há registro de teste no rádio**: a espera de 4 ms da WATERFALL,
+a VFO/MR e a A/B num HF123D e a volta ao V0.09 pelo Tempra Link seguem por provar.
 
 ## Tempra Link do celular — 22/12 — o app do Android com o que o do Windows faz (em teste)
 

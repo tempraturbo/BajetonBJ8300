@@ -5,13 +5,32 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v209 (V4.7T) — Dec 22 — the QUICK ACCESS beep matches the menu's: the release's V4.7T
+
+On the radio, in v208's QUICK ACCESS, the owner heard a blown-out hiss instead of the menu's beep.
+
+- **The cause:** the screen closed the sound when the decoder's state stopped being 1, and it spends most of the sound at 3,
+  waiting for the output to drain. The beep was cut as soon as it started.
+- **The fix** (`rapido.c`): the sound closes only at state 2, the end, as in the stock code, and the amplifier is released after
+  it. It also covers KEYS > QUICK ACCESS and the KEYPAD warning, which are the same screen. Each key keeps its sound, and with
+  KEY BEEP at OFF nothing plays.
+- **The test** (`teste_rapido.py`) now imitates the decoder's cycle and the length of each beep, and fails v208's code.
+- **The UV-17L** does not have the fault: every key beep there comes from the same routine, on any screen.
+
+The map of the states: `docs/reverse-engineering.md`, section 67. The owner flashed this version and approved the beep,
+and it became the release's **V4.7T**, in place of v208: `firmware/releases/BJ8300_BANK_v4.7T.anc`, sha256
+`5495c6beee7efc0a5f8744af7e6ce53e57be00fd27b193eb1c200f76115ad041`. The name and the
+version do not change, and neither do Tempra Link 1.7 and the CHIRP module. Tested on the PC: the checks, the stack and 16
+suites (the SSTV one did not run, for lack of its libraries).
+
 ## V4.7T — Dec 22 — STYLE, the KSUN HF123D, a faster WATERFALL and Tempra Link 1.7
 
 v208 becomes **V4.7T**: the same code (`VERSION` and the cable already answered `V4.7T` since v206). The release brings
 everything from v205 to v208: the **STYLE** folder (the 8 themes, the colour of the frequency and the S-meter),
 **SYSTEM > KEYPAD** for the KSUN HF123D, a faster **WATERFALL**, side keys that only light the screen on the first press, the
-QUICK ACCESS beep, the lighter red and screens with more room. The firmware: `firmware/releases/BJ8300_BANK_v4.7T.anc`, sha256
-`e30b1e1657173b02a91129012c30da46fab1d4b6998a54a20c84f780cc83ebe5`.
+QUICK ACCESS beep, the lighter red and screens with more room. The firmware: `BJ8300_BANK_v4.7T.anc`, sha256
+`e30b1e1657173b02a91129012c30da46fab1d4b6998a54a20c84f780cc83ebe5`; on the same day, the
+file in the release was replaced by v209's, above.
 
 - **The KSUN HF123D.** Its factory firmware joins the repository, `firmware/original/HF123D_V0.09_260126.anc` (sha256
   `b3f9c9251a6d61df1e158eb94cc05540221a6b78fde6eed55a206806aa774050`), and Tempra Link now asks, in **Back to factory...**, which
@@ -28,7 +47,8 @@ QUICK ACCESS beep, the lighter red and screens with more room. The firmware: `fi
 - **The Android app** is not out yet: it will come through the Play Store.
 
 Tested on the PC: the build's checks and stack, 16 suites (the SSTV one did not run, for lack of its libraries) and Tempra
-Link's tests, with the simulated flashing of V0.09. **There is no record of a test on the radio** from v205 on: the
+Link's tests, with the simulated flashing of V0.09. On the radio, the owner
+confirmed the QUICK ACCESS beep (in v209). **For the rest, from v205 on, there is no record of a test on the radio**: the
 WATERFALL's 4 ms wait, VFO/MR and A/B on an HF123D and going back to V0.09 with Tempra Link are still to be proven.
 
 ## Tempra Link for the phone — Dec 22 — the Android app with what the Windows one does (in testing)

@@ -5331,7 +5331,7 @@ funções, no curto e no longo; com a luz acesa, age e recarrega o tempo. O PTTB
 - O fim do som chega por mensagem à tarefa que o começou: uma do decodificador (o tratador que `0x01E2F256` registra,
   chamado só em `0x01E306B0`) e outra do item da lista do tocador (o `[28]` dele).
 - O tocador é o `[0x14098]`: `[+8]` o arquivo, que começa pelo decodificador, e `[+16]` o item. O `b[94]` do decodificador
-  é o estado (1 tocando, 2 acabou). `0x01E402AC` para o som e devolve tudo; é a que o `tone_play` chama quando uma tecla
+  é o estado (os cinco valores, abaixo). `0x01E402AC` para o som e devolve tudo; é a que o `tone_play` chama quando uma tecla
   corta o bipe da outra.
 
 **Por que a tela era muda.** O QUICK ACCESS roda dentro da interface e a segura até sair. Um bipe ficaria na fila; e, só
@@ -5342,6 +5342,22 @@ com a parada de fábrica. As duas mensagens não saem, para não encher a fila d
 `gancho_som_fim`, que com a tela aberta (o `INJETA` em 127) registra nenhum tratador, e o item fica sem a rotina do fim.
 Depois de cada som o alto-falante segue o squelch de novo, e um som que não acabe em 0,5 s é fechado à força. A tela só
 volta com o som fechado.
+
+**O bipe chiado (v209).** Até a v208 o dono ouvia ali um chiado estourado, e não o bipe do menu. O `som_passo` fechava o som
+quando o `b[94]` deixava de ser 1, e o 1 não é "tocando". O laço da tarefa do decodificador (`0x51A6`, na RAM) mostra o ciclo:
+
+| `b[94]` | O que é | Quem põe |
+|---|---|---|
+| 1 | gerando amostras | o começo (`0x01E2F26C`) e o laço, ao retomar (`0x5324`) |
+| 3 | a saída encheu: espera ela esvaziar, que é quase o som todo | a escrita na saída (`0x5394`) |
+| 4 | a saída esvaziou | `0x516E`; o laço o põe em 1 |
+| 5 | parado por outro som | `0x01E2F3A8` |
+| 2 | acabou: sai a mensagem do fim | o laço (`0x534A`), ou a leitura do arquivo (`0x01E2F3BA`) |
+
+Assim a tela cortava o som na primeira volta em que a saída estava cheia, no meio da onda, em vez de tocar os 38 a 106 ms do
+bipe. Agora ela só fecha no 2, o mesmo momento da mensagem de fábrica, e na mesma ordem: o som para, e depois o amplificador
+solta. O `teste_rapido.py` imitava o decodificador parado no 1 até o fim, e por isso não viu; agora faz o ciclo, com a duração
+de cada `.sin`, e reprova o som cortado.
 
 Os sons são os do menu: 6 o OK, o número e a abertura; 1 e 2 as setas; 2 o EXIT que volta e 3 o que fecha; 0 a tecla sem
 função. A seta segurada bipa só no começo. Na volta de uma pasta, o bipe da saída fica com a fábrica (`0x01E4D59A`). A
