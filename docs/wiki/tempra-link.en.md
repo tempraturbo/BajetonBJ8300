@@ -35,14 +35,14 @@ nothing to install. This manual follows the order of the program's pages, in the
 
 ## 1. Before you start
 
-- **The radio's firmware.** Tempra Link 1.6 works with TEMPRA firmware **V4.6T** (and with V4.5T, V4.4T, V4.3T, V4.2T
+- **The radio's firmware.** Tempra Link 1.7 works with TEMPRA firmware **V4.7T** (and with V4.6T, V4.5T, V4.4T, V4.3T, V4.2T
   and V3.8T, which only existed as a test build). With the factory firmware or an older TEMPRA, it reads and writes
   nothing, but it flashes the right firmware: see [Flashing the firmware](#101-flashing-the-firmware-step-by-step).
 - **The cable** is the radio's USB programming cable, with the CH340 chip, the same one the factory CPS and CHIRP use. If
   Windows does not recognize it, install the driver from the release's `CH340-driver.zip` (see the
   [flashing page](gravar.en.md#-the-cable-and-the-driver)).
-- **Download** `TempraLink-BJ8300_v1.6.exe` from the
-  [V4.6T release page](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) and put it in a folder of your
+- **Download** `TempraLink-BJ8300_v1.7.exe` from the
+  [V4.7T release page](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) and put it in a folder of your
   own. It installs nothing: the backups go to the user's folder ([Backup](#11-backup)).
 - **The first time,** Windows may warn that the program comes from an unknown publisher (SmartScreen), because the `.exe`
   is not signed: **More info** → **Run anyway**.
@@ -188,7 +188,7 @@ the bank with the same number (1 to 15), without taking them out of the banks th
 
 The memories of the AM, FM and SSB radio: 15 for each mode (LSB, USB and CW use the SSB ones), as the radio keeps them:
 the frequency and the name (up to 12 letters) and, in SSB, the bandwidth and the BFO. On the radio, they are recalled in
-memory mode, and the name shows on the screen ([the AM, FM and SSB radio](radio.en.md#17-3-radio)). CHIRP shows the
+memory mode, and the name shows on the screen ([the AM, FM and SSB radio](radio.en.md#18-3-radio)). CHIRP shows the
 same memories in the **FM Broadcast**, **AM Broadcast** and **HF** sub-radios.
 
 ### 6.2 Show empty and Delete
@@ -205,6 +205,9 @@ frequency: FM from 64 to 108 MHz (`101.1`), AM from 153 to 279, 520 to 1710 and 
 
 The radio's menu folders, with the same names and the same values ([each item explained](radio.en.md)). The search box
 at the top looks for the item in all of them. Editing works as on the Channels page.
+
+The radio's colours are in the **STYLE** folder. Changing **KEYPAD**, in SYSTEM, asks first, as on the radio: the option is
+only for the radio with that name (the BJ-8300 or the [KSUN HF123D](ksun-hf123d.en.md)).
 
 ### 7.2 Beyond the menu
 
@@ -287,13 +290,14 @@ firmware's screen, from what the radio sends.
 ### 9.3 The on-screen keypad
 
 Each key stays pressed on the radio while the mouse button is pressed on it; holding 1 s is the long press
-([what each key does](radio.en.md#-the-keypad-and-shortcuts)).
+([what each key does](radio.en.md#-the-keypad-and-shortcuts)). With the radio on [HF123D](ksun-hf123d.en.md#-the-keys),
+**VFO/MR** and **A/B** show too.
 
 ### 9.4 The PC keyboard
 
 With this page open, wherever the focus is (outside a field or a list): the arrows are ▲ and ▼, Enter is MENU, Backspace
-and Esc are EXIT, the digits, * and # are the radio's, F2 and F3 are PF2 and PF3, and the space bar is PTT (which only
-transmits over Bluetooth). Holding a key holds the radio's, and it releases by itself if the window loses focus.
+and Esc are EXIT, the digits, * and # are the radio's, F2 and F3 are PF2 and PF3, F4 and F5 are the KSUN
+HF123D's VFO/MR and A/B, and the space bar is PTT (which only transmits over Bluetooth). Holding a key holds the radio's, and it releases by itself if the window loses focus.
 
 ### 9.5 PTT
 
@@ -327,15 +331,15 @@ With the cable plugged, the radio's microphone and speaker may switch to the plu
 
 The **Firmware** page flashes the `.anc` over the cable, with the radio in **UPDATE** mode, with the same protocol as the
 factory flasher (BinTalk). First, the whole file is checked: the size, the KDH layer, the CRCs of the header, of the table
-and of each part, and the BJ-8300 hardware tag. What fails does not go to the radio. The factory firmware (V0.12) passes
-the same way. Channels, settings and calibration are on a separate chip, which flashing the firmware does not touch.
+and of each part, and the BJ-8300 hardware tag. What fails does not go to the radio. The factory ones (V0.12 of the
+BJ-8300 and V0.09 of the KSUN HF123D) pass the same way. Channels, settings and calibration are on a separate chip, which flashing the firmware does not touch.
 
 ### 10.1 Flashing the firmware, step by step
 
 <a id="11-flashing-the-firmware"></a>
 
 1. **Read the radio first** (Channels page), to have the backup of the channels and settings.
-2. **The file.** The easiest is the **Download and flash V4.6T** button: it downloads from GitHub the newest firmware this
+2. **The file.** The easiest is the **Download and flash V4.7T** button: it downloads from GitHub the newest firmware this
    Tempra Link works with, checks it by size and SHA-256 and goes on to flashing. Or **Browse...** for an `.anc` on the
    PC; a `BJ8300_BANK_v*.anc` in the program's folder opens by itself.
 3. **The port** is the cable's, at the top: the firmware does not flash over Bluetooth.
@@ -349,8 +353,9 @@ the same way. Channels, settings and calibration are on a separate chip, which f
      at this point;
    - *Flashing the firmware to the radio*: about 2 minutes;
    - *The radio finished flashing.*
-7. **Turn the radio off and on.** **SYSTEM > VERSION** shows `Firmware: V4.6T`. The **Check the radio and GitHub**
+7. **Turn the radio off and on.** **SYSTEM > VERSION** shows `Firmware: V4.7T`. The **Check the radio and GitHub**
    button, with the radio on normally, shows the version too.
+8. **Only on a KSUN HF123D:** on the radio, pick **SYSTEM > KEYPAD > HF123D** ([its page](ksun-hf123d.en.md)).
 
 <p align="center"><img src="../imagens/tempralink-gravando-en.png" alt="Flashing in progress: the bottom bar in red" width="900"></p>
 
@@ -367,9 +372,14 @@ on to the end.
 
 ### 10.3 Back to factory
 
-**Back to factory (V0.12)** flashes the factory firmware: `firmware/original/BJ8300_V0.12.anc` next to the program or,
-without it, this repository's, downloaded and checked against a fixed SHA-256. With the factory firmware, Tempra Link no
-longer talks to the radio (the channels are edited with CHIRP, in the stock models) until TEMPRA is flashed again.
+**Back to factory...** asks which radio it is and flashes its factory firmware: **BJ-8300 (V0.12)** or
+**KSUN HF123D (V0.09)**. The file is the one in `firmware/original/` next to the program or, without it, this repository's,
+downloaded and checked against a fixed SHA-256.
+
+<p align="center"><img src="../imagens/tempralink-voltar-en.png" alt="Picking the factory firmware" width="900"></p>
+
+Pick the one of the radio on the cable. With the factory firmware, Tempra Link no longer talks to the radio until TEMPRA is
+flashed again; on the BJ-8300, the channels are edited with CHIRP, in the stock models.
 
 ### 10.4 Firmware versions
 
@@ -379,12 +389,12 @@ Since V3.8T, the radio reports its firmware version over the cable and Bluetooth
 it knows, because each version may keep things in another place of the memory. With another one, it reads and writes
 nothing and offers the right thing:
 
-| On the radio | What Tempra Link 1.6 does |
+| On the radio | What Tempra Link 1.7 does |
 |---|---|
-| TEMPRA V4.6T, V4.5T, V4.4T, V4.3T, V4.2T or V3.8T | everything |
-| an older TEMPRA, up to V3.7T (does not report the version) | reads and writes nothing; offers to download and flash V4.6T |
-| the factory firmware (V0.12) | reads and writes nothing; offers to download and flash V4.6T |
-| a TEMPRA newer than V4.6T | reads and writes nothing; offers the newer Tempra Link |
+| TEMPRA V4.7T, V4.6T, V4.5T, V4.4T, V4.3T, V4.2T or V3.8T | everything |
+| an older TEMPRA, up to V3.7T (does not report the version) | reads and writes nothing; offers to download and flash V4.7T |
+| the factory firmware (V0.12) | reads and writes nothing; offers to download and flash V4.7T |
+| a TEMPRA newer than V4.7T | reads and writes nothing; offers the newer Tempra Link |
 
 The CHIRP driver does the same: each release brings the module for its version.
 
@@ -437,7 +447,7 @@ Everything that happened since the program opened, with the time: it is what hel
 
 With the radio's **BLUETOOTH** ON (SYSTEM folder), the last item of the port list looks for the radio over the PC's
 Bluetooth for 6 s, and the ones found join the list. Only radios named **BJ8300-TEMPRA** show up, the firmware's name
-since V4.3T: with an older one, named walkie-talkie like the stock firmware, flash V4.6T over the cable. Over Bluetooth
+since V4.3T: with an older one, named walkie-talkie like the stock firmware, flash V4.7T over the cable. Over Bluetooth
 go reading, writing the channels and the remote control, with the screen; the firmware only flashes over the cable. On
 the radio, the remote control over Bluetooth worked with the phone app and with the PC one, and on the PC with the
 screen too, which needs V4.3T; reading and writing over it have not been tested yet.
@@ -455,9 +465,9 @@ halfway, or the radio was used by another program over Bluetooth, turn the radio
 - **"The radio did not answer"** when reading or in the remote control: the radio must be on normally, not in UPDATE,
   with the cable plug well seated. Close CHIRP, the CPS and BinTalk. If you raised **SYSTEM > CABLE SPEED** and the PC
   stopped finding the radio, set it back to the previous speed: the cable cannot handle the higher one. With V4.2T,
-  which only talks at 460800, flash V4.6T with BinTalk: it starts at 57600
+  which only talks at 460800, flash V4.7T with BinTalk: it starts at 57600
   ([Flashing the firmware](gravar.en.md#-if-it-goes-wrong)).
-- **"This radio runs firmware ..., too old for this Tempra Link"**, or the factory one: flash V4.6T from the Firmware
+- **"This radio runs firmware ..., too old for this Tempra Link"**, or the factory one: flash V4.7T from the Firmware
   page ([Firmware versions](#104-firmware-versions)).
 - **"The radio changed since it was read (...). Nothing was written"**: the radio was touched after the reading. Read it
   again and redo the changes (or save a backup before reading, and write from it).
@@ -486,8 +496,9 @@ for good.
 Only on the PC one: flashing firmware, the cable and the ROGER piano. The search shows only radios named **BJ8300-TEMPRA**
 ([Bluetooth](#13-bluetooth-experimental)). It remembers the radios used before, with a nickname for each, and connects
 to them without the full search; with a firmware it does not work with, it only warns and opens the releases page,
-because the phone does not flash firmware. Version 1.0 has no published APK yet: it builds with
-`tempralink/celular/compilar.ps1` (Delphi). On the radio, only the remote control was tested.
+because the phone does not flash firmware. It will come out on the **Play Store**; for now there is no
+published APK, and whoever has Delphi builds it with `tempralink/celular/compilar.ps1`. On the radio, only the remote control
+was tested.
 
 ---
 

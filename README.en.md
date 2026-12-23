@@ -1,4 +1,4 @@
-# Bajeton BJ-8300 — TEMPRA firmware V4.6T
+# Bajeton BJ-8300 — TEMPRA firmware V4.7T
 
 <p align="center">
   <a href="README.md"><img src="docs/imagens/botao-portugues.svg" alt="Versão em português" height="56"></a>
@@ -9,8 +9,11 @@ New firmware for the **Baojie/Bajeton BJ-8300** radio, built by reverse engineer
 **remote control from the PC**. It comes with **Tempra Link**, the program that flashes the firmware and programs the
 radio over the cable. The "T" in the version stands for **Tempra**.
 
+**📟 Got a KSUN HF123D?** It is the same radio with two more keys, and this firmware works on it too:
+[see what to do](#-ksun-hf123d-the-same-firmware-works).
+
 <p align="center">
-  <a href="https://github.com/tempraturbo/BajetonBJ8300/releases/latest"><img src="https://img.shields.io/badge/Download%20V4.6T-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Download V4.6T"></a>
+  <a href="https://github.com/tempraturbo/BajetonBJ8300/releases/latest"><img src="https://img.shields.io/badge/Download%20V4.7T-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="Download V4.7T"></a>
   <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/English"><img src="https://img.shields.io/badge/Full%20documentation-0969da?style=for-the-badge&logo=bookstack&logoColor=white" alt="Full documentation"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=2VPWYBMKBSJX6"><img src="https://img.shields.io/badge/Donate%20with-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Donate with PayPal"></a>
 </p>
@@ -25,31 +28,30 @@ radio over the cable. The "T" in the version stands for **Tempra**.
 - [📻 What the radio gets](#-what-the-radio-gets)
 - [💻 Tempra Link: the radio from the PC](#-tempra-link-the-radio-from-the-pc)
 - [📥 How to flash the firmware](#-how-to-flash-the-firmware-step-by-step): [with Tempra Link](#-with-tempra-link-automatic) or [with BinTalk](#-with-bintalk-the-factory-flasher)
+- [📟 **KSUN HF123D: the same firmware works**](#-ksun-hf123d-the-same-firmware-works)
 - [🔌 How to use CHIRP](#-how-to-use-chirp-with-this-firmware)
 - [📖 Full documentation](#-full-documentation)
 - [💚 Support the project](#-support-the-project)
 - [📜 Credits and licence](#credits-and-licence)
 
 > [!NOTE]
-> **🎉 New in V4.6T:** the **TOOLS** folder, with **SSTV** through the microphone, **SIGNAL INFO** (strength, SNR, the
-> transmitter's offset and TRACK, which corrects it), **WATERFALL**, the spectrum, NOAA, the radio and the flashlight;
-> **QUICK ACCESS**, up to 5 folders or screens one key away; the **SQL** folder, with the squelch by **SNR** or only on
-> **voice**; **ROGER** with three melodies and three **MP3 or WAV sounds**; **PTTB and PTTC** on the side keys;
-> **RX WAKE**; the logo over the cable; and **Tempra Link 1.6**, which writes the ROGER sounds. [Everything that changed](https://github.com/tempraturbo/BajetonBJ8300/wiki/Versions)
+> **🎉 New in V4.7T:** the **STYLE** folder, with **8 colour themes** (NIGHT, all red, is for the dark), the colour of the
+> frequency and the drawing of the S-meter; the same firmware on the **[KSUN HF123D](#-ksun-hf123d-the-same-firmware-works)**,
+> with **SYSTEM > KEYPAD** for its two extra keys; a faster **WATERFALL**, which moves all the time; side keys that only
+> light the screen on the first press; the beep in QUICK ACCESS; screens that are easier to read; and
+> **Tempra Link 1.7**, which goes back to the factory firmware of the BJ-8300 or of the KSUN HF123D. [Everything that changed](https://github.com/tempraturbo/BajetonBJ8300/wiki/Versions)
 
+<a id="coming-from-another-version"></a>
 <a id="coming-from-v45t"></a>
 
 > [!IMPORTANT]
-> **Coming from V4.5T or earlier? Read this before flashing V4.6T.** V4.6T's file is bigger, and Tempra Link 1.5 (and
-> earlier) neither accepts nor offers it. The first V4.6T flash has to be done one of these two ways:
+> **Already on TEMPRA? First update Tempra Link to 1.7 and flash V4.7T with it.** 1.6 only knows versions up to V4.6T, and
+> 1.5 and earlier do not accept its file, which is bigger. Two ways:
 >
-> 1. **✅ Recommended: update Tempra Link to 1.6 and flash V4.6T with it.** When it opens, Tempra Link 1.5 shows
->    **There is a new Tempra Link: version 1.6** at the top: click **Update...** and **Yes**, and it downloads 1.6,
->    checks it, replaces itself with it and opens again (or download `TempraLink-BJ8300_v1.6.exe` from the
->    [V4.6T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)). Then, on the Firmware page, **Download and flash V4.6T**.
-> 2. **Or flash V4.6T with BinTalk**, the stock flasher, with `BJ8300_BANK_v4.6T.anc` from the release.
->
-> From V4.6T on, Tempra Link 1.6 flashes the following versions as usual.
+> 1. **✅ Recommended: with Tempra Link 1.7.** When it opens, the one you already have shows **There is a new Tempra Link:
+>    version 1.7** at the top: click **Update...** and **Yes**, and it downloads 1.7, checks it, replaces itself with it
+>    and opens again (or download `TempraLink-BJ8300_v1.7.exe` from the [V4.7T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)). Then, on the Firmware page, **Download and flash V4.7T**.
+> 2. **Or flash V4.7T with BinTalk**, the stock flasher, with `BJ8300_BANK_v4.7T.anc` from the release.
 
 ---
 
@@ -57,18 +59,20 @@ radio over the cable. The "T" in the version stands for **Tempra**.
 
 | | | |
 |:---:|:---:|:---:|
-| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#17-6-sstv"><img src="docs/imagens/tela-sstv.png" alt="SSTV" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#17-4-signal-info"><img src="docs/imagens/tela-signal-info.png" alt="SIGNAL INFO" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#17-7-waterfall"><img src="docs/imagens/tela-waterfall.png" alt="WATERFALL" width="260"></a> |
-| 🆕 [**SSTV** through the microphone](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#17-6-sstv) | 🆕 [**SIGNAL INFO:** signal, SNR and TRACK](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#17-4-signal-info) | 🆕 [**WATERFALL**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#17-7-waterfall) |
-| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#9-7-quick-access"><img src="docs/imagens/tela-quick-access.png" alt="QUICK ACCESS" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#17-tools"><img src="docs/imagens/tela-tools.png" alt="The TOOLS folder" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#9-3-pf2"><img src="docs/imagens/tela-menu-pf2.png" alt="The side keys" width="260"></a> |
-| 🆕 [**QUICK ACCESS:** 5 shortcuts one key away](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#9-7-quick-access) | 🆕 [**TOOLS:** the tools in one place](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#17-tools) | 🆕 [**Side keys** with everything, PTTB and PTTC](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#9-3-pf2) |
-| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#-the-main-screen"><img src="docs/imagens/tela-inicio.png" alt="The new main screen" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#-using-the-menu"><img src="docs/imagens/tela-menu-pastas.png" alt="The folder menu" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#19-watch"><img src="docs/imagens/tela-triple-c.png" alt="TRIPLE" width="260"></a> |
-| [**New screen**, with the S-meter](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#-the-main-screen) | [**Menu in 19 folders**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#-using-the-menu) | [**TRIPLE:** three frequencies](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#19-watch) |
+| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#15-style"><img src="docs/imagens/tela-tema-blue.png" alt="The BLUE theme" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#15-3-theme"><img src="docs/imagens/tela-tema-purple.png" alt="The PURPLE theme" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#15-2-s-meter"><img src="docs/imagens/tela-tema-pink.png" alt="The PINK theme" width="260"></a> |
+| 🆕 [**STYLE:** the radio in your colour](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#15-style) | 🆕 [**8 themes,** and NIGHT for the dark](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#15-3-theme) | 🆕 [**S-meter and frequency** your way](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#15-2-s-meter) |
+| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#18-7-waterfall"><img src="docs/imagens/tela-waterfall.png" alt="WATERFALL" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#16-5-keypad"><img src="docs/imagens/tela-keypad.png" alt="SYSTEM > KEYPAD" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#9-7-quick-access"><img src="docs/imagens/tela-quick-access.png" alt="QUICK ACCESS" width="260"></a> |
+| 🆕 [**A faster WATERFALL**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#18-7-waterfall) | 🆕 [**Also on the KSUN HF123D**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#16-5-keypad) | [**QUICK ACCESS:** 5 shortcuts one key away](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#9-7-quick-access) |
+| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#18-6-sstv"><img src="docs/imagens/tela-sstv.png" alt="SSTV" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#18-4-signal-info"><img src="docs/imagens/tela-signal-info.png" alt="SIGNAL INFO" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#18-tools"><img src="docs/imagens/tela-tools.png" alt="The TOOLS folder" width="260"></a> |
+| [**SSTV** through the microphone](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#18-6-sstv) | [**SIGNAL INFO:** signal, SNR and TRACK](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#18-4-signal-info) | [**TOOLS:** the tools in one place](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#18-tools) |
+| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#-the-main-screen"><img src="docs/imagens/tela-inicio.png" alt="The new main screen" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#-using-the-menu"><img src="docs/imagens/tela-menu-pastas.png" alt="The folder menu" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#20-watch"><img src="docs/imagens/tela-triple-c.png" alt="TRIPLE" width="260"></a> |
+| [**New screen**, with the S-meter](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#-the-main-screen) | [**Menu in 20 folders**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#-using-the-menu) | [**TRIPLE:** three frequencies](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#20-watch) |
 | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#1-3-messages"><img src="docs/imagens/tela-aprs-rx.png" alt="APRS" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#11-1-messages"><img src="docs/imagens/tela-morse-messages.png" alt="Morse" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#3-banks"><img src="docs/imagens/tela-banks-canais.png" alt="The channel banks" width="260"></a> |
 | [**APRS:** messages and position](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#1-3-messages) | [**Morse:** reads and sends](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#11-1-messages) | [**16 channel banks**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#3-banks) |
-| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#17-5-spectrum"><img src="docs/imagens/tela-espectro.png" alt="The spectrum" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#18-1-roger"><img src="docs/imagens/tela-roger-custom.png" alt="ROGER CUSTOM" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#2-2-eq-bass"><img src="docs/imagens/tela-eq.png" alt="The EQ" width="260"></a> |
-| [A faster **spectrum**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#17-5-spectrum) | [**ROGER CUSTOM**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#18-1-roger) | [**EQ** on RX and TX](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#2-2-eq-bass) |
+| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#18-5-spectrum"><img src="docs/imagens/tela-espectro.png" alt="The spectrum" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#19-1-roger"><img src="docs/imagens/tela-roger-custom.png" alt="ROGER CUSTOM" width="260"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#2-2-eq-bass"><img src="docs/imagens/tela-eq.png" alt="The EQ" width="260"></a> |
+| [A faster **spectrum**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#18-5-spectrum) | [**ROGER CUSTOM**](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#19-1-roger) | [**EQ** on RX and TX](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features#2-2-eq-bass) |
 
-**And more:** the squelch by SNR or only on voice (SQL folder), ROGER with three melodies and three MP3 or WAV
+**And more:** side keys with every function and the PTT of watches B and C, the squelch by SNR or only on voice (SQL folder), ROGER with three melodies and three MP3 or WAV
 sounds, RX WAKE, the logo written over the cable, SYSTEM > MEMORY, an S-meter from S1 to S9+60, the AM, FM and SSB radio memories with names, a scramble that talks to the
 Baofeng UV-17L, a scan at one channel every 60 ms with THRESHOLD, microphone compressor and AGC, crystal fine tuning,
 screen brightness, a full C side, remote control over the cable and Bluetooth and the cable speed in the menu.
@@ -96,6 +100,7 @@ with nothing to download by hand) and then programs the whole radio over the cab
 - 🎵 **ROGER CUSTOM and SOUND:** three melodies composed on a piano (or imported from MIDI and sound) and three
   MP3 or WAV sounds, played at the end of the over.
 - 💾 **A backup** of every reading, and it **updates itself** from GitHub.
+- 📱 **On the phone:** the Android app is on its way, on the Play Store.
 
 **[⬇️ Download Tempra Link](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)** ·
 **[📖 The manual, with every screen](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual)**
@@ -105,30 +110,30 @@ with nothing to download by hand) and then programs the whole radio over the cab
 ## 📥 How to flash the firmware, step by step
 
 > [!WARNING]
-> **Coming from V4.5T or earlier?** First update Tempra Link to **1.6** and flash V4.6T with it, or flash V4.6T
-> with BinTalk: 1.5 does not accept the V4.6T file. [The details](#coming-from-v45t)
+> **Already on TEMPRA?** First update Tempra Link to **1.7** and flash V4.7T with it, or flash it with BinTalk.
+> [The details](#coming-from-another-version)
 
 **From the stock firmware to TEMPRA in about 3 minutes**, over the radio's USB programming cable (the CH340 one, the
 same the stock CPS uses). Two ways:
 
 ### 🚀 With Tempra Link: automatic
 
-1. Download and open `TempraLink-BJ8300_v1.6.exe`, from the [V4.6T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest).
+1. Download and open `TempraLink-BJ8300_v1.7.exe`, from the [V4.7T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest).
 2. With the radio on and the cable plugged into the PC, click **Read from radio**. Seeing the stock firmware, it offers
-   to download and flash V4.6T: **Yes**.
+   to download and flash V4.7T: **Yes**.
 3. When it asks, turn the radio off and turn it on holding **PTT2 + the shortcut key**, until `UPDATE` shows, and
    confirm.
 4. Wait for the flashing to finish, which takes about 3 minutes on average, and then turn the radio off and on:
-   `SYSTEM > VERSION` shows `Firmware: V4.6T`.
+   `SYSTEM > VERSION` shows `Firmware: V4.7T`.
 
 | | |
 |:---:|:---:|
-| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Flashing-the-firmware#-option-1-with-tempra-link-automatic"><img src="docs/imagens/tempralink-fabrica-en.png" alt="With the stock firmware, it offers V4.6T" width="430"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#101-flashing-the-firmware-step-by-step"><img src="docs/imagens/tempralink-gravando-en.png" alt="Flashing in progress" width="430"></a> |
-| [It sees the stock firmware and offers V4.6T](https://github.com/tempraturbo/BajetonBJ8300/wiki/Flashing-the-firmware#-option-1-with-tempra-link-automatic) | [Flashing: the red bar until the end](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#101-flashing-the-firmware-step-by-step) |
+| <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Flashing-the-firmware#-option-1-with-tempra-link-automatic"><img src="docs/imagens/tempralink-fabrica-en.png" alt="With the stock firmware, it offers V4.7T" width="430"></a> | <a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#101-flashing-the-firmware-step-by-step"><img src="docs/imagens/tempralink-gravando-en.png" alt="Flashing in progress" width="430"></a> |
+| [It sees the stock firmware and offers V4.7T](https://github.com/tempraturbo/BajetonBJ8300/wiki/Flashing-the-firmware#-option-1-with-tempra-link-automatic) | [Flashing: the red bar until the end](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual#101-flashing-the-firmware-step-by-step) |
 
 ### 🔧 With BinTalk: the factory flasher
 
-1. Download `BJ8300_BANK_v4.6T.anc` and `BinTalk-V1.1.zip` from the [V4.6T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest),
+1. Download `BJ8300_BANK_v4.7T.anc` and `BinTalk-V1.1.zip` from the [V4.7T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest),
    and open `BinTe ANC Bootloader.exe`.
 2. Pick the `.anc`, the cable's COM port and **115200**.
 3. Turn the radio off and turn it on holding **PTT2 + the shortcut key**, until `UPDATE` shows, and click **Update**.
@@ -140,10 +145,37 @@ to stock →](https://github.com/tempraturbo/BajetonBJ8300/wiki/Flashing-the-fir
 
 ---
 
+## 📟 KSUN HF123D: the same firmware works
+
+<p align="center"><a href="https://github.com/tempraturbo/BajetonBJ8300/wiki/Using-it-on-the-KSUN-HF123D"><img src="docs/imagens/tela-keypad.png" alt="SYSTEM > KEYPAD, with BJ-8300 and HF123D" width="300"></a></p>
+
+The **KSUN HF123D** is a BJ-8300 under another name: inside it is the same radio, and the file to flash is the same.
+**The only difference is two more keys on its front, VFO/MR and A/B.**
+
+| | BJ-8300 | KSUN HF123D |
+|---|:---:|:---:|
+| The cable, UPDATE mode and the TEMPRA file | the same | the same |
+| **VFO/MR** and **A/B** keys on the front | no | **yes** |
+| What to pick in **SYSTEM > KEYPAD** | BJ-8300 (the default) | **HF123D** |
+| Factory firmware, to go back | V0.12 | V0.09 |
+
+**To use it on the KSUN HF123D:**
+
+1. In Tempra Link, on the **Firmware** page, click **Download and flash V4.7T** and follow the
+   [flashing steps](#-how-to-flash-the-firmware-step-by-step).
+2. On the radio, open **SYSTEM > KEYPAD**, pick **HF123D** and confirm with OK. Done: VFO/MR and A/B start working.
+
+**To go back to the factory firmware:** **Firmware** page → **Back to factory...** → **KSUN HF123D (V0.09)**.
+
+TEMPRA has already been flashed to an HF123D and it worked, with the BJ keys. The HF123D option and going back to V0.09
+have not been tested on one yet. **[What each key does, and the full step by step →](https://github.com/tempraturbo/BajetonBJ8300/wiki/Using-it-on-the-KSUN-HF123D)**
+
+---
+
 ## 🔌 How to use CHIRP with this firmware
 
-Load the `bj8300_v4.6TEMPRA.py` module from the [V4.6T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)
-into CHIRP (**File → Load Module**, with developer mode on) and pick **Bajeton → BJ8300_v4.6TEMPRA**. CHIRP's stock models
+Load the `bj8300_v4.7TEMPRA.py` module from the [V4.7T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)
+into CHIRP (**File → Load Module**, with developer mode on) and pick **Bajeton → BJ8300_v4.7TEMPRA**. CHIRP's stock models
 (Bajeton BJ7800 and Radtel RT-920) do not work with this firmware. **[The step by step →](https://github.com/tempraturbo/BajetonBJ8300/wiki/Using-CHIRP)**
 
 ---
@@ -156,9 +188,10 @@ into CHIRP (**File → Load Module**, with developer mode on) and pick **Bajeton
 
 | | |
 |---|---|
-| 📻 **[Radio features](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features)** | the radio's manual: the keypad and shortcuts, the main screen, the menu and every item of the 19 folders |
+| 📻 **[Radio features](https://github.com/tempraturbo/BajetonBJ8300/wiki/Radio-features)** | the radio's manual: the keypad and shortcuts, the main screen, the menu and every item of the 20 folders |
 | 💻 **[Tempra Link](https://github.com/tempraturbo/BajetonBJ8300/wiki/Tempra-Link-manual)** | the manual, in the order of the program's pages, with the screens |
 | 📥 **[Flashing the firmware](https://github.com/tempraturbo/BajetonBJ8300/wiki/Flashing-the-firmware)** | both ways, the cable driver, errors and going back to stock |
+| 📟 **[On the KSUN HF123D](https://github.com/tempraturbo/BajetonBJ8300/wiki/Using-it-on-the-KSUN-HF123D)** | the keys, how to flash it and how to go back to its factory firmware |
 | 🔌 **[CHIRP](https://github.com/tempraturbo/BajetonBJ8300/wiki/Using-CHIRP)** | the module, the banks in CHIRP and how the driver works |
 | 🗂️ **[Releases](https://github.com/tempraturbo/BajetonBJ8300/wiki/Versions)** and **[changelog](docs/changelog.md)** | every version, what changed and why, and everything that changed since V0.12 |
 | 🔬 **[Reverse engineering](docs/reverse-engineering.md)** | how the stock firmware was opened and modified |

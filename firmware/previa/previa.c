@@ -1053,7 +1053,7 @@ int main(int argc, char **argv)
         /* V4.0T: o CUSTOM do ROGER (v164) e o THRESHOLD da pasta SCAN (v167), para o README */
         menu_no("TX", "ROGER");
         LINHA(0, 1, "TONE1200");
-        LINHA(1, 2, "CUSTOM");
+        LINHA(1, 2, "CUSTOM 1");
         LINHA(2, 0, "");
         telas_b(1, 0);
         grava("60m-menu-roger-custom");
@@ -1092,6 +1092,29 @@ int main(int argc, char **argv)
         menu_em(NOS_GRUPOS, grupo("TOOLS"));
         telas_b(1, 0);
         grava("60r-menu-grupos-tools");
+        /* v206 e v207: a STYLE nas pastas e o THEME dela, com a tela no tema, e o KEYPAD da SYSTEM, para o README e a wiki */
+        memoria[0xD4A8] = 0x5E;
+        memoria[0xD4AB] = 3;
+        menu_em(NOS_GRUPOS, grupo("STYLE"));
+        telas_b(1, 0);
+        grava("60s-menu-grupos-style");
+        menu_no("STYLE", "THEME");
+        strcpy((char *)&memoria[0x15494], "THEME");
+        memoria[0x14C10] = 1;
+        LINHA(0, 1, "CYAN");
+        LINHA(1, 2, "PURPLE");
+        LINHA(2, 1, "PINK");
+        telas_b(1, 0);
+        grava("60t-menu-style-theme");
+        memoria[0xD4A8] = memoria[0xD4AB] = 0;
+        menu_no("SYSTEM", "KEYPAD");
+        strcpy((char *)&memoria[0x15494], "KEYPAD");
+        memoria[0x14C10] = 0;
+        LINHA(0, 2, "BJ-8300");
+        LINHA(1, 1, "HF123D");
+        LINHA(2, 0, "");
+        telas_b(1, 0);
+        grava("60u-menu-system-keypad");
         BASE_TELAS();
         memoria[0x1533D] = 1;
         {

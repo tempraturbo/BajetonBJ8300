@@ -88,7 +88,7 @@ confere('1. o quadro mais novo, no meio do lixo, sem o conferidor', v('quadro_no
 confere('1. o PROGRAMBT11U segue para o conferidor (1 abre a sessao)', v('programbt'), [1, 1, 0])
 confere('1. a soma errada nao vale', v('soma_errada'), [7, 1, 0])
 confere('1. a tecla 20 (fora da tabela) e nenhuma', v('tecla_20'), [128])
-confere('1. a A/B e a VFO/MR do KSUN, do PC e do radio: so com o KEYPAD nele (v207)', v('teclas_ksun'),
+confere('1. a A/B e a VFO/MR do KSUN HF123D, do PC e do radio: so com o KEYPAD nele (v207)', v('teclas_ksun'),
         [255, 255, 255, 255, 18, 18, 19, 19, 255, 255, 255, 255])
 confere('1. com 6 bytes nao ha quadro', v('seis_bytes'), [7, 1, 0])
 confere('1. o CONTA com o carimbo (o retrato pendente e o ESCURO velho saem; o ACORDADO, v164, fica)', v('carimbo'),

@@ -7,16 +7,13 @@
 [📖 Wiki](README.en.md) · [🏠 Home page](../../README.en.md)
 
 > [!IMPORTANT]
-> **Coming from V4.5T or earlier? Read this before flashing V4.6T.** V4.6T's file is bigger, and Tempra Link 1.5 (and
-> earlier) neither accepts nor offers it. The first V4.6T flash has to be done one of these two ways:
+> **Already on TEMPRA? First update Tempra Link to 1.7 and flash V4.7T with it.** 1.6 only knows versions up to V4.6T, and
+> 1.5 and earlier do not accept its file, which is bigger. Two ways:
 >
-> 1. **✅ Recommended: update Tempra Link to 1.6 and flash V4.6T with it.** When it opens, Tempra Link 1.5 shows
->    **There is a new Tempra Link: version 1.6** at the top: click **Update...** and **Yes**, and it downloads 1.6,
->    checks it, replaces itself with it and opens again (or download `TempraLink-BJ8300_v1.6.exe` from the
->    [V4.6T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)). Then, on the Firmware page, **Download and flash V4.6T**.
-> 2. **Or flash V4.6T with BinTalk**, the stock flasher ([option 2](#-option-2-with-bintalk-the-factory-flasher)), with `BJ8300_BANK_v4.6T.anc` from the release.
->
-> From V4.6T on, Tempra Link 1.6 flashes the following versions as usual.
+> 1. **✅ Recommended: with Tempra Link 1.7.** When it opens, the one you already have shows **There is a new Tempra Link:
+>    version 1.7** at the top: click **Update...** and **Yes**, and it downloads 1.7, checks it, replaces itself with it
+>    and opens again (or download `TempraLink-BJ8300_v1.7.exe` from the [V4.7T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest)). Then, on the Firmware page, **Download and flash V4.7T**.
+> 2. **Or flash V4.7T with BinTalk**, the stock flasher ([option 2](#-option-2-with-bintalk-the-factory-flasher)), with `BJ8300_BANK_v4.7T.anc` from the release.
 
 ## ⚠️ Before flashing
 
@@ -30,7 +27,11 @@ once ([changelog](../changelog.md)) and came back through this combo, without op
 The flasher also has a *"Click Here If Your Radio Can't Work"* button, which is presumably for when
 the firmware does not even start, but it has **never been tested**.
 
-**Keep the stock firmware**: [firmware/original/BJ8300_V0.12.anc](../../firmware/original/).
+**The stock firmware is kept** in [firmware/original/](../../firmware/original/): V0.12 for the BJ-8300 and V0.09 for the
+KSUN HF123D ([how to go back](#-back-to-stock)).
+
+**On a KSUN HF123D**, it flashes the same way and with the same file, and then you pick its keypad:
+[the KSUN HF123D page](ksun-hf123d.en.md).
 
 ## 🔌 The cable and the driver
 
@@ -38,7 +39,7 @@ Both ways use the radio's **USB programming cable**, the CH340 one (the same the
 PC.
 
 Plug the cable into the PC and open **Device Manager**. If **Ports (COM & LPT)** shows `USB-SERIAL CH340 (COMx)`, you
-are set: note the COM number. If it does not, download `CH340-driver.zip` from the [V4.6T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest), right-click
+are set: note the COM number. If it does not, download `CH340-driver.zip` from the [V4.7T release](https://github.com/tempraturbo/BajetonBJ8300/releases/latest), right-click
 its `ch341ser.inf` → **Install** (or, in a PowerShell **run as administrator**,
 `pnputil /add-driver ch341ser.inf /install`) and unplug and replug the cable. Before flashing, close CHIRP, the CPS and
 any other program that uses the port.
@@ -49,15 +50,15 @@ It takes you from the stock firmware to TEMPRA, and later it updates it: Tempra 
 downloads the right version from GitHub and checks it before flashing (by size, by GitHub's SHA-256 and by the `.anc`'s
 own CRCs and BJ-8300 hardware tag).
 
-**1. Download and open** `TempraLink-BJ8300_v1.6.exe`, from the [V4.6T release page](https://github.com/tempraturbo/BajetonBJ8300/releases/latest). It installs nothing. The
+**1. Download and open** `TempraLink-BJ8300_v1.7.exe`, from the [V4.7T release page](https://github.com/tempraturbo/BajetonBJ8300/releases/latest). It installs nothing. The
 first time, Windows may warn that it comes from an unknown publisher, because the `.exe` is not signed: **More info** →
 **Run anyway**.
 
 **2. Turn the radio on normally**, with the cable plugged into it and into the PC, choose the cable port at the top and
 click **Read from radio**. With the stock firmware (or an older TEMPRA), Tempra Link says so and asks whether to
-download V4.6T from GitHub and flash it: answer **Yes**.
+download V4.7T from GitHub and flash it: answer **Yes**.
 
-<p align="center"><img src="../imagens/tempralink-fabrica-en.png" alt="With the stock firmware, Tempra Link offers V4.6T" width="800"></p>
+<p align="center"><img src="../imagens/tempralink-fabrica-en.png" alt="With the stock firmware, Tempra Link offers V4.7T" width="800"></p>
 
 **3. Put the radio in UPDATE mode** when Tempra Link asks: turn the radio off and turn it on holding **PTT2 + the
 shortcut key**, until `UPDATE` shows on the screen. Then click **Yes**.
@@ -69,7 +70,7 @@ flashed (about 2 minutes). At the end, it shows *The radio finished flashing.*
 
 <p align="center"><img src="../imagens/tempralink-gravando-en.png" alt="Flashing in progress: the bottom bar in red" width="800"></p>
 
-**5. Turn the radio off and on.** The menu opens on the folders, and `SYSTEM` → `VERSION` shows `Firmware: V4.6T`.
+**5. Turn the radio off and on.** The menu opens on the folders, and `SYSTEM` → `VERSION` shows `Firmware: V4.7T`.
 Done: Tempra Link now reads and writes the radio.
 
 With the radio already on TEMPRA, the **Firmware** page does the same: **Download and flash** the new version, or
@@ -81,14 +82,14 @@ The maker's flasher (BinTe ANC Bootloader). The files are in the release and als
 [firmware/releases/](../../firmware/releases/), [tools/anc-bootloader/](../../tools/anc-bootloader/) and
 [tools/ch340-driver/](../../tools/ch340-driver/).
 
-**1. Download the files.** From the [V4.6T release page](https://github.com/tempraturbo/BajetonBJ8300/releases/latest), download `BJ8300_BANK_v4.6T.anc` and
+**1. Download the files.** From the [V4.7T release page](https://github.com/tempraturbo/BajetonBJ8300/releases/latest), download `BJ8300_BANK_v4.7T.anc` and
 `BinTalk-V1.1.zip`, and unzip it.
 
 **2. Open the flasher.** Run `BinTe ANC Bootloader.exe` (its window is called **BinTalk V1.1**).
 
 <p align="center"><img src="../imagens/gravador.png" alt="The BinTalk V1.1 flasher window" width="300"></p>
 
-- In the top field, click **`...`** and pick `BJ8300_BANK_v4.6T.anc`.
+- In the top field, click **`...`** and pick `BJ8300_BANK_v4.7T.anc`.
 - **Port:** the cable's COM port (from Device Manager).
 - **Baudrate:** **115200** (the default).
 
@@ -99,14 +100,26 @@ holding PTT2 + the shortcut key**, until `UPDATE` shows on the screen.
 `Jump To Loader` → `Progress 100%` → `Finish`. Do not unplug anything halfway.
 
 **5. Check.** Turn the radio off and on. The menu opens on the folders, and `SYSTEM` → `VERSION` should show
-`Firmware: V4.6T`.
+`Firmware: V4.7T`.
 
-## ↩️ Back to stock
+## 🔙 Back to stock
 
-The stock firmware is in [firmware/original/BJ8300_V0.12.anc](../../firmware/original/), and it flashes the same way:
-with Tempra Link, through the **Back to factory (V0.12)** button on the Firmware page (it downloads the file and checks it
-against a fixed SHA-256), or with BinTalk, picking that `.anc`. With the stock firmware, Tempra Link no longer reads or
-writes the radio, and the channels are edited with CHIRP, in the stock models.
+Each radio has its own, kept in [firmware/original/](../../firmware/original/):
+
+| Radio | Stock firmware | File |
+|---|:---:|---|
+| **Baojie/Bajeton BJ-8300** | V0.12 | `BJ8300_V0.12.anc` |
+| **KSUN HF123D** | V0.09 | `HF123D_V0.09_260126.anc` |
+
+**With Tempra Link:** on the Firmware page, click **Back to factory...** and pick the radio. It downloads the file, checks
+it against a fixed SHA-256 and flashes it as on the way in, with the radio in `UPDATE`.
+
+<p align="center"><img src="../imagens/tempralink-voltar-en.png" alt="Back to factory: the BJ-8300 or the KSUN HF123D" width="800"></p>
+
+**With BinTalk:** pick your radio's `.anc`, instead of the TEMPRA one.
+
+Always pick the one of the radio on the cable: TEMPRA works on both, but the stock ones do not. With the stock firmware,
+Tempra Link no longer reads or writes the radio; on the BJ-8300, the channels are edited with CHIRP, in the stock models.
 
 ## 🆘 If it goes wrong
 
@@ -117,5 +130,5 @@ writes the radio, and the channels are edited with CHIRP, in the stock models.
   same path is the first thing to try.
 - **With V4.2T, neither Tempra Link nor CHIRP can talk to the radio over the cable, but flashing works** (the
   [issues #1 and #3](https://github.com/tempraturbo/BajetonBJ8300/issues/1)): V4.2T talks at 460800, and your cable may
-  not handle that speed. Flash V4.6T with BinTalk, as above (UPDATE mode talks at 115200, which worked for them): it
+  not handle that speed. Flash V4.7T with BinTalk, as above (UPDATE mode talks at 115200, which worked for them): it
   starts at 57600, the stock speed, and only goes up if you pick another one in **SYSTEM > CABLE SPEED**.

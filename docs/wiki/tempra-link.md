@@ -35,14 +35,14 @@ Este manual segue a ordem das páginas do programa, na lista da esquerda.
 
 ## 1. Antes de começar
 
-- **O firmware do rádio.** O Tempra Link 1.6 trabalha com o firmware TEMPRA **V4.6T** (e com a V4.5T, a V4.4T, a V4.3T, a
+- **O firmware do rádio.** O Tempra Link 1.7 trabalha com o firmware TEMPRA **V4.7T** (e com a V4.6T, a V4.5T, a V4.4T, a V4.3T, a
   V4.2T e a V3.8T, que só existiu em teste). Com o firmware de fábrica ou com um TEMPRA de antes, ele não lê nem grava
   nada, mas grava o firmware certo: veja [Gravar o firmware](#101-gravar-o-firmware-passo-a-passo).
 - **O cabo** é o de programação USB do rádio, com o chip CH340, o mesmo do CPS de fábrica e do CHIRP. Se o Windows não o
   reconhece, instale o driver do `CH340-driver.zip` do release (veja na
   [página de gravar](gravar.md#-o-cabo-e-o-driver)).
-- **Baixe** o `TempraLink-BJ8300_v1.6.exe` da
-  [página do release V4.6T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) e ponha numa pasta sua.
+- **Baixe** o `TempraLink-BJ8300_v1.7.exe` da
+  [página do release V4.7T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) e ponha numa pasta sua.
   Ele não instala nada: os backups ficam na pasta do usuário ([Backup](#11-backup)).
 - **Na primeira vez,** o Windows pode avisar que o programa é de um editor desconhecido (o SmartScreen), porque o `.exe`
   não é assinado: **Mais informações** → **Executar assim mesmo**.
@@ -187,7 +187,7 @@ banco do mesmo número (1 a 15), sem tirá-los dos bancos em que já estão.
 
 As memórias do rádio de AM, FM e SSB: 15 de cada modo (o LSB, o USB e o CW usam as do SSB), como o rádio as guarda: a
 frequência e o nome (até 12 letras) e, no SSB, a largura e o BFO. No rádio, elas se chamam pelo modo memória, e o nome
-aparece na tela ([o rádio de AM, FM e SSB](radio.md#17-3-radio)). O CHIRP mostra as mesmas memórias nos sub-rádios
+aparece na tela ([o rádio de AM, FM e SSB](radio.md#18-3-radio)). O CHIRP mostra as mesmas memórias nos sub-rádios
 **FM Broadcast**, **AM Broadcast** e **HF**.
 
 ### 6.2 Mostrar as vazias e Apagar
@@ -204,6 +204,9 @@ kHz. **Apagar** (ou Delete) apaga as escolhidas: a frequência e o nome.
 
 As pastas do menu do rádio, com os mesmos nomes e os mesmos valores ([cada item explicado](radio.md)). A busca, no alto,
 procura o item em todas. Edita-se como na página Canais.
+
+As cores do rádio ficam na pasta **STYLE**. Trocar o **KEYPAD**, na SYSTEM, pergunta antes, como no rádio: a opção é só
+para o rádio com aquele nome (o BJ-8300 ou o [KSUN HF123D](ksun-hf123d.md)).
 
 ### 7.2 Além do menu
 
@@ -278,19 +281,20 @@ Enquanto ele está ligado, as outras páginas ficam paradas: aparecem apagadas n
 
 ### 9.2 A tela do rádio no PC
 
-Pelo cabo, a tela do rádio aparece no PC e muda com ela. Ela é desenhada no PC com o mesmo código da tela do firmware, a
+Pelo cabo, a tela do rádio aparece no PC, nas cores do tema dele, e muda com ela. Ela é desenhada no PC com o mesmo código da tela do firmware, a
 partir do que o rádio manda.
 
 ### 9.3 O teclado na tela
 
 Cada tecla fica apertada no rádio enquanto o botão do mouse está apertado nela; segurar 1 s é o toque longo
-([o que cada tecla faz](radio.md#-o-teclado-e-os-atalhos)).
+([o que cada tecla faz](radio.md#-o-teclado-e-os-atalhos)). Com o rádio em [HF123D](ksun-hf123d.md#-as-teclas), aparecem
+também a **VFO/MR** e a **A/B**.
 
 ### 9.4 O teclado do PC
 
 Com esta página aberta, onde estiver o foco (fora de um campo ou de uma lista): as setas são o ▲ e o ▼, o Enter é o
-MENU, o Backspace e o Esc são o EXIT, os números, o * e o # são os do rádio, o F2 e o F3 são o PF2 e o PF3, e a barra de
-espaço é o PTT (que só transmite pelo Bluetooth). Segurar a tecla segura a do rádio, e ela se solta sozinha se a janela
+MENU, o Backspace e o Esc são o EXIT, os números, o * e o # são os do rádio, o F2 e o F3 são o PF2 e o PF3, o F4 e o F5
+são a VFO/MR e a A/B do KSUN HF123D, e a barra de espaço é o PTT (que só transmite pelo Bluetooth). Segurar a tecla segura a do rádio, e ela se solta sozinha se a janela
 perder o foco.
 
 ### 9.5 O PTT
@@ -325,15 +329,15 @@ Com o cabo plugado, o microfone e o alto-falante do rádio podem passar a ser os
 
 A página **Firmware** grava o `.anc` pelo cabo, com o rádio no modo **UPDATE**, pelo mesmo protocolo do gravador de
 fábrica (o BinTalk). Antes, o arquivo se confere inteiro: o tamanho, a camada KDH, os CRCs do cabeçalho, da tabela e de
-cada parte, e a marca do hardware do BJ-8300. O que não passa não vai para o rádio. O firmware de fábrica (V0.12) passa
-igual. Os canais, os ajustes e a calibração ficam num chip à parte, que a gravação do firmware não toca.
+cada parte, e a marca do hardware do BJ-8300. O que não passa não vai para o rádio. Os de fábrica (o V0.12 do
+BJ-8300 e o V0.09 do KSUN HF123D) passam igual. Os canais, os ajustes e a calibração ficam num chip à parte, que a gravação do firmware não toca.
 
 ### 10.1 Gravar o firmware, passo a passo
 
 <a id="11-gravar-o-firmware"></a>
 
 1. **Leia o rádio antes** (página Canais), para ter o backup dos canais e dos ajustes.
-2. **O arquivo.** O mais fácil é o botão **Baixar e gravar a V4.6T**: ele baixa do GitHub o firmware mais novo com que
+2. **O arquivo.** O mais fácil é o botão **Baixar e gravar a V4.7T**: ele baixa do GitHub o firmware mais novo com que
    este Tempra Link trabalha, confere pelo tamanho e pelo SHA-256 e segue para a gravação. Ou **Escolher...** um `.anc`
    do PC; um `BJ8300_BANK_v*.anc` na pasta do programa já abre sozinho.
 3. **A porta** é a do cabo, no alto: o firmware não se grava pelo Bluetooth.
@@ -346,8 +350,9 @@ igual. Os canais, os ajustes e a calibração ficam num chip à parte, que a gra
      parada;
    - *Gravando o firmware no rádio*: uns 2 minutos;
    - *O rádio terminou a gravação.*
-7. **Desligue e ligue o rádio.** Em **SYSTEM > VERSION** aparece `Firmware: V4.6T`. O botão **Verificar o rádio e o
+7. **Desligue e ligue o rádio.** Em **SYSTEM > VERSION** aparece `Firmware: V4.7T`. O botão **Verificar o rádio e o
    GitHub**, com o rádio ligado normalmente, mostra a versão também.
+8. **Só num KSUN HF123D:** no rádio, escolha **SYSTEM > KEYPAD > HF123D** ([a página dele](ksun-hf123d.md)).
 
 <p align="center"><img src="../imagens/tempralink-gravando.png" alt="A gravação em andamento: a barra de baixo em vermelho" width="900"></p>
 
@@ -363,9 +368,14 @@ O **Cancelar** só vale antes de o rádio responder: depois, parar o deixaria se
 
 ### 10.3 Voltar ao de fábrica
 
-**Voltar ao de fábrica (V0.12)** grava o firmware de fábrica: o `firmware/original/BJ8300_V0.12.anc` ao lado do programa
-ou, sem ele, o deste repositório, baixado e conferido por um SHA-256 fixo. Com o de fábrica, o Tempra Link deixa de falar
-com o rádio (os canais se editam pelo CHIRP, nos modelos de fábrica) até o TEMPRA ser gravado de novo.
+**Voltar ao de fábrica...** pergunta de qual rádio é e grava o firmware de fábrica dele: **BJ-8300 (V0.12)** ou
+**KSUN HF123D (V0.09)**. O arquivo é o de `firmware/original/` ao lado do programa ou, sem ele, o deste repositório, baixado
+e conferido por um SHA-256 fixo.
+
+<p align="center"><img src="../imagens/tempralink-voltar.png" alt="A escolha do firmware de fábrica" width="900"></p>
+
+Escolha o do rádio que está no cabo. Com o de fábrica, o Tempra Link deixa de falar com o rádio até o TEMPRA ser gravado de
+novo; no BJ-8300, os canais se editam pelo CHIRP, nos modelos de fábrica.
 
 ### 10.4 As versões do firmware
 
@@ -375,12 +385,12 @@ Desde a V3.8T, o rádio diz a versão do firmware pelo cabo e pelo Bluetooth, e 
 conhece, porque cada versão pode guardar as coisas em outro lugar da memória. Com outra, ele não lê nem grava nada e
 oferece o certo:
 
-| No rádio | O que o Tempra Link 1.6 faz |
+| No rádio | O que o Tempra Link 1.7 faz |
 |---|---|
-| TEMPRA V4.6T, V4.5T, V4.4T, V4.3T, V4.2T ou V3.8T | tudo |
-| TEMPRA de antes, até a V3.7T (não diz a versão) | não lê nem grava; oferece baixar e gravar a V4.6T |
-| o firmware de fábrica (V0.12) | não lê nem grava; oferece baixar e gravar a V4.6T |
-| TEMPRA mais novo que a V4.6T | não lê nem grava; oferece o Tempra Link mais novo |
+| TEMPRA V4.7T, V4.6T, V4.5T, V4.4T, V4.3T, V4.2T ou V3.8T | tudo |
+| TEMPRA de antes, até a V3.7T (não diz a versão) | não lê nem grava; oferece baixar e gravar a V4.7T |
+| o firmware de fábrica (V0.12) | não lê nem grava; oferece baixar e gravar a V4.7T |
+| TEMPRA mais novo que a V4.7T | não lê nem grava; oferece o Tempra Link mais novo |
 
 O driver do CHIRP faz o mesmo: cada release traz o módulo da versão dele.
 
@@ -433,7 +443,7 @@ Tudo o que aconteceu desde que o programa abriu, com a hora: é o que ajuda a en
 
 Com o **BLUETOOTH** do rádio em ON (pasta SYSTEM), a última opção da lista de portas procura o rádio pelo Bluetooth do PC
 por 6 s, e os achados entram na lista. Só aparecem os rádios com o nome **BJ8300-TEMPRA**, o do firmware desde a V4.3T:
-com um de antes, que se chama walkie-talkie como o de fábrica, grave a V4.6T pelo cabo. Pelo Bluetooth vão a leitura, a
+com um de antes, que se chama walkie-talkie como o de fábrica, grave a V4.7T pelo cabo. Pelo Bluetooth vão a leitura, a
 gravação dos canais e o controle remoto, com a tela; o firmware só se grava pelo cabo. No rádio, o controle remoto pelo
 Bluetooth funcionou com o app do celular e com o do PC, e no PC também com a tela, que precisa da V4.3T; a leitura e a
 gravação por ele ainda não foram testadas.
@@ -451,8 +461,8 @@ cair no meio, ou se o rádio foi usado por outro programa pelo Bluetooth, deslig
 - **"O rádio não respondeu"** ao ler ou no controle remoto: o rádio tem de estar ligado normalmente, fora do UPDATE, com
   o plugue do cabo bem encaixado. Feche o CHIRP, o CPS e o BinTalk. Se você subiu o **SYSTEM > CABLE SPEED** e o PC
   deixou de achar o rádio, volte-o para a velocidade de antes: o cabo não aguenta a mais alta. Com a V4.2T, que fala só
-  a 460800, grave a V4.6T pelo BinTalk: ela parte a 57600 ([Gravar o firmware](gravar.md#-se-der-errado)).
-- **"Este rádio está com o firmware ..., antigo para este Tempra Link"**, ou com o de fábrica: grave a V4.6T pela página
+  a 460800, grave a V4.7T pelo BinTalk: ela parte a 57600 ([Gravar o firmware](gravar.md#-se-der-errado)).
+- **"Este rádio está com o firmware ..., antigo para este Tempra Link"**, ou com o de fábrica: grave a V4.7T pela página
   Firmware ([As versões do firmware](#104-as-versões-do-firmware)).
 - **"O rádio mudou desde a leitura (...). Nada foi gravado"**: o rádio foi mexido depois da leitura. Leia de novo e refaça
   as mudanças (ou salve um backup antes de ler, e grave a partir dele).
@@ -480,8 +490,8 @@ remoto. Na aba **Mais**, um vídeo visto até o fim dá 24 horas sem eles, e uma
 O que fica só no do PC: gravar firmware, o cabo e o piano do ROGER. A procura mostra só os rádios com o nome **BJ8300-TEMPRA**
 ([Bluetooth](#13-bluetooth-experimental)). Ele lembra os rádios já usados, com um apelido para cada, e conecta neles sem
 a procura inteira; com um firmware com que não trabalha, só avisa e abre a página de releases, porque o celular não
-grava firmware. A versão 1.0 ainda não tem APK publicado: compila pelo `tempralink/celular/compilar.ps1` (Delphi). No
-rádio, só o controle remoto foi testado.
+grava firmware. Ele vai sair pela **Play Store**; por enquanto não há APK publicado, e quem tem o Delphi o compila
+pelo `tempralink/celular/compilar.ps1`. No rádio, só o controle remoto foi testado.
 
 ---
 

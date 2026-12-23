@@ -242,7 +242,7 @@ unsigned remoto_retrato(unsigned k)
     return k;
 }
 
-/* v207: as duas teclas do KSUN, do radio ou do PC, so com o KEYPAD nele: no BJ-8300 elas nada fazem. */
+/* v207: as duas teclas do KSUN HF123D, do radio ou do PC, so com o KEYPAD nele: no BJ-8300 elas nada fazem. */
 static unsigned so_do_ksun(unsigned k)
 {
     return TECLA_KSUN(k) && !KEYPAD_KSUN ? 255 : k;

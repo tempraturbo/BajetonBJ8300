@@ -6,14 +6,15 @@
 
 [🏠 Página inicial](../../README.md)
 
-A documentação completa do firmware TEMPRA V4.6T e do Tempra Link. Para começar rápido, a
+A documentação completa do firmware TEMPRA V4.7T e do Tempra Link. Para começar rápido, a
 [página inicial](../../README.md) tem o resumo e os dois caminhos para gravar.
 
 | | |
 |---|---|
-| 📻 **[Funções do rádio](radio.md)** | o manual do rádio: o teclado e os atalhos, a tela principal, o menu e cada item das 19 pastas |
+| 📻 **[Funções do rádio](radio.md)** | o manual do rádio: o teclado e os atalhos, a tela principal, o menu e cada item das 20 pastas |
 | 💻 **[Tempra Link](tempra-link.md)** | o manual, na ordem das páginas do programa, com as telas |
 | 📥 **[Gravar o firmware](gravar.md)** | os dois caminhos, o driver do cabo, os erros e a volta ao de fábrica |
+| 📟 **[No KSUN HF123D](ksun-hf123d.md)** | o mesmo firmware nele: as teclas, como gravar e como voltar ao de fábrica |
 | 🔌 **[CHIRP](chirp.md)** | o módulo, os bancos no CHIRP e como o driver funciona |
 | 🗂️ **[Versões](versoes.md)** e **[histórico](../historico.md)** | cada versão, o que mudou e por quê, e tudo o que mudou desde a V0.12 |
 | 🔬 **[Engenharia reversa](../engenharia-reversa.md)** | como o firmware de fábrica foi aberto e modificado |

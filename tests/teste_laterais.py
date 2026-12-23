@@ -420,7 +420,7 @@ int main(void)
         zera(); aperta(novas[i][0], novas[i][1] ? 150 : 20);
         ok &= n_eventos == 1 && eventos[0] == novas[i][2] && !fab_curto && !fab_longo && !bipes;
     }
-    confere("KSUN: a A/B da o 30 e segurada o 33, a VFO/MR o 31 e segurada o 36, uma vez, e a fabrica nada", ok);
+    confere("KSUN HF123D: a A/B da o 30 e segurada o 33, a VFO/MR o 31 e segurada o 36, uma vez, e a fabrica nada", ok);
     ok = 1;
     for (int i = 0; i < 4; i++) {
         B(0x15386) = 0;
@@ -446,7 +446,8 @@ int main(void)
         ok &= n_eventos == 1 && !fab_curto;
         B(0x1533C) = 0; B(0x14950) = 0;
     }
-    confere("KSUN: a tela apagada so acende, a trava so bipa, a TX nada, e o menu e o alarme recebem o evento", ok);
+    confere("KSUN HF123D: a tela apagada so acende, a trava so bipa, a TX nada, e o menu e o alarme recebem o evento",
+            ok);
     /* a TX que comeca com a tecla ja segurada, e a tecla solta direto noutra */
     zera();
     for (int i = 0; i < 30; i++) volta(18);
@@ -458,7 +459,7 @@ int main(void)
     for (int i = 0; i < 20; i++) volta(5);
     for (int i = 0; i < 10; i++) volta(18);
     for (int i = 0; i < 10; i++) volta(255);
-    confere("KSUN: em nenhum caso a fabrica le as tabelas alem das 18 entradas", !fab_fora);
+    confere("KSUN HF123D: em nenhum caso a fabrica le as tabelas alem das 18 entradas", !fab_fora);
 
     u8 ev[2] = {0, 0};
     static const u8 troca[256] = {[31] = 255, [36] = 28, [33] = 7, [28] = 34};

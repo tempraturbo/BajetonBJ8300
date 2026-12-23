@@ -1141,20 +1141,20 @@ PRECISA += ('tema_le', 'tema_grava', 'titulo_tema', 'tema_opcoes', 'freq_cor_le'
 # v207: o SYSTEM > KEYPAD (docs/engenharia-reversa.md, secao 69): as teclas da frente do KSUN HF123D, um BJ-8300 com a A/B
 # e a VFO/MR em duas posicoes da matriz que o BJ deixa vazias (0xFF em 0x01E60DD4, a tabela do 0x01E43D50: 5 colunas de 4
 # linhas, 4 B cada). Elas ganham os codigos crus 18 e 19 (teclado.h), que so o nosso codigo ve (rapido.c). O evento 30,
-# sem acao no BJ, troca a vigia na tela principal, como no KSUN: a entrada dele no tbh de 0x01E4BE28 (0x33A, o bipe de
-# 0x01E4C49E) vai a 0xB10, a troca do EXIT sem digitos (0x01E4D44A, que passa pelo gancho_ab). E o evento das outras
-# teclas passa pelo ksun_evento, que com o KEYPAD no KSUN troca os que la sao outros.
+# sem acao no BJ, troca a vigia na tela principal, como no KSUN HF123D: a entrada dele no tbh de 0x01E4BE28 (0x33A, o
+# bipe de 0x01E4C49E) vai a 0xB10, a troca do EXIT sem digitos (0x01E4D44A, que passa pelo gancho_ab). E o evento das
+# outras teclas passa pelo ksun_evento, que com o KEYPAD no KSUN HF123D troca os que la sao outros.
 ITENS_DEPOIS[ROGER_ITEM] += [
     dict(nome='KEYPAD', molde=TDR_ITEM, flags=0, maximo=2, get='teclado_le', set='teclado_grava',
          titulo='titulo_teclado', exibe='teclado_opcoes', opcoes_cn='teclado_opcoes'),
 ]
 PRECISA += ('teclado_le', 'teclado_grava', 'titulo_teclado', 'teclado_opcoes', 'ksun_evento')
 MATRIZ, MATRIZ_VAZIA = 0x01E60DD4, bytes.fromhex('ff')
-KSUN_REMENDOS = ((MATRIZ, MATRIZ_VAZIA, bytes([18]), 'KSUN: a tecla A/B (coluna 0, linha 0)'),
-                 (MATRIZ + 16 + 12, MATRIZ_VAZIA, bytes([19]), 'KSUN: a tecla VFO/MR (coluna 1, linha 3)'),
+KSUN_REMENDOS = ((MATRIZ, MATRIZ_VAZIA, bytes([18]), 'KSUN HF123D: a tecla A/B (coluna 0, linha 0)'),
+                 (MATRIZ + 16 + 12, MATRIZ_VAZIA, bytes([19]), 'KSUN HF123D: a tecla VFO/MR (coluna 1, linha 3)'),
                  (0x01E4BE62, bytes.fromhex('3a03'), bytes.fromhex('100b'),
-                  'KSUN: o evento 30 (a A/B) troca a vigia, como o EXIT sem digitos'))
-CHAMADAS_LIVRE += ((0x01E4651E, 0x01E43E84, 'ksun_evento', 'KEYPAD: o evento das teclas da frente do KSUN'),)
+                  'KSUN HF123D: o evento 30 (a A/B) troca a vigia, como o EXIT sem digitos'))
+CHAMADAS_LIVRE += ((0x01E4651E, 0x01E43E84, 'ksun_evento', 'KEYPAD: o evento das teclas da frente do KSUN HF123D'),)
 # v204: o RX WAKE: a luz que a abertura do RX acende (0x01E47E02, "call 0x01E3951C") passa pelo gancho_rx_luz (ajustes.c)
 CHAMADAS_LIVRE += ((0x01E47E02, 0x01E3951C, 'gancho_rx_luz', 'RX WAKE: a abertura do RX so acende a tela apagada em ON'),)
 PRECISA += ('roger_som', 'som_bloco')   # v192: o ROGER em som (som.c), do gancho do fim da TX e do microfone

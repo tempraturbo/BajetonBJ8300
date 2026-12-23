@@ -180,7 +180,8 @@ begin
   end;
 end;
 
-// As do lado: 2, ou 4 com as do KSUN. À parte: o teclado muda com o OK ainda apertado, e a tecla apertada não se arruma.
+// As do lado: 2, ou 4 com as do KSUN HF123D. À parte: o teclado muda com o OK ainda apertado, e a tecla
+// apertada não se arruma.
 procedure TTelaRadio.ArrumaLado;
 var
   X, Largura: Single;

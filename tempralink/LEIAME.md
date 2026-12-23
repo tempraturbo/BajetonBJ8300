@@ -106,10 +106,12 @@ A página Firmware grava o `.anc` pelo cabo (`GravadorBJ.pas`), pelo protocolo d
 dele ([seção 42](../docs/engenharia-reversa.md#42-a-gravação-do-firmware-pelo-cabo-o-protocolo-do-bintalk)): o rádio no
 modo UPDATE (ligado segurando o PTT2 e o atalho), a serial a 9600, depois a 10000 e a 115200, e o rádio pedindo os
 pedaços do arquivo. Antes, o arquivo se confere inteiro (o tamanho, a camada KDH, todos os CRCs e a marca do hardware
-do BJ-8300); o de fábrica passa igual. Ao abrir, o programa procura no GitHub o release mais novo (`Atualizacao.pas`, a
+do BJ-8300); os de fábrica passam igual. Ao abrir, o programa procura no GitHub o release mais novo (`Atualizacao.pas`, a
 API dos releases, sem login); **Baixar e gravar** baixa o `.anc` dele, confere pelo tamanho e pelo SHA-256 que o
-GitHub dá e grava; **Voltar ao de fábrica** usa o `firmware/original/BJ8300_V0.12.anc` ao lado do programa, ou o baixa
-do repositório, conferido pelo SHA-256 fixo. Os downloads ficam em `%LOCALAPPDATA%\TempraLink\firmware`. Em qualquer
+GitHub dá e grava; **Voltar ao de fábrica...** pergunta de qual rádio é (os `FABRICAS` do
+`GravadorBJ.pas`: o V0.12 do BJ-8300 ou o V0.09 do KSUN HF123D,
+[seção 71](../docs/engenharia-reversa.md#71-o-firmware-de-fábrica-do-ksun-hf123d-v009)) e usa o de `firmware/original/`
+ao lado do programa, ou o baixa do repositório, conferido pelo SHA-256 fixo. Os downloads ficam em `%LOCALAPPDATA%\TempraLink\firmware`. Em qualquer
 conversa pelo cabo, e no **Verificar**, o programa diz o firmware do rádio: o de fábrica, um TEMPRA que não diz a
 versão (de antes da v170) ou o TEMPRA e a versão. No rádio, a gravação funcionou (a v169, em 19/11).
 
@@ -126,7 +128,7 @@ ou responde, sobe a versão dele, e a faixa do programa junto.
 
 Ao abrir, o `Atualizacao.pas` lê a lista de releases do GitHub (sem login; rascunho e pré-release de fora) e acha
 o firmware mais novo da faixa, o mais novo de todos e o Tempra Link mais novo, pela versão no nome do arquivo
-(`BJ8300_BANK_v4.6T.anc`, `TempraLink-BJ8300_v1.6.exe`). Com um programa mais novo que o `VERSAO_TEMPRA_LINK`,
+(`BJ8300_BANK_v4.7T.anc`, `TempraLink-BJ8300_v1.7.exe`). Com um programa mais novo que o `VERSAO_TEMPRA_LINK`,
 a janela pergunta se atualiza: o novo se baixa, confere pelo tamanho e pelo SHA-256 do GitHub, entra no lugar do
 que está aberto (este vira `.antigo`, que o novo apaga ao abrir) e abre. Para isso, cada release leva o `.exe`
 com a versão no nome.

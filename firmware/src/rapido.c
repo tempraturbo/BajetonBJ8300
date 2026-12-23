@@ -420,9 +420,10 @@ FIRMWARE(POSTA_EVENTO, 0x01E43E84);    void POSTA_EVENTO(u8 *);
 FIRMWARE(ACORDA, 0x01E39EE4);          void ACORDA(void);           /* sai da economia de bateria */
 void lanterna_acende(void);            /* mensagem.c */
 
-/* v207: e devolve a tecla do laco. As duas do KSUN (teclado.h) nao passam com a TX no ar: nela a fabrica poe um evento ja
- * no aperto, pelas tabelas de 18 entradas, que elas nao tem; fora dela o aperto nao poe nada (0x01E46398). No alarme, que
- * tambem transmite, o aperto segue o caminho de fora da TX (0x01E4632C), e elas passam: qualquer tecla o para. */
+/* v207: e devolve a tecla do laco. As duas do KSUN HF123D (teclado.h) nao passam com a TX no ar: nela a fabrica poe um
+ * evento ja no aperto, pelas tabelas de 18 entradas, que elas nao tem; fora dela o aperto nao poe nada (0x01E46398). No
+ * alarme, que tambem transmite, o aperto segue o caminho de fora da TX (0x01E4632C), e elas passam: qualquer tecla o
+ * para. */
 unsigned lateral_ptt(unsigned k)
 {
     if (TELA_APRS & 64u) {
@@ -449,7 +450,7 @@ unsigned lateral_ptt(unsigned k)
  * o VFO e o canal (o 31, o do OK segurado no BJ) e, segurada, abre o espectro (o 36). A fabrica nunca as solta: o curto e
  * o longo dela leriam as tabelas de 18 entradas. No menu e nas outras telas o evento segue, e cada uma o trata como la
  * (o radio AM/FM/SSB usa o 31; as demais so bipam); so o QUICK ACCESS, como nas laterais, e da tela principal. */
-enum { LAT_AB = LAT_NADA + 1, LAT_VM };          /* so das teclas do KSUN: a troca de vigia, e o VFO e o canal */
+enum { LAT_AB = LAT_NADA + 1, LAT_VM };          /* so das teclas do KSUN HF123D: a troca de vigia, e o VFO e o canal */
 static const u8 evento_lateral[LAT_VM + 1] = {7, 10, 28, 29, 12, 3, 36, 5, 0, 33, 0, 0, 30, 31};
 static const u8 funcao_ksun[4] = {LAT_AB, LAT_RAPIDO, LAT_VM, LAT_ESPECTRO};    /* o curto e o segurado de cada uma */
 

@@ -27,8 +27,9 @@
   Antes de gravar, o ConfereAnc confere o arquivo inteiro, como o jlfw.py do repositório: o tamanho do .anc do BJ-8300
   (o de fábrica, ou, desde a V4.6T, maior em passos de 6 x 4 KB: as 6 imagens crescem o arquivo TEMPRA, de 4 KB em 4 KB),
   a camada KDH, o cabeçalho UFW e a tabela de entradas com os CRCs deles, o CRC de cada entrada (as 6 imagens de flash
-  em claro, as outras em SFC com a chave do chip), e no app.bin a marca do hardware do BJ-8300 (V01T32) e a versão. O
-  de fábrica (V0.12) passa igual. }
+  em claro, as outras em SFC com a chave do chip), e no app.bin a marca do hardware do BJ-8300 (V01T32) e a versão. Os
+  de fábrica passam igual: o V0.12 do BJ-8300 e, desde o 1.7, o V0.09 do KSUN HF123D, que tem o mesmo circuito, a
+  mesma partida e o mesmo carregador (docs/engenharia-reversa.md, seção 71). }
 
 interface
 
@@ -47,6 +48,13 @@ const
   LIMITE_MS = 15 * 60 * 1000; // a gravação inteira (o BinTalk não tem limite)
 
 type
+  // Um firmware de fábrica dos que o repositório guarda em firmware/original.
+  TFabrica = record
+    Radio, Versao, Arquivo, Sha256: string;
+    Tamanho: Integer;
+    PosVersao: Integer;  // o texto do VERSION, a partir do começo do app.bin (0x01E00100)
+  end;
+
   // A serial da gravação: espera tudo sair no Escreve, e troca a velocidade no meio.
   IPortaGravacao = interface
     procedure Escreve(const B: TBytes);
@@ -75,7 +83,8 @@ type
   TAnc = record
     Claro: TBytes;    // sem a camada KDH: o que vai para o rádio
     Versao: string;   // a do item VERSION, de dentro do app.bin: V0.12 na fábrica, V3.7T...
-    Fabrica: Boolean; // o V0.12 de fábrica
+    Radio: string;    // o rádio de que é: o BJ-8300, ou o KSUN HF123D no de fábrica dele
+    Fabrica: Boolean; // um dos FABRICAS
   end;
 
   TGravadorBJ = class
@@ -90,11 +99,19 @@ type
     procedure Grava(const P: IPortaGravacao; const A: TAnc);
   end;
 
+const
+  FABRICAS: array[0..1] of TFabrica = (
+    (Radio: 'BJ-8300'; Versao: 'V0.12'; Arquivo: 'BJ8300_V0.12.anc';
+     Sha256: '4952585480cab69c035804e748e512405763abedee966e795b25885e303cf52d'; Tamanho: TAMANHO_ANC; PosVersao: $5FC10),
+    (Radio: 'KSUN HF123D'; Versao: 'V0.09'; Arquivo: 'HF123D_V0.09_260126.anc';
+     Sha256: 'b3f9c9251a6d61df1e158eb94cc05540221a6b78fde6eed55a206806aa774050'; Tamanho: 4088384; PosVersao: $5E012));
+
 function Crc16(const B: TBytes; Inicio, N: Integer): Word;
 function Empacota(const Carga: TBytes): TBytes;
 // A camada KDH do .anc: tira e põe (é a mesma conta, BootHelper.Decrypt).
 procedure Kdh(var B: TBytes);
-// O tamanho de um .anc do BJ-8300 (o de fábrica, ou maior em passos de PASSO_ANC, V4.6T).
+// O tamanho de um .anc do BJ-8300 (o de fábrica, ou maior em passos de PASSO_ANC, V4.6T), ou do de fábrica do
+// KSUN HF123D.
 function TamanhoAncValido(N: Int64): Boolean;
 // '' quando o arquivo é um .anc do BJ-8300 inteiro; senão, o que está errado.
 function ConfereAnc(const Dados: TBytes; out A: TAnc): string;
@@ -103,9 +120,6 @@ implementation
 
 uses
   Idioma;
-
-const
-  POS_VERSAO = $5FC10;  // 0x01E5FD10, o texto do VERSION, menos o começo do app.bin (0x01E00100)
 
 function Crc16(const B: TBytes; Inicio, N: Integer): Word;
 var
@@ -341,10 +355,12 @@ begin
   Result := False;
 end;
 
-// O tamanho de um .anc do BJ-8300: o de fábrica, ou maior em passos de PASSO_ANC até SETORES_TEMPRA deles (V4.6T).
+// O tamanho de um .anc do BJ-8300: o de fábrica, ou maior em passos de PASSO_ANC até SETORES_TEMPRA deles (V4.6T). O do
+// KSUN HF123D não cai num passo, e por isso o tamanho já diz de qual dos dois é.
 function TamanhoAncValido(N: Int64): Boolean;
 begin
-  Result := (N >= TAMANHO_ANC) and (N <= TAMANHO_ANC + SETORES_TEMPRA * PASSO_ANC) and ((N - TAMANHO_ANC) mod PASSO_ANC = 0);
+  Result := (N = FABRICAS[1].Tamanho) or
+            (N >= TAMANHO_ANC) and (N <= TAMANHO_ANC + SETORES_TEMPRA * PASSO_ANC) and ((N - TAMANHO_ANC) mod PASSO_ANC = 0);
 end;
 
 function ConfereAnc(const Dados: TBytes; out A: TAnc): string;
@@ -440,9 +456,14 @@ begin
   if not Contem(App, 'V01T32') then
     Exit(Tr('Não é um firmware do BJ-8300: falta a marca do hardware dele (V01T32).',
             'Not a BJ-8300 firmware: the radio''s hardware tag (V01T32) is missing.'));
-  if Length(App) > POS_VERSAO + 6 then
-    A.Versao := Texto(App, POS_VERSAO, 6);
-  A.Fabrica := A.Versao = 'V0.12';
+  I := Ord(Length(Dados) = FABRICAS[1].Tamanho);
+  A.Radio := FABRICAS[I].Radio;
+  if Length(App) > FABRICAS[I].PosVersao + 6 then
+    A.Versao := Texto(App, FABRICAS[I].PosVersao, 6);
+  A.Fabrica := A.Versao = FABRICAS[I].Versao;
+  if (I = 1) and not A.Fabrica then
+    Exit(Format(Tr('Tem o tamanho do firmware de fábrica do %s, mas não é a %s dele.',
+                   'It has the size of the %s factory firmware, but it is not its %s.'), [A.Radio, FABRICAS[I].Versao]));
   Result := '';
 end;
 

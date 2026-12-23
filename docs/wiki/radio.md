@@ -6,8 +6,8 @@
 
 [📖 Wiki](README.md) · [🏠 Página inicial](../../README.md)
 
-O manual do BJ-8300 com o firmware TEMPRA **V4.6T**: o teclado, a tela principal, o menu e cada item das 19 pastas, na
-ordem em que aparecem no rádio. O número de cada item (`14-2`) é o mesmo que se digita no menu para ir direto a ele. O
+O manual do BJ-8300 (e do [KSUN HF123D](ksun-hf123d.md)) com o firmware TEMPRA **V4.7T**: o teclado, a tela principal,
+o menu e cada item das 20 pastas, na ordem em que aparecem no rádio. O número de cada item (`14-2`) é o mesmo que se digita no menu para ir direto a ele. O
 que mudou de uma versão para outra fica na página [Versões](versoes.md).
 
 ## 📑 Índice
@@ -30,11 +30,12 @@ que mudou de uma versão para outra fica na página [Versões](versoes.md).
 - [12 REPEATER](#12-repeater): [OFFSET](#12-1-offset) · [RPT TAIL CUT](#12-2-rpt-tail-cut) · [RPT TAIL DELAY](#12-3-rpt-tail-delay) · [TONE BURST](#12-4-tone-burst) · [TX SHIFT](#12-5-tx-shift)
 - [13 SCAN](#13-scan): [RESUME TIME](#13-1-resume-time) · [SCAN ADD](#13-2-scan-add) · [SCAN LAMP](#13-3-scan-lamp) · [SCAN RESUME](#13-4-scan-resume) · [STOP BEEP](#13-5-stop-beep) · [THRESHOLD](#13-6-threshold)
 - [14 SQL](#14-sql): [HANG TIME](#14-1-hang-time) · [MODE](#14-2-mode) · [NORMAL LEVEL](#14-3-normal-level) · [SNR LEVEL](#14-4-snr-level) · [TAIL CUT](#14-5-tail-cut) · [VOICE LEVEL](#14-6-voice-level)
-- [15 SYSTEM](#15-system): [ALARM MODE](#15-1-alarm-mode) · [BATTERY SAVE](#15-2-battery-save) · [BLUETOOTH](#15-3-bluetooth) · [CABLE SPEED](#15-4-cable-speed) · [MEMORY](#15-5-memory) · [RESET](#15-6-reset) · [VERSION](#15-7-version)
-- [16 TONES](#16-tones): [RX CTCSS](#16-1-rx-ctcss) · [RX DCS](#16-2-rx-dcs) · [TX CTCSS](#16-3-tx-ctcss) · [TX DCS](#16-4-tx-dcs)
-- [17 TOOLS](#17-tools): [FLASHLIGHT](#17-1-flashlight) · [NOAA](#17-2-noaa) · [RADIO](#17-3-radio) · [SIGNAL INFO](#17-4-signal-info) · [SPECTRUM](#17-5-spectrum) · [SSTV](#17-6-sstv) · [WATERFALL](#17-7-waterfall)
-- [18 TX](#18-tx): [ROGER](#18-1-roger) · [TX TIMEOUT](#18-2-tx-timeout) · [VOX](#18-3-vox) · [VOX DELAY](#18-4-vox-delay)
-- [19 WATCH](#19-watch): [MULTI WATCH](#19-1-multi-watch) · [RX WAKE](#19-2-rx-wake) · [TX SIDE](#19-3-tx-side) · [WATCH](#19-4-watch)
+- [15 STYLE](#15-style): [FREQ COLOR](#15-1-freq-color) · [S-METER](#15-2-s-meter) · [THEME](#15-3-theme)
+- [16 SYSTEM](#16-system): [ALARM MODE](#16-1-alarm-mode) · [BATTERY SAVE](#16-2-battery-save) · [BLUETOOTH](#16-3-bluetooth) · [CABLE SPEED](#16-4-cable-speed) · [KEYPAD](#16-5-keypad) · [MEMORY](#16-6-memory) · [RESET](#16-7-reset) · [VERSION](#16-8-version)
+- [17 TONES](#17-tones): [RX CTCSS](#17-1-rx-ctcss) · [RX DCS](#17-2-rx-dcs) · [TX CTCSS](#17-3-tx-ctcss) · [TX DCS](#17-4-tx-dcs)
+- [18 TOOLS](#18-tools): [FLASHLIGHT](#18-1-flashlight) · [NOAA](#18-2-noaa) · [RADIO](#18-3-radio) · [SIGNAL INFO](#18-4-signal-info) · [SPECTRUM](#18-5-spectrum) · [SSTV](#18-6-sstv) · [WATERFALL](#18-7-waterfall)
+- [19 TX](#19-tx): [ROGER](#19-1-roger) · [TX TIMEOUT](#19-2-tx-timeout) · [VOX](#19-3-vox) · [VOX DELAY](#19-4-vox-delay)
+- [20 WATCH](#20-watch): [MULTI WATCH](#20-1-multi-watch) · [RX WAKE](#20-2-rx-wake) · [TX SIDE](#20-3-tx-side) · [WATCH](#20-4-watch)
 - [🔒 O que a gravação do firmware não muda](#-o-que-a-gravação-do-firmware-não-muda)
 <!-- /indice -->
 
@@ -42,16 +43,20 @@ que mudou de uma versão para outra fica na página [Versões](versoes.md).
 
 | Tecla | Toque | Segurada (1 s) |
 |---|---|---|
-| **PTT** | transmite, pela vigia que o [TX SIDE](#19-3-tx-side) escolhe | – |
-| **MENU** | abre o [menu](#-como-usar-o-menu); dentro dele, é o OK | troca entre VFO e canal; na tela do [rádio AM/FM/SSB](#17-3-radio), entre a frequência e as memórias |
+| **PTT** | transmite, pela vigia que o [TX SIDE](#20-3-tx-side) escolhe | – |
+| **MENU** | abre o [menu](#-como-usar-o-menu); dentro dele, é o OK | troca entre VFO e canal; na tela do [rádio AM/FM/SSB](#18-3-radio), entre a frequência e as memórias |
 | **▲ ▼** | andam um passo no VFO, ou um canal | repetem |
 | **EXIT** (A/B) | troca a vigia em evidência: A → B → C → A (no SINGLE, fica no A); no menu, volta | abre o **scan QT**, que acha o tom CTCSS ou DCS de quem está transmitindo e o mostra no cartão do estado |
-| **0 a 9** | digitam a frequência (no VFO) ou o número do canal | **0**: o [QUICK ACCESS](#9-7-quick-access) · **1**: o [espectro](#17-5-spectrum) · **2 a 9**: um item do menu direto, sem passar pelas pastas (o menu rápido de fábrica) |
+| **0 a 9** | digitam a frequência (no VFO) ou o número do canal | **0**: o [QUICK ACCESS](#9-7-quick-access) · **1**: o [espectro](#18-5-spectrum) · **2 a 9**: um item do menu direto, sem passar pelas pastas (o menu rápido de fábrica) |
 | **\*** | durante a busca, para a busca | liga a busca (SCAN) |
 | **#** | abre a caixa do DTMF; durante a busca, para a busca | trava e destrava o teclado (o cadeado na barra de cima) |
 | **PF2** (lateral) | a função escolhida em [PF2](#9-3-pf2) | a de [PF2 LONG](#9-4-pf2-long) |
 | **PF3** (lateral) | a função escolhida em [PF3](#9-5-pf3) | a de [PF3 LONG](#9-6-pf3-long) |
 
+- **Com a tela apagada,** o primeiro toque só a acende, nas teclas da frente e nas laterais, e o segundo faz a função. O
+  PTT, o PTTB e o PTTC transmitem de primeira.
+- **Num KSUN HF123D,** com o [KEYPAD](#16-5-keypad) em HF123D, a VFO/MR e a A/B também funcionam, e algumas teclas
+  mudam: [a tabela do KSUN HF123D](ksun-hf123d.md#-as-teclas).
 - **Os números segurados (2 a 9)** abrem um item só, já aberto para mudar o valor; o EXIT fecha. O SAVE do CH MEMORY é
   um deles.
 - **Nas telas da TOOLS e nas telas MESSAGES,** as teclas mudam de função; cada uma está explicada no item dela.
@@ -68,7 +73,7 @@ que mudou de uma versão para outra fica na página [Versões](versoes.md).
 | <img src="../imagens/tela-triple-a.png" alt="TRIPLE com o A em evidência" width="360"> | <img src="../imagens/tela-triple-c-recebendo.png" alt="TRIPLE com a C recebendo" width="360"> |
 | **TRIPLE:** o lado em evidência no cartão e os outros dois em faixas, na ordem A, B, C, cada uma com a letra, o texto e o canal | **Quem recebe** fica em âmbar, com o S no lugar do canal |
 
-- **Quantas vigias** aparecem (SINGLE, DUAL ou TRIPLE) é o [WATCH](#19-4-watch). A C é um lado completo, em VFO ou em
+- **Quantas vigias** aparecem (SINGLE, DUAL ou TRIPLE) é o [WATCH](#20-4-watch). A C é um lado completo, em VFO ou em
   canal, como o A e o B.
 - **A barra S** tem 24 segmentos: 2 por S, do S1 ao S9, e 1 por 10 dB acima, até o S9+60. O S escrito ao lado fica verde
   até o S3, amarelo até o S8 e vermelho do S9 para cima. Transmitindo, ela mostra o nível do microfone, com MIC.
@@ -79,6 +84,7 @@ que mudou de uma versão para outra fica na página [Versões](versoes.md).
 - **A barra de cima** mostra só o que está ligado: RX (bolinha verde) e TX (vermelha), a escuta ligada (DW no DUAL, TW no
   TRIPLE), VOX, MO (o monitor), NR (a redução de ruído do microfone) e NG (a porta de ruído), DTMF ST, o Bluetooth, o
   cadeado, a tensão em volts e a bateria, que fica com contorno vermelho e pisca quando está fraca.
+- **As cores** da tela, da frequência e da barra S se escolhem na pasta [STYLE](#15-style).
 - **Digitando,** a frequência entra no lugar dela, sobre a máscara `---.---`, e o canal, na etiqueta do canal.
 - **Recebendo com o menu aberto,** a barra de cima mostra, numa caixa âmbar, a letra e o nome de quem recebe.
 
@@ -91,7 +97,7 @@ que mudou de uma versão para outra fica na página [Versões](versoes.md).
 | | | |
 |:---:|:---:|:---:|
 | <img src="../imagens/tela-menu-pastas.png" alt="As pastas do menu" width="260"> | <img src="../imagens/tela-menu-itens.png" alt="Os itens de uma pasta" width="260"> | <img src="../imagens/tela-menu.png" alt="Um item aberto" width="260"> |
-| **As pastas:** ▲▼ escolhem, os itens dela aparecem embaixo, e os pontinhos mostram qual das 19 está escolhida | **Dentro da pasta:** o item do cursor num cartão e o valor dele embaixo, em verde; quando a lista não cabe, as setas e a barra mostram que tem mais | **O item aberto:** a pasta e o número (`3-1`) numa etiqueta, o valor gravado marcado com um ponto verde e, em cima, o lado em evidência resumido |
+| **As pastas:** ▲▼ escolhem, os itens dela aparecem embaixo, e os pontinhos mostram qual das 20 está escolhida | **Dentro da pasta:** o item do cursor num cartão e o valor dele embaixo, em verde; quando a lista não cabe, as setas e a barra mostram que tem mais | **O item aberto:** a pasta e o número (`3-1`) numa etiqueta, o valor gravado marcado com um ponto verde e, em cima, o lado em evidência resumido |
 
 - **MENU** abre as pastas, que ficam em ordem alfabética, e o menu reabre na última pasta usada.
 - **OK** abre a pasta e, nela, já abre o item para mudar o valor. Gravando ou cancelando, volta para a pasta, no mesmo
@@ -266,7 +272,7 @@ Ajustes finos do rádio. Mexa só sabendo o que está fazendo.
 ### 4-1 CRYSTAL FINE
 
 O ajuste fino do cristal, somado à calibração de fábrica: de −2000 a +2000 Hz em 435,5 MHz, de 10 em 10, proporcional
-à frequência. Corrige um rádio que transmite ou recebe um pouco fora; a [SIGNAL INFO](#17-4-signal-info) mostra o
+à frequência. Corrige um rádio que transmite ou recebe um pouco fora; a [SIGNAL INFO](#18-4-signal-info) mostra o
 desvio de quem transmite.
 
 ### 4-2 LIGHT PWM
@@ -453,7 +459,7 @@ Trava o teclado sozinho depois desse tempo sem tecla. Destrava com o `#` segurad
 
 ### 9-2 KEY BEEP
 
-O bipe das teclas.
+O bipe das teclas, também no [QUICK ACCESS](#9-7-quick-access).
 
 **Valores:** OFF, ON.
 
@@ -463,16 +469,18 @@ O bipe das teclas.
 
 O que o toque na lateral PF2 faz. As quatro laterais (o PF2, o PF2 LONG, o PF3 e o PF3 LONG) têm as mesmas 10 funções:
 
-- **RADIO:** abre o [rádio AM/FM/SSB](#17-3-radio).
+- **RADIO:** abre o [rádio AM/FM/SSB](#18-3-radio).
 - **TX POWER:** troca a potência.
 - **SCAN:** liga a busca.
 - **SEARCH:** a função SEARCH de fábrica.
-- **NOAA:** abre o [NOAA](#17-2-noaa).
-- **SOS:** dispara o alarme, como o [ALARM MODE](#15-1-alarm-mode) manda.
-- **SPECTRUM:** abre o [espectro](#17-5-spectrum).
+- **NOAA:** abre o [NOAA](#18-2-noaa).
+- **SOS:** dispara o alarme, como o [ALARM MODE](#16-1-alarm-mode) manda.
+- **SPECTRUM:** abre o [espectro](#18-5-spectrum).
 - **MONITOR:** abre o squelch do lado em evidência, com a barra S lendo o sinal (aparece **MO** na barra de cima).
-- **FLASHLIGHT:** a [lanterna de tela](#17-1-flashlight).
+- **FLASHLIGHT:** a [lanterna de tela](#18-1-flashlight).
 - **QUICK ACCESS:** abre o [QUICK ACCESS](#9-7-quick-access).
+
+Com a tela apagada, o primeiro toque numa lateral só a acende, e o segundo faz a função.
 
 ### 9-4 PF2 LONG
 
@@ -656,7 +664,7 @@ Um bip-bip agudo quando a busca para num sinal.
 
 ### 13-6 THRESHOLD
 
-Na busca, o canal que abre o squelch abaixo do S escolhido é pulado. O `#` da [SIGNAL INFO](#17-4-signal-info) o põe
+Na busca, o canal que abre o squelch abaixo do S escolhido é pulado. O `#` da [SIGNAL INFO](#18-4-signal-info) o põe
 logo abaixo do sinal da tela.
 
 **Valores:** de S1 a S9. **De fábrica:** S1 (como o rádio de fábrica).
@@ -687,7 +695,7 @@ O nível do squelch normal (o SQUELCH de fábrica). **0** deixa o áudio sempre 
 
 ### 14-4 SNR LEVEL
 
-A relação sinal/ruído que abre o squelch no MODE SNR, a mesma medida que a [SIGNAL INFO](#17-4-signal-info) mostra.
+A relação sinal/ruído que abre o squelch no MODE SNR, a mesma medida que a [SIGNAL INFO](#18-4-signal-info) mostra.
 
 **Valores:** de 25% a 70%, de 5 em 5.
 
@@ -703,31 +711,70 @@ O nível de voz que abre o squelch no MODE VOICE, a mesma medida que a SIGNAL IN
 
 **Valores:** de 25 a 70 dB, de 5 em 5.
 
-## 15 SYSTEM
+## 15 STYLE
+
+<a id="style"></a>
+
+A cara do rádio: a cor das telas, a da frequência e o desenho da barra S. A troca vale na hora, em todas as telas, e o
+controle remoto do Tempra Link mostra a tela nas mesmas cores.
+
+<p align="center"><img src="../imagens/tela-style.png" alt="A pasta STYLE" width="360"></p>
+
+### 15-1 FREQ COLOR
+
+A cor da frequência grande (ou do nome) do lado em evidência. **THEME** é a cor do tema.
+
+**Valores:** WHITE, THEME, AMBER, CYAN. **De fábrica:** WHITE.
+
+### 15-2 S-METER
+
+O desenho da barra S, a grande e as fininhas das vigias que não estão em evidência: **CLASSIC**, os segmentos em verde,
+amarelo e vermelho; **THEME**, os segmentos na cor do tema; **SOLID**, uma barra cheia, sem os espaços.
+
+**Valores:** CLASSIC, THEME, SOLID. **De fábrica:** CLASSIC.
+
+### 15-3 THEME
+
+A cor das telas: o fundo, os cartões, as molduras, a etiqueta do lado e as barras do espectro. **GREEN** é a de sempre.
+As cores que avisam ficam iguais em todos: o âmbar do menu e de quem recebe, o vermelho do TX e o ciano dos bancos. O
+**NIGHT** é a exceção: põe tudo em vermelho, para não ofuscar no escuro.
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="../imagens/tela-inicio.png" alt="O tema GREEN" width="260"> | <img src="../imagens/tela-tema-blue.png" alt="O tema BLUE" width="260"> | <img src="../imagens/tela-tema-cyan.png" alt="O tema CYAN" width="260"> |
+| **GREEN** | **BLUE** | **CYAN** |
+| <img src="../imagens/tela-tema-purple.png" alt="O tema PURPLE" width="260"> | <img src="../imagens/tela-tema-pink.png" alt="O tema PINK" width="260"> | <img src="../imagens/tela-tema-orange.png" alt="O tema ORANGE" width="260"> |
+| **PURPLE** | **PINK** | **ORANGE** |
+| <img src="../imagens/tela-tema-gray.png" alt="O tema GRAY" width="260"> | <img src="../imagens/tela-tema-night.png" alt="O tema NIGHT" width="260"> | <img src="../imagens/tela-theme.png" alt="STYLE > THEME" width="260"> |
+| **GRAY** | **NIGHT** | **STYLE > THEME** |
+
+**Valores:** GREEN, BLUE, CYAN, PURPLE, PINK, ORANGE, GRAY, NIGHT. **De fábrica:** GREEN.
+
+## 16 SYSTEM
 
 O sistema: o alarme, a bateria, o Bluetooth, o cabo, o reset e as informações do rádio.
 
-### 15-1 ALARM MODE
+### 16-1 ALARM MODE
 
 O que o alarme (o SOS das laterais) faz: soa só no rádio (**ON SITE**), transmite a sirene (**SEND SOUND**) ou
 transmite um código (**SEND CODE**).
 
 **Valores:** ON SITE, SEND SOUND, SEND CODE.
 
-### 15-2 BATTERY SAVE
+### 16-2 BATTERY SAVE
 
 A economia de bateria: o receptor dorme entre uma olhada e outra, mais tempo nos modos mais fortes.
 
 **Valores:** OFF, NORMAL MODE, SUPER MODE, DEEP MODE.
 
-### 15-3 BLUETOOTH
+### 16-3 BLUETOOTH
 
 Liga o Bluetooth, para o [Tempra Link](tempra-link.md) do PC e o do celular. O rádio aparece como **BJ8300-TEMPRA**, e
 com uma ligação aberta o Bluetooth fica ligado também durante a transmissão.
 
 **Valores:** OFF, ON.
 
-### 15-4 CABLE SPEED
+### 16-4 CABLE SPEED
 
 A velocidade do cabo de programação. Escolher outra grava e reinicia o rádio; se o cabo deixar de conversar, volte à
 última que funcionou. O Tempra Link e o driver do CHIRP acham a velocidade sozinhos.
@@ -736,61 +783,76 @@ A velocidade do cabo de programação. Escolher outra grava e reinicia o rádio;
 
 <p align="center"><img src="../imagens/tela-cable-speed.png" alt="SYSTEM > CABLE SPEED" width="360"></p>
 
-### 15-5 MEMORY
+### 16-5 KEYPAD
+
+De qual rádio é o teclado da frente: **BJ-8300** ou **HF123D**, o [KSUN HF123D](ksun-hf123d.md), que é o mesmo rádio com
+duas teclas a mais, a VFO/MR e a A/B. Em HF123D, elas passam a funcionar, e as outras agem como no KSUN HF123D
+([o que muda em cada tecla](ksun-hf123d.md#-as-teclas)).
+
+| | |
+|:---:|:---:|
+| <img src="../imagens/tela-keypad.png" alt="SYSTEM > KEYPAD" width="360"> | <img src="../imagens/tela-keypad-aviso.png" alt="A pergunta antes de trocar" width="360"> |
+| **O item,** com os dois rádios | **Trocar pergunta antes:** OK troca, EXIT cancela |
+
+Num BJ-8300, deixe em BJ-8300.
+
+**Valores:** BJ-8300, HF123D. **De fábrica:** BJ-8300.
+
+### 16-6 MEMORY
 
 Só leitura: o tamanho da flash e o espaço de código que sobra, o chip de dados e o espaço livre dele, e a RAM.
 
 <p align="center"><img src="../imagens/tela-memory.png" alt="SYSTEM > MEMORY" width="360"></p>
 
-### 15-6 RESET
+### 16-7 RESET
 
 O reset de fábrica. O rádio pergunta antes (`Sure to Reset?`). Faça um backup pelo Tempra Link antes de usar.
 
-### 15-7 VERSION
+### 16-8 VERSION
 
-Só leitura: a versão do firmware (`Firmware: V4.6T`).
+Só leitura: a versão do firmware (`Firmware: V4.7T`).
 
-## 16 TONES
+## 17 TONES
 
 Os tons de acesso do lado em evidência: CTCSS (subtom analógico) ou DCS (código digital). Com tom de RX, o rádio só
 abre o áudio para quem manda o mesmo tom; o de TX vai junto da transmissão. A etiqueta mostra CT ou DCS.
 
-### 16-1 RX CTCSS
+### 17-1 RX CTCSS
 
 O subtom de recepção.
 
 **Valores:** OFF e os tons CTCSS, de 67,0 a 254,1 Hz.
 
-### 16-2 RX DCS
+### 17-2 RX DCS
 
 O código DCS de recepção.
 
 **Valores:** OFF e os códigos DCS (`D023N` e os outros).
 
-### 16-3 TX CTCSS
+### 17-3 TX CTCSS
 
 O subtom de transmissão.
 
-### 16-4 TX DCS
+### 17-4 TX DCS
 
 O código DCS de transmissão.
 
-## 17 TOOLS
+## 18 TOOLS
 
 As ferramentas: o OK vai direto à função, sem passar pela tela das vigias.
 
 <p align="center"><img src="../imagens/tela-tools.png" alt="A pasta TOOLS" width="360"></p>
 
-### 17-1 FLASHLIGHT
+### 18-1 FLASHLIGHT
 
 A lanterna de tela: a tela toda branca, no brilho máximo, sem apagar por tempo. O EXIT, o PF2 ou o PF3 a apagam, e o
 brilho volta ao que estava; o PTT transmite sem apagá-la.
 
-### 17-2 NOAA
+### 18-2 NOAA
 
 O rádio do tempo NOAA, das estações americanas.
 
-### 17-3 RADIO
+### 18-3 RADIO
 
 <a id="-o-rádio-de-am-fm-e-ssb-na-v42t"></a>
 
@@ -814,7 +876,7 @@ as do SSB, que o LSB, o USB e o CW dividem.
 - **DELETE:** pergunta antes de apagar. **NAME:** troca o nome de uma memória salva (até 12 letras).
 - **No PC,** o [Tempra Link](tempra-link.md#6-rádio-amfmssb) e o driver do CHIRP leem e gravam as memórias e os nomes.
 
-### 17-4 SIGNAL INFO
+### 18-4 SIGNAL INFO
 
 Os números do sinal que chega: o RSSI em dBm e em S, a SNR, o desvio de frequência de quem transmite (OFFSET, pelo AFC),
 o tom do áudio, o nível do áudio, os canais vizinhos (DN e UP), o ruído e os glitches.
@@ -827,7 +889,7 @@ o tom do áudio, o nível do áudio, os canais vizinhos (DN e UP), o ruído e os
 - **`#`** é o **SET SQL**: põe o [THRESHOLD](#13-6-threshold), o [SNR LEVEL](#14-4-snr-level) e o
   [VOICE LEVEL](#14-6-voice-level) um degrau abaixo do sinal da tela.
 
-### 17-5 SPECTRUM
+### 18-5 SPECTRUM
 
 <a id="espectro"></a>
 
@@ -841,7 +903,7 @@ pelo `1` segurado.
 - **Os números** digitam o centro: com 6 dígitos, a janela recentra.
 - **▲▼** sobem e descem a linha do limite; parado num sinal achado, continuam a varredura. Seguradas, repetem.
 
-### 17-6 SSTV
+### 18-6 SSTV
 
 Decodifica imagens de SSTV tocadas perto do rádio (por um celular ou outro rádio), pelo **microfone**: 13 modos, Martin,
 Scottie, Robot 36 e PD. O som recebido pelo rádio não chega ao decodificador (um limite da placa), por isso ele vem de
@@ -850,7 +912,7 @@ tela, aparece enquanto chega. O **`#`** abre a ajuda.
 
 <p align="center"><img src="../imagens/tela-sstv.png" alt="O SSTV" width="360"></p>
 
-### 17-7 WATERFALL
+### 18-7 WATERFALL
 
 A cascata em volta da frequência, colorida pela força, com o centro em tamanho grande e o começo e o fim da janela dos
 lados.
@@ -858,13 +920,14 @@ lados.
 <p align="center"><img src="../imagens/tela-waterfall.png" alt="A WATERFALL" width="360"></p>
 
 - **OK** troca o passo (de 6,25 a 25 kHz); **`*`** troca o FM e o AM; **os números** digitam o centro; **`#`** congela.
+- **O gráfico de cima** anda o tempo todo, e cada passada dele vira uma linha da cascata, que guarda as últimas 29.
 - O passo e o FM ou AM ficam guardados para a próxima vez.
 
-## 18 TX
+## 19 TX
 
 A transmissão: o som do fim do câmbio, o limite de tempo e o VOX.
 
-### 18-1 ROGER
+### 19-1 ROGER
 
 <a id="roger-custom"></a>
 
@@ -880,25 +943,25 @@ O som que toca no fim de cada transmissão. O PTT apertado de novo o corta.
 
 **Valores:** OFF, BEEP 1, BEEP 2, COIN, TONE1200, CUSTOM 1 a 3, SOUND 1 a 3.
 
-### 18-2 TX TIMEOUT
+### 19-2 TX TIMEOUT
 
 Corta a transmissão depois desse tempo, para o rádio não ficar transmitindo com o PTT preso.
 
 **Valores:** OFF, 15, 30, 45, 60 e 75 s.
 
-### 18-3 VOX
+### 19-3 VOX
 
 Transmite com a voz, sem o PTT, na sensibilidade escolhida. Ligado, aparece **VOX** na barra de cima.
 
 **Valores:** OFF e de 1 a 9.
 
-### 18-4 VOX DELAY
+### 19-4 VOX DELAY
 
 Quanto tempo a transmissão continua depois que a voz para.
 
 **Valores:** de 0,5 a 2,0 s, de 0,1 em 0,1.
 
-## 19 WATCH
+## 20 WATCH
 
 <a id="-triple-o-bj-8300-escutando-três-frequências"></a>
 
@@ -910,14 +973,14 @@ e o B; o TEMPRA tem uma terceira, a **C**, e o rádio vigia três frequências a
 | <img src="../imagens/tela-triple-c.png" alt="A C em evidência" width="360"> | <img src="../imagens/tela-triple-tx-c.png" alt="Transmitindo na C" width="360"> |
 | **A C em evidência** (EXIT): ela ganha o cartão, transmite e muda de canal como o A e o B | **Transmitindo na C** com o TX SIDE em C: ela fica em evidência enquanto o PTT está apertado, e volta ao soltar |
 
-### 19-1 MULTI WATCH
+### 20-1 MULTI WATCH
 
 A escuta das vigias: ligada, o rádio passa por todas (A → B, ou A → B → C), com o mesmo tempo em cada uma, e para na que
 recebe; a barra de cima mostra **DW** com duas e **TW** com três. Desligada, só a que está em evidência recebe.
 
 **Valores:** OFF, ON.
 
-### 19-2 RX WAKE
+### 20-2 RX WAKE
 
 Se o sinal recebido acende a tela apagada. Em **OFF**, a tela apagada fica apagada no RX (o LED verde mostra que há
 sinal) até uma tecla, o PTT incluído, a acender. Com a tela acesa, ela fica acesa durante o RX nos dois casos, e o
@@ -925,7 +988,7 @@ sinal) até uma tecla, o PTT incluído, a acender. Com a tela acesa, ela fica ac
 
 **Valores:** OFF, ON. **De fábrica:** ON.
 
-### 19-3 TX SIDE
+### 20-3 TX SIDE
 
 <img src="../imagens/tela-menu-txabc.png" alt="O TX SIDE" width="360" align="right">
 
@@ -938,7 +1001,7 @@ em evidência. O PTTB e o PTTC das laterais passam na frente enquanto ficam segu
 
 **Valores:** OFF, A, B, C.
 
-### 19-4 WATCH
+### 20-4 WATCH
 
 Quantas vigias a tela principal mostra: **SINGLE** (só o A, em tela cheia; o EXIT não troca), **DUAL** (o A e o B) ou
 **TRIPLE** (o A, o B e a C). O que a faixa da C mostra é o [SHOW C](#7-7-show-c).
@@ -950,7 +1013,8 @@ Quantas vigias a tela principal mostra: **SINGLE** (só o A, em tela cheia; o EX
 - **Canais, ajustes e calibração** ficam num chip à parte e **não são tocados** pela gravação do firmware.
 - O **modo de gravação** (`UPDATE`) é lido antes de qualquer parte modificada, e o script de montagem recusa escrever
   nele.
-- **Voltar ao de fábrica** é só gravar o [firmware original](../../firmware/original/), do mesmo jeito.
+- **Voltar ao de fábrica** é só gravar o [firmware original](gravar.md#-voltar-ao-de-fábrica) do seu rádio, do mesmo
+  jeito.
 
 As imagens desta página saem da prévia no PC ([firmware/previa/](../../firmware/previa/)), que roda o mesmo código de
 desenho que vai para o rádio.

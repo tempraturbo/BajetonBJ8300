@@ -18,7 +18,7 @@ uses
   TelaBJ, EditorRoger, GravadorBJ, Atualizacao, Compatibilidade;
 
 const
-  VERSAO_TEMPRA_LINK = '1.6';  // a mesma do Recursos.rc e a do nome do .exe nos releases (TempraLink-BJ8300_v1.6.exe)
+  VERSAO_TEMPRA_LINK = '1.7';  // a mesma do Recursos.rc e a do nome do .exe nos releases (TempraLink-BJ8300_v1.7.exe)
 
 type
   TFim = (fOk, fCancelado, fFalha, fSemRadio, fConflito, fIncompativel, fErro);
@@ -216,6 +216,7 @@ type
     procedure BotaoVerificarClick(Sender: TObject);
     procedure BotaoBaixarClick(Sender: TObject);
     procedure BotaoFabricaClick(Sender: TObject);
+    procedure ItemFabricaClick(Sender: TObject);
     procedure BotaoProgramaClick(Sender: TObject);
     procedure BuscaChange(Sender: TObject);
     procedure CheckVaziasRadioClick(Sender: TObject);
@@ -350,6 +351,7 @@ type
     FFaixaCanais: TPanel;
     FTextoCanais: TLabel;
     ItemInserirLinha, ItemRemoverLinha, ItemCompactar: TMenuItem;
+    MenuFabrica: TPopupMenu;  // 1.7: de qual rádio é o firmware de fábrica (FABRICAS)
     BotaoSubirBanco, BotaoDescerBanco, BotaoZonas: TButton;
     LabelZonas, LabelTeclasRemoto: TLabel;
     // o teclado do PC no controle remoto: a tecla segurada e a do rádio que ela aperta
@@ -513,16 +515,13 @@ const
   COL_R_LARGURA = 3;
   COL_R_BFO = 4;
 
-  // o GitHub: os releases do projeto (o firmware e o Tempra Link, com a versão no nome de cada arquivo), e o de
-  // fábrica, que o repositório guarda (com o SHA-256 dele, conferido no download e no arquivo local)
+  // o GitHub: os releases do projeto (o firmware e o Tempra Link, com a versão no nome de cada arquivo), e os de
+  // fábrica, que o repositório guarda (os FABRICAS, com o SHA-256 conferido no download e no arquivo local)
   REPOSITORIO = 'tempraturbo/BajetonBJ8300';
   PREFIXO_FIRMWARE = 'BJ8300_BANK_v';
   PREFIXO_BACKUP = 'BJ8300-';   // o backup automático: BJ8300-aaaammdd-hhnnss.tempra (unit Guardados)
   PREFIXO_PROGRAMA = 'TempraLink-BJ8300_v';
-  VERSAO_FABRICA = 'V0.12';
-  ARQUIVO_FABRICA = 'BJ8300_V0.12.anc';
-  URL_FABRICA = 'https://raw.githubusercontent.com/' + REPOSITORIO + '/main/firmware/original/' + ARQUIVO_FABRICA;
-  SHA_FABRICA = '4952585480cab69c035804e748e512405763abedee966e795b25885e303cf52d';
+  URL_FABRICA = 'https://raw.githubusercontent.com/' + REPOSITORIO + '/main/firmware/original/';
 
   COL_NOME = 1;
   COL_RX = 2;
@@ -965,23 +964,29 @@ begin
     '2. Ligue o cabo no PC e no rádio, e escolha a porta do cabo no alto (o Bluetooth não grava firmware).'#13#10 +
     '3. Desligue o rádio e ligue-o segurando o PTT2 e o atalho, até aparecer UPDATE na tela.'#13#10 +
     '4. Clique em Gravar. Não desligue o rádio nem tire o cabo até o registro dizer que terminou; depois, desligue e ' +
-    'ligue o rádio: em SYSTEM > VERSION aparece a versão nova.'#13#10#13#10 +
+    'ligue o rádio: em SYSTEM > VERSION aparece a versão nova. Num KSUN HF123D, escolha SYSTEM > KEYPAD > HF123D.' +
+    #13#10#13#10 +
     'O arquivo é conferido inteiro antes de gravar (o tamanho, a camada KDH, os CRCs do cabeçalho, da tabela e de cada ' +
-    'parte, e a marca do hardware do BJ-8300): o que não passa não vai para o rádio. O de fábrica (V0.12) passa igual, ' +
-    'e com ele o rádio volta a ser como veio.',
+    'parte, e a marca do hardware do BJ-8300): o que não passa não vai para o rádio. Os de fábrica (o V0.12 do BJ-8300 ' +
+    'e o V0.09 do KSUN HF123D) passam igual, e com o dele o rádio volta a ser como veio.',
     '1. Read the radio first, on the Channels page, to have the backup of the channels and settings.'#13#10 +
     '2. Connect the cable to the PC and to the radio, and choose the cable port at the top (Bluetooth does not flash ' +
     'firmware).'#13#10 +
     '3. Turn the radio off and turn it on holding PTT2 and the shortcut key, until UPDATE shows on screen.'#13#10 +
     '4. Click Flash. Do not turn the radio off or pull the cable until the log says it finished; then turn the radio ' +
-    'off and on: SYSTEM > VERSION shows the new version.'#13#10#13#10 +
+    'off and on: SYSTEM > VERSION shows the new version. On a KSUN HF123D, choose SYSTEM > KEYPAD > HF123D.' +
+    #13#10#13#10 +
     'The whole file is checked before flashing (the size, the KDH layer, the CRCs of the header, of the table and of ' +
-    'each part, and the BJ-8300 hardware tag): what fails does not go to the radio. The factory one (V0.12) passes the ' +
-    'same way, and with it the radio goes back to how it came.');
+    'each part, and the BJ-8300 hardware tag): what fails does not go to the radio. The factory ones (V0.12 of the ' +
+    'BJ-8300 and V0.09 of the KSUN HF123D) pass the same way, and with its own the radio goes back to how it came.');
   BotaoGravar.Caption := Tr('Gravar', 'Flash');
   BotaoVerificar.Caption := Tr('Verificar o rádio e o GitHub', 'Check the radio and GitHub');
   BotaoBaixar.Caption := Tr('Baixar e gravar a mais nova', 'Download and flash the newest');
-  BotaoFabrica.Caption := Format(Tr('Voltar ao de fábrica (%s)', 'Back to factory (%s)'), [VERSAO_FABRICA]);
+  BotaoFabrica.Caption := Tr('Voltar ao de fábrica...', 'Back to factory...');
+  MenuFabrica := TPopupMenu.Create(Self);
+  for I := 0 to High(FABRICAS) do
+    MenuFabrica.Items.Add(NewItem(Format('%s (%s)', [FABRICAS[I].Radio, FABRICAS[I].Versao]), 0, False, True,
+                                  ItemFabricaClick, 0, 'ItemFabrica' + IntToStr(I)));
   DialogoFirmware.Filter := Tr('Firmware do BJ-8300 (*.anc)|*.anc|Todos os arquivos (*.*)|*.*',
                                'BJ-8300 firmware (*.anc)|*.anc|All files (*.*)|*.*');
 
@@ -4772,11 +4777,11 @@ begin
   if Erro = '' then
   begin
     LabelInfo.Font.Color := COR_TEXTO;
-    LabelInfo.Caption := Format(Tr('Firmware %s do BJ-8300%s, conferido: o tamanho, a camada KDH, os CRCs e a marca do ' +
+    LabelInfo.Caption := Format(Tr('Firmware %0:s do %1:s%2:s, conferido: o tamanho, a camada KDH, os CRCs e a marca do ' +
                                    'hardware batem.',
-                                   'BJ-8300 firmware %s%s, checked: the size, the KDH layer, the CRCs and the hardware ' +
+                                   '%1:s firmware %0:s%2:s, checked: the size, the KDH layer, the CRCs and the hardware ' +
                                    'tag match.'),
-                                [FAnc.Versao, IfThen(FAnc.Fabrica, Tr(' (o de fábrica)', ' (the factory one)'),
+                                [FAnc.Versao, FAnc.Radio, IfThen(FAnc.Fabrica, Tr(' (o de fábrica)', ' (the factory one)'),
                                  IfThen(FAIXA.Contem(FAnc.Versao), '', Tr(', com que este Tempra Link não trabalha',
                                                                           ', which this Tempra Link does not work with')))]) +
                          #13#10'SHA-256: ' + Sha256De(Dados);
@@ -4809,10 +4814,11 @@ begin
   end;
   Aviso := '';
   if FAnc.Fabrica then
-    Aviso := #13#10#13#10 + Tr('É o firmware de fábrica: com ele, o Tempra Link deixa de falar com o rádio (os canais se ' +
-                               'editam pelo CHIRP), até gravar de novo o TEMPRA.',
-                               'This is the factory firmware: with it, Tempra Link no longer talks to the radio ' +
-                               '(channels are edited with CHIRP), until TEMPRA is flashed again.')
+    Aviso := #13#10#13#10 + Format(Tr('É o firmware de fábrica do %s: grave-o só nesse rádio. Com ele, o Tempra Link ' +
+                                      'deixa de falar com o rádio, até gravar de novo o TEMPRA.',
+                                      'This is the factory firmware of the %s: flash it only to that radio. With it, ' +
+                                      'Tempra Link no longer talks to the radio, until TEMPRA is flashed again.'),
+                                   [FAnc.Radio])
   else if not FAIXA.Contem(FAnc.Versao) then
     Aviso := #13#10#13#10 + Format(Tr('Este Tempra Link não trabalha com a %s: com ela no rádio, ele não lê nem grava os ' +
                                       'canais e os ajustes.',
@@ -5351,20 +5357,31 @@ begin
     BaixaFirmware(FRelease.Url, FRelease.Sha256, FRelease.Tamanho, FRelease.Arquivo);
 end;
 
-// O de fábrica: o do repositório ao lado do programa, se for ele mesmo (o SHA-256); senão, baixado do GitHub.
+// De qual rádio é o de fábrica: a escolha se abre embaixo do botão.
 procedure TFormPrincipal.BotaoFabricaClick(Sender: TObject);
 var
+  P: TPoint;
+begin
+  P := BotaoFabrica.ClientToScreen(Point(0, BotaoFabrica.Height));
+  MenuFabrica.Popup(P.X, P.Y);
+end;
+
+// O de fábrica: o do repositório ao lado do programa, se for ele mesmo (o SHA-256); senão, baixado do GitHub.
+procedure TFormPrincipal.ItemFabricaClick(Sender: TObject);
+var
+  F: TFabrica;
   Local: string;
 begin
-  Local := ExtractFilePath(ParamStr(0)) + 'firmware\original\' + ARQUIVO_FABRICA;
-  if TFile.Exists(Local) and SameText(Sha256De(TFile.ReadAllBytes(Local)), SHA_FABRICA) then
+  F := FABRICAS[(Sender as TMenuItem).MenuIndex];
+  Local := ExtractFilePath(ParamStr(0)) + 'firmware\original\' + F.Arquivo;
+  if TFile.Exists(Local) and SameText(Sha256De(TFile.ReadAllBytes(Local)), F.Sha256) then
   begin
     AbreFirmware(Local);
     if FAnc.Fabrica then
       GravaFirmware;
   end
   else
-    BaixaFirmware(URL_FABRICA, SHA_FABRICA, TAMANHO_ANC, ARQUIVO_FABRICA);
+    BaixaFirmware(URL_FABRICA + F.Arquivo, F.Sha256, F.Tamanho, F.Arquivo);
 end;
 
 procedure TFormPrincipal.Terminou(Sender: TObject);
@@ -5547,14 +5564,16 @@ begin
       case T.Fim of
         fOk:
           begin
-            Registra(Format(Tr('Firmware %s gravado. Desligue e ligue o rádio: em SYSTEM > VERSION aparece a %s.',
-                               'Firmware %s flashed. Turn the radio off and on: SYSTEM > VERSION shows %s.'),
-                            [FAnc.Versao, FAnc.Versao]) +
-                     IfThen(FAnc.Fabrica, ' ' + Tr('Com o de fábrica, o Tempra Link não fala com o rádio: os canais se ' +
-                                                   'editam pelo CHIRP, até gravar de novo o firmware TEMPRA.',
-                                                   'With the factory one, Tempra Link does not talk to the radio: ' +
-                                                   'channels are edited with CHIRP, until the TEMPRA firmware is ' +
-                                                   'flashed again.'), ''));
+            if FAnc.Fabrica then
+              Registra(Format(Tr('Firmware %s de fábrica do %s gravado. Desligue e ligue o rádio. Com ele, o Tempra Link ' +
+                                 'não fala com o rádio, até gravar de novo o TEMPRA.',
+                                 'Factory firmware %s of the %s flashed. Turn the radio off and on. With it, Tempra ' +
+                                 'Link does not talk to the radio, until TEMPRA is flashed again.'),
+                              [FAnc.Versao, FAnc.Radio]))
+            else
+              Registra(Format(Tr('Firmware %s gravado. Desligue e ligue o rádio: em SYSTEM > VERSION aparece a %s.',
+                                 'Firmware %s flashed. Turn the radio off and on: SYSTEM > VERSION shows %s.'),
+                              [FAnc.Versao, FAnc.Versao]));
             FNoRadio := '';
             MostraVersoes;
           end;

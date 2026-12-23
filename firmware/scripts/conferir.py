@@ -1018,9 +1018,9 @@ for sitio, antes, depois, oque in montar.TECLAS_REMENDOS:
     if not ok:
         erros.append(f'teclas: remendo errado em {sitio:#x}')
 previsto_tela += [(s_, s_ + len(a_) - 1, 'teclas: ' + d_) for s_, a_, _, d_ in montar.TECLAS_REMENDOS]
-# 4y. o teclado do KSUN HF123D (v207): as duas posicoes da matriz sao as unicas vazias dela que o KSUN usa, os codigos novos
-# sao os do teclado.h, e a entrada do evento 30 vai ao mesmo ponto que a do EXIT sem digitos alcanca: o "r0 = 1" logo antes
-# da troca de lado (AB_EM), que o tbh soma a partir de 0x01E4BE2A.
+# 4y. o teclado do KSUN HF123D (v207): as duas posicoes da matriz sao as unicas vazias dela que ele usa, os codigos
+# novos sao os do teclado.h, e a entrada do evento 30 vai ao mesmo ponto que a do EXIT sem digitos alcanca: o "r0 = 1"
+# logo antes da troca de lado (AB_EM), que o tbh soma a partir de 0x01E4BE2A.
 teclado_h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'teclado.h'), encoding='utf-8').read()
 cruas = [int(re.search(r'#define %s\s+(\d+)u' % n, teclado_h)[1]) for n in ('TECLA_AB', 'TECLA_VM')]
 matriz = [app_velho[montar.MATRIZ - montar.BASE_APP + 4 * k] for k in range(20)]
@@ -1032,10 +1032,10 @@ ok = ok and alvo == montar.AB_EM - 2 and 0x01E4BE62 == 0x01E4BE2A + 2 * (30 - 2)
 ok = ok and all(bytes(app_velho[s_ - montar.BASE_APP:s_ - montar.BASE_APP + len(a_)]) == a_
                 and bytes(app[s_ - montar.BASE_APP:s_ - montar.BASE_APP + len(n_)]) == n_
                 for s_, a_, n_, _ in montar.KSUN_REMENDOS)
-print('4y. o teclado do KSUN: a A/B e a VFO/MR nas posicoes vazias da matriz, e o evento 30 na troca de vigia: '
+print('4y. o teclado do KSUN HF123D: a A/B e a VFO/MR nas posicoes vazias da matriz, e o evento 30 na troca de vigia: '
       + ('ok' if ok else 'FALHOU'))
 if not ok:
-    erros.append('teclado do KSUN: remendo errado')
+    erros.append('teclado do KSUN HF123D: remendo errado')
 previsto_tela += [(s_, s_ + len(a_) - 1, 'teclas: ' + d_) for s_, a_, _, d_ in montar.KSUN_REMENDOS]
 # 4y. as laterais no QUICK ACCESS (v198): o "r1 = n" do evento fixo do valor acima de 7 vira "r1 = 33", e o "if (r0 > 7)"
 # (ou "<= 7") de fabrica logo depois fica.

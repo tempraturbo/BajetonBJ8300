@@ -5431,3 +5431,30 @@ e o `tests/teste_cascata.py` confere que o resultado é igual pixel por pixel.
 
 **Uma armadilha:** todo `janela_b()` tem de abrir com `COR_FUNDO`. Com outra cor em um só lugar, ela deixa de ser constante
 dentro dele, e a pilha da tela principal passa em 8 B do limite de fábrica (748 de 740). O `scripts/pilha.py` pega.
+
+## 71. O firmware de fábrica do KSUN HF123D (V0.09)
+
+O `firmware/original/HF123D_V0.09_260126.anc` (4.088.384 B, sha256 `b3f9c925…`) comparado ao `BJ8300_V0.12.anc`, para o Tempra
+Link o reconhecer e o gravar:
+
+| | BJ-8300 V0.12 | HF123D V0.09 |
+|---|---|---|
+| Tamanho do `.anc` | 4.063.840 B | 4.088.384 B |
+| Chip e chave | AC695X, 0xC70F | iguais |
+| Imagens | 6 | 6, todas com os CRCs certos |
+| O que vem antes do app (o uboot e a configuração dele) | – | idêntico, byte a byte |
+| O carregador (`ota.bin`) | – | idêntico |
+| Marca do hardware no `app.bin` | `V01T32` | `V01T32` |
+| Texto da versão no `app.bin` | 0x5FC10 | 0x5E012 |
+| `SUPPORTED_LIST` do `isd_config.ini` | A, B, D, E, F, G | A, B, D, E |
+
+**A partida é a mesma,** e por isso o modo UPDATE e a gravação também são. O código do protocolo do cabo é o mesmo, 0x176 bytes
+adiante; não foi provado se o HF123D se identifica pelo cabo com os mesmos bytes do BJ-8300. Por isso a documentação manda
+gravar o TEMPRA nele pelo **Baixar e gravar**, que não depende de o rádio se identificar.
+
+**O de fábrica de cada um é só dele.** O V0.09 não lista as revisões F e G do chip, que o V0.12 lista. O TEMPRA parte do V0.12 e
+já rodou num HF123D.
+
+**No Tempra Link** (`GravadorBJ.pas`, `FABRICAS`), o tamanho diz de qual rádio é: os 24.544 B a mais do HF123D não são um
+múltiplo do passo de 24.576 B com que o arquivo TEMPRA cresce, e as duas famílias não se confundem. Com esse tamanho, a versão
+tem de ser `V0.09`, ou o arquivo é recusado.

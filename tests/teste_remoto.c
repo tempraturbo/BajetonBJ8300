@@ -95,7 +95,7 @@ int main(void)
     H(0x1666C) = 7;
     remoto_cabo();
     printf("tecla_20 %u\n", B(0x14BEE));
-    /* as duas do KSUN (v207), do PC e do radio: so com o KEYPAD nele, e com a marca da copia dos ajustes */
+    /* as duas do KSUN HF123D (v207), do PC e do radio: so com o KEYPAD nele, e com a marca da copia dos ajustes */
     printf("teclas_ksun");
     for (i = 0; i < 6; i++) {
         unsigned t = 18 + (i & 1);

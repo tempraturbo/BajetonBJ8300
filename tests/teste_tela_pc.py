@@ -299,9 +299,10 @@ static void grava(const char *nome)
         r = retrato(d, ram)
         lib.tela_bj_desenha(r, len(r), 255, saida)
         teclados.append(lib.tela_bj_teclado())
-    if '--amostras' in sys.argv:         # o do KSUN, o ultimo, para o TesteTempraLink
+    if '--amostras' in sys.argv:         # o do KSUN HF123D, o ultimo, para o TesteTempraLink
         open(os.path.join(sys.argv[sys.argv.index('--amostras') + 1], 'retrato-ksun.bin'), 'wb').write(r)
-    confere('o teclado do ultimo retrato: o do KSUN so com o KEYPAD nele e a marca dos ajustes', teclados, [0, 0, 1])
+    confere('o teclado do ultimo retrato: o do KSUN HF123D so com o KEYPAD nele e a marca dos ajustes',
+            teclados, [0, 0, 1])
     # os erros: a saida fica como estava
     lib.tela_bj_desenha(primeiro, len(primeiro), 255, saida)
     antes = bytes(saida)

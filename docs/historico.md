@@ -5,6 +5,31 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## V4.7T — 22/12 — a STYLE, o KSUN HF123D, a WATERFALL mais rápida e o Tempra Link 1.7
+
+A v208 vira a **V4.7T**: o mesmo código (o `VERSION` e o cabo já respondiam `V4.7T` desde a v206). Entra no release tudo o que
+veio da v205 à v208: a pasta **STYLE** (os 8 temas, a cor da frequência e a barra S), o **SYSTEM > KEYPAD** para o KSUN
+HF123D, a **WATERFALL** mais rápida, as laterais que só acendem a tela no primeiro toque, o bipe do QUICK ACCESS, o vermelho
+mais claro e as telas com mais espaço. O firmware: `firmware/releases/BJ8300_BANK_v4.7T.anc`, sha256
+`e30b1e1657173b02a91129012c30da46fab1d4b6998a54a20c84f780cc83ebe5`.
+
+- **O KSUN HF123D.** O firmware de fábrica dele entra no repositório, `firmware/original/HF123D_V0.09_260126.anc` (sha256
+  `b3f9c9251a6d61df1e158eb94cc05540221a6b78fde6eed55a206806aa774050`), e o Tempra Link passa a perguntar, no **Voltar ao de
+  fábrica...**, de qual rádio é: o V0.12 do BJ-8300 ou o V0.09 do KSUN HF123D. Um arquivo do tamanho do dele que não seja o V0.09 é
+  recusado. O que se mediu no arquivo: `docs/engenharia-reversa.md`, seção 71.
+- **Tempra Link 1.7:** sai no release como `TempraLink-BJ8300_v1.7.exe` (sha256 `8080e99390bba080462b9b3b55a70f6bc19fad5702890c959c7c78ba69a957bf`),
+  com a `FAIXA` até a V4.7T, a STYLE, o KEYPAD com a pergunta, a VFO/MR e a A/B no controle remoto e a escolha do de fábrica.
+- **Driver do CHIRP:** o módulo passa a `bj8300_v4.7TEMPRA.py` (modelo `BJ8300_v4.7TEMPRA`), com o da V4.6T no
+  `MODEL_COMPAT`.
+- **A documentação:** o README e a wiki passam à V4.7T, com uma página nova só do KSUN HF123D (o que é igual, as teclas, como
+  gravar e como voltar) e um resumo dela no README. O manual do rádio ganha a STYLE (15) e o KEYPAD (16-5), e as pastas de
+  depois andam um número. As telas do rádio foram refeitas pela prévia, e as fotos do Tempra Link, com o 1.7.
+- **O app do Android** ainda não sai: virá pela Play Store.
+
+Testado no PC: as conferências e a pilha do build, 16 suítes (a do SSTV não rodou, por falta das bibliotecas dela) e os testes
+do Tempra Link, com a gravação simulada do V0.09. **Não há registro de teste no rádio** da v205 em diante: a espera de 4 ms
+da WATERFALL, a VFO/MR e a A/B num HF123D e a volta ao V0.09 pelo Tempra Link seguem por provar.
+
 ## Tempra Link do celular — 22/12 — o app do Android com o que o do Windows faz (em teste)
 
 A pedido do dono, para o lançamento do app:
@@ -81,7 +106,7 @@ AM/FM/SSB sai de cima da moldura; e o rodapé do APRS e do Morse, da borda.
 Só no BJ: o UV-17L não tem clone com esse teclado. Como funciona: `docs/engenharia-reversa.md`, seção 69.
 
 `BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.235.872 B, sha256 `45d09764605c1d69c738ee4ca29c49b3dcf8c8af9eb0b95e135eb77e363cd814`. Testado no PC (o build e as conferências, a
-pilha e os testes); no rádio, não, nem no BJ nem no KSUN.
+pilha e os testes); no rádio, não, nem no BJ nem no KSUN HF123D.
 
 ## v206 (V4.7T) — 22/12 — a pasta STYLE (em teste)
 

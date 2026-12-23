@@ -798,7 +798,8 @@ begin
           'tela: os erros (somas, tamanho, versão), e a imagem fica como estava');
   Confere(not TecladoDoKsun, 'tela: o teclado das amostras é o do BJ-8300 (v207)');
   Codigo := DesenhaRetrato(TFile.ReadAllBytes(TPath.Combine(Pasta, 'testes\retrato-ksun.bin')), 255, Imagem);
-  Confere((Codigo = TELA_BJ_INTEIRA) and TecladoDoKsun, 'tela: com o KEYPAD em HF123D, o teclado é o do KSUN (v207)');
+  Confere((Codigo = TELA_BJ_INTEIRA) and TecladoDoKsun,
+          'tela: com o KEYPAD em HF123D, o teclado é o do KSUN HF123D (v207)');
   DesenhaRetrato(RetMenu, 255, Imagem);
   Confere(not TecladoDoKsun, 'tela: e volta ao do BJ-8300 com a tela seguinte');
 
@@ -2467,7 +2468,7 @@ const
     ('03', 'AA55010003E7A2'), ('02001000000400000000DEADBEEF', 'AA550E0002001000000400000000DEADBEEF976E'),
     ('02', 'AA55010002C6B2'), ('0400', 'AA5502000400E370'));
 var
-  Fab, Rel, B: TBytes;
+  Fab, Rel, Ksun, B: TBytes;
   A, A2, X: TAnc;
   I: Integer;
 
@@ -2538,11 +2539,29 @@ begin
             'gravador: o pacote de ' + VETORES[I, 0] + ' é o do BinTalk');
 
   Fab := TFile.ReadAllBytes(TPath.Combine(Pasta, '..\firmware\original\BJ8300_V0.12.anc'));
-  Rel := TFile.ReadAllBytes(TPath.Combine(Pasta, '..\firmware\releases\BJ8300_BANK_v4.6T.anc'));
-  Confere((ConfereAnc(Fab, A) = '') and (A.Versao = 'V0.12') and A.Fabrica,
+  Rel := TFile.ReadAllBytes(TPath.Combine(Pasta, '..\firmware\releases\BJ8300_BANK_v4.7T.anc'));
+  Confere((ConfereAnc(Fab, A) = '') and (A.Versao = 'V0.12') and A.Fabrica and (A.Radio = 'BJ-8300'),
           'gravador: o .anc de fábrica (V0.12) confere');
-  Confere((ConfereAnc(Rel, A2) = '') and (A2.Versao = 'V4.6T') and not A2.Fabrica,
-          'gravador: o .anc da release (V4.6T) confere');
+  // o V0.09 de fábrica do KSUN HF123D (1.7): outro tamanho, e a versão em outro lugar do app.bin
+  Ksun := TFile.ReadAllBytes(TPath.Combine(Pasta, '..\firmware\original\' + FABRICAS[1].Arquivo));
+  Confere((ConfereAnc(Ksun, X) = '') and (X.Versao = 'V0.09') and X.Fabrica and (X.Radio = 'KSUN HF123D'),
+          'gravador: o .anc de fábrica do KSUN HF123D (V0.09) confere');
+  for I := 0 to High(FABRICAS) do
+  begin
+    B := TFile.ReadAllBytes(TPath.Combine(Pasta, '..\firmware\original\' + FABRICAS[I].Arquivo));
+    Confere((Length(B) = FABRICAS[I].Tamanho) and SameText(Sha256De(B), FABRICAS[I].Sha256),
+            'gravador: o tamanho e o SHA-256 do ' + FABRICAS[I].Arquivo + ' são os do programa');
+  end;
+  for I in TArray<Integer>.Create(3, $40 + 7, Length(Ksun) div 2, Length(Ksun) - 30) do
+  begin
+    B := Copy(Ksun);
+    B[I] := B[I] xor $10;
+    Confere(ConfereAnc(B, X) <> '', Format('gravador: no do KSUN HF123D, um byte trocado em %x é recusado', [I]));
+  end;
+  Confere((ConfereAnc(Copy(Ksun, 0, Length(Ksun) - 1), X) <> '') and (ConfereAnc(Ksun + [0], X) <> ''),
+          'gravador: no do KSUN HF123D, um byte a menos ou a mais é recusado');
+  Confere((ConfereAnc(Rel, A2) = '') and (A2.Versao = 'V4.7T') and not A2.Fabrica and (A2.Radio = 'BJ-8300'),
+          'gravador: o .anc da release (V4.7T) confere');
   B := Copy(Fab);
   Kdh(B);
   Kdh(B);
@@ -2579,6 +2598,13 @@ begin
   Confere(R.Repetidos = 1, 'gravador: o 01 de andamento faz o PC mandar de novo a última carga (uma vez)');
   Confere(R.Vazias = 0, Format('gravador: com o pacote do rádio já na fila, nenhuma leitura espera os 20 ms à toa (%d)',
                                [R.Vazias]));
+
+  // a volta ao de fábrica do KSUN HF123D: o mesmo protocolo, com o arquivo dele
+  X := A2;
+  ConfereAnc(Ksun, A2);
+  Confere((Grava(nil, False, R, Porta) = '') and (R.Erros.Count = 0) and (R.Servidos = 8) and R.Terminou,
+          'gravador: o de fábrica do KSUN HF123D vai inteiro para o rádio simulado');
+  A2 := X;
 
   Confere(Grava(procedure(X: TRadioUpdate) begin X.PerdeResposta := 6 end, False, R, Porta) = '',
           'gravador: uma resposta perdida no meio do carregador: repete e termina');

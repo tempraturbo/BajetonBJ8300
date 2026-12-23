@@ -6,8 +6,8 @@
 
 [📖 Wiki](README.en.md) · [🏠 Home page](../../README.en.md)
 
-The manual of the BJ-8300 with the TEMPRA **V4.6T** firmware: the keypad, the main screen, the menu and every item of
-the 19 folders, in the order they appear on the radio. Each item's number (`14-2`) is the same one you type in the menu
+The manual of the BJ-8300 (and of the [KSUN HF123D](ksun-hf123d.en.md)) with the TEMPRA **V4.7T** firmware: the keypad,
+the main screen, the menu and every item of the 20 folders, in the order they appear on the radio. Each item's number (`14-2`) is the same one you type in the menu
 to go straight to it. What changed from one version to another is on the [Releases](versoes.en.md) page.
 
 ## 📑 Contents
@@ -30,11 +30,12 @@ to go straight to it. What changed from one version to another is on the [Releas
 - [12 REPEATER](#12-repeater): [OFFSET](#12-1-offset) · [RPT TAIL CUT](#12-2-rpt-tail-cut) · [RPT TAIL DELAY](#12-3-rpt-tail-delay) · [TONE BURST](#12-4-tone-burst) · [TX SHIFT](#12-5-tx-shift)
 - [13 SCAN](#13-scan): [RESUME TIME](#13-1-resume-time) · [SCAN ADD](#13-2-scan-add) · [SCAN LAMP](#13-3-scan-lamp) · [SCAN RESUME](#13-4-scan-resume) · [STOP BEEP](#13-5-stop-beep) · [THRESHOLD](#13-6-threshold)
 - [14 SQL](#14-sql): [HANG TIME](#14-1-hang-time) · [MODE](#14-2-mode) · [NORMAL LEVEL](#14-3-normal-level) · [SNR LEVEL](#14-4-snr-level) · [TAIL CUT](#14-5-tail-cut) · [VOICE LEVEL](#14-6-voice-level)
-- [15 SYSTEM](#15-system): [ALARM MODE](#15-1-alarm-mode) · [BATTERY SAVE](#15-2-battery-save) · [BLUETOOTH](#15-3-bluetooth) · [CABLE SPEED](#15-4-cable-speed) · [MEMORY](#15-5-memory) · [RESET](#15-6-reset) · [VERSION](#15-7-version)
-- [16 TONES](#16-tones): [RX CTCSS](#16-1-rx-ctcss) · [RX DCS](#16-2-rx-dcs) · [TX CTCSS](#16-3-tx-ctcss) · [TX DCS](#16-4-tx-dcs)
-- [17 TOOLS](#17-tools): [FLASHLIGHT](#17-1-flashlight) · [NOAA](#17-2-noaa) · [RADIO](#17-3-radio) · [SIGNAL INFO](#17-4-signal-info) · [SPECTRUM](#17-5-spectrum) · [SSTV](#17-6-sstv) · [WATERFALL](#17-7-waterfall)
-- [18 TX](#18-tx): [ROGER](#18-1-roger) · [TX TIMEOUT](#18-2-tx-timeout) · [VOX](#18-3-vox) · [VOX DELAY](#18-4-vox-delay)
-- [19 WATCH](#19-watch): [MULTI WATCH](#19-1-multi-watch) · [RX WAKE](#19-2-rx-wake) · [TX SIDE](#19-3-tx-side) · [WATCH](#19-4-watch)
+- [15 STYLE](#15-style): [FREQ COLOR](#15-1-freq-color) · [S-METER](#15-2-s-meter) · [THEME](#15-3-theme)
+- [16 SYSTEM](#16-system): [ALARM MODE](#16-1-alarm-mode) · [BATTERY SAVE](#16-2-battery-save) · [BLUETOOTH](#16-3-bluetooth) · [CABLE SPEED](#16-4-cable-speed) · [KEYPAD](#16-5-keypad) · [MEMORY](#16-6-memory) · [RESET](#16-7-reset) · [VERSION](#16-8-version)
+- [17 TONES](#17-tones): [RX CTCSS](#17-1-rx-ctcss) · [RX DCS](#17-2-rx-dcs) · [TX CTCSS](#17-3-tx-ctcss) · [TX DCS](#17-4-tx-dcs)
+- [18 TOOLS](#18-tools): [FLASHLIGHT](#18-1-flashlight) · [NOAA](#18-2-noaa) · [RADIO](#18-3-radio) · [SIGNAL INFO](#18-4-signal-info) · [SPECTRUM](#18-5-spectrum) · [SSTV](#18-6-sstv) · [WATERFALL](#18-7-waterfall)
+- [19 TX](#19-tx): [ROGER](#19-1-roger) · [TX TIMEOUT](#19-2-tx-timeout) · [VOX](#19-3-vox) · [VOX DELAY](#19-4-vox-delay)
+- [20 WATCH](#20-watch): [MULTI WATCH](#20-1-multi-watch) · [RX WAKE](#20-2-rx-wake) · [TX SIDE](#20-3-tx-side) · [WATCH](#20-4-watch)
 - [🔒 What flashing the firmware does not change](#-what-flashing-the-firmware-does-not-change)
 <!-- /indice -->
 
@@ -42,16 +43,20 @@ to go straight to it. What changed from one version to another is on the [Releas
 
 | Key | Short press | Held (1 s) |
 |---|---|---|
-| **PTT** | transmits, on the watch that [TX SIDE](#19-3-tx-side) picks | – |
-| **MENU** | opens the [menu](#-using-the-menu); inside it, it is OK | switches between VFO and channel; on the [AM/FM/SSB radio](#17-3-radio) screen, between the frequency and the memories |
+| **PTT** | transmits, on the watch that [TX SIDE](#20-3-tx-side) picks | – |
+| **MENU** | opens the [menu](#-using-the-menu); inside it, it is OK | switches between VFO and channel; on the [AM/FM/SSB radio](#18-3-radio) screen, between the frequency and the memories |
 | **▲ ▼** | move one step on the VFO, or one channel | repeat |
 | **EXIT** (A/B) | switches the watch in focus: A → B → C → A (in SINGLE, it stays on A); in the menu, goes back | opens **QT scan**, which finds the CTCSS or DCS tone of whoever is transmitting and shows it in the state card |
-| **0 to 9** | type the frequency (on the VFO) or the channel number | **0**: [QUICK ACCESS](#9-7-quick-access) · **1**: the [spectrum](#17-5-spectrum) · **2 to 9**: a menu item directly, without going through the folders (the stock quick menu) |
+| **0 to 9** | type the frequency (on the VFO) or the channel number | **0**: [QUICK ACCESS](#9-7-quick-access) · **1**: the [spectrum](#18-5-spectrum) · **2 to 9**: a menu item directly, without going through the folders (the stock quick menu) |
 | **\*** | while scanning, stops the scan | starts the scan (SCAN) |
 | **#** | opens the DTMF box; while scanning, stops the scan | locks and unlocks the keypad (the padlock in the top bar) |
 | **PF2** (side) | the function picked in [PF2](#9-3-pf2) | the one in [PF2 LONG](#9-4-pf2-long) |
 | **PF3** (side) | the function picked in [PF3](#9-5-pf3) | the one in [PF3 LONG](#9-6-pf3-long) |
 
+- **With the screen off,** the first press only turns it on, on the front keys and on the side keys, and the second one
+  does the function. PTT, PTTB and PTTC transmit on the first press.
+- **On a KSUN HF123D,** with [KEYPAD](#16-5-keypad) on HF123D, VFO/MR and A/B work too, and some keys change:
+  [the KSUN HF123D table](ksun-hf123d.en.md#-the-keys).
 - **The held numbers (2 to 9)** open a single item, already open to change its value; EXIT closes it. CH MEMORY's SAVE
   is one of them.
 - **On the TOOLS screens and the MESSAGES screens,** the keys change function; each one is explained under its item.
@@ -68,7 +73,7 @@ to go straight to it. What changed from one version to another is on the [Releas
 | <img src="../imagens/tela-triple-a.png" alt="TRIPLE with A in focus" width="360"> | <img src="../imagens/tela-triple-c-recebendo.png" alt="TRIPLE with C receiving" width="360"> |
 | **TRIPLE:** the side in focus in the card and the other two in strips, in A, B, C order, each with its letter, text and channel | **The one receiving** turns amber, with the S in place of the channel |
 
-- **How many watches** show (SINGLE, DUAL or TRIPLE) is set by [WATCH](#19-4-watch). C is a full side, on a VFO or a
+- **How many watches** show (SINGLE, DUAL or TRIPLE) is set by [WATCH](#20-4-watch). C is a full side, on a VFO or a
   channel, like A and B.
 - **The S-meter** has 24 segments: 2 per S, from S1 to S9, and 1 per 10 dB above, up to S9+60. The S written next to it
   is green up to S3, yellow up to S8 and red from S9 up. While transmitting, it shows the microphone level, with MIC.
@@ -79,6 +84,7 @@ to go straight to it. What changed from one version to another is on the [Releas
 - **The top bar** shows only what is on: RX (green dot) and TX (red), the watch when on (DW in DUAL, TW in TRIPLE), VOX,
   MO (the monitor), NR (the microphone noise reduction) and NG (the noise gate), DTMF ST, Bluetooth, the padlock, the
   voltage in volts and the battery, which gets a red outline and blinks when it is low.
+- **The colours** of the screen, of the frequency and of the S-meter are picked in the [STYLE](#15-style) folder.
 - **While typing,** the frequency goes in its place, over the `---.---` mask, and the channel, in the channel label.
 - **Receiving with the menu open,** the top bar shows, in an amber box, the letter and the name of the one receiving.
 
@@ -91,7 +97,7 @@ to go straight to it. What changed from one version to another is on the [Releas
 | | | |
 |:---:|:---:|:---:|
 | <img src="../imagens/tela-menu-pastas.png" alt="The menu folders" width="260"> | <img src="../imagens/tela-menu-itens.png" alt="A folder's items" width="260"> | <img src="../imagens/tela-menu.png" alt="An open item" width="260"> |
-| **The folders:** ▲▼ pick one, its items show below, and the dots show which of the 19 is picked | **Inside a folder:** the item under the cursor in a card and its value below, in green; when the list does not fit, the arrows and the bar show there is more | **The open item:** the folder and the number (`3-1`) in a label, the saved value marked with a green dot and, at the top, the side in focus summed up |
+| **The folders:** ▲▼ pick one, its items show below, and the dots show which of the 20 is picked | **Inside a folder:** the item under the cursor in a card and its value below, in green; when the list does not fit, the arrows and the bar show there is more | **The open item:** the folder and the number (`3-1`) in a label, the saved value marked with a green dot and, at the top, the side in focus summed up |
 
 - **MENU** opens the folders, which are in alphabetical order, and the menu reopens on the last folder used.
 - **OK** opens the folder and, inside it, opens the item straight away to change its value. Saving or cancelling takes
@@ -271,7 +277,7 @@ Fine adjustments of the radio. Only change them if you know what you are doing.
 
 The crystal fine tuning, added to the factory calibration: from −2000 to +2000 Hz at 435.5 MHz, in steps of 10,
 proportional to the frequency. It corrects a radio that transmits or receives slightly off;
-[SIGNAL INFO](#17-4-signal-info) shows the transmitter's offset.
+[SIGNAL INFO](#18-4-signal-info) shows the transmitter's offset.
 
 ### 4-2 LIGHT PWM
 
@@ -457,7 +463,7 @@ Locks the keypad by itself after this time with no key pressed. Holding `#` unlo
 
 ### 9-2 KEY BEEP
 
-The key beep.
+The key beep, in [QUICK ACCESS](#9-7-quick-access) too.
 
 **Values:** OFF, ON.
 
@@ -468,17 +474,19 @@ The key beep.
 What a short press on the PF2 side key does. The four side keys (PF2, PF2 LONG, PF3 and PF3 LONG) have the same 10
 functions:
 
-- **RADIO:** opens the [AM/FM/SSB radio](#17-3-radio).
+- **RADIO:** opens the [AM/FM/SSB radio](#18-3-radio).
 - **TX POWER:** switches the power.
 - **SCAN:** starts the scan.
 - **SEARCH:** the stock SEARCH function.
-- **NOAA:** opens [NOAA](#17-2-noaa).
-- **SOS:** sets off the alarm, as [ALARM MODE](#15-1-alarm-mode) says.
-- **SPECTRUM:** opens the [spectrum](#17-5-spectrum).
+- **NOAA:** opens [NOAA](#18-2-noaa).
+- **SOS:** sets off the alarm, as [ALARM MODE](#16-1-alarm-mode) says.
+- **SPECTRUM:** opens the [spectrum](#18-5-spectrum).
 - **MONITOR:** opens the squelch of the side in focus, with the S-meter reading the signal (**MO** shows in the top
   bar).
-- **FLASHLIGHT:** the [screen flashlight](#17-1-flashlight).
+- **FLASHLIGHT:** the [screen flashlight](#18-1-flashlight).
 - **QUICK ACCESS:** opens [QUICK ACCESS](#9-7-quick-access).
+
+With the screen off, the first press on a side key only turns it on, and the second one does the function.
 
 ### 9-4 PF2 LONG
 
@@ -662,7 +670,7 @@ A high beep-beep when the scan stops on a signal.
 ### 13-6 THRESHOLD
 
 While scanning, a channel that opens the squelch below the chosen S is skipped. `#` on
-[SIGNAL INFO](#17-4-signal-info) sets it just below the signal on the screen.
+[SIGNAL INFO](#18-4-signal-info) sets it just below the signal on the screen.
 
 **Values:** S1 to S9. **Factory default:** S1 (as on the stock radio).
 
@@ -692,7 +700,7 @@ The normal squelch level (the stock SQUELCH). **0** keeps the audio always open.
 
 ### 14-4 SNR LEVEL
 
-The signal-to-noise ratio that opens the squelch in MODE SNR, the same measure that [SIGNAL INFO](#17-4-signal-info)
+The signal-to-noise ratio that opens the squelch in MODE SNR, the same measure that [SIGNAL INFO](#18-4-signal-info)
 shows.
 
 **Values:** 25% to 70%, in steps of 5.
@@ -709,31 +717,72 @@ The voice level that opens the squelch in MODE VOICE, the same measure that SIGN
 
 **Values:** 25 to 70 dB, in steps of 5.
 
-## 15 SYSTEM
+## 15 STYLE
+
+<a id="style"></a>
+
+The look of the radio: the colour of the screens, the one of the frequency and the drawing of the S-meter. A change
+applies right away, on every screen, and Tempra Link's remote control shows the screen in the same colours.
+
+<p align="center"><img src="../imagens/tela-style.png" alt="The STYLE folder" width="360"></p>
+
+### 15-1 FREQ COLOR
+
+The colour of the big frequency (or the name) of the side in focus. **THEME** is the colour of the theme.
+
+**Values:** WHITE, THEME, AMBER, CYAN. **Factory default:** WHITE.
+
+### 15-2 S-METER
+
+The drawing of the S-meter, both the big one and the thin ones of the watches that are not in focus: **CLASSIC**, the
+segments in green, yellow and red; **THEME**, the segments in the colour of the theme; **SOLID**, a full bar, with no
+gaps.
+
+**Values:** CLASSIC, THEME, SOLID. **Factory default:** CLASSIC.
+
+### 15-3 THEME
+
+The colour of the screens: the background, the cards, the frames, the side's label and the spectrum bars. **GREEN** is
+the usual one. The colours that warn stay the same in all of them: the amber of the menu and of whoever is receiving,
+the red of TX and the cyan of the banks. **NIGHT** is the exception: it turns everything red, so as not to dazzle in the
+dark.
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="../imagens/tela-inicio.png" alt="The theme GREEN" width="260"> | <img src="../imagens/tela-tema-blue.png" alt="The theme BLUE" width="260"> | <img src="../imagens/tela-tema-cyan.png" alt="The theme CYAN" width="260"> |
+| **GREEN** | **BLUE** | **CYAN** |
+| <img src="../imagens/tela-tema-purple.png" alt="The theme PURPLE" width="260"> | <img src="../imagens/tela-tema-pink.png" alt="The theme PINK" width="260"> | <img src="../imagens/tela-tema-orange.png" alt="The theme ORANGE" width="260"> |
+| **PURPLE** | **PINK** | **ORANGE** |
+| <img src="../imagens/tela-tema-gray.png" alt="The theme GRAY" width="260"> | <img src="../imagens/tela-tema-night.png" alt="The theme NIGHT" width="260"> | <img src="../imagens/tela-theme.png" alt="STYLE > THEME" width="260"> |
+| **GRAY** | **NIGHT** | **STYLE > THEME** |
+
+**Values:** GREEN, BLUE, CYAN, PURPLE, PINK, ORANGE, GRAY, NIGHT. **Factory default:** GREEN.
+
+## 16 SYSTEM
 
 The system: the alarm, the battery, Bluetooth, the cable, the reset and the radio's information.
 
-### 15-1 ALARM MODE
+### 16-1 ALARM MODE
 
 What the alarm (the side keys' SOS) does: it sounds only on the radio (**ON SITE**), transmits the siren
 (**SEND SOUND**) or transmits a code (**SEND CODE**).
 
 **Values:** ON SITE, SEND SOUND, SEND CODE.
 
-### 15-2 BATTERY SAVE
+### 16-2 BATTERY SAVE
 
 Battery saving: the receiver sleeps between one look and the next, longer in the stronger modes.
 
 **Values:** OFF, NORMAL MODE, SUPER MODE, DEEP MODE.
 
-### 15-3 BLUETOOTH
+### 16-3 BLUETOOTH
 
 Turns Bluetooth on, for [Tempra Link](tempra-link.en.md) on the PC and on the phone. The radio shows up as
 **BJ8300-TEMPRA**, and with a link open Bluetooth also stays on while transmitting.
 
 **Values:** OFF, ON.
 
-### 15-4 CABLE SPEED
+### 16-4 CABLE SPEED
 
 The programming cable speed. Picking another one saves and restarts the radio; if the cable stops talking, go back to
 the last one that worked. Tempra Link and the CHIRP driver find the speed by themselves.
@@ -742,62 +791,77 @@ the last one that worked. Tempra Link and the CHIRP driver find the speed by the
 
 <p align="center"><img src="../imagens/tela-cable-speed.png" alt="SYSTEM > CABLE SPEED" width="360"></p>
 
-### 15-5 MEMORY
+### 16-5 KEYPAD
+
+Which radio the front keypad is from: **BJ-8300** or **HF123D**, the [KSUN HF123D](ksun-hf123d.en.md), which is the same
+radio with two more keys, VFO/MR and A/B. On HF123D they start working, and the others act as on the KSUN HF123D
+([what changes on each key](ksun-hf123d.en.md#-the-keys)).
+
+| | |
+|:---:|:---:|
+| <img src="../imagens/tela-keypad.png" alt="SYSTEM > KEYPAD" width="360"> | <img src="../imagens/tela-keypad-aviso.png" alt="The question before changing" width="360"> |
+| **The item,** with the two radios | **Changing it asks first:** OK changes, EXIT cancels |
+
+On a BJ-8300, leave it on BJ-8300.
+
+**Values:** BJ-8300, HF123D. **Factory default:** BJ-8300.
+
+### 16-6 MEMORY
 
 Read-only: the size of the flash and the code room left, the data chip and its free space, and the RAM.
 
 <p align="center"><img src="../imagens/tela-memory.png" alt="SYSTEM > MEMORY" width="360"></p>
 
-### 15-6 RESET
+### 16-7 RESET
 
 The factory reset. The radio asks first (`Sure to Reset?`). Make a backup with Tempra Link before using it.
 
-### 15-7 VERSION
+### 16-8 VERSION
 
-Read-only: the firmware version (`Firmware: V4.6T`).
+Read-only: the firmware version (`Firmware: V4.7T`).
 
-## 16 TONES
+## 17 TONES
 
 The access tones of the side in focus: CTCSS (analogue subtone) or DCS (digital code). With an RX tone, the radio only
 opens the audio for a station that sends the same tone; the TX one goes with the transmission. The label shows CT or
 DCS.
 
-### 16-1 RX CTCSS
+### 17-1 RX CTCSS
 
 The receive subtone.
 
 **Values:** OFF and the CTCSS tones, from 67.0 to 254.1 Hz.
 
-### 16-2 RX DCS
+### 17-2 RX DCS
 
 The receive DCS code.
 
 **Values:** OFF and the DCS codes (`D023N` and the others).
 
-### 16-3 TX CTCSS
+### 17-3 TX CTCSS
 
 The transmit subtone.
 
-### 16-4 TX DCS
+### 17-4 TX DCS
 
 The transmit DCS code.
 
-## 17 TOOLS
+## 18 TOOLS
 
 The tools: OK goes straight to the function, without passing through the watch screen.
 
 <p align="center"><img src="../imagens/tela-tools.png" alt="The TOOLS folder" width="360"></p>
 
-### 17-1 FLASHLIGHT
+### 18-1 FLASHLIGHT
 
 The screen flashlight: the whole screen white, at full brightness, with no timeout. EXIT, PF2 or PF3 turn it off, and
 the brightness returns to what it was; PTT transmits without turning it off.
 
-### 17-2 NOAA
+### 18-2 NOAA
 
 The NOAA weather radio, from the American stations.
 
-### 17-3 RADIO
+### 18-3 RADIO
 
 <a id="-the-am-fm-and-ssb-radio-in-v42t"></a>
 
@@ -822,7 +886,7 @@ AM's and SSB's, which LSB, USB and CW share.
 - **On the PC,** [Tempra Link](tempra-link.en.md#6-amfmssb-radio) and the CHIRP driver read and write the memories and
   the names.
 
-### 17-4 SIGNAL INFO
+### 18-4 SIGNAL INFO
 
 The numbers of the incoming signal: RSSI in dBm and in S, SNR, the transmitter's frequency offset (OFFSET, from the
 AFC), the audio tone, the audio level, the adjacent channels (DN and UP), the noise and the glitches.
@@ -835,7 +899,7 @@ AFC), the audio tone, the audio level, the adjacent channels (DN and UP), the no
 - **`#`** is **SET SQL**: it sets [THRESHOLD](#13-6-threshold), [SNR LEVEL](#14-4-snr-level) and
   [VOICE LEVEL](#14-6-voice-level) one step below the signal on the screen.
 
-### 17-5 SPECTRUM
+### 18-5 SPECTRUM
 
 <a id="spectrum"></a>
 
@@ -849,7 +913,7 @@ by holding `1`.
 - **The digits** type the centre: with 6 digits, the window recentres.
 - **▲▼** raise and lower the threshold line; stopped on a signal it found, they carry on sweeping. Held, they repeat.
 
-### 17-6 SSTV
+### 18-6 SSTV
 
 Decodes SSTV pictures played near the radio (by a phone or another radio), through the **microphone**: 13 modes,
 Martin, Scottie, Robot 36 and PD. The sound the radio receives does not reach the decoder (a limit of the board), so it
@@ -858,7 +922,7 @@ the picture, scaled to the screen, shows as it comes in. **`#`** opens the help.
 
 <p align="center"><img src="../imagens/tela-sstv.png" alt="SSTV" width="360"></p>
 
-### 17-7 WATERFALL
+### 18-7 WATERFALL
 
 The waterfall around the frequency, coloured by strength, with the centre in large type and the start and end of the
 window on the sides.
@@ -867,13 +931,15 @@ window on the sides.
 
 - **OK** changes the step (6.25 to 25 kHz); **`*`** switches between FM and AM; **the digits** type the centre; **`#`**
   freezes it.
+- **The graph at the top** moves all the time, and each of its passes becomes a line of the waterfall, which keeps the
+  last 29.
 - The step and FM or AM are kept for next time.
 
-## 18 TX
+## 19 TX
 
 Transmitting: the end-of-over sound, the time limit and VOX.
 
-### 18-1 ROGER
+### 19-1 ROGER
 
 <a id="roger-custom"></a>
 
@@ -890,25 +956,25 @@ The sound that plays at the end of each transmission. Pressing PTT again cuts it
 
 **Values:** OFF, BEEP 1, BEEP 2, COIN, TONE1200, CUSTOM 1 to 3, SOUND 1 to 3.
 
-### 18-2 TX TIMEOUT
+### 19-2 TX TIMEOUT
 
 Cuts the transmission after this time, so the radio does not keep transmitting with a stuck PTT.
 
 **Values:** OFF, 15, 30, 45, 60 and 75 s.
 
-### 18-3 VOX
+### 19-3 VOX
 
 Transmits on your voice, without PTT, at the chosen sensitivity. When it is on, **VOX** shows in the top bar.
 
 **Values:** OFF and 1 to 9.
 
-### 18-4 VOX DELAY
+### 19-4 VOX DELAY
 
 How long the transmission goes on after the voice stops.
 
 **Values:** 0.5 to 2.0 s, in steps of 0.1.
 
-## 19 WATCH
+## 20 WATCH
 
 <a id="-triple-the-bj-8300-listening-to-three-frequencies"></a>
 
@@ -920,7 +986,7 @@ firmware has only A and B; TEMPRA has a third, **C**, and the radio watches thre
 | <img src="../imagens/tela-triple-c.png" alt="C in focus" width="360"> | <img src="../imagens/tela-triple-tx-c.png" alt="Transmitting on C" width="360"> |
 | **C in focus** (EXIT): it gets the card, transmits and changes channel like A and B | **Transmitting on C** with TX SIDE on C: it comes into focus while PTT is pressed, and goes back on release |
 
-### 19-1 MULTI WATCH
+### 20-1 MULTI WATCH
 
 Listening to the watches: when it is on, the radio goes through all of them (A → B, or A → B → C), with the same time
 on each, and stops on the one receiving; the top bar shows **DW** with two and **TW** with three. When it is off, only
@@ -928,7 +994,7 @@ the one in focus receives.
 
 **Values:** OFF, ON.
 
-### 19-2 RX WAKE
+### 20-2 RX WAKE
 
 Whether the received signal turns the screen on when it is off. On **OFF**, the screen stays off on RX (the green LED
 shows there is a signal) until a key, PTT included, turns it on. With the screen on, it stays on during RX in both
@@ -936,7 +1002,7 @@ cases, and [BACKLIGHT TIME](#7-1-backlight-time) does not change.
 
 **Values:** OFF, ON. **Factory default:** ON.
 
-### 19-3 TX SIDE
+### 20-3 TX SIDE
 
 <img src="../imagens/tela-menu-txabc.png" alt="TX SIDE" width="360" align="right">
 
@@ -949,7 +1015,7 @@ applies. The side keys' PTTB and PTTC take precedence while they are held.
 
 **Values:** OFF, A, B, C.
 
-### 19-4 WATCH
+### 20-4 WATCH
 
 How many watches the main screen shows: **SINGLE** (only A, full screen; EXIT does not switch), **DUAL** (A and B) or
 **TRIPLE** (A, B and C). What C's strip shows is set by [SHOW C](#7-7-show-c).
@@ -960,7 +1026,7 @@ How many watches the main screen shows: **SINGLE** (only A, full screen; EXIT do
 
 - **Channels, settings and calibration** live in a separate chip and are **not touched** when the firmware is flashed.
 - The **flashing mode** (`UPDATE`) is read before any modified part, and the build script refuses to write to it.
-- **Going back to stock** is just flashing the [original firmware](../../firmware/original/), the same way.
+- **Going back to stock** is just flashing [your radio's original firmware](gravar.en.md#-back-to-stock), the same way.
 
 The images on this page come from the PC preview ([firmware/previa/](../../firmware/previa/)), which runs the same
 drawing code that goes into the radio.

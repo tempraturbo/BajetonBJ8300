@@ -5546,3 +5546,30 @@ the same routines, and `tests/teste_cascata.py` checks that the result is identi
 
 **A trap:** every `janela_b()` must open with `COR_FUNDO`. With another colour in a single place, it stops being a constant
 inside it, and the main screen's stack goes 8 B over the factory limit (748 of 740). `scripts/pilha.py` catches it.
+
+## 71. The KSUN HF123D's factory firmware (V0.09)
+
+`firmware/original/HF123D_V0.09_260126.anc` (4,088,384 B, sha256 `b3f9c925…`) compared with `BJ8300_V0.12.anc`, so that Tempra
+Link recognises it and flashes it:
+
+| | BJ-8300 V0.12 | HF123D V0.09 |
+|---|---|---|
+| Size of the `.anc` | 4,063,840 B | 4,088,384 B |
+| Chip and key | AC695X, 0xC70F | the same |
+| Images | 6 | 6, all with the right CRCs |
+| What comes before the app (the uboot and its configuration) | – | identical, byte by byte |
+| The loader (`ota.bin`) | – | identical |
+| Hardware tag in `app.bin` | `V01T32` | `V01T32` |
+| Version text in `app.bin` | 0x5FC10 | 0x5E012 |
+| `SUPPORTED_LIST` in `isd_config.ini` | A, B, D, E, F, G | A, B, D, E |
+
+**Startup is the same,** and so are UPDATE mode and flashing. The cable protocol code is the same, 0x176 bytes further on; it
+was not proven whether the HF123D identifies itself over the cable with the same bytes as the BJ-8300. That is why the
+documentation says to flash TEMPRA to it with **Download and flash**, which does not depend on the radio identifying itself.
+
+**Each factory firmware is only for its own radio.** V0.09 does not list chip revisions F and G, which V0.12 lists. TEMPRA
+starts from V0.12 and has already run on an HF123D.
+
+**In Tempra Link** (`GravadorBJ.pas`, `FABRICAS`), the size says which radio it is: the HF123D's extra 24,544 B are not a multiple
+of the 24,576 B step the TEMPRA file grows by, so the two families never get mixed up. With that size, the version has to be
+`V0.09`, or the file is refused.
