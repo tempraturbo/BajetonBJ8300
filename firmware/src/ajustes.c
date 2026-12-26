@@ -51,6 +51,7 @@ void grava_registro(u32, void *, unsigned);      /* bancos.c: so em setor apagad
 
 #define SETOR_EXTRA  0x000DC000u
 #include "rapido.h"
+#include "iambic.h"
 unsigned teclado_confirma(unsigned novo);         /* rapido.c: o aviso do KEYPAD; 1 o OK */
 
 /* O registro no chip de dados: 32 B, a marca "XTR1" (bancos.c, marca_de), os ajustes e a soma. Zerado vale o padrao:
@@ -64,7 +65,8 @@ struct extra {
     u8 rapido[5];                                     /* v198: as vagas do QUICK ACCESS (rapido.h), 0 a vazia */
     u8 estilo;                                        /* v206: a pasta STYLE (tela.c), 0 o de fabrica */
     u8 teclado;                                       /* v207: o SYSTEM > KEYPAD, 0 o BJ-8300 e 1 o KSUN HF123D */
-    u8 reservado[5];
+    u8 keyer, keyer_reversed;
+    u8 reserved[3];
     u16 soma;
 };
 typedef char confere_extra[sizeof(struct extra) == 32 ? 1 : -1];
@@ -72,11 +74,12 @@ typedef char confere_extra[sizeof(struct extra) == 32 ? 1 : -1];
 /* A copia na RAM: os ajustes e o estado do squelch. 24 B, exatos. */
 struct ram_extra {
     u8 magia;
-    u8 sql_modo : 4, teclado : 4;          /* v207: o KEYPAD (teclado.h) */
+    u8 sql_modo : 2, keyer : 2, teclado : 1, keyer_waiting_for_release : 1, keyer_qsk : 1, keyer_reversed : 1;
     u8 snr_nivel : 4, voz_nivel : 4;       /* v206: juntos (1 a 10 cada), e o byte que sobrou e o do STYLE */
     u8 estilo;                             /* 0xD4AB: o tela.c o le */
-    u8 espera, busca_tempo, busca_flags, tx_aviso, tx_flags, lead_in, prior_flags;
-    u8 prior_lo, prior_hi;
+    u8 espera, busca_tempo, busca_flags, reserved1;
+    u32 ble_morse_job;                     /* 0xD4B0, initialized by morse_ble.c */
+    u8 reserved2;
     u8 voz_pontos;                         /* os pontos do VOICE */
     u8 voz_tom;                            /* o tom da ultima janela, em 16 Hz */
     u8 vez;                                /* conta as chamadas do estado 4 (le a cada terceira) */
@@ -88,6 +91,7 @@ struct ram_extra {
 };
 typedef char confere_ram[sizeof(struct ram_extra) == 24 ? 1 : -1];
 typedef char confere_estilo[__builtin_offsetof(struct ram_extra, estilo) == 0xD4AB - 0xD4A8 ? 1 : -1];
+typedef char check_ble_morse_offset[__builtin_offsetof(struct ram_extra, ble_morse_job) == 0xD4B0 - 0xD4A8 ? 1 : -1];
 typedef char confere_rapido[__builtin_offsetof(struct ram_extra, rapido) == 0xD4BF - 0xD4A8 ? 1 : -1];
 #define EXTRA        (*(volatile struct ram_extra *)0x0000D4A8)
 #define MAGIA        0x5Eu
@@ -133,15 +137,12 @@ void extra_carrega(void)
     EXTRA.voz_nivel = e.voz_nivel;
     EXTRA.estilo = e.estilo;
     EXTRA.teclado = e.teclado;
+    EXTRA.keyer = e.keyer <= KEYER_B ? e.keyer : KEYER_OFF;
+    EXTRA.keyer_reversed = e.keyer_reversed == 1;
+    EXTRA.keyer_waiting_for_release = 1;              /* Wait for both paddles to be released after loading. */
     EXTRA.espera = e.espera;
     EXTRA.busca_tempo = e.busca_tempo;
     EXTRA.busca_flags = e.busca_flags;
-    EXTRA.tx_aviso = e.tx_aviso;
-    EXTRA.tx_flags = e.tx_flags;
-    EXTRA.lead_in = e.lead_in;
-    EXTRA.prior_flags = e.prior_flags;
-    EXTRA.prior_lo = e.prior_lo;
-    EXTRA.prior_hi = e.prior_hi;
     EXTRA.voz_pontos = EXTRA.voz_tom = EXTRA.vez = 0;
     EXTRA.espera_ate = EXTRA.voz_bruto = EXTRA.prior_ate = 0;
     EXTRA.aberto = 0;
@@ -168,6 +169,63 @@ static void extra_muda(unsigned campo, unsigned valor)
     extra_carrega();
 }
 #define CAMPO(c)  ((unsigned)(unsigned long)&((struct extra *)0)->c)
+
+const char keyer_mode_title[] = "TX KEYER";
+const char *const keyer_mode_options[] = {"OFF", "IAMBIC A", "IAMBIC B"};
+const char keyer_qsk_title[] = "TX QSK";
+const char keyer_reverse_title[] = "TX REVERSE";
+const char *const keyer_qsk_options[] = {"OFF", "ON"};
+
+u16 keyer_get_mode(void)
+{
+    return EXTRA.magia == MAGIA ? EXTRA.keyer : KEYER_OFF;
+}
+
+void keyer_save_mode(void)
+{
+    extra_muda(CAMPO(keyer), VALOR <= KEYER_B ? VALOR : KEYER_OFF);
+    if (!EXTRA.keyer)
+        EXTRA.keyer_qsk = 0;
+}
+
+u16 keyer_get_qsk(void)
+{
+    return EXTRA.magia == MAGIA && EXTRA.keyer_qsk;
+}
+
+void keyer_set_qsk(void)
+{
+    EXTRA.keyer_qsk = VALOR == 1;
+}
+
+void keyer_disable_qsk(void)
+{
+    EXTRA.keyer_qsk = 0;
+}
+
+void keyer_toggle_qsk(void)
+{
+    EXTRA.keyer_qsk = !EXTRA.keyer_qsk;
+}
+
+u16 keyer_get_reverse(void)
+{
+    return EXTRA.magia == MAGIA && EXTRA.keyer_reversed;
+}
+
+void keyer_save_reverse(void)
+{
+    extra_muda(CAMPO(keyer_reversed), VALOR == 1);
+}
+
+/* Require both paddles to be released before starting another transmission. */
+unsigned keyer_accept_press(unsigned paddles)
+{
+    unsigned armed = !EXTRA.keyer_waiting_for_release;
+
+    EXTRA.keyer_waiting_for_release = paddles != 0;
+    return armed && paddles;
+}
 
 /* A WATERFALL (medidores.c, v195): o passo (0 a 5, os do espectro) e, no bit 3, o AM da ultima vez. O CHIRP e o Tempra
  * Link regravam o registro com os bytes que nao conhecem como leram. */

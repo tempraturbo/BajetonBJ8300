@@ -37,6 +37,10 @@ FIRMWARE(SOM_PARA, 0x01E402AC);        void SOM_PARA(void);         /* para o so
 FIRMWARE(SOM_TRATADOR, 0x01E2F256);    void SOM_TRATADOR(u32, u32, u32);
 unsigned ferr_pede(unsigned v);        /* medidores.c: o item da TOOLS que age pelo pedido */
 unsigned remoto_tecla(void);           /* remoto.c: a varredura, ou a tecla do controle remoto */
+unsigned keyer_active(void);
+unsigned keyer_read_paddles(void);
+void keyer_toggle_qsk(void);
+void redraw_keyer_status(void);
 void rapido_vagas_le(u8 *v);           /* ajustes.c */
 void rapido_vagas_grava(const u8 *v);
 void rapido_resumo(char *s);
@@ -471,6 +475,19 @@ __attribute__((noinline)) static unsigned tecla_funcao(unsigned a, unsigned long
     return ALARME == 1 || (MODO_TELA == 1 && f != LAT_PTT) ? FICA_COM_A_FABRICA : f;
 }
 
+__attribute__((noinline)) static unsigned keyer_handle_qsk_button(void)
+{
+    if (TX_ESTADO || ALARME || !keyer_active())
+        return 0;
+    ANTERIOR = 255;
+    if (!keyer_read_paddles()) {                 /* A held paddle can mask PF3 in the key scan. */
+        keyer_toggle_qsk();
+        LUZ_ABR();
+        redraw_keyer_status();
+    }
+    return 1;
+}
+
 unsigned laterais_tecla(unsigned k)
 {
     unsigned a = ANTERIOR, longa = k == a && CONTA_TECLA >= 98, f;
@@ -478,6 +495,8 @@ unsigned laterais_tecla(unsigned k)
 
     if ((a > TECLA_PF3 && !TECLA_KSUN(a)) || (!longa && (k == a || LIDA_1 != k || LIDA_2 != k)))
         return 0;
+    if (a == TECLA_PF3 && !longa && keyer_handle_qsk_button())
+        return 1;
     f = tecla_funcao(a, longa);
     if (f == FICA_COM_A_FABRICA)
         return 0;

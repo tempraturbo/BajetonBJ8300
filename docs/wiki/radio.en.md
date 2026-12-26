@@ -26,7 +26,7 @@ to go straight to it. What changed from one version to another is on the [Releas
 - [8 DTMF](#8-dtmf): [DTMF CODE](#8-1-dtmf-code) · [DTMF DELAY](#8-2-dtmf-delay) · [DTMF GROUP](#8-3-dtmf-group) · [DTMF SIDETONE](#8-4-dtmf-sidetone)
 - [9 KEYS](#9-keys): [AUTOLOCK](#9-1-autolock) · [KEY BEEP](#9-2-key-beep) · [PF2](#9-3-pf2) · [PF2 LONG](#9-4-pf2-long) · [PF3](#9-5-pf3) · [PF3 LONG](#9-6-pf3-long) · [QUICK ACCESS](#9-7-quick-access)
 - [10 MIC](#10-mic): [COMPRESSOR](#10-1-compressor) · [EQ BASS](#10-2-eq-bass) · [EQ TREBLE](#10-3-eq-treble) · [MIC AGC](#10-4-mic-agc) · [MIC GAIN](#10-5-mic-gain) · [NOISE REDUCTION](#10-6-noise-reduction)
-- [11 MORSE](#11-morse): [MESSAGES](#11-1-messages) · [SPEED](#11-2-speed) · [TONE](#11-3-tone)
+- [11 MORSE](#11-morse): [MESSAGES](#11-1-messages) · [SPEED](#11-2-speed) · [TONE](#11-3-tone) · [TX KEYER](#11-4-tx-keyer) · [TX QSK](#11-5-tx-qsk) · [TX REVERSE](#11-6-tx-reverse)
 - [12 REPEATER](#12-repeater): [OFFSET](#12-1-offset) · [RPT TAIL CUT](#12-2-rpt-tail-cut) · [RPT TAIL DELAY](#12-3-rpt-tail-delay) · [TONE BURST](#12-4-tone-burst) · [TX SHIFT](#12-5-tx-shift)
 - [13 SCAN](#13-scan): [RESUME TIME](#13-1-resume-time) · [SCAN ADD](#13-2-scan-add) · [SCAN LAMP](#13-3-scan-lamp) · [SCAN RESUME](#13-4-scan-resume) · [STOP BEEP](#13-5-stop-beep) · [THRESHOLD](#13-6-threshold)
 - [14 SQL](#14-sql): [HANG TIME](#14-1-hang-time) · [MODE](#14-2-mode) · [NORMAL LEVEL](#14-3-normal-level) · [SNR LEVEL](#14-4-snr-level) · [TAIL CUT](#14-5-tail-cut) · [VOICE LEVEL](#14-6-voice-level)
@@ -595,6 +595,29 @@ The speed of the Morse sent.
 The tone of the Morse sent.
 
 **Values:** 400 to 1200 Hz, in steps of 50.
+
+### 11-4 TX KEYER
+
+Select **IAMBIC A** or **IAMBIC B**, then return to the main radio screen. The main PTT (PTT A) keys dits and the
+PF2 button (PTT B) keys dahs. A held button repeats its element. Hold both to alternate dits and dahs. On release,
+mode A finishes the current element and mode B adds one opposite element. **OFF** is the default and restores
+the normal button functions.
+
+Both practice and transmission use **MORSE > SPEED** and **MORSE > TONE**.
+
+### 11-5 TX QSK
+
+With the keyer enabled, tap **PF3** on the main screen with both paddles released, or use **MORSE > TX QSK**.
+**OFF** shows **PRACT** and plays the keyer tone through the speaker. **ON** shows **QSK** and transmits the
+keyed tone over FM (MCW). The radio starts in **OFF** at power-up. This switch applies to live paddle keying.
+
+During transmission the carrier stays up through short pauses. A continuous transmission follows **TX TIMEOUT**,
+with a 60-second limit when that setting is off. Release both paddles to start again after a timeout.
+
+### 11-6 TX REVERSE
+
+Set **ON** to key dahs with PTT A and dits with PTT B (PF2). **OFF** is the default, with dits on PTT A and dahs
+on PTT B. The radio saves this setting for both practice and transmission.
 
 ## 12 REPEATER
 

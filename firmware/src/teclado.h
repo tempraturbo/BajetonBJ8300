@@ -6,4 +6,4 @@
 #define TECLA_AB       18u
 #define TECLA_VM       19u
 #define TECLA_KSUN(k)  ((k) - TECLA_AB < 2u)
-#define KEYPAD_KSUN    (RAM(u8, 0x0000D4A8) == 0x5E && RAM(u8, 0x0000D4A9) >> 4)
+#define KEYPAD_KSUN    (RAM(u8, 0x0000D4A8) == 0x5E && (RAM(u8, 0x0000D4A9) & 0x10))

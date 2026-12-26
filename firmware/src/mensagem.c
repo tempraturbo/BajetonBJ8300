@@ -103,14 +103,14 @@ static unsigned para(void);
  * entre duas e 10 unidades, 2,4 s a 5 wpm); ela pedindo, para no meio. v144: antes, portadora muda, para o
  * squelch de quem recebe abrir (o do UV levou ~0,2 s, medido, e a primeira letra se perdia); 0,5 s desde a v149,
  * e o texto vai entre o KA e o AR, que a leitura usa e qualquer operador entende. */
-void morse_toca(const char *texto, unsigned n, unsigned wpm, unsigned hz)
+unsigned morse_toca(const char *texto, unsigned n, unsigned wpm, unsigned hz)
 {
     unsigned u = 600 / wpm, i, c, e;
 
     ESPERA_2MS(250);
     for (i = 0; i <= n + 1; i++) {
         if (para())
-            return;
+            return 0;
         c = !i ? MORSE_KA : i > n ? MORSE_AR : morse_de((u8)texto[i - 1]);
         if (!c) {                          /* espaco (ou caractere sem codigo): fecha a palavra */
             ESPERA_2MS(4 * u);             /* 3 da letra anterior + 4 = 7 */
@@ -120,7 +120,7 @@ void morse_toca(const char *texto, unsigned n, unsigned wpm, unsigned hz)
             ;
         for (e >>= 1; e; e >>= 1) {
             if (para())
-                return;
+                return 0;
             TOM(HZ_INT(hz), 0);
             ESPERA_2MS(c & e ? 3 * u : u);
             TOM(0, 0);
@@ -128,6 +128,7 @@ void morse_toca(const char *texto, unsigned n, unsigned wpm, unsigned hz)
         }
         ESPERA_2MS(2 * u);                 /* 1 do elemento + 2 = 3 entre letras */
     }
+    return 1;
 }
 
 /* ---------- AX.25 ----------
@@ -1141,6 +1142,13 @@ NOS_SONS static unsigned mrx_amostra(struct morse_rx *m, u32 agora, unsigned niv
 }
 
 #ifndef TESTE_PC
+#include "iambic.h"
+#include "morse_ble.h"
+
+NO_FIM unsigned ble_morse_char(unsigned c)
+{
+    return morse_de(c) != 0;
+}
 /* ---------- o menu: as pastas MORSE e APRS ---------- */
 FIRMWARE(SPRINTF, 0x01E19DCC);        int SPRINTF(char *, const char *, ...);
 FIRMWARE(LIMPA, 0x01E3ACBA);          void LIMPA(unsigned);
@@ -1329,6 +1337,11 @@ void cabo_vigia(void);              /* bancos.c (v178): a velocidade do cabo esc
 unsigned espectro_injeta(unsigned); /* medidores.c (v194): o TOOLS > SPECTRUM fechando o menu */
 unsigned lateral_ptt(unsigned k);   /* rapido.c (v200): o PF2 em PTTB e o PF3 em PTTC; v207: devolve a tecla do laco */
 unsigned laterais_tecla(unsigned k); /* rapido.c (v200): as funcoes das laterais */
+unsigned keyer_read_paddles(void);         /* Read PA12 and PF2 independently. */
+volatile u32 *ptt_c(unsigned n);
+u16 keyer_get_mode(void);
+u16 keyer_get_qsk(void);
+unsigned keyer_accept_press(unsigned paddles);
 #else
 #define remoto_retrato(k) (k)
 #define luz_aplica()
@@ -1336,6 +1349,14 @@ unsigned laterais_tecla(unsigned k); /* rapido.c (v200): as funcoes das laterais
 #define espectro_injeta(k) (k)
 #define lateral_ptt(k)  (k)
 #define laterais_tecla(k) 0
+#define keyer_read_paddles() 0
+#define keyer_get_mode() KEYER_OFF
+#define keyer_get_qsk() 0
+#define keyer_accept_press(k) 0
+#define ble_morse_start() 0
+#define ble_morse_stop() 1
+#define ble_morse_text(n) (*(n) = 0, (const char *)0)
+#define ble_morse_done(sent) ((void)(sent))
 #endif
 FIRMWARE(COLUNAS, 0x01E43CF4);     void COLUNAS(unsigned);    /* o laco repoe as colunas com 60 */
 FIRMWARE(DESARMA_DW, 0x01E3FDE4);  void DESARMA_DW(void);     /* a dupla escuta no lado em evidencia */
@@ -1432,6 +1453,22 @@ NA_RESERVA static void espera_soltar(void)
 #define MENU_TABELA   RAM(u32, 0x00014BF4)
 #define MENU_NUMERO   RAM(u8, 0x00014BFA)
 #define MODO_TELA     RAM(u8, 0x0001533D)   /* 0 a tela principal, 1 o menu */
+
+NO_FIM unsigned keyer_active(void)
+{
+    return MODO_TELA == 0 ? keyer_get_mode() : KEYER_OFF;
+}
+
+#ifndef TESTE_RX
+static NO_FIM unsigned keyer_ptt_released(void)
+{
+    volatile u32 *porta = ptt_c(12);
+
+    return !porta || (porta[1] & 0x1000);
+}
+#else
+#define keyer_ptt_released() PTT_SOLTO()
+#endif
 #define ITEM_CALLSIGN 0                     /* na pasta APRS (conferir.py, 3b; v138) */
 #define SQL_NIVEL     RAM(u8, 0x00014B6C)   /* v144: o SQUELCH do menu */
 #define ITEM_MESSAGES 2
@@ -1563,6 +1600,8 @@ unsigned gancho_teclas(void)
     cabo_vigia();                          /* v178: a serial na velocidade do CABLE SPEED, uma vez depois da partida */
     luz_aplica();                          /* v164: o PC apaga e acende a tela na hora; aqui, e nao no remoto_retrato, */
     k = remoto_retrato(k);                 /* fora do quadro dele, que a pilha do laco nao comporta */
+    if (k == TECLA_PF2 && keyer_active())
+        k = 255;                           /* PF2 acts as a paddle in this mode. */
     k = lateral_ptt(k);                    /* v200: o PF2 em PTTB e o PF3 em PTTC (rapido.c) */
     if (TECLA_PRESA) {                     /* a tecla que ja agiu segurada: nada passa ate soltar de vez */
         TECLA_PRESA = k == 255 ? TECLA_PRESA - 1 : 5;
@@ -1603,12 +1642,14 @@ unsigned gancho_teclas(void)
 }
 
 /* Parar no meio: o PTT ou qualquer tecla. */
-NOS_MORTOS(12) static unsigned para(void)
+NO_FIM static unsigned para(void)
 {
     unsigned parou;
 
     WDT();
     parou = tecla() != 255 || !PTT_SOLTO();
+    if (ESTADO_MSG == BLE_MORSE_TX)
+        return parou || ble_morse_stop();
     espera_soltar();
     return parou;
 }
@@ -1624,6 +1665,33 @@ __attribute__((noinline)) NOS_MORTOS(7) static void inicia_tx(void)
     IDA_PTT();
 }
 
+static NO_FIM unsigned keyer_arm(void)
+{
+    unsigned e = ESTADO_MSG, paddles;
+
+    if (KEYER_TX(e)) {
+        if (TX_ESTADO != 1)
+            ESTADO_MSG = 0;
+        return 0;
+    }
+    if (!keyer_active())
+        return 0;
+    paddles = keyer_read_paddles();
+    if (!keyer_accept_press(paddles) || e || TX_ESTADO || ALARME || BIPE || !keyer_ptt_released())
+        return 0;
+    return paddles;                        /* Remember a tap released before the first tone. */
+}
+
+static NO_FIM void keyer_play_locally(unsigned paddles);
+
+/* Step 0: keep the carrier muted until the Morse generator is ready. */
+NO_FIM void keyer_audio_tx(unsigned mode)
+{
+    unsigned e = ESTADO_MSG;
+
+    AUDIO_TX(KEYER_TX(e) || e == BLE_MORSE_TX ? 4 : mode);
+}
+
 /* O "no ar" e posto antes do inicio, e nada aqui e lido depois dele: as duas saidas sao saltos. Se o
  * inicio recusar a TX (fora da faixa, canal ocupado: b[0x1533C] = 2, que volta a 0 com o PTT solto), a
  * volta seguinte ve a TX parada e desfaz o "no ar". Com um bipe tocando - o do proprio OK que armou o
@@ -1631,8 +1699,22 @@ __attribute__((noinline)) NOS_MORTOS(7) static void inicia_tx(void)
  * fica armado e espera a volta seguinte. */
 void gancho_ida_ptt(void)
 {
-    unsigned e = ESTADO_MSG;
+    unsigned e;
 
+    if (ble_morse_start()) {
+        inicia_tx();
+        return;
+    }
+    e = keyer_arm();
+    if (e) {
+        if (keyer_get_qsk()) {
+            ESTADO_MSG = 0xC0u | e;
+            inicia_tx();
+            return;
+        }
+        keyer_play_locally(e);
+    }
+    e = ESTADO_MSG;
     if (ARMADO(e & ~0x20) && (e & 0x20)) {
         if (!PTT_SOLTO() || !TX_ESTADO)    /* o PTT tomou a TX (ela e de voz), ou ela foi recusada */
             ESTADO_MSG = 0;
@@ -1647,13 +1729,104 @@ void gancho_ida_ptt(void)
     IDA_PTT();
 }
 
-static void toca_morse(void)
+static unsigned play_morse_message(unsigned bluetooth)
 {
     struct morse m;
+    unsigned n;
+    const char *text;
 
     le_morse(&m);
-    morse_toca(m.texto, m.tam < MAX_MSG ? m.tam : MAX_MSG, m.wpm >= 5 && m.wpm <= 40 ? m.wpm : 15,
-               (m.tom >= 40 && m.tom <= 120 ? m.tom : 70) * 10);
+    if (bluetooth)
+        text = ble_morse_text(&n);
+    else {
+        text = m.texto;
+        n = m.tam < MAX_MSG ? m.tam : MAX_MSG;
+    }
+    return morse_toca(text, n, m.wpm >= 5 && m.wpm <= 40 ? m.wpm : 15,
+                      (m.tom >= 40 && m.tom <= 120 ? m.tom : 70) * 10);
+}
+
+/* Read the record in a separate stack frame from the keyer loop. */
+__attribute__((noinline)) static NO_FIM void keyer_load_timing(unsigned *unit_ms, unsigned *tone)
+{
+    struct morse m;
+    unsigned wpm;
+
+    le_morse(&m);
+    wpm = m.wpm >= 5 && m.wpm <= 40 ? m.wpm : 15;
+    *unit_ms = 2 * ((600 + wpm / 2) / wpm);
+    *tone = HZ_INT(10 * (m.tom >= 40 && m.tom <= 120 ? m.tom : 70));
+}
+
+__attribute__((noinline)) static NO_FIM void keyer_play(unsigned first, unsigned mode, unsigned limit_ms)
+{
+    struct iambic_state i = {(u8)first, 0, first == IAMBIC_BOTH};
+    u32 started = TIQUE_MS, edge;
+    unsigned unit_ms, tone, duration, candidate = first;
+    unsigned element = first & IAMBIC_DIT ? IAMBIC_DIT : IAMBIC_DAH, mark = 1;
+
+    keyer_load_timing(&unit_ms, &tone);
+    TOM(tone, 0);
+    edge = TIQUE_MS;
+    duration = element == IAMBIC_DIT ? unit_ms : 3 * unit_ms;
+    while (TIQUE_MS - started < limit_ms) {
+        unsigned paddles = keyer_read_paddles(), k;
+
+        if (paddles == candidate)
+            iambic_sample(&i, paddles, element ^ IAMBIC_BOTH);
+        candidate = paddles;
+        if (TIQUE_MS - edge >= duration) {
+            if (mark) {
+                TOM(0, 0);
+                mark = 0;
+                edge = TIQUE_MS;
+                duration = unit_ms;
+            } else if ((k = iambic_next(&i, element, mode))) {
+                element = k;
+                TOM(tone, 0);
+                mark = 1;
+                edge = TIQUE_MS;
+                duration = element == IAMBIC_DIT ? unit_ms : 3 * unit_ms;
+            } else if (TIQUE_MS - edge >= duration + 300) {
+                break;
+            }
+        }
+        WDT();
+        ESPERA_2MS(1);
+    }
+    if (!keyer_read_paddles())
+        keyer_accept_press(0);
+}
+
+/* QSK OFF routes tone 1 through the BK4819 RX output, as in the v138 local beep implementation.
+ * Keep RX tuned and enable the audio DAC and RX DSP with the PA, microphone and TX DSP disabled. */
+static NO_FIM void keyer_play_locally(unsigned paddles)
+{
+    unsigned s30, s47, s48, s70, s71, s72;
+
+    ACORDA();
+    LUZ_ABR();
+    s30 = REG_R(0x30);
+    s47 = REG_R(0x47);
+    s48 = REG_R(0x48);
+    s70 = REG_R(0x70);
+    s71 = REG_R(0x71);
+    s72 = REG_R(0x72);
+    REG_W(0x30, (s30 & ~0x000Eu) | 0x0201u);
+    TOM(0, 0);
+    REG_W(0x70, 0xE000);
+    REG_W(0x48, 0xB0A3);                  /* Stock local tone gain. */
+    REG_W(0x47, (s47 & ~0x0F00u) | 0x0200u);
+    PEDE_AMPLI(9);
+    ESPERA_2MS(2);                         /* Let the amplifier settle before the first mark. */
+    keyer_play(paddles, keyer_get_mode(), 60000u);
+    TOM(0, 0);
+    PEDE_AMPLI(10);
+    REG_W(0x47, s47);
+    REG_W(0x48, s48);
+    TOM(s71, s72);
+    REG_W(0x70, s70);
+    REG_W(0x30, s30);
 }
 
 /* O quadro do APRS: a mensagem ":DESTINO  :texto{id" (destinatario em 9 colunas, como o APRS pede)
@@ -1810,11 +1983,41 @@ NO_FIM void lanterna_acende(void)
  * religado (v88; o passo 3 o desliga), e o gancho do microfone poe o mudo e o AFSK no lugar das amostras. */
 unsigned roger_som(void);                        /* som.c (v192): o ROGER em som, antes do fim de fabrica */
 
+/* Bluetooth text uses the same FM tone and saved speed as a message sent from the radio. */
+static NO_FIM void finish_ble_morse(void)
+{
+    unsigned s31 = REG_R(0x31), s51 = REG_R(0x51), roger = ROGER, sent;
+
+    AUDIO_TX(4);
+    TOM(0, 0);
+    GERADOR(1);
+    AF(1);
+    REG_W(0x70, 0xE000);
+    REG_W(0x31, s31 & ~2u);
+    REG_W(0x51, s51 & ~0x8000u);
+    sent = !para() && play_morse_message(1);
+    PEDE_AMPLI(10);
+    TOM(0, 0);
+    GERADOR(0);
+    AF(0);
+    REG_W(0x51, s51);
+    REG_W(0x31, s31);
+    ROGER = 0;
+    FIM_TX();
+    ROGER = roger;
+    ble_morse_done(sent);
+}
+
 void gancho_fim_tx(void)
 {
-    unsigned e = ESTADO_MSG, r, s31, s51, morse = e == NO_AR(ARMADO_MORSE);
+    unsigned e = ESTADO_MSG, r, s31, s51, keyer = KEYER_TX(e);
+    unsigned morse = keyer || e == NO_AR(ARMADO_MORSE);
 
-    if (!(e & 0x20) || !ARMADO(e & ~0x20)) {
+    if (e == BLE_MORSE_TX) {
+        finish_ble_morse();
+        return;
+    }
+    if (!keyer && (!(e & 0x20) || !ARMADO(e & ~0x20))) {
         r = ROGER;
         if (roger_som())
             ROGER = 0;                     /* o som tocou no lugar do roger: o fim de fabrica sem ele */
@@ -1822,15 +2025,19 @@ void gancho_fim_tx(void)
         ROGER = (u8)r;
         return;
     }
-    ESTADO_MSG = 0;
-    if (e != NO_AR(ARMADO_ACK))
+    if (!keyer)
+        ESTADO_MSG = 0;
+    if (!keyer && e != NO_AR(ARMADO_ACK))
         tela_aprs(0, 0, ENVIANDO, 0, 15);
     if (morse) {
         AUDIO_TX(4);                       /* o microfone cortado ja, antes das esperas (v74): a portadora
                                             * muda levava o som do ambiente ao ar */
-        espera_soltar();
+        if (!keyer)
+            espera_soltar();
         GERADOR(1);
         AF(1);
+        if (keyer)
+            TOM(0, 0);
         REG_W(0x70, 0xE000);
     }
     WDT();
@@ -1841,8 +2048,14 @@ void gancho_fim_tx(void)
     s51 = REG_R(0x51);
     REG_W(0x31, s31 & ~2u);
     REG_W(0x51, s51 & ~0x8000u);
-    if (morse) {
-        toca_morse();
+    if (keyer) {
+        /* Our step 3 loop enforces TX TIMEOUT using the keyer clock. */
+        unsigned timeout = RAM(u8, 0x00014B71);     /* Same setting as 0x01E46CFC. */
+
+        keyer_play(e & IAMBIC_BOTH, keyer_get_mode(), timeout && timeout != 6 ? timeout * 30000u : 60000u);
+        ESTADO_MSG = 0;
+    } else if (morse) {
+        play_morse_message(0);
     } else {                               /* a mensagem, ou o ack do registro que o RX marcou */
         /* o ADC do microfone do chip religado durante o pacote: a passagem ao passo 3 (o PTT solto,
          * 0x01E479A0..0x01E479AC) desliga o bit 2 do 0x30, e sem ele o DAC chega ao chip e nao vai ao ar
