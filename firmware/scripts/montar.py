@@ -962,7 +962,7 @@ ITENS_DEPOIS[ROGER_ITEM] = [
     dict(nome='MORSE TONE', texto='TONE', molde=ZONE, flags=FLAGS_NUMERO, maximo=17, get='morse_tom_le',
          set='morse_tom_grava', titulo='titulo_morse_tom', exibe='morse_tom_exibe'),
     dict(nome='MORSE TX KEYER', texto='TX KEYER', molde=TDR_ITEM, flags=0, maximo=3, get='keyer_get_mode',
-         set='keyer_save_mode', titulo='keyer_mode_title', exibe='keyer_mode_options', opcoes_cn='keyer_mode_options'),
+         set='keyer_set_mode', titulo='keyer_mode_title', exibe='keyer_mode_options', opcoes_cn='keyer_mode_options'),
     dict(nome='MORSE TX QSK', texto='TX QSK', molde=TDR_ITEM, flags=0, maximo=2, get='keyer_get_qsk',
          set='keyer_set_qsk', titulo='keyer_qsk_title', exibe='keyer_qsk_options', opcoes_cn='keyer_qsk_options'),
     dict(nome='MORSE TX REVERSE', texto='TX REVERSE', molde=TDR_ITEM, flags=0, maximo=2, get='keyer_get_reverse',
@@ -1348,7 +1348,7 @@ MENSAGEM = ('texto15', 'gancho_teclas', 'gancho_ida_ptt', 'gancho_fim_tx', 'ganc
 NA_LIVRE += MENSAGEM
 PRECISA += MENSAGEM
 CHAMADAS_LIVRE += ((0x01E477FC, 0x01E3FF3E, 'keyer_audio_tx', 'Morse: mute the microphone at TX start'),)
-PRECISA += ('keyer_audio_tx', 'keyer_get_mode', 'keyer_save_mode', 'keyer_mode_title', 'keyer_mode_options')
+PRECISA += ('keyer_audio_tx', 'keyer_get_mode', 'keyer_set_mode', 'keyer_mode_title', 'keyer_mode_options')
 PRECISA += ('keyer_get_qsk', 'keyer_set_qsk', 'keyer_qsk_title', 'keyer_qsk_options')
 PRECISA += ('keyer_get_reverse', 'keyer_save_reverse', 'keyer_reverse_title')
 

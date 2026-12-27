@@ -65,7 +65,7 @@ struct extra {
     u8 rapido[5];                                     /* v198: as vagas do QUICK ACCESS (rapido.h), 0 a vazia */
     u8 estilo;                                        /* v206: a pasta STYLE (tela.c), 0 o de fabrica */
     u8 teclado;                                       /* v207: o SYSTEM > KEYPAD, 0 o BJ-8300 e 1 o KSUN HF123D */
-    u8 keyer, keyer_reversed;
+    u8 reserved_keyer_mode, keyer_reversed;  /* Older builds stored the active mode here. */
     u8 keyer_cw, keyer_hold, reserved;   /* Hold is stored as index + 1. Zero selects the default. */
     u16 soma;
 };
@@ -144,7 +144,6 @@ void extra_carrega(void)
     EXTRA.voz_nivel = e.voz_nivel;
     EXTRA.estilo = e.estilo;
     EXTRA.teclado = e.teclado;
-    EXTRA.keyer = e.keyer <= KEYER_B ? e.keyer : KEYER_OFF;
     EXTRA.keyer_reversed = e.keyer_reversed == 1;
     EXTRA.keyer_waiting_for_release = 1;              /* Wait for both paddles to be released after loading. */
     EXTRA.espera = e.espera;
@@ -222,11 +221,18 @@ u16 keyer_get_mode(void)
     return EXTRA.magia == MAGIA ? EXTRA.keyer : KEYER_OFF;
 }
 
-void keyer_save_mode(void)
+void keyer_set_mode(void)
 {
-    extra_muda(CAMPO(keyer), VALOR <= KEYER_B ? VALOR : KEYER_OFF);
+    EXTRA.keyer = VALOR <= KEYER_B ? VALOR : KEYER_OFF;
+    EXTRA.keyer_waiting_for_release = 1;
     if (!EXTRA.keyer)
         EXTRA.keyer_qsk = 0;
+}
+
+void keyer_startup(void)
+{
+    EXTRA.keyer = KEYER_OFF;
+    EXTRA.keyer_qsk = 0;
 }
 
 u16 keyer_get_qsk(void)
