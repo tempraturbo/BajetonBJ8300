@@ -600,8 +600,8 @@ The tone of the Morse sent.
 
 Select **IAMBIC A** or **IAMBIC B**, then return to the main radio screen. The main PTT (PTT A) keys dits and the
 PF2 button (PTT B) keys dahs. A held button repeats its element. Hold both to alternate dits and dahs. On release,
-mode A finishes the current element and mode B adds one opposite element. **OFF** is the default and restores
-the normal button functions.
+mode A finishes the current element and mode B adds one opposite element. The radio starts in **OFF** at every
+power-up, so the buttons start with their normal functions.
 
 Both practice and transmission use **MORSE > SPEED** and **MORSE > TONE**.
 
@@ -624,7 +624,7 @@ on PTT B. The radio saves this setting for both practice and transmission.
 **FM TONE**, the default, sends live keying as a tone using the channel's FM or narrow FM setting.
 **CW** keys the carrier directly, limits keying to 25 WPM, and uses the same speaker sidetone controls.
 In CW mode, the transmitter drops RF between elements and skips the FM end-of-transmission tone.
-The mode applies to the radio and app paddles. The CW output and the 150 Hz bandwidth target require a bench test.
+The mode applies to the radio and app paddles.
 
 ### 11-8 QSK DELAY
 
