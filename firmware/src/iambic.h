@@ -3,8 +3,12 @@
 
 enum { KEYER_OFF, KEYER_A, KEYER_B };
 enum { IAMBIC_DIT = 1, IAMBIC_DAH = 2, IAMBIC_BOTH = IAMBIC_DIT | IAMBIC_DAH };
+enum { KEYER_HOLD_DEFAULT = 2, KEYER_HOLD_OPTIONS = 6 };
 
-#define KEYER_TX(e)  ((unsigned)(e) - 0xC1u < IAMBIC_BOTH)
+#define KEYER_TX_CW_FLAG 4u
+#define KEYER_TX(e)  (((unsigned)(e) & ~KEYER_TX_CW_FLAG) - 0xC1u < IAMBIC_BOTH)
+#define KEYER_CW_TX(e) (KEYER_TX(e) && ((e) & KEYER_TX_CW_FLAG))
+#define KEYER_CW_BIAS_ADDR 0x0000D4B4u
 
 /* Cached settings in struct ram_extra (ajustes.c). */
 #define KEYER_MODE_RAM()    (RAM(u8, 0x0000D4A8) == 0x5E ? (RAM(u8, 0x0000D4A9) >> 2) & 3u : 0)

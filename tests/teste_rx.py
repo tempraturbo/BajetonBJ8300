@@ -304,6 +304,11 @@ def roda_modo(modo):
         sys.exit(f'o teste {modo} falhou ({r.returncode}):\n{r.stdout}\n{r.stderr}')
     return [l.split(' ') for l in r.stdout.splitlines()]
 
+confere('CW keeps FM deviation and TX audio off and drops the PA before the tail',
+        roda_modo('cw'), [['CW', 'RF', 'gate', 'verified']])
+confere('CW accepts another dit during QSK delay without restarting TX',
+        roda_modo('cw-rekey'), [['CW', 'RF', 'gate', 'verified']])
+
 
 # a volta: espera o envio; um ciclo parado (v114) e um OK por ciclo, apertado 5 leituras e solto 11; na pasta
 # poe o MESSAGES (o item 2, valor 2, tipo 0); uma tecla de verdade desiste e devolve o bipe; a caixa fechada

@@ -1211,10 +1211,18 @@ NA_LIVRE_COD void salva_menu(void)
  * de UHF (250) e o de VHF (234 a 245). Limita a tensao do bias, nao a potencia: so o wattimetro diz quanto caiu. */
 FIRMWARE(PA_FABRICA, 0x01E44526);   void PA_FABRICA(unsigned);
 #define PA_MAXIMO  229u
+#include "iambic.h"
 
 NA_LIVRE_COD void gancho_pa(unsigned bias)
 {
-    PA_FABRICA(bias < PA_MAXIMO ? bias : PA_MAXIMO);
+    bias = bias < PA_MAXIMO ? bias : PA_MAXIMO;
+    unsigned state = *(volatile u8 *)0x00014BF0;
+    if (KEYER_CW_TX(state)) {
+        /* Let the synthesizer settle while the PA is off. The keyer ramps the calibrated bias. */
+        *(volatile u8 *)KEYER_CW_BIAS_ADDR = bias;
+        bias = 0;
+    }
+    PA_FABRICA(bias);
 }
 
 NA_LIVRE_COD void watch_grava(void)

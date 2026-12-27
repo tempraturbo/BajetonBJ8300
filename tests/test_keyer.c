@@ -45,8 +45,14 @@ static void check_separate_tap(unsigned mode, unsigned previous)
 
 int main(void)
 {
-    for (unsigned paddles = 0; paddles <= IAMBIC_BOTH; paddles++)
+    for (unsigned paddles = 0; paddles <= IAMBIC_BOTH; paddles++) {
         assert(iambic_map_paddles(paddles, 0) == paddles);
+        assert(KEYER_TX(0xC0 | paddles) == (paddles != 0));
+        assert(!KEYER_CW_TX(0xC0 | paddles));
+        assert(KEYER_TX(0xC4 | paddles) == (paddles != 0));
+        assert((KEYER_CW_TX(0xC4 | paddles) != 0) == (paddles != 0));
+    }
+    assert(!KEYER_TX('n'));
     assert(iambic_map_paddles(0, 1) == 0);
     assert(iambic_map_paddles(IAMBIC_DIT, 1) == IAMBIC_DAH);
     assert(iambic_map_paddles(IAMBIC_DAH, 1) == IAMBIC_DIT);

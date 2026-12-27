@@ -15,6 +15,7 @@
  *  - o teclado, por um roteiro de intervalos; a luz; e a tela, que gasta um tempo por faixa.
  * O resto do firmware que o mensagem.c chama nao faz nada aqui. */
 #include <stdarg.h>
+#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -252,7 +253,36 @@ static void DESARMA_DW(void) {}
 static void IDA_PTT(void) {}
 static void LUZ_ABR(void) {}
 static void INICIO_TX(void) {}
-static void FIM_TX(void) {}
+static unsigned cw_test, cw_rekey, cw_pa_bias, cw_steps, cw_peak_bias, cw_finish_calls;
+
+static unsigned test_keyer_paddles(void)
+{
+    return cw_rekey && TIQUE_MS >= 190 && TIQUE_MS < 210 ? 1u : 0u;
+}
+
+static void KEYER_PA(unsigned bias)
+{
+    cw_pa_bias = bias;
+    if (!cw_test || !bias)
+        return;
+    assert((regs[0x30] & 8u) && !(regs[0x40] & 0x1FFFu));
+    assert(regs[0x50] & 0x8000u);
+    if (bias > cw_peak_bias)
+        cw_peak_bias = bias;
+    ++cw_steps;
+}
+
+static void FIM_TX(void)
+{
+    if (!cw_test)
+        return;
+    assert(!cw_pa_bias && !(regs[0x30] & 8u));
+    assert(!regs[0x71] && !regs[0x72]);
+    assert(!RAM(u8, 0x14B80) && !RAM(u8, 0x14B83));
+    RAM(u8, 0x1534D) = RAM(u8, 0x15353) = 40;
+    RAM(u8, 0x1534E) = RAM(u8, 0x15354) = 1;
+    ++cw_finish_calls;
+}
 static void GERADOR(unsigned x) { (void)x; }
 /* As listas de canais (v140): o que as rotinas de fabrica fazem no chip, com o VALOR como no radio. */
 #define VALOR_TESTE (*(volatile u16 *)(ram_pc + 0x14BFC))

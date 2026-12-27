@@ -85,6 +85,11 @@ const
                             // Com o PTT apertado não: conta a partir de quando ele solta. O rádio pode calar no TX
                             // (até a v165 o início do TX desligava o BLE, 18/11); o PTT segue indo no quadro, e se a
                             // ligação morreu mesmo, o vigia do rádio o solta em 1 s
+  MORSE_TEXT_MAX = 37;
+  KEYER_SCREEN = $40;
+  KEYER_QSK = $10;
+  KEYER_REVERSE = $20;
+  KEYER_PADDLES = 3;
 
 type
   TEstadoRadio = record
@@ -101,6 +106,7 @@ type
     EvidenciaB: Boolean;       // o lado B em evidência
     Tensao: Integer;           // décimos de volt
     Acordou: Boolean;          // v165: uma tecla do rádio acendeu a tela que o PC pediu apagada
+    RemoteKeyer: Boolean;
   end;
 
   // O que o rádio manda, juntado e separado em estados e retratos da tela.
@@ -116,6 +122,8 @@ type
     Chegando: Boolean;     // o que chegou por último termina num retrato ainda pela metade
     EstadosTela: Integer;  // dos estados, os que respondem a um quadro com o pedido da tela
     EstadosAteTela: Integer;  // o Estados no último deles
+    MorseID, MorseStatus: Byte;
+    MorseReplies: Integer;
     procedure Recebe(const B: TBytes);
   end;
 
@@ -137,8 +145,14 @@ type
     FVelocidade: Cardinal;
     FTecladoDoKsun: Boolean;
     FTentativa: Integer;  // as reconexões sem resposta desde a última que falou: escolhe a velocidade da próxima
+    FMorseLock: TObject;
+    FMorseText: string;
+    FMorseBusy, FMorseCancel: Boolean;
+    FMorseID: Byte;
+    FKeyerState: Integer;
     procedure ConfereFirmware(const T: ITransporte);
     procedure SoltaCabo(const T: ITransporte);
+    procedure FinishMorse(const Status: string);
   public
     Parar: Boolean;
     PausaReligaMs: Cardinal;   // entre as tentativas de reconectar (os testes o zeram)
@@ -148,7 +162,12 @@ type
     OnEstado: TProc<TEstadoRadio>;
     OnTela: TProcTela;
     OnQueda: TProc;            // a ligação caiu, e ele tenta de novo
+    OnMorse: TProc<string>;
     constructor Create;
+    destructor Destroy; override;
+    function SendMorse(const Text: string): Boolean;
+    procedure StopMorse;
+    procedure SetKeyerState(State: Byte);
     // Até o Parar; o rádio que não responde ou para de responder dá ESemRadio ou EFalha. Com Tela, o retrato vem a cada
     // quadro e se desenha, e o OnTela ouve o que mudou.
     procedure Executa(const T: ITransporte; Tela: Boolean);
@@ -170,7 +189,8 @@ type
     property TecladoDoKsun: Boolean read FTecladoDoKsun;
   end;
 
-function QuadroRemoto(Tecla, Bits: Byte): TBytes;
+function QuadroRemoto(Tecla, Bits: Byte; KeyerState: Byte = 0): TBytes;
+function MorseTextValid(const Text: string): Boolean;
 function EstadoDe(const B: TBytes; I: Integer; out E: TEstadoRadio): Boolean;
 function RetratoDe(const B: TBytes; I: Integer; out Fim: Integer): Integer;
 function LetraDe(Vista: Integer; EvidenciaB, DuplaNoOutro, Rodizio: Boolean): Char;
@@ -190,13 +210,50 @@ uses
   System.Classes, System.Math, System.SyncObjs, Idioma, TelaBJ, CaboBJ;
 
 // Os dois do meio em 0xFF, que o firmware não lê: o PTT do BJ é o fio do RX da serial, e cada bit 0 o aperta.
-function QuadroRemoto(Tecla, Bits: Byte): TBytes;
+function QuadroRemoto(Tecla, Bits, KeyerState: Byte): TBytes;
 var
   K: Integer;
 begin
   Result := TBytes.Create(Ord('~'), Ord('R'), Tecla, Bits, $FF, $FF, 0);
+  if KeyerState and KEYER_SCREEN <> 0 then
+  begin
+    Result[4] := Ord('K');
+    Result[5] := KeyerState;
+  end;
   for K := 0 to 5 do
     Result[6] := Byte(Result[6] + Result[K]);
+end;
+
+function MorseTextValid(const Text: string): Boolean;
+const
+  Allowed = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!"$&' + #39 + '()+,-./:;=?@';
+var
+  Ch: Char;
+begin
+  if (Length(Text) > MORSE_TEXT_MAX) or (Trim(Text) = '') then
+    Exit(False);
+  for Ch in Text do
+    if Pos(Ch, Allowed) = 0 then
+      Exit(False);
+  Result := True;
+end;
+
+function MorseFrame(ID, Offset: Byte; const Text: string): TBytes;
+var
+  Sum, K: Integer;
+begin
+  SetLength(Result, 20);
+  Result[0] := Ord('~');
+  Result[1] := Ord('M');
+  Result[2] := ID;
+  Result[3] := Offset;
+  Result[4] := Length(Text);
+  for K := 1 to Length(Text) do
+    Result[4 + K] := Ord(Text[K]);
+  Sum := 0;
+  for K := 0 to 18 do
+    Inc(Sum, Result[K]);
+  Result[19] := Byte(Sum and $FF);
 end;
 
 // O estado de 9 bytes que começa em I, se a soma confere e os valores cabem no que o firmware manda.
@@ -213,13 +270,14 @@ begin
     S := Byte(S + B[I + K]);
   // os que só podem ser poucos valores: um embaralhado que passou pela soma ainda cai aqui (o bit 7 do rem e o 5 do
   // lado vinham da perda do espelho, até a v161; desde a v165 o bit 7 do rem é o Acordou)
-  if (S <> B[I + 8]) or (B[I + 2] and 31 > 18) or (B[I + 3] > 2) or (B[I + 4] > 5) or (B[I + 6] > 63) or
+  if (S <> B[I + 8]) or (B[I + 2] and 31 > 18) or (B[I + 3] > 2) or (B[I + 4] > 5) or (B[I + 6] and $40 <> 0) or
      (B[I + 6] and 24 = 16) or ((B[I + 5] and $7F > 24) and (B[I + 5] <> 255)) then
     Exit(False);
   E.Tecla := B[I + 2] and 31 - 1;
   E.Ptt := B[I + 2] and 32 <> 0;
   E.Tela := B[I + 2] and 64 <> 0;
   E.Acordou := B[I + 2] and 128 <> 0;
+  E.RemoteKeyer := B[I + 6] and $80 <> 0;
   E.TX := B[I + 3];
   E.RX := B[I + 4];
   E.SinalCru := B[I + 5];
@@ -352,6 +410,21 @@ begin
         Inc(Estragados);
         Inc(I);
       end
+    else if FBuf[I + 1] = Ord('m') then
+    begin
+      if I + 5 > Length(FBuf) then
+        Break;
+      if (((FBuf[I] + FBuf[I + 1] + FBuf[I + 2] + FBuf[I + 3]) and $FF) = FBuf[I + 4]) and
+         (FBuf[I + 3] >= 1) and (FBuf[I + 3] <= 5) then
+      begin
+        MorseID := FBuf[I + 2];
+        MorseStatus := FBuf[I + 3];
+        Inc(MorseReplies);
+        Inc(I, 5);
+      end
+      else
+        Inc(I);
+    end
     else if I + 9 > Length(FBuf) then
       Break
     else if EstadoDe(FBuf, I, E) then
@@ -377,8 +450,60 @@ end;
 
 constructor TRemoto.Create;
 begin
+  inherited;
+  FMorseLock := TObject.Create;
   FSegura := -1;
   PausaReligaMs := 1000;
+end;
+
+destructor TRemoto.Destroy;
+begin
+  FMorseLock.Free;
+  inherited;
+end;
+
+function TRemoto.SendMorse(const Text: string): Boolean;
+begin
+  TMonitor.Enter(FMorseLock);
+  try
+    Result := not Parar and not FMorseBusy and not FPtt and MorseTextValid(Text);
+    if Result then
+    begin
+      FMorseText := Text;
+      FMorseCancel := False;
+      FMorseBusy := True;
+    end;
+  finally
+    TMonitor.Exit(FMorseLock);
+  end;
+end;
+
+procedure TRemoto.StopMorse;
+begin
+  TMonitor.Enter(FMorseLock);
+  try
+    if FMorseBusy then
+      FMorseCancel := True;
+  finally
+    TMonitor.Exit(FMorseLock);
+  end;
+end;
+
+procedure TRemoto.FinishMorse(const Status: string);
+var
+  WasBusy: Boolean;
+begin
+  TMonitor.Enter(FMorseLock);
+  try
+    WasBusy := FMorseBusy;
+    FMorseBusy := False;
+    FMorseCancel := False;
+    FMorseText := '';
+  finally
+    TMonitor.Exit(FMorseLock);
+  end;
+  if WasBusy and Assigned(OnMorse) then
+    OnMorse(Status);
 end;
 
 procedure TRemoto.Aperta(Codigo: Byte);
@@ -396,6 +521,11 @@ end;
 procedure TRemoto.Ptt(Liga: Boolean);
 begin
   FPtt := Liga;
+end;
+
+procedure TRemoto.SetKeyerState(State: Byte);
+begin
+  TInterlocked.Exchange(FKeyerState, State);
 end;
 
 procedure TRemoto.Apaga(Liga: Boolean);
@@ -504,11 +634,87 @@ var
   Agora, Inicio, Chegou, Proximo, UltimoRetrato, TeclaDesde, UltimoPtt, Pedido, Escreveu: UInt64;
   Estados, Retratos, Tecla, Enviado, Apertos, Ativa, Codigo, Mostrado, Escritos, Perdidas: Integer;
   TelaAntes, AlvoPedido: Integer;
-  SemRetrato, PedeTela, Esperando, Cheia, Atendido, Sumiu: Boolean;
-  Quer, Bits: Byte;
+  SemRetrato, PedeTela, Esperando, Cheia, Atendido, Sumiu, Keying: Boolean;
+  Quer, Bits, KeyerState: Byte;
   B, Imagem, Mostrada: TBytes;
+  MorseDeadline: UInt64;
+  MorseActive, CancelSent: Boolean;
+  SeenMorseReplies: Integer;
+
+  procedure MorseStep;
+  var
+    Text, Chunk: string;
+    Offset, Flag: Integer;
+    Cancel: Boolean;
+  begin
+    TMonitor.Enter(FMorseLock);
+    try
+      Text := FMorseText;
+      FMorseText := '';
+      Cancel := FMorseCancel;
+    finally
+      TMonitor.Exit(FMorseLock);
+    end;
+    if Text <> '' then
+    begin
+      if Cancel then
+        FinishMorse('Morse transmission cancelled.')
+      else if T.Velocidade <> 0 then
+        FinishMorse('Morse TX requires a Bluetooth connection.')
+      else
+      begin
+        FMorseID := Byte((Integer(FMorseID) + 1) and $FF);
+        SeenMorseReplies := Leitor.MorseReplies;
+        MorseActive := True;
+        CancelSent := False;
+        Offset := 0;
+        while (Offset < Length(Text)) and not Parar do
+        begin
+          Chunk := Copy(Text, Offset + 1, 14);
+          Flag := Offset;
+          if Offset + Length(Chunk) = Length(Text) then
+            Flag := Flag or $80;
+          T.Escreve(MorseFrame(FMorseID, Byte(Flag), Chunk));
+          Inc(Offset, Length(Chunk));
+        end;
+        MorseDeadline := T.Agora + 4500;
+      end;
+    end;
+    if not MorseActive then
+      Exit;
+    if Cancel and not CancelSent then
+    begin
+      T.Escreve(MorseFrame(FMorseID, $FF, ''));
+      CancelSent := True;
+      MorseDeadline := T.Agora + 4500;
+    end;
+    if (Leitor.MorseReplies <> SeenMorseReplies) and (Leitor.MorseID = FMorseID) then
+    begin
+      SeenMorseReplies := Leitor.MorseReplies;
+      case Leitor.MorseStatus of
+        1: if not CancelSent then
+             MorseDeadline := T.Agora + 300000;
+        2: FinishMorse('Morse message transmitted.');
+        3: FinishMorse('Radio busy. Return to the main radio screen, release PTT and try again.');
+        4: FinishMorse('Morse transmission stopped or was refused by the radio.');
+        5: FinishMorse('The radio rejected the Morse text.');
+      end;
+      MorseActive := Leitor.MorseStatus = 1;
+    end
+    else if T.Agora >= MorseDeadline then
+    begin
+      if not CancelSent then
+        T.Escreve(MorseFrame(FMorseID, $FF, ''));
+      FinishMorse('No Morse TX confirmation. Check the Bluetooth connection and radio firmware.');
+      MorseActive := False;
+    end;
+  end;
 begin
   Leitor := TLeitorRemoto.Create;
+  MorseActive := False;
+  CancelSent := False;
+  MorseDeadline := 0;
+  SeenMorseReplies := 0;
   try
     T.LimpaEntrada;
     Inicio := T.Agora;
@@ -546,9 +752,13 @@ begin
       else if (Ativa >= 0) and (FSegura <> Ativa) and (Agora >= TeclaDesde + TECLA_MIN_MS) then
         Ativa := -1;
       Tecla := IfThen(Ativa < 0, TECLA_NENHUMA, Ativa);
-      if FPtt then
+      KeyerState := 0;
+      if T.Velocidade = 0 then
+        KeyerState := Byte(TInterlocked.CompareExchange(FKeyerState, 0, 0));
+      Keying := KeyerState and KEYER_PADDLES <> 0;
+      if FPtt or Keying then
         UltimoPtt := Agora;
-      PedeTela := Tela and not (FPtt and PausaTelaNoPtt);
+      PedeTela := Tela and not MorseActive and not Keying and not (FPtt and PausaTelaNoPtt);
       if not PedeTela then
         UltimoRetrato := Agora;   // sem pedir, o retrato não falta
       Quer := IfThen(FPtt, BIT_PTT, 0) or IfThen(PedeTela, BIT_TELA, 0) or IfThen(FApaga, BIT_APAGA, 0);
@@ -575,7 +785,7 @@ begin
                  (Leitor.Estados + Perdidas >= AlvoPedido);
       end;
       // com ela cheia, o quadro não vai só porque deu a hora: vai a tecla que mudou, e o do vigia
-      if (Tecla or Quer shl 8 <> Enviado) or Sumiu or
+      if (Tecla or Quer shl 8 or KeyerState shl 16 <> Enviado) or Sumiu or
          ((Agora >= Proximo) and not (Cheia and (Agora < Escreveu + VIVO_MS))) then
       begin
         // um retrato por vez: enquanto o pedido não chega, o quadro vai sem ele (e não sai só por isso: um quadro logo
@@ -594,11 +804,13 @@ begin
           AlvoPedido := Escritos + 1;
         end;
         // duas vezes: um resto de quadro perdido no buffer do rádio não estraga o seguinte (o rádio usa o mais novo)
-        T.Escreve(QuadroRemoto(Tecla, Bits) + QuadroRemoto(Tecla, Bits));
+        T.Escreve(QuadroRemoto(Tecla, Bits, KeyerState) + QuadroRemoto(Tecla, Bits, KeyerState));
         Inc(Escritos);
         Escreveu := Agora;
-        Enviado := Tecla or Quer shl 8;
-        if Esperando then
+        Enviado := Tecla or Quer shl 8 or KeyerState shl 16;
+        if Keying then
+          Proximo := Agora + ESTADO_MS
+        else if Esperando then
           Proximo := Agora + VIVO_MS
         else
           Proximo := Agora + UInt64(IfThen(Bits and BIT_TELA <> 0, TELA_MS, ESTADO_MS));
@@ -609,6 +821,8 @@ begin
         Chegou := Agora;
         Leitor.Recebe(B);
       end;
+      if Leitor.Estados > 0 then
+        MorseStep;
       if Leitor.Estados > Estados then
       begin
         if Estados = 0 then
@@ -675,14 +889,17 @@ begin
                                   '(fora do modo de gravação), com o cabo bem encaixado.',
                                   'The radio did not answer the remote control. Check that it is on normally (not in ' +
                                   'programming mode), with the cable firmly plugged in.'));
-      if (Estados > 0) and not FPtt and (Agora > Max(Chegou, UltimoPtt) + QUEDA_MS) then
+      if (Estados > 0) and not FPtt and not Keying and (Agora > Max(Chegou, UltimoPtt) + QUEDA_MS) then
         raise EFalha.CreateFmt(Tr('nada chegou do rádio em %d s', 'nothing came from the radio in %d s'),
                                [QUEDA_MS div 1000]);
     end;
     // a tecla e o PTT soltos e a tela desligada, com tempo para os bytes saírem antes de a porta fechar
+    if MorseActive then
+      T.Escreve(MorseFrame(FMorseID, $FF, ''));
     T.Escreve(QuadroRemoto(TECLA_NENHUMA, 0) + QuadroRemoto(TECLA_NENHUMA, 0));
     T.Dorme(50);
   finally
+    FinishMorse('Bluetooth connection closed before Morse TX was confirmed.');
     // para quem lê o Registro depois de um teste (a tela pelo Bluetooth, v180): quantas vieram, e quantas estragadas
     if Tela and (Leitor.Estados > 0) and Assigned(OnRegistro) then
       OnRegistro(Format(Tr('Tela do rádio nesta ligação: %d chegaram inteiras, %d estragadas.',

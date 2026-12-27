@@ -97,6 +97,14 @@
         <Android_DarkBackgroundColor>#0E1411</Android_DarkBackgroundColor>
         <Android_NotificationAccentColor>#34D399</Android_NotificationAccentColor>
     </PropertyGroup>
+    <PropertyGroup Condition="'$(Base_Android64)'!='' and Exists('$(BDS)\lib\android\release\core-1.15.0.dex.jar')">
+        <!-- Delphi 13.0 ships these versions of the Android system libraries. -->
+        <EnabledSysJars>$(EnabledSysJars.Replace('annotation-experimental-1.3.0.dex.jar', 'annotation-experimental-1.4.1.dex.jar').Replace('annotation-jvm-1.6.0.dex.jar', 'annotation-jvm-1.8.1.dex.jar'))</EnabledSysJars>
+        <EnabledSysJars>$(EnabledSysJars.Replace('collection-1.1.0.dex.jar', 'collection-jvm-1.4.2.dex.jar').Replace('core-1.10.1.dex.jar', 'core-1.15.0.dex.jar').Replace('core-ktx-1.10.1.dex.jar', 'core-ktx-1.15.0.dex.jar'))</EnabledSysJars>
+        <EnabledSysJars>$(EnabledSysJars.Replace('lifecycle-common-2.6.1.dex.jar', 'lifecycle-common-2.6.2.dex.jar').Replace('lifecycle-livedata-2.6.1.dex.jar', 'lifecycle-livedata-2.6.2.dex.jar').Replace('lifecycle-livedata-core-2.6.1.dex.jar', 'lifecycle-livedata-core-2.6.2.dex.jar'))</EnabledSysJars>
+        <EnabledSysJars>$(EnabledSysJars.Replace('lifecycle-runtime-2.6.1.dex.jar', 'lifecycle-runtime-2.6.2.dex.jar').Replace('lifecycle-service-2.6.1.dex.jar', 'lifecycle-service-2.6.2.dex.jar').Replace('lifecycle-viewmodel-2.6.1.dex.jar', 'lifecycle-viewmodel-2.6.2.dex.jar').Replace('lifecycle-viewmodel-savedstate-2.6.1.dex.jar', 'lifecycle-viewmodel-savedstate-2.6.2.dex.jar'))</EnabledSysJars>
+        <EnabledSysJars>$(EnabledSysJars.Replace('play-services-base-18.1.0.dex.jar', 'play-services-base-18.5.0.dex.jar').Replace('tracing-1.0.0.dex.jar', 'tracing-1.2.0.dex.jar'))</EnabledSysJars>
+    </PropertyGroup>
     <PropertyGroup Condition="'$(Base_Win64)'!=''">
         <!-- o app no PC, só para testar as telas com o rádio simulado (RadioCelular.ArquivoDoPacote) -->
         <DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;$(DCC_Namespace)</DCC_Namespace>

@@ -1257,7 +1257,7 @@ void gancho_limite(unsigned x0, unsigned x1, unsigned y0, unsigned y1)
  * compilador com 0xFF no primeiro byte - para ficar no .rodata, nao no .bss - e zero no resto, e o
  * montar so escreve neles se achar exatamente isso. */
 __attribute__((section(".fim.tela.menu"), aligned(4))) const unsigned char menu_tabela[128 * 28] = {0xFF};   /* v144: sem o MESSAGE e o SEND do Morse; v112: sem o MESSAGE e o SEND do APRS; v113: o RX GAIN; v167: o THRESHOLD; v178: o CABLE SPEED */
-const unsigned char menu_textos[688] __attribute__((aligned(4))) = {0xFF};   /* Menu text storage with TX REVERSE. */
+const unsigned char menu_textos[704] __attribute__((aligned(4))) = {0xFF};   /* Includes the QSK DELAY menu item. */
 /* v176: o menu do radio em duas pastas, como o principal: a dos ajustes da banda e a CH MEMORY. O montar.py preenche as
  * tabelas dos itens de fabrica (RADIO_TABELAS): as duas pastas, que a entrada do menu do radio poe (0x01E49026); a CH
  * MEMORY (NAME, DELETE e SAVE, listas no molde do MEMCH); e os ajustes de FM e AM (o FM mostra so o MODE, o AM os 4) e os

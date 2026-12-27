@@ -89,6 +89,7 @@ type
     FLembrar: TRadioBLE;      // o rádio escolhido agora: entra nos lembrados quando responder (LembraRadio)
     FPerguntaAplica: TProc<TArray<string>>;   // o que fazer com a resposta da caixa aberta (só há uma de cada vez)
     FForaDaFrente: Boolean;
+    FKeyerPage: Boolean;
     FCaixas: TArray<TProc>;                   // as que esperam o app voltar à frente
     FSom: TMediaPlayer;      // o ROGER CUSTOM tocado no celular
     FMelodia: Integer;       // v192: a melodia do ROGER na página (CUSTOM 1 a 3)
@@ -140,6 +141,9 @@ type
     procedure Atualiza(Topo: Boolean = False);
     procedure Volta(Sender: TObject);
     procedure ChaveClick(Sender: TObject);
+    procedure ComposeMorse;
+    procedure OpenKeyer;
+    procedure CloseKeyer;
     procedure GravarClick(Sender: TObject);
     procedure CancelaClick(Sender: TObject);
     procedure PerguntaFechou(Sender: TObject; const R: TModalResult; const Valores: array of string);
@@ -442,6 +446,12 @@ begin
   FCorpo.HitTest := False;
   FRadio := TTelaRadio.Create(FCorpo);
   FRadio.OnEstado := AoEstado;
+  FRadio.OnMorseCompose := ComposeMorse;
+  FRadio.OnMorseResult :=
+    procedure(Status: string)
+    begin
+      Mostra(Status);
+    end;
   FRadio.OnCaiu :=
     procedure(Msg: string)
     begin
@@ -944,6 +954,7 @@ end;
 
 procedure TJanela.MostraConectar;
 begin
+  CloseKeyer;
   FRadio.Desliga;
   TelaDoCelularAcesa(False);
   FNoApp := False;
@@ -983,6 +994,8 @@ end;
 
 procedure TJanela.VaiAba(A: TAba);
 begin
+  if A <> abRadio then
+    CloseKeyer;
   if (A = FAba) and (Length(FPilhas[A]) > 1) then
     SetLength(FPilhas[A], 1);   // a aba de novo: volta ao começo dela
   if A <> FAba then
@@ -1044,15 +1057,24 @@ begin
   if not FNoApp then
     Exit;
   FVolta.Visible := True;
-  FChave.Visible := FAba = abRadio;
+  FChave.Visible := (FAba = abRadio) and not FKeyerPage;
   FGravar.Visible := (FAba <> abRadio) and FNucleo.Memoria.PodeGravar;
   if FGravar.Visible then
     FAnuncios.Prepara(False);
   if FAba = abRadio then
   begin
+    FRadio.ShowMorseButton(not FNucleo.Demonstracao);
     FBuscaCaixa.Visible := False;
-    FTitulo.Text := RADIO_MARCA + ' ' + RADIO_NOME;
-    FSubtitulo.Text := FNucleo.Nome;
+    if FKeyerPage then
+    begin
+      FTitulo.Text := 'Iambic Keyer';
+      FSubtitulo.Text := '';
+    end
+    else
+    begin
+      FTitulo.Text := RADIO_MARCA + ' ' + RADIO_NOME;
+      FSubtitulo.Text := FNucleo.Nome;
+    end;
     MarcaChave;
     Exit;
   end;
@@ -1084,6 +1106,11 @@ procedure TJanela.Volta(Sender: TObject);
 begin
   if FVeu.Visible then
     Exit;
+  if FKeyerPage then
+  begin
+    VaiAba(abMais);
+    Exit;
+  end;
   if FAba <> abRadio then
   begin
     if FBusca.IsFocused then
@@ -1134,6 +1161,41 @@ begin
 end;
 
 { O controle remoto }
+
+procedure TJanela.OpenKeyer;
+begin
+  VaiAba(abRadio);
+  FKeyerPage := True;
+  FNav.Visible := False;
+  FRadio.ShowKeyer(True, Self);
+  Atualiza(True);
+end;
+
+procedure TJanela.CloseKeyer;
+begin
+  if not FKeyerPage then
+    Exit;
+  FKeyerPage := False;
+  FRadio.ShowKeyer(False, Self);
+  FNav.Visible := True;
+end;
+
+procedure TJanela.ComposeMorse;
+begin
+  Pergunta('Transmit Morse over Bluetooth (up to 37 characters)', '',
+    procedure(Value: string)
+    var
+      Text: string;
+    begin
+      if not FNoApp or (FAba <> abRadio) or FForaDaFrente or FVeu.Visible then
+        Exit;
+      Text := UpperCase(Trim(Value));
+      if not MorseTextValid(Text) then
+        Mostra('Enter 1 to 37 characters using letters A–Z, digits, spaces or standard Morse punctuation.')
+      else if not FRadio.SendMorse(Text) then
+        Mostra('Connect to the radio over Bluetooth and release PTT before sending Morse.');
+    end);
+end;
 
 procedure TJanela.ChaveClick(Sender: TObject);
 begin
@@ -3512,6 +3574,10 @@ begin
                    IfThen(M.Vazia,
                           Tr('os canais, os bancos e os ajustes', 'the channels, the banks and the settings'),
                FNucleo.Origem), '', Ler)];
+{$IFDEF ANDROID}
+  if not FNucleo.Demonstracao then
+    Result := Result + [Linha('Iambic Keyer', '', '', OpenKeyer)];
+{$ENDIF}
   if not M.Vazia then
   begin
     if M.DoArquivo then

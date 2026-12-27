@@ -1338,9 +1338,12 @@ unsigned espectro_injeta(unsigned); /* medidores.c (v194): o TOOLS > SPECTRUM fe
 unsigned lateral_ptt(unsigned k);   /* rapido.c (v200): o PF2 em PTTB e o PF3 em PTTC; v207: devolve a tecla do laco */
 unsigned laterais_tecla(unsigned k); /* rapido.c (v200): as funcoes das laterais */
 unsigned keyer_read_paddles(void);         /* Read PA12 and PF2 independently. */
+unsigned remote_keyer_settings(void);
 volatile u32 *ptt_c(unsigned n);
 u16 keyer_get_mode(void);
 u16 keyer_get_qsk(void);
+u16 keyer_get_format(void);
+unsigned keyer_get_hold_ms(void);
 unsigned keyer_accept_press(unsigned paddles);
 #else
 #define remoto_retrato(k) (k)
@@ -1349,9 +1352,12 @@ unsigned keyer_accept_press(unsigned paddles);
 #define espectro_injeta(k) (k)
 #define lateral_ptt(k)  (k)
 #define laterais_tecla(k) 0
-#define keyer_read_paddles() 0
+#define keyer_read_paddles() test_keyer_paddles()
+#define remote_keyer_settings() 0
 #define keyer_get_mode() KEYER_OFF
 #define keyer_get_qsk() 0
+#define keyer_get_format() 0
+#define keyer_get_hold_ms() 200u
 #define keyer_accept_press(k) 0
 #define ble_morse_start() 0
 #define ble_morse_stop() 1
@@ -1364,6 +1370,8 @@ FIRMWARE(DESARMA_DW, 0x01E3FDE4);  void DESARMA_DW(void);     /* a dupla escuta 
 #define ALARME         RAM(u8, 0x00014950)
 #define BIPE           RAM(u8, 0x00014924)
 #define ROGER          RAM(u8, 0x00014B83)
+#define TX_TAIL_CUT    RAM(u8, 0x00014B80)         /* Stock FIM_TX uses it to send the CTCSS/DCS tail. */
+#define KEYER_CW_BIAS  RAM(u8, KEYER_CW_BIAS_ADDR)
 #define PTT_SOLTO()    (RAM(u32, 0x001E5004) & 0x1000)    /* PA12; 0 = apertado (0x01E47986) */
 
 NOS_MORTOS(8) static unsigned tecla(void)
@@ -1454,9 +1462,15 @@ NA_RESERVA static void espera_soltar(void)
 #define MENU_NUMERO   RAM(u8, 0x00014BFA)
 #define MODO_TELA     RAM(u8, 0x0001533D)   /* 0 a tela principal, 1 o menu */
 
+static NO_FIM unsigned keyer_mode(void)
+{
+    unsigned remote = remote_keyer_settings();
+    return remote ? (remote >> 2) & 3u : keyer_get_mode();
+}
+
 NO_FIM unsigned keyer_active(void)
 {
-    return MODO_TELA == 0 ? keyer_get_mode() : KEYER_OFF;
+    return MODO_TELA == 0 ? keyer_mode() : KEYER_OFF;
 }
 
 #ifndef TESTE_RX
@@ -1707,8 +1721,10 @@ void gancho_ida_ptt(void)
     }
     e = keyer_arm();
     if (e) {
-        if (keyer_get_qsk()) {
-            ESTADO_MSG = 0xC0u | e;
+        unsigned remote = remote_keyer_settings();
+        if (remote ? remote & 16u : keyer_get_qsk()) {
+            KEYER_CW_BIAS = 0;
+            ESTADO_MSG = 0xC0u | e | (keyer_get_format() ? KEYER_TX_CW_FLAG : 0);
             inicia_tx();
             return;
         }
@@ -1758,19 +1774,47 @@ __attribute__((noinline)) static NO_FIM void keyer_load_timing(unsigned *unit_ms
     *tone = HZ_INT(10 * (m.tom >= 40 && m.tom <= 120 ? m.tom : 70));
 }
 
-__attribute__((noinline)) static NO_FIM void keyer_play(unsigned first, unsigned mode, unsigned limit_ms)
+FIRMWARE(KEYER_PA, 0x01E44526);  void KEYER_PA(unsigned);
+
+/* Raised-cosine bias steps, spaced by 2 ms. The PA's RF envelope must be measured on the radio. */
+static NO_FIM void keyer_ramp(unsigned bias, unsigned on)
+{
+    static const u8 level[] = {0, 9, 32, 64, 96, 119, 128};
+    unsigned step;
+
+    if (on)
+        REG_W(0x30, REG_R(0x30) | 8u);     /* Enable on-chip PA only for a mark. */
+    for (step = 1; step <= 6; ++step) {
+        ESPERA_2MS(1);
+        KEYER_PA((bias * level[on ? step : 6 - step] + 64u) >> 7);
+    }
+    if (!on)
+        REG_W(0x30, REG_R(0x30) & ~8u);
+}
+
+__attribute__((noinline)) static NO_FIM void keyer_play(unsigned first, unsigned mode, unsigned limit_ms, unsigned cw_bias)
 {
     struct iambic_state i = {(u8)first, 0, first == IAMBIC_BOTH};
     u32 started = TIQUE_MS, edge;
-    unsigned unit_ms, tone, duration, candidate = first;
+    unsigned unit_ms, tone, duration, hold_ms, candidate = first;
+    unsigned remote = remote_keyer_settings();
     unsigned element = first & IAMBIC_DIT ? IAMBIC_DIT : IAMBIC_DAH, mark = 1;
 
     keyer_load_timing(&unit_ms, &tone);
+    if (cw_bias && unit_ms < 48)
+        unit_ms = 48;                     /* Limit carrier keying to 25 WPM. */
+    hold_ms = cw_bias ? keyer_get_hold_ms() : unit_ms + 300;
     TOM(tone, 0);
     edge = TIQUE_MS;
+    if (cw_bias)
+        keyer_ramp(cw_bias, 1);
     duration = element == IAMBIC_DIT ? unit_ms : 3 * unit_ms;
     while (TIQUE_MS - started < limit_ms) {
-        unsigned paddles = keyer_read_paddles(), k;
+        unsigned paddles, k;
+
+        if (remote && !remote_keyer_settings())
+            break;
+        paddles = keyer_read_paddles();
 
         if (paddles == candidate)
             iambic_sample(&i, paddles, element ^ IAMBIC_BOTH);
@@ -1780,19 +1824,27 @@ __attribute__((noinline)) static NO_FIM void keyer_play(unsigned first, unsigned
                 TOM(0, 0);
                 mark = 0;
                 edge = TIQUE_MS;
+                if (cw_bias)
+                    keyer_ramp(cw_bias, 0);
                 duration = unit_ms;
             } else if ((k = iambic_next(&i, element, mode))) {
                 element = k;
                 TOM(tone, 0);
                 mark = 1;
                 edge = TIQUE_MS;
+                if (cw_bias)
+                    keyer_ramp(cw_bias, 1);
                 duration = element == IAMBIC_DIT ? unit_ms : 3 * unit_ms;
-            } else if (TIQUE_MS - edge >= duration + 300) {
+            } else if (TIQUE_MS - edge >= hold_ms) {
                 break;
             }
         }
         WDT();
         ESPERA_2MS(1);
+    }
+    if (cw_bias && mark) {
+        TOM(0, 0);
+        keyer_ramp(cw_bias, 0);
     }
     if (!keyer_read_paddles())
         keyer_accept_press(0);
@@ -1819,7 +1871,7 @@ static NO_FIM void keyer_play_locally(unsigned paddles)
     REG_W(0x47, (s47 & ~0x0F00u) | 0x0200u);
     PEDE_AMPLI(9);
     ESPERA_2MS(2);                         /* Let the amplifier settle before the first mark. */
-    keyer_play(paddles, keyer_get_mode(), 60000u);
+    keyer_play(paddles, keyer_mode(), 60000u, 0);
     TOM(0, 0);
     PEDE_AMPLI(10);
     REG_W(0x47, s47);
@@ -2008,11 +2060,59 @@ static NO_FIM void finish_ble_morse(void)
     ble_morse_done(sent);
 }
 
+static NO_FIM unsigned keyer_tx_limit(void)
+{
+    unsigned timeout = RAM(u8, 0x00014B71);     /* Same setting as 0x01E46CFC. */
+    return timeout && timeout != 6 ? timeout * 30000u : 60000u;
+}
+
+static NO_FIM void finish_keyer_cw(unsigned state)
+{
+    unsigned s31 = REG_R(0x31), s40 = REG_R(0x40), s50 = REG_R(0x50), s51 = REG_R(0x51);
+    unsigned roger = ROGER, tail = TX_TAIL_CUT;
+
+    AUDIO_TX(4);
+    REG_W(0x30, REG_R(0x30) & ~8u);
+    REG_W(0x40, s40 & ~0x1FFFu);           /* Disable RF deviation as well as clearing its gain. */
+    REG_W(0x50, s50 | 0x8000u);            /* Mute TX audio while retaining the local tone DAC. */
+    REG_W(0x31, s31 & ~2u);
+    REG_W(0x51, s51 & ~0x8000u);
+    TOM(0, 0);
+    GERADOR(1);
+    AF(2);
+    REG_W(0x70, 0xE000);
+    PEDE_AMPLI(9);
+    ESPERA_2MS(2);
+    keyer_play(state & IAMBIC_BOTH, keyer_mode(), keyer_tx_limit(), KEYER_CW_BIAS);
+    KEYER_PA(0);
+    KEYER_CW_BIAS = 0;
+    TOM(0, 0);
+    PEDE_AMPLI(10);
+    GERADOR(0);
+    AF(0);
+    ROGER = TX_TAIL_CUT = 0;
+    FIM_TX();
+    /* Step 4 at 0x01E46D94 waits for these two FM tail timers before switching to RX. */
+    RAM(u8, 0x0001534D) = RAM(u8, 0x0001534E) = 0;
+    RAM(u8, 0x00015353) = RAM(u8, 0x00015354) = 0;
+    TX_TAIL_CUT = tail;
+    ROGER = roger;
+    ESTADO_MSG = 0;
+    REG_W(0x51, s51);
+    REG_W(0x31, s31);
+    REG_W(0x50, s50);
+    REG_W(0x40, s40);
+}
+
 void gancho_fim_tx(void)
 {
     unsigned e = ESTADO_MSG, r, s31, s51, keyer = KEYER_TX(e);
     unsigned morse = keyer || e == NO_AR(ARMADO_MORSE);
 
+    if (KEYER_CW_TX(e)) {
+        finish_keyer_cw(e);
+        return;
+    }
     if (e == BLE_MORSE_TX) {
         finish_ble_morse();
         return;
@@ -2035,9 +2135,9 @@ void gancho_fim_tx(void)
         if (!keyer)
             espera_soltar();
         GERADOR(1);
-        AF(1);
         if (keyer)
             TOM(0, 0);
+        AF(keyer ? 3 : 1);
         REG_W(0x70, 0xE000);
     }
     WDT();
@@ -2049,10 +2149,9 @@ void gancho_fim_tx(void)
     REG_W(0x31, s31 & ~2u);
     REG_W(0x51, s51 & ~0x8000u);
     if (keyer) {
-        /* Our step 3 loop enforces TX TIMEOUT using the keyer clock. */
-        unsigned timeout = RAM(u8, 0x00014B71);     /* Same setting as 0x01E46CFC. */
-
-        keyer_play(e & IAMBIC_BOTH, keyer_get_mode(), timeout && timeout != 6 ? timeout * 30000u : 60000u);
+        PEDE_AMPLI(9);
+        ESPERA_2MS(2);
+        keyer_play(e & IAMBIC_BOTH, keyer_mode(), keyer_tx_limit(), 0);
         ESTADO_MSG = 0;
     } else if (morse) {
         play_morse_message(0);

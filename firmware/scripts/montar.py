@@ -410,7 +410,7 @@ PONTEIRO_ANTES = bytes.fromhex('40e03834651c')     # r0 = 13368 ; r5 = r6 + r0
 # e o r4 (0, lido em 0x01E4CBC6) a chamada preserva.
 MENU_VAGAS = 128                                   # v187: 128, no TEMPRA; v65: 87 com as pastas MORSE e APRS; v108: 97 com o EQ; v112: 95; v113: 96; v144: 95; v167: 97; v178: 98
 TABELA_SIMBOLO = 'menu_tabela'
-TEXTOS_SIMBOLO, TEXTOS_VAGAS = 'menu_textos', 688   # 688 with TX REVERSE. v207 used 672 with KEYPAD.
+TEXTOS_SIMBOLO, TEXTOS_VAGAS = 'menu_textos', 704   # Includes the QSK DELAY menu item.
 R5_R0 = bytes.fromhex('0516')
 
 # v53: os grupos do menu (src/telas.c), um nivel acima dos itens, a pedido do dono. Cada item fica em
@@ -967,6 +967,10 @@ ITENS_DEPOIS[ROGER_ITEM] = [
          set='keyer_set_qsk', titulo='keyer_qsk_title', exibe='keyer_qsk_options', opcoes_cn='keyer_qsk_options'),
     dict(nome='MORSE TX REVERSE', texto='TX REVERSE', molde=TDR_ITEM, flags=0, maximo=2, get='keyer_get_reverse',
          set='keyer_save_reverse', titulo='keyer_reverse_title', exibe='liga_opcoes', opcoes_cn='liga_opcoes'),
+    dict(nome='MORSE TX MODE', texto='TX MODE', molde=TDR_ITEM, flags=0, maximo=2, get='keyer_get_format',
+         set='keyer_save_format', titulo='keyer_format_title', exibe='keyer_format_options', opcoes_cn='keyer_format_options'),
+    dict(nome='MORSE QSK DELAY', texto='QSK DELAY', molde=TDR_ITEM, flags=0, maximo=6, get='keyer_get_hold',
+         set='keyer_save_hold', titulo='keyer_hold_title', exibe='keyer_hold_options', opcoes_cn='keyer_hold_options'),
     dict(nome='APRS CALLSIGN', texto='CALLSIGN', molde=CH_NAME, flags=FLAGS_EDITOR, maximo=0, get='aprs_ind_le',
          set='aprs_ind_grava', titulo='titulo_aprs_ind', exibe='aprs_ind_exibe'),
     dict(nome='APRS SSID', texto='SSID', molde=ZONE, flags=FLAGS_NUMERO, maximo=16, get='aprs_ssid_le',
@@ -1009,7 +1013,8 @@ PRECISA += RX_GAIN
 LUZ_PWM = ('luz_pwm_le', 'luz_pwm_grava', 'titulo_luz_pwm', 'luz_pwm_opcoes')
 NA_LIVRE += LUZ_PWM
 PRECISA += LUZ_PWM
-GRUPOS['MORSE'] = ('MORSE MESSAGES', 'MORSE SPEED', 'MORSE TONE', 'MORSE TX KEYER', 'MORSE TX QSK', 'MORSE TX REVERSE')
+GRUPOS['MORSE'] = ('MORSE MESSAGES', 'MORSE SPEED', 'MORSE TONE', 'MORSE TX KEYER', 'MORSE TX QSK',
+                  'MORSE TX REVERSE', 'MORSE TX MODE', 'MORSE QSK DELAY')
 GRUPOS['APRS (SMS)'] = ('APRS CALLSIGN', 'APRS DECODE', 'APRS MESSAGES', 'APRS PATH', 'APRS SSID', 'APRS TO')
 MARCA_DIRETO = 128                         # v151: o OK ja executa, e o "OK TO LISTEN" fica na pasta, como no UV-17L
 MENU_MARCAS.update({('MORSE', 'MORSE MESSAGES'): MARCA_DIRETO, ('APRS (SMS)', 'APRS MESSAGES'): MARCA_DIRETO})
