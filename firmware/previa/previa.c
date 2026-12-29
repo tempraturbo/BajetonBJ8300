@@ -1083,7 +1083,7 @@ int main(int argc, char **argv)
         menu_no("KEYS", "PF2");             /* v200: todas as funcoes (o PTTB e so do PF2 LONG) */
         LINHA(0, 1, "FLASHLIGHT");
         LINHA(1, 2, "QUICK ACCESS");
-        LINHA(2, 0, "");
+        LINHA(2, 1, "BAND");                /* v210 */
         memoria[0x14C10] = 1;
         memoria[0x14BF9] = 1;
         telas_b(1, 0);
@@ -1112,7 +1112,7 @@ int main(int argc, char **argv)
         memoria[0x14C10] = 0;
         LINHA(0, 2, "BJ-8300");
         LINHA(1, 1, "HF123D");
-        LINHA(2, 0, "");
+        LINHA(2, 1, "BJ-7800");             /* v210 */
         telas_b(1, 0);
         grava("60u-menu-system-keypad");
         BASE_TELAS();
@@ -1202,6 +1202,22 @@ int main(int argc, char **argv)
             num[0] = 1;                    /* a tecla 0 desligou o FILTER (v111) */
             tela_aprs(0x8000, 0x8080, 0, num, 15);
             grava("62c-aprs-rx-sem-filtro");
+            /* v210: a mensagem que eu mandei, na cor dela, entre a confirmacao que voltou e as recebidas */
+            num[0] = 0;
+            {
+                static const char *const tx[2] = {"PU2XYZ-9> ACK 12", "TO PU2XYZ-9: RECEBI SIM, CHEGO EM 10 MINUTOS"};
+
+                for (i = 0; i < 2; i++) {
+                    memset(chip + 0x8200 + i * 128, 0, 128);
+                    chip[0x8200 + i * 128] = 0x5A;
+                    chip[0x8201 + i * 128] = (u8)(1 + i);
+                    strcpy((char *)chip + 0x8202 + i * 128, tx[i]);
+                }
+                tela_aprs(0x8200, 0x8280, 0, num, 15);
+                grava("62k-aprs-enviada");
+                tela_aprs(0x8280, 0x8000, 1, num, 15);
+                grava("62l-aprs-enviada-aberta");
+            }
             /* v112: a caixa por cima da tela, o editor de nome no item TO: o # abre a da mensagem (vazia, e
              * aqui ja digitada) e o # segurado a do TO (com o gravado) */
             num[0] = 0;
@@ -1247,6 +1263,10 @@ int main(int argc, char **argv)
                 grava("62g-morse-messages");
                 tela_aprs(0x8100, 0x8000, 64, nm, 15);
                 grava("62h-morse-chegando");
+                chip[0x8001] = 2;              /* v210: a minha, na cor das enviadas */
+                tela_aprs(0x8000, 0x8080, 64, nm, 15);
+                grava("62m-morse-enviada");
+                chip[0x8001] = 0;
                 tela_aprs(0, 0, 33, 0, 15);
                 grava("62j-enviando");
                 tela_aprs(0x8000, 0x8080, 64, nm, 15);
@@ -1462,6 +1482,9 @@ int main(int argc, char **argv)
             r.cursor = 0;
             tela_rapido(&r);
             grava("26h-keypad-aviso-bj8300");
+            r.cursor = 2;                  /* v210: o BJ-7800 */
+            tela_rapido(&r);
+            grava("26i-keypad-aviso-bj7800");
         }
 
         /* v206: a pasta STYLE: o DUAL em cada THEME, com um FREQ COLOR e um S-METER, recebendo no A em evidencia ou no
@@ -1488,6 +1511,28 @@ int main(int argc, char **argv)
                 tela_b();
                 tela_b_medidor(0, estilos[k].lado ? 7 : 9, estilos[k].lado);
                 grava(estilos[k].nome);
+            }
+        }
+
+        /* v210: a etiqueta do manipulador (MORSE > TX KEYER) na barra: o treino, e o QSK recebendo e no ar */
+        {
+            static const struct { const char *nome; u8 keyer, estado, tx; } manipulador[] = {
+                {"67-keyer-pract", 1, 2, 0}, {"67b-keyer-qsk", 2 | 4, 4, 0}, {"67c-keyer-qsk-tx", 2 | 4, 2, 1}};
+            unsigned k;
+
+            for (k = 0; k < CONTA_DE(manipulador); k++) {
+                limpa();
+                lado(0, 44105000, 44105000, "PIGAO 3", 102, 1, 0);
+                lado(1, 46256250, 46256250, "BF888-10", 10, 0, 2);
+                memoria[0xD4A8] = 0x5E;
+                memoria[0xD4BC] = manipulador[k].keyer;
+                memoria[0x15367] = manipulador[k].estado;
+                memoria[0x14685] = (u8)(2 * manipulador[k].tx);
+                memoria[0x14B87] = 1;          /* a trava, no fim da barra */
+                tela_b();
+                if (manipulador[k].estado == 4)
+                    tela_b_medidor(0, 7, 0);
+                grava(manipulador[k].nome);
             }
         }
     }

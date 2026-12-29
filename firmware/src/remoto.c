@@ -166,22 +166,24 @@ unsigned remoto_cabo(void)
     const volatile u8 *p = CABO, *q = 0;
     unsigned n = CABO_CONTA, i;
 
-#ifndef TESTE_REMOTO
     if (PELO_BLE && n == 20 && p[0] == '~' && p[1] == 'M') {
         if (soma(p, 19) == p[19])
             ble_morse_receive(p);
         return 0;
     }
-#endif
     for (i = 0; i + 7 <= n; i++)
-        if (p[i] == '~' && p[i + 1] == 'R' && soma(p + i, 6) == p[i + 6])
-            q = p + i;
+        if (p[i] == '~' && soma(p + i, 6) == p[i + 6]) {
+            if (p[i + 1] == 'R')
+                q = p + i;
+            else if (p[i + 1] == 'H' && PELO_BLE)
+                chat_recebe(p + i);       /* v210: a conversa (morse_ble.c) */
+        }
     if (!q)
         return MAGIC();
     /* The extension is BLE-only and never uses the voice PTT bit. */
     REMOTE_KEYER = PELO_BLE && BLE_HANDLE && q[4] == 'K' && q[5] < 128
                  ? KEYER_REQUEST | q[5] : 0;
-    REM = (q[2] <= TECLA_VM ? q[2] + 1 : 0) | (q[3] & 3) << 5 | RESPONDER;
+    REM = (q[2] <= TECLA_BANDA ? q[2] + 1 : 0) | (q[3] & 3) << 5 | RESPONDER;
     CONTA = (CONTA & CONTA << 1 & ACORDADO) | (TIQUE_MS >> 6 & 31) | (q[3] & 4) << 4;   /* o ACORDADO, so no escuro */
     return 0;
 }
@@ -259,17 +261,18 @@ unsigned remoto_retrato(unsigned k)
     return k;
 }
 
-/* v207: as duas teclas do KSUN HF123D, do radio ou do PC, so com o KEYPAD nele: no BJ-8300 elas nada fazem. */
-static unsigned so_do_ksun(unsigned k)
+/* v207: as teclas a mais, do radio ou do PC, so com o KEYPAD num radio que as tem: a A/B e a VFO/MR no KSUN HF123D e no
+ * BJ-7800, e a BAND (v210) so no segundo. */
+static unsigned so_do_teclado(unsigned k)
 {
-    return TECLA_KSUN(k) && !KEYPAD_KSUN ? 255 : k;
+    return TECLA_A_MAIS(k) && KEYPAD < (k == TECLA_BANDA ? KEYPAD_BJ7800 : KEYPAD_HF123D) ? 255 : k;
 }
 
 /* No lugar da varredura das teclas (as duas leituras do mensagem.c): a tecla do remoto quando nenhuma esta
  * apertada, e a resposta pendente; o retrato, se o PC o pediu, fica pendente para o remoto_retrato. */
 unsigned remoto_tecla(void)
 {
-    unsigned k = so_do_ksun(TECLAS()), r = remoto_vivo();
+    unsigned k = so_do_teclado(TECLAS()), r = remoto_vivo();
     union {
         u8 b[12];
         u16 h;
@@ -293,7 +296,7 @@ unsigned remoto_tecla(void)
     if (k != 255)
         CONTA |= ACORDADO;                   /* a tecla do radio acende a tela apagada pelo PC (v164) */
     else if (r & TECLA)
-        k = so_do_ksun((r & TECLA) - 1);
+        k = so_do_teclado((r & TECLA) - 1);
     return k;
 }
 

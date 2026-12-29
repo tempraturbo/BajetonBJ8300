@@ -21,20 +21,26 @@ Tempra Link para BJ-8300
 ### Descrição curta
 
 ```
-Controle e programe pelo Bluetooth o rádio BJ-8300 com o firmware TEMPRA
+Controle e programe o BJ-8300, o BJ-7800 e o KSUN HF123D com firmware TEMPRA
 ```
 
 ### Descrição completa
 
 ```
-O Tempra Link liga o celular ao seu rádio Bajeton BJ-8300 pelo Bluetooth, sem cabo: você vê a tela do rádio, usa as teclas dele à distância e programa canais, bancos e ajustes.
+O Tempra Link liga o celular ao seu rádio Bajeton BJ-8300, Bajeton BJ-7800 ou KSUN HF123D pelo Bluetooth, sem cabo: você vê a tela do rádio, usa as teclas dele à distância, conversa em Morse e em APRS e programa canais, bancos e ajustes.
 
 ATENÇÃO: o rádio precisa estar com o firmware TEMPRA. Com o firmware de fábrica o app não conecta. O TEMPRA é gratuito e se grava uma vez, pelo cabo, com o Tempra Link do Windows. O endereço está no fim desta página.
 
 CONTROLE REMOTO
 • A tela do rádio no celular, ao vivo
 • Todas as teclas, inclusive o PTT e as laterais
+• Manipulador de Morse: duas palhetas na tela
 • Aviso no celular quando o rádio recebe
+
+MENSAGENS
+• O Morse e o APRS que o rádio recebe, como numa conversa
+• Escreva no celular e o rádio transmite
+• No APRS, responda com um toque e veja quando a mensagem foi entregue
 
 CANAIS E BANCOS
 • Crie, edite, duplique, mude de número e apague canais, um ou vários de uma vez
@@ -60,16 +66,16 @@ SEM RÁDIO POR PERTO?
 A demonstração abre o app inteiro com um rádio simulado, para você conhecer antes.
 
 RÁDIOS COMPATÍVEIS
-• Bajeton (Baojie) BJ-8300 com o firmware TEMPRA
-• KSUN HF123D, que é o mesmo rádio com duas teclas a mais, com o firmware TEMPRA
+• Bajeton BJ-8300, Bajeton BJ-7800 e KSUN HF123D, todos com o firmware TEMPRA
+• As mensagens e o manipulador pedem o firmware V4.8T ou mais novo
 
 ANÚNCIOS
-O app é gratuito e mostra poucos anúncios, nunca no controle remoto. Um vídeo visto até o fim dá 24 horas sem eles.
+O app é gratuito e mostra poucos anúncios, nunca no controle remoto nem nas mensagens. Um vídeo visto até o fim dá 24 horas sem eles.
 
 PRIVACIDADE
-Não há cadastro. Os canais e os backups ficam só no celular e no rádio.
+Não há cadastro. Os canais, as mensagens e os backups ficam só no celular e no rádio.
 
-Este é um projeto independente e de código aberto, sem ligação com a Bajeton, a Baojie ou a KSUN. Para transmitir, siga a legislação do seu país e tenha a licença exigida.
+Este é um projeto independente e de código aberto, sem ligação com a Bajeton ou a KSUN. Para transmitir, siga a legislação do seu país e tenha a licença exigida.
 
 Firmware, manual e código: github.com/tempraturbo/BajetonBJ8300
 ```
@@ -85,20 +91,26 @@ Tempra Link for BJ-8300
 ### Descrição curta
 
 ```
-Control and program your BJ-8300 radio with TEMPRA firmware over Bluetooth
+Control and program BJ-8300, BJ-7800 and KSUN HF123D with TEMPRA firmware
 ```
 
 ### Descrição completa
 
 ```
-Tempra Link connects your phone to your Bajeton BJ-8300 radio over Bluetooth, no cable needed: see the radio's screen, press its keys remotely, and program channels, banks and settings.
+Tempra Link connects your phone to your Bajeton BJ-8300, Bajeton BJ-7800 or KSUN HF123D radio over Bluetooth, no cable needed: see the radio's screen, press its keys remotely, chat in Morse and APRS, and program channels, banks and settings.
 
 IMPORTANT: the radio must be running the TEMPRA firmware. The app does not connect to the factory firmware. TEMPRA is free and is written once, over the cable, with Tempra Link for Windows. The address is at the end of this page.
 
 REMOTE CONTROL
 • The radio's screen on your phone, live
 • Every key, including PTT and the side keys
+• Morse keyer: two paddles on the screen
 • An alert on your phone when the radio receives
+
+MESSAGES
+• The Morse and APRS your radio receives, as a chat
+• Type on the phone and the radio transmits
+• On APRS, answer with a tap and see when your message was delivered
 
 CHANNELS AND BANKS
 • Create, edit, duplicate, renumber and delete channels, one or many at a time
@@ -124,18 +136,39 @@ NO RADIO AT HAND?
 The demo opens the whole app with a simulated radio, so you can try it first.
 
 COMPATIBLE RADIOS
-• Bajeton (Baojie) BJ-8300 with the TEMPRA firmware
-• KSUN HF123D, the same radio with two extra keys, with the TEMPRA firmware
+• Bajeton BJ-8300, Bajeton BJ-7800 and KSUN HF123D, all with the TEMPRA firmware
+• Messages and the keyer need firmware V4.8T or newer
 
 ADS
-The app is free and shows few ads, never on the remote control. Watching a video to the end gives you 24 hours without them.
+The app is free and shows few ads, never on the remote control or the messages. Watching a video to the end gives you 24 hours without them.
 
 PRIVACY
-There is no sign-up. Your channels and backups stay only on your phone and your radio.
+There is no sign-up. Your channels, messages and backups stay only on your phone and your radio.
 
-This is an independent, open source project, not affiliated with Bajeton, Baojie or KSUN. To transmit, follow your country's rules and hold the required license.
+This is an independent, open source project, not affiliated with Bajeton or KSUN. To transmit, follow your country's rules and hold the required license.
 
 Firmware, manual and source code: github.com/tempraturbo/BajetonBJ8300
+```
+
+## Notas da versão 1.2 (versionCode 3)
+
+```
+<pt-BR>
+Com o firmware V4.8T no rádio:
+• Mensagens: o Morse e o APRS do rádio como numa conversa, para ler e responder no celular
+• Manipulador de Morse: duas palhetas na tela
+• Rádio Bajeton BJ-7800, com a tecla BAND
+• Ajustes novos do Morse
+Também: a barra de rolagem fica sempre à vista, e a busca não fica mais atrás do teclado
+</pt-BR>
+<en-US>
+With firmware V4.8T on the radio:
+• Messages: the radio's Morse and APRS as a chat, to read and answer on the phone
+• Morse keyer: two paddles on the screen
+• Bajeton BJ-7800 radio, with the BAND key
+• New Morse settings
+Also: the scroll bar is always visible, and the search is no longer behind the keyboard
+</en-US>
 ```
 
 ## Notas da versão 1.1 (versionCode 2)

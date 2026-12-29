@@ -11,7 +11,7 @@
 uses
   System.SysUtils, System.Classes, System.IOUtils, System.ZLib, System.Math, System.StrUtils, System.RegularExpressions,
   Idioma, Transporte, CaboBJ, Ajustes, BJ8300, Csv, Logo, LogoFormato, Remoto, TelaBJ, SimuladorBJ, GravadorBJ,
-  SimuladorUpdate, Atualizacao, Compatibilidade, Guardados, SomRoger, System.DateUtils,
+  SimuladorUpdate, Atualizacao, Compatibilidade, Guardados, SomRoger, System.DateUtils, ProvaMensagens, ProvaRadio,
   RegrasAnuncio in 'celular\RegrasAnuncio.pas';
 
 var
@@ -166,7 +166,8 @@ begin
         for W := V + 1 to High(It.Valores) do
           Ok := Ok and (It.Valores[V].Texto <> It.Valores[W].Texto);
     end;
-  Confere((Menu.Pastas.Count = 17) and (Itens = 106), Format('menu: %d pastas e %d itens', [Menu.Pastas.Count, Itens]));   { v207: o KEYPAD }
+  // v210: 109, com os 3 do manipulador
+  Confere((Menu.Pastas.Count = 17) and (Itens = 109), Format('menu: %d pastas e %d itens', [Menu.Pastas.Count, Itens]));
   It := Menu.Item('STYLE', 'THEME', '-');
   Confere((It <> nil) and (Length(It.Valores) = 8) and (It.Valores[0].Texto = 'GREEN') and (It.Valores[7].Texto = 'NIGHT') and
           (Length(Menu.Item('STYLE', 'FREQ COLOR', '-').Valores) = 4) and
@@ -174,10 +175,16 @@ begin
           'menu: a pasta STYLE, com o THEME, o FREQ COLOR e o S-METER (v206)');
   Confere(Ok, 'menu: todo item com dois valores ou mais, de textos diferentes');
   It := Menu.Item('SYSTEM', 'KEYPAD', '-');
-  Confere((It <> nil) and (Length(It.Valores) = 2) and (It.Valores[0].Texto = 'BJ-8300') and (It.Valores[1].Texto = 'HF123D') and
+  Confere((It <> nil) and (Length(It.Valores) = 3) and (It.Valores[0].Texto = 'BJ-8300') and (It.Valores[1].Texto = 'HF123D') and
+          (It.Valores[2].Texto = 'BJ-7800') and PerguntaDoItem(It, 'BJ-7800').Contains('BJ-7800') and
           PerguntaDoItem(It, 'HF123D').Contains('HF123D') and PerguntaDoItem(It, 'BJ-8300').Contains('BJ-8300') and
           (PerguntaDoItem(Menu.Item('SYSTEM', 'BLUETOOTH', '-'), 'ON') = ''),
-          'menu: o KEYPAD na pasta SYSTEM, BJ-8300 e HF123D, e só ele pergunta antes (v207)');
+          'menu: o KEYPAD na pasta SYSTEM, BJ-8300, HF123D e BJ-7800, e só ele pergunta antes (v207, v210)');
+  It := Menu.Item('MORSE', 'QSK DELAY', '-');
+  Confere((It <> nil) and (Length(It.Valores) = 6) and (It.Valores[2].Texto = '200 MS') and
+          (Menu.Item('MORSE', 'TX MODE', '-').Valores[1].Texto = 'CW') and
+          (Length(Menu.Item('MORSE', 'TX REVERSE', '-').Valores) = 2) and (Menu.Item('MORSE', 'TX KEYER', '-') = nil),
+          'menu: do manipulador, o que o rádio guarda (v210)');
   It := Menu.Item('WATCH', 'RX WAKE', '-');
   Confere((It <> nil) and (Length(It.Valores) = 2) and (It.Valores[0].Texto = 'OFF') and (It.Valores[1].Texto = 'ON'),
           'menu: o RX WAKE na pasta WATCH, OFF e ON (v204)');
@@ -190,13 +197,14 @@ begin
           (It.Valores[20].Texto = 'FLASHLIGHT') and (It.Valores[26].Texto = 'WATERFALL') and (It.Valores[27].Texto = 'STYLE'),
           'menu: as 5 vagas do QUICK ACCESS na KEYS (v198; v199: a FLASHLIGHT, o NOAA e o RADIO; v206: a STYLE no fim)');
   It := Menu.Item('KEYS', 'PF3', '-');
-  Confere((It <> nil) and (Length(It.Valores) = 10) and (It.Valores[9].Texto = 'QUICK ACCESS'),
-          'menu: o QUICK ACCESS nas laterais (v198) e, na v200, todas as funções em todas');
+  Confere((It <> nil) and (Length(It.Valores) = 11) and (It.Valores[9].Texto = 'QUICK ACCESS') and
+          (It.Valores[10].Texto = 'BAND'),
+          'menu: o QUICK ACCESS nas laterais (v198), todas as funções em todas (v200) e a BAND (v210)');
   It := Menu.Item('KEYS', 'PF3 LONG', '-');
-  Confere((It <> nil) and (Length(It.Valores) = 11) and (It.Valores[0].Texto = 'RADIO') and
-          (It.Valores[7].Texto = 'MONITOR') and (It.Valores[10].Texto = 'PTTC') and
+  Confere((It <> nil) and (Length(It.Valores) = 12) and (It.Valores[0].Texto = 'RADIO') and
+          (It.Valores[7].Texto = 'MONITOR') and (It.Valores[11].Texto = 'PTTC') and
           (Menu.Item('KEYS', 'PF2 LONG', '-') <> nil) and
-          (Menu.Item('KEYS', 'PF2 LONG', '-').Valores[10].Texto = 'PTTB'),
+          (Menu.Item('KEYS', 'PF2 LONG', '-').Valores[11].Texto = 'PTTB'),
           'menu: os longos com as funções das outras laterais e o PTTB e o PTTC (v200)');
   Confere((Menu.Vfos[0] = $8000) and (Menu.Vfos[2] = $D3004) and (Length(Menu.Registros) = 5) and
           (Length(Menu.Textos) = 4), 'menu: os VFOs, os registros e os textos');
@@ -794,12 +802,15 @@ begin
   P := DesenhaRetrato(B, 12, Imagem);
   Confere((Codigo = TELA_BJ_ERRO_SOMA) and (N = TELA_BJ_ERRO_TAMANHO) and (P = TELA_BJ_ERRO_VERSAO) and Iguais(Imagem, Ultima),
           'tela: os erros (somas, tamanho, versão), e a imagem fica como estava');
-  Confere(not TecladoDoKsun, 'tela: o teclado das amostras é o do BJ-8300 (v207)');
+  Confere(Teclado = TECLADO_BJ8300, 'tela: o teclado das amostras é o do BJ-8300 (v207)');
   Codigo := DesenhaRetrato(TFile.ReadAllBytes(TPath.Combine(Pasta, 'testes\retrato-ksun.bin')), 255, Imagem);
-  Confere((Codigo = TELA_BJ_INTEIRA) and TecladoDoKsun,
+  Confere((Codigo = TELA_BJ_INTEIRA) and (Teclado = TECLADO_KSUN),
           'tela: com o KEYPAD em HF123D, o teclado é o do KSUN HF123D (v207)');
+  Codigo := DesenhaRetrato(TFile.ReadAllBytes(TPath.Combine(Pasta, 'testes\retrato-bj7800.bin')), 255, Imagem);
+  Confere((Codigo = TELA_BJ_INTEIRA) and (Teclado = TECLADO_BJ7800),
+          'tela: com o KEYPAD em BJ-7800, o teclado é o do BJ-7800 (v210)');
   DesenhaRetrato(RetMenu, 255, Imagem);
-  Confere(not TecladoDoKsun, 'tela: e volta ao do BJ-8300 com a tela seguinte');
+  Confere(Teclado = TECLADO_BJ8300, 'tela: e volta ao do BJ-8300 com a tela seguinte');
 
   // o leitor: o estado e o retrato no meio do ruído, picados em pedaços, e um retrato estragado que se pula
   B := Copy(Ret);
@@ -2466,7 +2477,7 @@ const
     ('03', 'AA55010003E7A2'), ('02001000000400000000DEADBEEF', 'AA550E0002001000000400000000DEADBEEF976E'),
     ('02', 'AA55010002C6B2'), ('0400', 'AA5502000400E370'));
 var
-  Fab, Rel, Ksun, B: TBytes;
+  Fab, Rel, Ksun, De7800, B: TBytes;
   A, A2, X: TAnc;
   I: Integer;
 
@@ -2544,6 +2555,18 @@ begin
   Ksun := TFile.ReadAllBytes(TPath.Combine(Pasta, '..\firmware\original\' + FABRICAS[1].Arquivo));
   Confere((ConfereAnc(Ksun, X) = '') and (X.Versao = 'V0.09') and X.Fabrica and (X.Radio = 'KSUN HF123D'),
           'gravador: o .anc de fábrica do KSUN HF123D (V0.09) confere');
+  // o V0.17 de fábrica do BJ-7800 (1.8), menor que o do BJ-8300
+  De7800 := TFile.ReadAllBytes(TPath.Combine(Pasta, '..\firmware\original\' + FABRICAS[2].Arquivo));
+  Confere((ConfereAnc(De7800, X) = '') and (X.Versao = 'V0.17') and X.Fabrica and (X.Radio = 'BJ-7800'),
+          'gravador: o .anc de fábrica do BJ-7800 (V0.17) confere');
+  for I in TArray<Integer>.Create(3, $40 + 7, Length(De7800) div 2, Length(De7800) - 30) do
+  begin
+    B := Copy(De7800);
+    B[I] := B[I] xor $10;
+    Confere(ConfereAnc(B, X) <> '', Format('gravador: no do BJ-7800, um byte trocado em %x é recusado', [I]));
+  end;
+  Confere((ConfereAnc(Copy(De7800, 0, Length(De7800) - 1), X) <> '') and (ConfereAnc(De7800 + [0], X) <> ''),
+          'gravador: no do BJ-7800, um byte a menos ou a mais é recusado');
   for I := 0 to High(FABRICAS) do
   begin
     B := TFile.ReadAllBytes(TPath.Combine(Pasta, '..\firmware\original\' + FABRICAS[I].Arquivo));
@@ -2602,6 +2625,9 @@ begin
   ConfereAnc(Ksun, A2);
   Confere((Grava(nil, False, R, Porta) = '') and (R.Erros.Count = 0) and (R.Servidos = 8) and R.Terminou,
           'gravador: o de fábrica do KSUN HF123D vai inteiro para o rádio simulado');
+  ConfereAnc(De7800, A2);
+  Confere((Grava(nil, False, R, Porta) = '') and (R.Erros.Count = 0) and (R.Servidos = 8) and R.Terminou,
+          'gravador: o de fábrica do BJ-7800 vai inteiro para o rádio simulado');
   A2 := X;
 
   Confere(Grava(procedure(X: TRadioUpdate) begin X.PerdeResposta := 6 end, False, R, Porta) = '',
@@ -2742,6 +2768,8 @@ begin
       TesteTelaBluetooth;
       TesteTeclaBluetooth;
       TesteCaboDepoisDoBluetooth;
+      TesteMensagens(procedure(Ok: Boolean; const Oque: string) begin Confere(Ok, Oque) end);
+      TesteRadio(procedure(Ok: Boolean; const Oque: string) begin Confere(Ok, Oque) end);
       TesteFirmwareNoRadio;
       TesteGravadorBJ;
       TesteAtualizacao;

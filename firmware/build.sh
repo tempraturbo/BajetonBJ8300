@@ -39,8 +39,9 @@ compila ajustes       # v190: os ajustes novos e a pasta SQL, no TEMPRA
 compila som           # v192: o ROGER em som, no TEMPRA
 compila rapido        # v198: o QUICK ACCESS, no TEMPRA
 compila morse_ble
+compila banda         # v210: a tecla BAND do BJ-7800, no TEMPRA
 "$B/pi32v2-ld.exe" -T src/bancos.ld -o build/bancos.elf build/bancos.o build/tela.o build/mensagem.o build/remoto.o \
-    build/sstv.o build/medidores.o build/ajustes.o build/som.o build/rapido.o build/morse_ble.o
+    build/sstv.o build/medidores.o build/ajustes.o build/som.o build/rapido.o build/morse_ble.o build/banda.o
 "$B/llvm-objcopy.exe" -O binary -j .text build/bancos.elf build/bancos.bin
 
 "$B/llvm-nm.exe" -n build/bancos.elf > build/simbolos.txt

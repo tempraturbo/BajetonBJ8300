@@ -5,6 +5,45 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v210 (V4.8T) — Dec 28 — the Morse keyer, the chat in Tempra Link and the BJ-7800 (being tested)
+
+It was born from [PR #6](https://github.com/tempraturbo/BajetonBJ8300/pull/6), by **Hazok652**: the Morse keyer on the radio and in the Android
+app. The PR was made on top of V4.7T and broke part of it; here it went in fixed, together with what the owner asked for. The details are in
+[section 72](reverse-engineering.md#72-the-morse-keyer-the-bj-7800-and-the-conversation-over-bluetooth-v210).
+
+**On the radio**
+
+- **The keyer** (MORSE > TX KEYER, TX QSK, TX MODE, QSK DELAY and TX REVERSE): PTT sends the dit and PF2 the dah, in iambic modes A and B;
+  practice goes to the speaker only, and transmitting is in FM TONE or in CW.
+- **The messages you send** go into the history of the MESSAGES screens, in cyan, in Morse and in APRS. A digipeater's echo does not come in again.
+- **The Morse and APRS SEND follow TX SIDE**, which they had ignored since they were added. The automatic ack goes out on the side that received.
+- **The BJ-7800:** SYSTEM > KEYPAD got its option, with the **BAND** key, which is also a side key function on all three radios. Its factory
+  firmware (V0.17) is in `firmware/original/`.
+- **Sending and reading the messages over Bluetooth**, for Tempra Link.
+
+**What the PR broke, now fixed:** with the keyer on, PTT away from the main screen opened a short voice transmission, even in practice, and so did
+VOX; PF3 turned transmitting on with the screen off or the keypad locked; the keyer ignored TX SIDE; PTT and PF2 neither stopped the alarm nor
+turned the flashlight off; RESET did not turn it fully off; its label pushed the icons; and KEYPAD had lost the room for the third option,
+which made Tempra Link show the KSUN HF123D's keypad on a BJ-8300.
+
+**In Tempra Link 1.8 (Windows) and 1.2 (Android)**
+
+- **The Messages page:** Morse and APRS as a chat, over Bluetooth, with sending, cancelling and the delivery acknowledgement. The PR's Morse TX
+  button is gone: its sending became this page's Send.
+- **The keyer on Android**, with the PR's paddles on the screen, in English and in Portuguese. The app's PTT releases if the link drops, also from the PR.
+- **The three radios** at the top of both apps, in KEYPAD, in the remote control (F6 on the PC is BAND) and, on Windows, in **Back to factory**.
+- **The keys of the Windows remote control** came out at their 100% size on screens at 125% or more, already in 1.7: fixed.
+- **On Android**, the scroll bar stays in view in every list that scrolls, and the search no longer hides behind the keyboard.
+
+**The CHIRP driver** brings the keyer settings the radio keeps, BAND and the BJ-7800.
+
+**Tested on the PC only:** the firmware's battery (the keys, the keyer, BAND, the chat, the stack and the check of the `.anc`), the preview of the
+screens against V4.7T's, the Tempra Link tests and the windows from 100% to 200%, and the driver against CHIRP. **Nothing has run on a radio or on a
+phone yet.** The CW signal has not been measured, and no BJ-7800 has received this firmware.
+
+`BJ8300_BANK.anc` (not in `firmware/releases/`): 4,285,024 B, sha256 `8064ccdad3e85ad1c4c2269c13cd164a9dfc11f2f4063409f0a546edd3d7e802`.
+`TempraLink-BJ8300.exe` (1.8): sha256 `7f3ce5e7b95087bdea8ab12d19bac9367939e4ce21d9b316ece3accde260ce26`.
+
 ## Tempra Link for Android — Dec 23 — scrolling the radio list no longer connects to them (after 1.1)
 
 - **The touch that turns into a scroll.** On the connect screen, scrolling the list starting on top of a radio connected to it when

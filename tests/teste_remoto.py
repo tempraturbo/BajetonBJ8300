@@ -86,13 +86,20 @@ v = lambda nome: [int(x) for x in linhas[nome]]
 confere('Bluetooth keyer flags, voice PTT, capability, timeout, disconnect and legacy frame',
         v('phone_keyer'), [0x67, 0, 128, 0, 0, 0])
 
+# 0. o que vai ao morse_ble.c (v210). De cada um: se o conferidor de fabrica foi chamado, as mensagens, os pedidos da
+# conversa, e onde o entregue comeca no buffer (-1, nada); no ultimo, a tecla do quadro
+confere('0. a mensagem do app: a certa, a de soma errada, e pelo cabo', v('do_app')[:12],
+        [0, 1, 0, 0] + [0, 0, 0, -1] + [1, 0, 0, -1])
+confere('0. o pedido da conversa: sozinho, pelo cabo, e junto do quadro do remoto', v('do_app')[12:],
+        [1, 0, 1, 0] + [1, 0, 0, -1] + [0, 0, 1, 7, 4])
+
 # 1. o quadro (REM: bits 4:0 a tecla + 1, 5 o PTT, 6 o retrato, 7 a resposta pendente)
 confere('1. o quadro mais novo, no meio do lixo, sem o conferidor', v('quadro_novo'), [0, 0, 18 | 32 | 128])
 confere('1. o PROGRAMBT11U segue para o conferidor (1 abre a sessao)', v('programbt'), [1, 1, 0])
 confere('1. a soma errada nao vale', v('soma_errada'), [7, 1, 0])
-confere('1. a tecla 20 (fora da tabela) e nenhuma', v('tecla_20'), [128])
-confere('1. a A/B e a VFO/MR do KSUN HF123D, do PC e do radio: so com o KEYPAD nele (v207)', v('teclas_ksun'),
-        [255, 255, 255, 255, 18, 18, 19, 19, 255, 255, 255, 255])
+confere('1. a tecla 21 (fora da tabela) e nenhuma', v('tecla_21'), [128])
+confere('1. a A/B e a VFO/MR (v207) e a BAND (v210), do PC e do radio: so com o KEYPAD num radio que as tem',
+        v('teclas_a_mais'), [255] * 6 + [18, 18, 19, 19, 255, 255] + [18, 18, 19, 19, 20, 20] + [255] * 6)
 confere('1. com 6 bytes nao ha quadro', v('seis_bytes'), [7, 1, 0])
 confere('1. o CONTA com o carimbo (o retrato pendente e o ESCURO velho saem; o ACORDADO, v164, fica)', v('carimbo'),
         [777 & 31 | 128])

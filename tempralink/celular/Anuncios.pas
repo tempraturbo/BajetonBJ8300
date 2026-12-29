@@ -9,7 +9,7 @@
   - Entre dois, 3 minutos ou mais, e nenhum nas duas primeiras aberturas (RegrasAnuncio).
   - Vídeo premiado: a pessoa escolhe assistir, e fica 24 h sem anúncios (somam). Só o aviso do Google de que ele foi
     visto até o fim (Premiou) dá o prêmio: sem internet, com erro ou fechado antes, nada muda.
-  - Nenhum no controle remoto, nem durante a leitura e a gravação.
+  - Nenhum no controle remoto nem nas mensagens, nem durante a leitura e a gravação.
   - Nada se vende no app: só o vídeo tira os anúncios.
 
   O consentimento (UMP: Europa, Reino Unido) é pedido antes de tudo, e sem ele não há anúncio. O de tela cheia só carrega

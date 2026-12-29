@@ -1053,14 +1053,23 @@ object FormPrincipal: TFormPrincipal
           TabOrder = 2
         end
       end
+      object CartaoMensagens: TCard
+        Left = 0
+        Top = 0
+        Width = 980
+        Height = 608
+        Caption = 'CartaoMensagens'
+        CardIndex = 6
+        TabOrder = 6
+      end
       object CartaoFirmware: TCard
         Left = 0
         Top = 0
         Width = 980
         Height = 608
         Caption = 'CartaoFirmware'
-        CardIndex = 6
-        TabOrder = 6
+        CardIndex = 7
+        TabOrder = 7
         object LabelArquivo: TLabel
           Left = 24
           Top = 16
@@ -1200,8 +1209,8 @@ object FormPrincipal: TFormPrincipal
         Width = 980
         Height = 608
         Caption = 'CartaoBackup'
-        CardIndex = 7
-        TabOrder = 7
+        CardIndex = 8
+        TabOrder = 8
         object LabelBackup: TLabel
           Left = 24
           Top = 16
@@ -1275,8 +1284,8 @@ object FormPrincipal: TFormPrincipal
         Width = 980
         Height = 608
         Caption = 'CartaoRegistro'
-        CardIndex = 8
-        TabOrder = 8
+        CardIndex = 9
+        TabOrder = 9
         object MemoRegistro: TMemo
           AlignWithMargins = True
           Left = 24

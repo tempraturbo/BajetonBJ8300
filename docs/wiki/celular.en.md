@@ -7,8 +7,9 @@
 [📖 Wiki](README.en.md) · [🏠 Home page](../../README.en.md)
 
 **Tempra Link** on the phone controls and programs the radio over Bluetooth, with no cable: the radio's screen live on the
-phone, its keys and PTT, the channels, the banks, the settings, ROGER, the boot logo and the backups. It is free, in English
-and in Portuguese, and works with the **Bajeton BJ-8300** and the **KSUN HF123D** running the TEMPRA firmware.
+phone, its keys and PTT, the Morse and APRS messages as a chat, the channels, the banks, the settings, ROGER, the boot logo and the
+backups. It is free, in English and in Portuguese, and works with the **Bajeton BJ-8300**, the **Bajeton BJ-7800** and the
+**KSUN HF123D** running the TEMPRA firmware.
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.tempraturbo.tempralink"><img src="https://img.shields.io/badge/Get%20it%20on%20the%20Play%20Store-01875f?style=for-the-badge&logo=googleplay&logoColor=white" alt="Get Tempra Link on the Play Store" height="44"></a>
@@ -18,37 +19,40 @@ and in Portuguese, and works with the **Bajeton BJ-8300** and the **KSUN HF123D*
 
 | | | |
 |:---:|:---:|:---:|
-| <a href="#3-remote-control"><img src="../imagens/celular-remoto-en.png" alt="The remote control, with the radio's screen" width="240"></a> | <a href="#5-channels"><img src="../imagens/celular-canais-en.png" alt="The channel list, with the search" width="240"></a> | <a href="#6-banks"><img src="../imagens/celular-bancos-en.png" alt="The 16 channel banks" width="240"></a> |
-| [**Remote control**](#3-remote-control) | [**Channels**](#5-channels) | [**Banks**](#6-banks) |
-| <a href="#8-settings"><img src="../imagens/celular-ajustes-en.png" alt="The folders of the radio's settings" width="240"></a> | <a href="#9-roger-custom-and-sound"><img src="../imagens/celular-roger-en.png" alt="ROGER, the melodies and the sounds" width="240"></a> | <a href="#4-reading-the-radio-and-writing-it-back"><img src="../imagens/celular-mais-en.png" alt="The More tab: read, write and the backups" width="240"></a> |
-| [**Settings**](#8-settings) | [**ROGER**](#9-roger-custom-and-sound) | [**Read, write and backups**](#4-reading-the-radio-and-writing-it-back) |
+| <a href="#3-remote-control"><img src="../imagens/celular-remoto-en.png" alt="The remote control, with the radio's screen" width="240"></a> | <a href="#4-messages"><img src="../imagens/celular-mensagens-en.png" alt="The APRS messages, as a chat" width="240"></a> | <a href="#35-the-morse-keyer"><img src="../imagens/celular-manipulador-en.png" alt="The Morse keyer, with its two paddles" width="240"></a> |
+| [**Remote control**](#3-remote-control) | [**Messages**](#4-messages) | [**Morse keyer**](#35-the-morse-keyer) |
+| <a href="#6-channels"><img src="../imagens/celular-canais-en.png" alt="The channel list, with the search" width="240"></a> | <a href="#7-banks"><img src="../imagens/celular-bancos-en.png" alt="The 16 channel banks" width="240"></a> | <a href="#5-reading-the-radio-and-writing-it-back"><img src="../imagens/celular-mais-en.png" alt="The More tab: read, write and the backups" width="240"></a> |
+| [**Channels**](#6-channels) | [**Banks**](#7-banks) | [**Read, write and backups**](#5-reading-the-radio-and-writing-it-back) |
+| <a href="#9-settings"><img src="../imagens/celular-ajustes-en.png" alt="The folders of the radio's settings" width="240"></a> | <a href="#10-roger-custom-and-sound"><img src="../imagens/celular-roger-en.png" alt="ROGER, the melodies and the sounds" width="240"></a> | |
+| [**Settings**](#9-settings) | [**ROGER**](#10-roger-custom-and-sound) | |
 
 ## 📑 Contents
 
 <!-- indice: gerado pelo tools/gera_wiki.py --indices; não editar à mão -->
 - [1. Before you start](#1-before-you-start)
 - [2. Connecting to the radio](#2-connecting-to-the-radio): [The first time](#21-the-first-time) · [The radios used before](#22-the-radios-used-before) · [A firmware the app does not know](#23-a-firmware-the-app-does-not-know) · [The demo, with no radio](#24-the-demo-with-no-radio)
-- [3. Remote control](#3-remote-control): [The keys](#31-the-keys) · [PTT](#32-ptt) · [The Radio screen switch](#33-the-radio-screen-switch) · [When the link drops](#34-when-the-link-drops)
-- [4. Reading the radio and writing it back](#4-reading-the-radio-and-writing-it-back)
-- [5. Channels](#5-channels): [The list and the search](#51-the-list-and-the-search) · [Creating and editing](#52-creating-and-editing) · [Several at once](#53-several-at-once) · [The tools](#54-the-tools)
-- [6. Banks](#6-banks)
-- [7. AM/FM/SSB radio](#7-amfmssb-radio)
-- [8. Settings](#8-settings)
-- [9. ROGER CUSTOM and SOUND](#9-roger-custom-and-sound)
-- [10. Boot logo](#10-boot-logo)
-- [11. Backups](#11-backups)
-- [12. Receive alert](#12-receive-alert)
-- [13. Ads and privacy](#13-ads-and-privacy)
-- [14. Common problems](#14-common-problems)
-- [15. What only the Windows one does](#15-what-only-the-windows-one-does)
+- [3. Remote control](#3-remote-control): [The keys](#31-the-keys) · [PTT](#32-ptt) · [The Radio screen switch](#33-the-radio-screen-switch) · [When the link drops](#34-when-the-link-drops) · [The Morse keyer](#35-the-morse-keyer)
+- [4. Messages](#4-messages): [Sending](#41-sending) · [What is kept](#42-what-is-kept)
+- [5. Reading the radio and writing it back](#5-reading-the-radio-and-writing-it-back)
+- [6. Channels](#6-channels): [The list and the search](#61-the-list-and-the-search) · [Creating and editing](#62-creating-and-editing) · [Several at once](#63-several-at-once) · [The tools](#64-the-tools)
+- [7. Banks](#7-banks)
+- [8. AM/FM/SSB radio](#8-amfmssb-radio)
+- [9. Settings](#9-settings)
+- [10. ROGER CUSTOM and SOUND](#10-roger-custom-and-sound)
+- [11. Boot logo](#11-boot-logo)
+- [12. Backups](#12-backups)
+- [13. Receive alert](#13-receive-alert)
+- [14. Ads and privacy](#14-ads-and-privacy)
+- [15. Common problems](#15-common-problems)
+- [16. What only the Windows one does](#16-what-only-the-windows-one-does)
 <!-- /indice -->
 
 ## 1. Before you start
 
 - **The phone:** Android 8.0 or newer, 64-bit, with Bluetooth. The language follows Android's: Portuguese, or English on the
   others.
-- **The radio** must be running the **TEMPRA firmware**, **V4.3T** or later (the newest, V4.7T, is best). With the stock one the
-  app does not find the radio. **The phone does not flash firmware:** that is done once, over the cable, with Tempra Link for
+- **The radio** must be running the **TEMPRA firmware**, **V4.3T** or later (the newest, V4.8T, is best: only
+  it has the [messages](#4-messages) and the [keyer](#35-the-morse-keyer)). With the stock one the app does not find the radio. **The phone does not flash firmware:** that is done once, over the cable, with Tempra Link for
   Windows or with BinTalk ([how to flash it](gravar.en.md)).
 - **The radio's Bluetooth:** in **MENU > SYSTEM > BLUETOOTH > ON**. It then shows up as **BJ8300-TEMPRA**. **Do not pair it** in
   Android's settings: the app is what connects.
@@ -63,7 +67,7 @@ and in Portuguese, and works with the **Bajeton BJ-8300** and the **KSUN HF123D*
    for location instead, because there the system only allows searching for Bluetooth devices with it; the app does not use your
    location.
 3. The search takes 6 seconds. Tap the radio under **Found now**, and the app opens on the remote control.
-4. Go to the **More** tab and tap [**Read from radio**](#4-reading-the-radio-and-writing-it-back), to see and change the channels
+4. Go to the **More** tab and tap [**Read from radio**](#5-reading-the-radio-and-writing-it-back), to see and change the channels
    and the settings.
 
 ### 2.2 The radios used before
@@ -75,7 +79,7 @@ keeps it after a few seconds in the remote control, or after a reading or writin
 - **Forget** takes the radio off the list. The backups stay.
 
 To use another radio, tap **More > Change radio**. The memory you read belongs to the previous radio and does not move to the other
-one; to take the channels from one radio to another, use a [backup](#11-backups).
+one; to take the channels from one radio to another, use a [backup](#12-backups).
 
 ### 2.3 A firmware the app does not know
 
@@ -86,7 +90,7 @@ the PC.
 ### 2.4 The demo, with no radio
 
 **Demo, no radio**, at the bottom of the connection screen, opens the app with a simulated BJ-8300: the screen with the signal
-moving, channels, banks and settings. Reading and writing work on it, and nothing goes to any radio.
+moving, messages, channels, banks and settings. Reading and writing work on it, and nothing goes to any radio.
 
 ## 3. Remote control
 
@@ -98,8 +102,9 @@ this tab is open.
 ### 3.1 The keys
 
 They are all there: **MENU/OK**, **▲**, **▼**, **EXIT**, the digits, **\***, **#**, **PF2** and **PF3**. They work like the radio's:
-a tap is the short press, and **holding for 1 second is the long one**. On the **KSUN HF123D**, with **SYSTEM > KEYPAD** on HF123D,
-**VFO/MR** and **A/B** show up too.
+a tap is the short press, and **holding for 1 second is the long one**. On the [**KSUN HF123D**](ksun-hf123d.en.md) and the
+[**BJ-7800**](bj-7800.en.md), with **SYSTEM > KEYPAD** on the right radio, **VFO/MR** and **A/B** show up too, and **BAND** on the
+BJ-7800.
 
 ### 3.2 PTT
 
@@ -117,35 +122,68 @@ At the top right. When off, it **turns the radio's screen off** and saves its ba
 ### 3.4 When the link drops
 
 The app says so and reconnects by itself. If it cannot, the message stays on the display: tap it to try again. What happened is
-kept in [**More > Log**](#14-common-problems).
+kept in [**More > Log**](#15-common-problems).
 
-### 3.5 Morse TX over Bluetooth
+### 3.5 The Morse keyer
 
-With the radio connected and showing its main screen, tap **Morse TX** on the app's **Radio** tab. Enter up to
-37 characters and confirm. The radio sends the message over FM (MCW) at the speed and pitch set under
-**MORSE > SPEED** and **MORSE > TONE**. **Stop Morse** cancels a send in progress.
+<p align="center"><img src="../imagens/celular-manipulador-en.png" alt="The Morse keyer on the phone" width="300"></p>
 
-This feature requires firmware with Bluetooth Morse TX support. The app reports when the radio confirms the send.
-The message stays in RAM and leaves the radio's saved Morse message and settings intact.
+In **More > Morse keyer**: two paddles on the screen, to send Morse with your fingers. It is the radio's
+[TX KEYER](radio.en.md#11-5-tx-keyer), with the sound on its speaker. It needs firmware **V4.8T** or newer and the radio on its main
+screen.
 
-### 3.6 Iambic keying over Bluetooth
+- **DIT and DAH:** holding one repeats its element; holding both alternates them.
+- **Practice / On the air:** it always opens in **Practice**, and nothing goes on the air. In **On the air**, the radio transmits what you
+  key.
+- **Mode:** iambic A, iambic B or off. **Reversed** swaps the paddles.
+- **The speed, the tone and the way it transmits** are the radio's: SPEED, TONE, TX MODE and QSK DELAY, in the
+  [MORSE](radio.en.md#11-morse) folder.
+- **None of this is saved on the radio.** When you leave the screen, or if the link drops, it goes back to what it was, with PTT released.
 
-Connect to the radio, leave it on its main screen, and open **More → Iambic Keyer**. The screen shows the radio display,
-two touch paddles, and the **QSK**, **Keyer**, and **Reverse** controls. Touch both paddles to alternate dits and dahs.
-**Keyer** cycles through **Iambic A**, **Iambic B**, and **Off**. **Reverse** swaps the two paddles.
+## 4. Messages
 
-The screen opens in speaker-only practice with **QSK Off**. **QSK On** plays the tone through the radio's speaker
-and sends it on the selected transmit frequency using the radio's **MORSE → TX MODE** setting.
-The radio supplies the timing and pitch from **MORSE → SPEED** and **MORSE → TONE**.
-In CW mode, **MORSE → QSK DELAY** controls how long the radio waits for the next element before returning to receive.
-The screen's keyer settings are temporary. Bluetooth paddles require the matching firmware build.
+<p align="center"><img src="../imagens/celular-mensagens-en.png" alt="The APRS messages on the phone" width="300"></p>
 
-## 4. Reading the radio and writing it back
+The **Messages** tab shows, as a chat, what the radio receives and sends in **Morse** and in **APRS**: the same messages as on its MESSAGES
+screens ([the Morse one](radio.en.md#11-1-messages) and [the APRS one](radio.en.md#1-3-messages)). It needs firmware **V4.8T** or newer.
+
+- **While the tab is in view, the radio stays on its MESSAGES screen,** because it only receives messages with it open. When you leave the
+  tab, it closes. If someone closes it on the radio, the app says so and shows **Open again**.
+- **The colours** are the radio's: amber, what arrives for your callsign; cyan, on the right, what you sent. The APRS ones say who they are
+  from and to.
+- **✓ delivered:** the other side acknowledged your APRS message.
+- **Show everything,** in APRS, also brings the positions, the statuses and the acks, which are left out at first.
+- **Settings** opens the MORSE or the APRS (SMS) folder of the settings.
+
+### 4.1 Sending
+
+Write up to **37 letters** and tap **Send**: the radio transmits **right away**, on the frequency it is on and on the watch
+[TX SIDE](radio.en.md#20-3-tx-side) picks. **Stop** cuts it midway. The box opens with the text saved on the radio, and sending another one
+does not change it. Accents are dropped when sending.
+
+- **In APRS,** **To** is the callsign of who receives it. Empty, the text goes to everyone, as a status. Tap a message to answer who sent
+  it. The radio needs your callsign in [CALLSIGN](radio.en.md#1-1-callsign).
+- **In Morse,** the message goes as a tone in FM, with the radio's SPEED and TONE.
+- **If the radio is busy,** with PTT or a key pressed, nothing goes, and the app says why.
+
+> [!WARNING]
+> Send **really transmits**. Only use it with the antenna on the radio and within your licence.
+
+### 4.2 What is kept
+
+The chat lives **on the radio**, in the history of the MESSAGES screens: gone there, gone here. **Hold your finger** on a message to copy
+its text. The time is the phone's, on the messages that went by with the tab open.
+
+- **If the link drops, or the app is force-closed, with the tab open,** the radio stays on its MESSAGES screen: its EXIT closes it.
+
+## 5. Reading the radio and writing it back
+
+<a id="4-reading-the-radio-and-writing-it-back"></a>
 
 <p align="center"><img src="../imagens/celular-mais-en.png" alt="The More tab" width="300"></p>
 
 1. **More > Read from radio.** It brings the channels, the banks, the settings, the texts and the radio memories. On a radio with 77
-   channels it took about 20 seconds. Each reading keeps a [backup](#11-backups) by itself.
+   channels it took about 20 seconds. Each reading keeps a [backup](#12-backups) by itself.
 2. **Change what you like** in the Channels and Settings tabs. Nothing goes to the radio until you write, and **Undo the last
    change** takes back one at a time.
 3. **Write**, the amber button at the top, which shows when there are changes, or **More > Write to radio**. The app says how many
@@ -156,16 +194,18 @@ The screen's keyer settings are temporary. Bluetooth paddles require the matchin
   read it again, so that nothing is overwritten.
 - **Changes are not lost** if Android closes the app: when you connect again, it asks whether you want to go on with them.
 
-## 5. Channels
+## 6. Channels
+
+<a id="5-channels"></a>
 
 <p align="center"><img src="../imagens/celular-canais-en.png" alt="The Channels tab" width="300"></p>
 
-### 5.1 The list and the search
+### 6.1 The list and the search
 
 The **Channels** tab shows the channels that were read, with the search at the top (by name, number or frequency). Its first lines
-are **New channel**, the [**Banks**](#6-banks), the [**AM/FM/SSB radio**](#7-amfmssb-radio) and the **Tools**.
+are **New channel**, the [**Banks**](#7-banks), the [**AM/FM/SSB radio**](#8-amfmssb-radio) and the **Tools**.
 
-### 5.2 Creating and editing
+### 6.2 Creating and editing
 
 - **New channel:** on any empty number you like. To put one on a number already taken, open the channel that is there and tap **Put a
   new channel here**: it and the ones right below move down one position.
@@ -173,7 +213,7 @@ are **New channel**, the [**Banks**](#6-banks), the [**AM/FM/SSB radio**](#7-amf
   receive-only channel), CTCSS and DCS tones, power, bandwidth, modulation, scan, busy lock, DTMF and banks.
 - On the same page: change the number, duplicate and delete, with or without moving up the ones below.
 
-### 5.3 Several at once
+### 6.3 Several at once
 
 **Press and hold a channel** and tap the others (or **Tools > Select several channels**). With them selected:
 
@@ -181,13 +221,15 @@ are **New channel**, the [**Banks**](#6-banks), the [**AM/FM/SSB radio**](#7-amf
 - **Copy**, and then **Tools > Paste**, from the number you choose.
 - **Delete**, leaving the numbers empty or moving up the channels below.
 
-### 5.4 The tools
+### 6.4 The tools
 
 - **Show the empty numbers:** a tap on one of them creates a channel there.
 - **Compact:** the channels become 1, 2, 3..., with no gaps.
 - **CHIRP CSV:** **Import**, **Save** to a file or **Share**.
 
-## 6. Banks
+## 7. Banks
+
+<a id="6-banks"></a>
 
 <p align="center"><img src="../imagens/celular-bancos-en.png" alt="The banks on the phone" width="300"></p>
 
@@ -195,12 +237,16 @@ In **Channels > Banks**: the radio's [16 banks](radio.en.md#3-banks). For each o
 for (A, B and C). You can change their order and create the banks from the stock zones. A channel's banks can also be chosen on its
 own page, or in several channels at once.
 
-## 7. AM/FM/SSB radio
+## 8. AM/FM/SSB radio
+
+<a id="7-amfmssb-radio"></a>
 
 In **Channels**: the AM, FM and SSB radio memories, with name, frequency and, where it applies, bandwidth and BFO. They are the same
 as in the [AM/FM/SSB radio](tempra-link.en.md#6-amfmssb-radio) page of Tempra Link for Windows.
 
-## 8. Settings
+## 9. Settings
+
+<a id="8-settings"></a>
 
 <p align="center"><img src="../imagens/celular-ajustes-en.png" alt="The settings folders" width="300"></p>
 
@@ -208,7 +254,9 @@ The **radio's whole menu**, in the same folders and with the same names, with a 
 is in [Radio features](radio.en.md). Here you use the phone's keyboard for what is hard to type on the radio: the APRS and Morse
 texts, the DTMF codes, the VFO frequencies and the repeater offset. Whatever you changed stays amber until you write it.
 
-## 9. ROGER CUSTOM and SOUND
+## 10. ROGER CUSTOM and SOUND
+
+<a id="9-roger-custom-and-sound"></a>
 
 <p align="center"><img src="../imagens/celular-roger-en.png" alt="ROGER on the phone" width="300"></p>
 
@@ -219,7 +267,9 @@ In **Settings > TX**, the sounds the radio plays when you release PTT. The **ROG
 - **SOUND 1, 2 and 3:** up to 3 seconds of your own **MP3 or WAV**. It needs firmware **V4.6T** or newer. The sound goes to the radio
   with a button of its own, on its page, and not with the channels' Write.
 
-## 10. Boot logo
+## 11. Boot logo
+
+<a id="10-boot-logo"></a>
 
 In **More > Boot logo**, the picture the radio shows when it turns on:
 
@@ -228,7 +278,9 @@ In **More > Boot logo**, the picture the radio shows when it turns on:
    if needed. What you see is what goes to the radio.
 3. **Write to radio.** It needs firmware **V4.6T** or newer.
 
-## 11. Backups
+## 12. Backups
+
+<a id="11-backups"></a>
 
 In **More > Backups**:
 
@@ -242,22 +294,28 @@ In **More > Backups**:
 
 The backups live in the app's folder, which **Android deletes when you uninstall it**. Save the important ones to a file.
 
-## 12. Receive alert
+## 13. Receive alert
+
+<a id="12-receive-alert"></a>
 
 In **More > Receive alert**, the phone tells you when the radio receives, with the remote control open. Choose the **side** (any, A, B
 or C) and whether the alert has a **sound**. It comes off, and Android only asks for the notification permission when you turn it on.
 
-## 13. Ads and privacy
+## 14. Ads and privacy
+
+<a id="13-ads-and-privacy"></a>
 
 - **The app is free and shows ads:** when it opens (any tap on the screen cancels it), after reading and after writing. Always at least
-  3 minutes apart, and **never in the remote control**. The first two times you open the app there are none.
+  3 minutes apart, and **never in the remote control, the messages or the keyer**. The first two times you open the app there are none.
 - **24 hours with no ads:** in **More**, watch a video to the end. Another video adds 24 more hours.
 - **With no internet**, a 5-second notice takes the place of the ad after reading or writing. Whatever you did on the radio is already
   done when it shows, and the whole app works with no internet.
 - **There is no sign-up and no login.** The channels and the backups stay on the phone and on the radio. What Google's ads use is in the
   [privacy policy](https://tempraturbo.com.br/tempralink/privacidade.html), which also opens from **More**.
 
-## 14. Common problems
+## 15. Common problems
+
+<a id="14-common-problems"></a>
 
 - **"No radio found":** check that the radio's **SYSTEM > BLUETOOTH** is ON, that the phone's Bluetooth is on and that the radio is
   near. The firmware must be TEMPRA V4.3T or newer: with an earlier one the radio shows up under another name and the app does not
@@ -266,11 +324,13 @@ or C) and whether the alert has a **sound**. It comes off, and Android only asks
 - **The radio does not show up, or shows up and does not connect:** it must not be connected to or paired with another phone or
   computer. Close Tempra Link on the PC, remove the radio from the other device's paired list, turn the radio's **BLUETOOTH** off and
   on, and try again.
-- **The cable stopped answering after Bluetooth:** turn the radio off and on ([why](tempra-link.en.md#13-bluetooth-experimental)).
+- **The cable stopped answering after Bluetooth:** turn the radio off and on ([why](tempra-link.en.md#14-bluetooth-experimental)).
 - **To ask for help:** **More > Log** keeps what happened on the connection, and its **Share** sends the text. Open an
   [issue](https://github.com/tempraturbo/BajetonBJ8300/issues) with it and with the app's version, which is in **More > About**.
 
-## 15. What only the Windows one does
+## 16. What only the Windows one does
+
+<a id="15-what-only-the-windows-one-does"></a>
 
 - **Flash the radio's firmware**, and go back to stock.
 - Use the programming **cable**.

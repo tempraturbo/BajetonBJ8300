@@ -23,6 +23,9 @@ rem ziglang); sem ele, o tela\tela_bj_win32.obj que ja esta no repositorio
 set ZIG=
 python -I -c "import ziglang" >nul 2>&1 && set ZIG=1
 if defined ZIG python -I ..\firmware\previa\tela_pc.py win32 >nul || goto erro
+rem o radio da prova das mensagens (V4.8T): o mensagem.c e o morse_ble.c do firmware numa DLL, com que o TesteTempraLink
+rem conversa pelo controle remoto de verdade; sem ela, essa parte nao roda, e o teste avisa
+if defined ZIG python -I ..\tests\radio_dll.py dcu\radio_bj.dll >nul || goto erro
 "%BDS%\bin\dcc32.exe" -B -Q -NUdcu -Edcu -Utestes testes\TesteTempraLink.dpr || goto erro
 dcu\TesteTempraLink.exe . || goto erro
 if defined CHIRP python -I testes\fixtures.py confere || goto erro

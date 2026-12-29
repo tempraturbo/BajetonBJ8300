@@ -30,7 +30,6 @@ type
     FOcupado: Boolean;
     FDoRascunho: Boolean;    // a memória veio do rascunho e ainda não foi para o rádio
     FDono: string;           // com que rádio a memória chegou: o endereço dele, ou '' na demonstração
-    function Endereco: string;
     procedure Troca(M: TMemoriaBJ8300; const DeOnde: string);
     procedure Tarefa(const Esperar: TFunc<Boolean>; const Progresso: TProc<Integer, Integer>; const Corpo: TProc<TCaboBJ>;
       const Depois: TFunc<Boolean, string, string>; const Fim: TFimTarefa);
@@ -50,6 +49,7 @@ type
     procedure UsaDemonstracao;
     procedure UsaAparelho(const A: TRadioBLE);
     function Nome: string;
+    function Endereco: string;
     property Demonstracao: Boolean read FEhDemo;
     // Por onde falar com o rádio agora: um Bluetooth novo, ou o simulado de sempre (da thread de quem vai usar).
     function Abre: ITransporte;

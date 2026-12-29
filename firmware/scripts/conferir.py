@@ -55,7 +55,7 @@ dados_velhos, entradas_velhas, _, app_velho = partes(original)
 fonte = ''.join(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', f),
                      encoding='utf-8').read() for f in ('bancos.c', 'tela.c', 'telas.c', 'mensagem.c', 'remoto.c',
                                                         'sstv.c', 'medidores.c', 'ajustes.c', 'som.c',
-                                                        'rapido.c'))   # v188, v190, v192, v198
+                                                        'rapido.c', 'morse_ble.c', 'banda.c'))   # v188 a v210
 declaradas = {int(e, 16): n for n, e in re.findall(r'^FIRMWARE\((\w+), (0x[0-9A-Fa-f]+)\)', fonte, re.M)}
 
 
@@ -135,14 +135,16 @@ fim_codigo = montar.ENDERECO_CODIGO + len(blob)
 fim_livre = livre_em + len(tela)
 no_texto = lambda a: montar.ENDERECO_CODIGO <= a < fim_codigo
 na_livre = lambda a: livre_em <= a < fim_livre
-# v138: no .caminhos so o que o nosso codigo chama ou le - nenhuma das rotinas que o firmware chama (PRECISA)
+# v138: no .caminhos so o que o nosso codigo chama ou le - nenhuma das rotinas que o firmware chama (PRECISA), menos as
+# do montar.NOS_MORTOS (v210), que tem de morar la
 nos_caminhos = lambda a: (caminhos_em <= a < caminhos_em + len(caminhos) or reserva_em <= a < reserva_em + len(reserva)
                           or sons_em <= a < sons_em + len(sons) or any(e <= a < e + len(b) for e, b in mortos))
 fora = {n: a for n, a in montar.S.items()
         if not no_texto(a) and not na_livre(a) and not nos_caminhos(a)
         and n != 'fim_tempra'}      # v187: o fim do .text, que o MEMORY usa (bancos.ld)
 trocados = sorted(n for n in montar.PRECISA
-                  if na_livre(montar.S[n]) != (n in montar.NA_LIVRE) or nos_caminhos(montar.S[n]))
+                  if na_livre(montar.S[n]) != (n in montar.NA_LIVRE)
+                  or nos_caminhos(montar.S[n]) != (n in montar.NOS_MORTOS))
 lugares = (livre_em == montar.LIVRE and fim_livre <= montar.LIVRE_FIM
            and caminhos_em == montar.CAMINHOS and caminhos_em + len(caminhos) <= montar.CAMINHOS_FIM
            and reserva_em == montar.RESERVA and reserva_em + len(reserva) <= montar.RESERVA_FIM
@@ -477,8 +479,10 @@ for sitio, antes, novo, oque in montar.CAMINHOS_REMENDOS:
     if bytes(app_velho[s:s + 4]) != antes or bytes(app[s:s + 4]) != novo or bytes(app[alvo:alvo + 2]) != b'*\0':
         problemas.append(f'{sitio:#x} ({oque}): {antes.hex()} -> {novo.hex()} nao conferiu')
     star[sitio] = antes
-dentro_c = lambda a: (montar.CAMINHOS <= a < montar.CAMINHOS_FIM or montar.RESERVA <= a < montar.RESERVA_FIM
-                      or montar.SONS <= a < montar.SONS_FIM or any(de <= a < ate for de, ate in montar.MORTOS))
+faixas_c = [(montar.CAMINHOS, montar.CAMINHOS_FIM), (montar.RESERVA, montar.RESERVA_FIM), (montar.SONS, montar.SONS_FIM),
+            *montar.MORTOS]
+enderecos_c = {a for de, ate in faixas_c for a in range(de, ate)}      # um conjunto: a pergunta se faz milhoes de vezes
+dentro_c = enderecos_c.__contains__
 morto = lambda a: any(i <= a and a + 4 <= f for i, f, _ in montar.CAMINHOS_MORTOS)
 excecoes_c = 0
 for nome_app, binario in (('de fabrica', app_velho), ('novo', app)):
@@ -1018,25 +1022,34 @@ for sitio, antes, depois, oque in montar.TECLAS_REMENDOS:
     if not ok:
         erros.append(f'teclas: remendo errado em {sitio:#x}')
 previsto_tela += [(s_, s_ + len(a_) - 1, 'teclas: ' + d_) for s_, a_, _, d_ in montar.TECLAS_REMENDOS]
-# 4y. o teclado do KSUN HF123D (v207): as duas posicoes da matriz sao as unicas vazias dela que ele usa, os codigos
-# novos sao os do teclado.h, e a entrada do evento 30 vai ao mesmo ponto que a do EXIT sem digitos alcanca: o "r0 = 1"
-# logo antes da troca de lado (AB_EM), que o tbh soma a partir de 0x01E4BE2A.
+# 4y. as teclas a mais do KSUN HF123D (v207) e do BJ-7800 (v210): as tres posicoes da matriz sao as unicas vazias dela,
+# os codigos novos sao os do teclado.h, a entrada do evento 30 vai ao mesmo ponto que a do EXIT sem digitos alcanca - o
+# "r0 = 1" logo antes da troca de lado (AB_EM) -, e a do 26, que so bipava, ao tecla_banda (banda.c), que chama a
+# banda_proxima e segue para o fim dos eventos que ja bipam. As duas o tbh soma a partir de 0x01E4BE2A.
 teclado_h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'teclado.h'), encoding='utf-8').read()
-cruas = [int(re.search(r'#define %s\s+(\d+)u' % n, teclado_h)[1]) for n in ('TECLA_AB', 'TECLA_VM')]
+cruas = [int(re.search(r'#define %s\s+(\d+)u' % n, teclado_h)[1]) for n in ('TECLA_AB', 'TECLA_BANDA', 'TECLA_VM')]
 matriz = [app_velho[montar.MATRIZ - montar.BASE_APP + 4 * k] for k in range(20)]
 matriz_nova = [app[montar.MATRIZ - montar.BASE_APP + 4 * k] for k in range(20)]
 ok = (sorted(matriz) == list(range(1, 18)) + [255] * 3 and matriz[0] == matriz[1] == matriz[7] == 255
-      and matriz_nova == cruas[:1] + matriz[1:7] + cruas[1:] + matriz[8:] and cruas == [18, 19])
+      and matriz_nova == cruas[:2] + matriz[2:7] + cruas[2:] + matriz[8:] and cruas == [18, 20, 19])
 alvo = 0x01E4BE2A + 2 * struct.unpack_from('<H', app, 0x01E4BE62 - montar.BASE_APP)[0]
-ok = ok and alvo == montar.AB_EM - 2 and 0x01E4BE62 == 0x01E4BE2A + 2 * (30 - 2)
+ok = ok and alvo == montar.AB_EM - 2 and 0x01E4BE62 == montar.TBH_TELA + 2 * (30 - 2)
+o = montar.TBH_BANDA - montar.BASE_APP
+alvo = montar.TBH_TELA + 2 * struct.unpack_from('<H', app, o)[0]
+ok = (ok and bytes(app_velho[o:o + 4]) == montar.TBH_BANDA_ERA * 2 and bytes(app[o + 2:o + 4]) == montar.TBH_BANDA_ERA
+      and alvo == montar.S['tecla_banda']
+      and bytes(app[alvo - montar.BASE_APP:alvo - montar.BASE_APP + 8])
+      == montar.monta_call(alvo, montar.S['banda_proxima']) + montar.monta_goto(alvo + 4, 0x01E4D5A0))
 ok = ok and all(bytes(app_velho[s_ - montar.BASE_APP:s_ - montar.BASE_APP + len(a_)]) == a_
                 and bytes(app[s_ - montar.BASE_APP:s_ - montar.BASE_APP + len(n_)]) == n_
                 for s_, a_, n_, _ in montar.KSUN_REMENDOS)
-print('4y. o teclado do KSUN HF123D: a A/B e a VFO/MR nas posicoes vazias da matriz, e o evento 30 na troca de vigia: '
+print('4y. as teclas do KSUN HF123D e do BJ-7800: a A/B, a VFO/MR e a BAND nas posicoes vazias da matriz, o evento 30 na '
+      'troca de vigia e o 26 na BAND: '
       + ('ok' if ok else 'FALHOU'))
 if not ok:
-    erros.append('teclado do KSUN HF123D: remendo errado')
+    erros.append('teclado do KSUN HF123D e do BJ-7800: remendo errado')
 previsto_tela += [(s_, s_ + len(a_) - 1, 'teclas: ' + d_) for s_, a_, _, d_ in montar.KSUN_REMENDOS]
+previsto_tela += [(montar.TBH_BANDA, montar.TBH_BANDA + 1, 'teclas: a acao 26, a BAND')]
 # 4y. as laterais no QUICK ACCESS (v198): o "r1 = n" do evento fixo do valor acima de 7 vira "r1 = 33", e o "if (r0 > 7)"
 # (ou "<= 7") de fabrica logo depois fica.
 for sitio, antes, depois, seguinte, oque in montar.LATERAIS_REMENDOS:

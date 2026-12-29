@@ -5,11 +5,12 @@ historico de tres leituras (b[0x146F0..0x146F2]); com as tres iguais a fabrica a
 conta b[0x14680] em 1), a mesma (a conta sobe, e na 100a manda o codigo longo) ou a soltura (manda o curto, a nao ser
 depois do longo). Confere que a funcao de cada lateral age no curto ou no segurado, e a fabrica nao manda nada; o
 menu e o alarme ficam com a fabrica, e a TX cala as laterais; a trava barra os eventos de 16 em diante (com o bipe),
-como o leitor de fabrica (0x01E464E4); as duas teclas do KSUN HF123D (v207), que a fabrica nunca pode ver soltar nem
-segurar, e o evento das outras com o KEYPAD nele (ksun_evento); com a tela apagada o primeiro toque so a acende, em todas as funcoes menos o PTT, e
-o seguinte age (v205); o PTTB e o PTTC nos longos (o toque rapido faz a funcao do curto,
-e segurada a tecla transmite do tempo do longo ate soltar, tambem no menu); a letra do gancho_tx_abc; a passagem do PTT
-antigo para o longo (bancos.c); e os gets e sets das quatro.
+como o leitor de fabrica (0x01E464E4); as duas teclas do KSUN HF123D (v207) e a BAND do BJ-7800 (v210), que a fabrica
+nunca pode ver soltar nem segurar, e o evento das outras com o KEYPAD num dos dois (ksun_evento); o PF3 curto com o
+manipulador de Morse ligado (o TX QSK), pelo mesmo caminho das outras funcoes; com a tela apagada o primeiro toque so a
+acende, em todas as funcoes menos o PTT, e o seguinte age (v205); o PTTB e o PTTC nos longos (o toque rapido faz a funcao
+do curto, e segurada a tecla transmite do tempo do longo ate soltar, tambem no menu); a letra do gancho_tx_abc; a passagem
+do PTT antigo para o longo (bancos.c); e os gets e sets das quatro.
 Precisa do zig (pip install ziglang). Uso: python -I tests/teste_laterais.py
 """
 import os
@@ -154,22 +155,37 @@ int main(void)
     B(0x15386) = 1;                        /* a luz acesa */
 
     /* os gets e sets: a posicao do menu e o byte; o PTT so nos longos */
-    static const u8 bytes_pf[11] = {0, 1, 2, 3, 4, 5, 6, 9, 10, 8, 11};
-    static const u8 bytes_longo[11] = {9, 10, 11, 12, 13, 14, 15, 0, 8, 1, 2};
+    static const u8 bytes_pf[12] = {0, 1, 2, 3, 4, 5, 6, 9, 10, 8, 12, 11};
+    static const u8 bytes_longo[12] = {9, 10, 11, 12, 13, 14, 15, 0, 8, 1, 3, 2};
     int ok = 1;
-    for (int p = 0; p < 11; p++) {
+    for (int p = 0; p < 12; p++) {
         RAM(u16, RAMB + 0x14BFC) = (u16)p;
         pf2_longo_grava();
         pf3_longo_grava();
         ok &= B(0x14BD8) == bytes_pf[p] && pf2_longo_le() == p && B(0x14BDA) == bytes_longo[p] &&
               pf3_longo_le() == p;
-        if (p < 10) {
+        if (p < 11) {
             pf2_grava();
             pf3_grava();
             ok &= B(0x14BD7) == bytes_pf[p] && pf2_le() == p && B(0x14BD9) == bytes_pf[p] && pf3_le() == p;
         }
     }
-    confere("menu: as 10 posicoes do PF2 e do PF3 e as 11 dos longos (com o PTTB e o PTTC), ida e volta", ok);
+    confere("menu: as 11 posicoes do PF2 e do PF3 e as 12 dos longos (com o PTTB e o PTTC), ida e volta", ok);
+    ok = 1;
+    for (int l = 0; l < 4; l++) {          /* a BAND em cada lateral, e em nenhuma */
+        B(0x14BD7) = B(0x14BD8) = B(0x14BD9) = B(0x14BDA) = 0;
+        ok &= !banda_em_uso();
+        B(0x14BD7 + l) = l == 3 ? 3 : 12;
+        ok &= banda_em_uso() == 1;
+    }
+    B(0x14BDA) = 0;
+    B(0xD4A8) = 0x5E;
+    for (int t = 0; t < 3; t++) {
+        B(0xD4A9) = (u8)(t << 4);
+        ok &= banda_em_uso() == (t == KEYPAD_BJ7800);
+    }
+    B(0xD4A8) = B(0xD4A9) = 0;
+    confere("banda_em_uso: com a BAND em qualquer lateral ou com o KEYPAD no BJ-7800, e so ai", ok);
     B(0x14BDA) = 0;
     ok = pf3_longo_le() == LAT_MONITOR;
     B(0x14BDA) = 8;
@@ -233,7 +249,7 @@ int main(void)
     confere("e o segundo age (o SCAN), e o tempo da luz recomeca", n_eventos == 1 && eventos[0] == 28 && luzes == 1 &&
             acordes == 1);
     ok = 1;
-    for (int f = LAT_RADIO; f <= LAT_RAPIDO; f++) {      /* todas, no curto e no longo */
+    for (int f = LAT_RADIO; f <= LAT_BANDA; f++) {       /* todas, no curto e no longo */
         B(0x14BD7) = bytes_pf[f];
         B(0x14BD8) = bytes_pf[f];
         for (int longo = 0; longo < 2; longo++) {
@@ -244,7 +260,7 @@ int main(void)
             ok &= n_eventos + lanternas == 1 && !bipes;
         }
     }
-    confere("tela apagada: as 10 funcoes, no curto e no longo, so acendem no primeiro toque e agem no segundo", ok);
+    confere("tela apagada: as 11 funcoes, no curto e no longo, so acendem no primeiro toque e agem no segundo", ok);
     B(0x14BD7) = 2; B(0x14BD8) = 11; B(0x15386) = 0;
     zera(); porta21[1] = 0;
     for (int i = 0; i < 150; i++) volta(0);
@@ -416,24 +432,25 @@ int main(void)
     ok &= B(0x14BD7) == 6 && B(0x14BD8) == 9 && B(0x14BD9) == 4 && B(0x14BDA) == 15;
     confere("o PTTB de fabrica e o PTT curto da previa vao ao longo; o resto fica", ok);
 
-    /* as teclas do KSUN HF123D (v207) */
+    /* as teclas do KSUN HF123D (v207) e a BAND do BJ-7800 (v210) */
     B(0x14BD8) = 9; B(0x14BDA) = 0;
-    static const u8 novas[4][3] = {{18, 0, 30}, {18, 1, 33}, {19, 0, 31}, {19, 1, 36}};
-    B(0xD4A8) = 0x5E; B(0xD4A9) = 0x10;
+    static const u8 novas[6][3] = {{18, 0, 30}, {18, 1, 33}, {19, 0, 31}, {19, 1, 36}, {20, 0, 26}, {20, 1, 12}};
+    B(0xD4A8) = 0x5E; B(0xD4A9) = 0x20;
     ok = 1;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 6; i++) {
         zera(); aperta(novas[i][0], novas[i][1] ? 150 : 20);
         ok &= n_eventos == 1 && eventos[0] == novas[i][2] && !fab_curto && !fab_longo && !bipes;
     }
-    confere("KSUN HF123D: a A/B da o 30 e segurada o 33, a VFO/MR o 31 e segurada o 36, uma vez, e a fabrica nada", ok);
+    confere("teclas a mais: a A/B da o 30 e segurada o 33, a VFO/MR o 31 e o 36, a BAND o 26 e o 12, uma vez, e a "
+            "fabrica nada", ok);
     ok = 1;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 6; i++) {
         B(0x15386) = 0;
         zera(); aperta(novas[i][0], novas[i][1] ? 150 : 20);
         ok &= !n_eventos && bipes == 1 && luzes == 1 && B(0x15386);
         B(0x14B87) = 1;
         zera(); aperta(novas[i][0], novas[i][1] ? 150 : 20);
-        ok &= !n_eventos && bipes == 1;
+        ok &= n_eventos == (i == 5) && bipes == (i != 5);  /* o NOAA (12) passa pela trava, como nas laterais */
         B(0x14B87) = 0;
         B(0x1533C) = 1;
         zera(); aperta(novas[i][0], novas[i][1] ? 150 : 20);
@@ -451,25 +468,27 @@ int main(void)
         ok &= n_eventos == 1 && !fab_curto;
         B(0x1533C) = 0; B(0x14950) = 0;
     }
-    confere("KSUN HF123D: a tela apagada so acende, a trava so bipa, a TX nada, e o menu e o alarme recebem o evento",
+    confere("teclas a mais: a tela apagada so acende, a trava so bipa, a TX nada, e o menu e o alarme recebem o evento",
             ok);
     /* a TX que comeca com a tecla ja segurada, e a tecla solta direto noutra */
     zera();
-    for (int i = 0; i < 30; i++) volta(18);
-    B(0x1533C) = 1;
-    for (int i = 0; i < 100; i++) volta(18);
-    B(0x1533C) = 0;
-    for (int i = 0; i < 10; i++) volta(255);
-    for (int i = 0; i < 20; i++) volta(19);
-    for (int i = 0; i < 20; i++) volta(5);
-    for (int i = 0; i < 10; i++) volta(18);
-    for (int i = 0; i < 10; i++) volta(255);
-    confere("KSUN HF123D: em nenhum caso a fabrica le as tabelas alem das 18 entradas", !fab_fora);
+    for (unsigned t = 18; t <= 20; t++) {
+        for (int i = 0; i < 30; i++) volta(t);
+        B(0x1533C) = 1;
+        for (int i = 0; i < 100; i++) volta(t);
+        B(0x1533C) = 0;
+        for (int i = 0; i < 10; i++) volta(255);
+        for (int i = 0; i < 20; i++) volta(t == 20 ? 18 : t + 1);
+        for (int i = 0; i < 20; i++) volta(5);
+        for (int i = 0; i < 10; i++) volta(t);
+        for (int i = 0; i < 10; i++) volta(255);
+    }
+    confere("teclas a mais: em nenhum caso a fabrica le as tabelas alem das 18 entradas", !fab_fora);
 
     u8 ev[2] = {0, 0};
     static const u8 troca[256] = {[31] = 255, [36] = 28, [33] = 7, [28] = 34};
     ok = 1;
-    for (int teclado = 0; teclado < 2; teclado++)
+    for (int teclado = 0; teclado < 3; teclado++)
         for (int tela = 0; tela < 24; tela++)
             for (int tx = 0; tx < 3; tx++)
                 for (int digitos = 0; digitos < 2; digitos++)
@@ -489,23 +508,40 @@ int main(void)
                         ksun_evento(ev);
                         ok &= n_eventos == 1 && eventos[0] == esperado;
                     }
-    confere("KEYPAD: com o BJ-8300, no menu e na TX nenhum evento muda; no HF123D, so os seis da tabela", ok);
+    confere("KEYPAD: com o BJ-8300, no menu e na TX nenhum evento muda; no HF123D e no BJ-7800, so os seis da tabela", ok);
     B(0xD4A8) = 0; B(0xD4A9) = 0x10; B(0x1533D) = B(0x1533C) = B(0x14A35) = 0;
     ev[1] = 31; n_eventos = 0;
     ksun_evento(ev);
     confere("KEYPAD: sem a marca da copia dos ajustes, o do BJ-8300", eventos[0] == 31);
 
-    keyer = 1;
+    /* o manipulador de Morse (v210): o PF3 curto e o TX QSK, na tela principal */
+    B(0x14BD9) = 4; B(0x14BDA) = 15; B(0x15386) = 1; keyer = 1;
     zera(); aperta(1, 20);
-    confere("QSK: a short PF3 press turns it on once", qsk == 1 && qsk_redraws == 1 && !n_eventos);
+    confere("QSK: o PF3 curto liga, uma vez, no lugar da funcao dele", qsk == 1 && qsk_redraws == 1 && !n_eventos && !fab_curto);
     paddles = 2;
-    aperta(1, 20);
-    confere("QSK: a held paddle prevents toggling", qsk == 1 && qsk_redraws == 1);
+    zera(); aperta(1, 20);
+    confere("QSK: com uma palheta apertada nada muda", qsk == 1 && qsk_redraws == 1 && !n_eventos);
     paddles = 0;
-    aperta(1, 20);
-    confere("QSK: the second short press turns it off", qsk == 0 && qsk_redraws == 2);
-    aperta(1, 150);
-    confere("QSK: holding PF3 keeps its long-press action", qsk == 0 && qsk_redraws == 2);
+    zera(); aperta(1, 20);
+    confere("QSK: o segundo toque desliga", qsk == 0 && qsk_redraws == 2);
+    zera(); aperta(1, 150);
+    confere("QSK: segurado, o PF3 faz a funcao do PF3 LONG", qsk == 0 && n_eventos == 1 && eventos[0] == 36);
+    B(0x15386) = 0;
+    zera(); aperta(1, 20);
+    ok = !qsk && bipes == 1 && luzes == 1 && B(0x15386);
+    zera(); aperta(1, 20);
+    confere("QSK: com a tela apagada, o primeiro toque so a acende, e o segundo liga", ok && qsk == 1);
+    B(0x14B87) = 1;
+    zera(); aperta(1, 20);
+    confere("QSK: com a trava, so o bipe", qsk == 1 && bipes == 1 && !n_eventos);
+    B(0x14B87) = 0;
+    B(0x1533C) = 1;
+    zera(); aperta(1, 20);
+    confere("QSK: transmitindo, nada", qsk == 1 && !bipes && !n_eventos && !fab_curto);
+    B(0x1533C) = 0;
+    keyer = 0;
+    zera(); aperta(1, 20);
+    confere("QSK: com o manipulador em OFF, o PF3 curto e o dele", qsk == 1 && n_eventos == 1 && eventos[0] == 12);
 
     printf(falhas ? "%d teste(s) falharam\n" : "todos os testes passaram\n", falhas);
     return falhas != 0;

@@ -66,6 +66,8 @@ static void modem_bit(unsigned b)
     }
 }
 
+static void (*interrompe)(void);           /* v210: o que chega a qualquer instante (teste_conversa.c) */
+
 static void anda(unsigned us)
 {
     relogio_us += us;
@@ -78,6 +80,8 @@ static void anda(unsigned us)
         modem_bit(bit_ar < ar_n ? ar[bit_ar] : (unsigned)(rand() & 1));
         bit_ar++;
     }
+    if (interrompe)
+        interrompe();
 }
 
 static void REG_W(unsigned reg, unsigned valor)
@@ -184,12 +188,18 @@ static unsigned n_roteiro;
 static unsigned fotos[16][6], n_fotos, foto_de = ~0u, save_na_tela = ~0u;   /* o SAVE na primeira tecla */
 
 static unsigned tecla_forcada = 255;      /* v112: a tecla do teste da volta (teste_rx.c, volta) */
+#ifdef RADIO_DLL
+static void remoto_responde(void);         /* v210: a resposta do remoto sai na varredura (radio_dll.c) */
+#endif
 
 static unsigned TECLAS(void)
 {
     unsigned i;
 
     anda(50);
+#ifdef RADIO_DLL
+    remoto_responde();
+#endif
     if (tecla_forcada != 255)
         return tecla_forcada;
     for (i = 0; i < n_roteiro; i++)
@@ -230,29 +240,45 @@ void tela_aprs(u32 a0, u32 a1, unsigned aberto, const u16 *num, unsigned faixas)
 }
 
 /* o registro do APRS (o indicativo), como o bancos.c o le */
-static u8 registro_aprs[64];
+static u8 registro_aprs[64], registro_morse[64];
+#define REGISTRO(setor)  ((setor) == 0xD4000u ? registro_morse : registro_aprs)
 
 int le_registro(u32 setor, void *p, unsigned n)
 {
-    (void)setor;
-    memcpy(p, registro_aprs, n);
+    memcpy(p, REGISTRO(setor), n);
     return 1;
 }
 
 void grava_registro(u32 setor, void *p, unsigned n)
 {
-    (void)setor;
-    memcpy(registro_aprs, p, n);
+    memcpy(REGISTRO(setor), p, n);
 }
 
 /* ---------- o resto do firmware: nada ---------- */
 static void WDT(void) { anda(5); }
 static void COLUNAS(unsigned c) { (void)c; anda(5); }
-static void ACORDA(void) {}
 static void DESARMA_DW(void) {}
+#ifdef TESTE_CONVERSA                      /* v210: o radio em volta da tela, no teste_conversa.c */
+static void ACORDA(void);
+static void IDA_PTT(void);
+static void LUZ_ABR(void);
+static void INICIO_TX(void);
+static void MENU_FECHA(void);
+static void FECHA_TELAS(unsigned);
+static void RESPONDE(const void *, unsigned);
+#else
+static void ACORDA(void) {}
 static void IDA_PTT(void) {}
 static void LUZ_ABR(void) {}
 static void INICIO_TX(void) {}
+static void MENU_FECHA(void) {}
+static void FECHA_TELAS(unsigned x) { (void)x; }
+static void RESPONDE(const void *p, unsigned n) { (void)p, (void)n; }
+#endif
+/* v210: a troca de lado do TX SIDE e as telas que o PTT fecha; quem as confere e o tests/teste_manipulador.py */
+static void TROCA_AB(unsigned x) { (void)x; }
+static unsigned gancho_tx_abc(void) { return 0; }
+static unsigned ptt_lateral(void) { return 0; }
 static unsigned cw_test, cw_rekey, cw_pa_bias, cw_steps, cw_peak_bias, cw_finish_calls;
 
 static unsigned test_keyer_paddles(void)
@@ -272,8 +298,15 @@ static void KEYER_PA(unsigned bias)
     ++cw_steps;
 }
 
+#ifdef TESTE_CONVERSA
+static void fim_da_portadora(void);
+#endif
+
 static void FIM_TX(void)
 {
+#ifdef TESTE_CONVERSA
+    fim_da_portadora();
+#endif
     if (!cw_test)
         return;
     assert(!cw_pa_bias && !(regs[0x30] & 8u));

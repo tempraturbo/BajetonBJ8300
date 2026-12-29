@@ -28,8 +28,8 @@
   (o de fábrica, ou, desde a V4.6T, maior em passos de 6 x 4 KB: as 6 imagens crescem o arquivo TEMPRA, de 4 KB em 4 KB),
   a camada KDH, o cabeçalho UFW e a tabela de entradas com os CRCs deles, o CRC de cada entrada (as 6 imagens de flash
   em claro, as outras em SFC com a chave do chip), e no app.bin a marca do hardware do BJ-8300 (V01T32) e a versão. Os
-  de fábrica passam igual: o V0.12 do BJ-8300 e, desde o 1.7, o V0.09 do KSUN HF123D, que tem o mesmo circuito, a
-  mesma partida e o mesmo carregador (docs/engenharia-reversa.md, seção 71). }
+  de fábrica passam igual: o V0.12 do BJ-8300, o V0.09 do KSUN HF123D (1.7) e o V0.17 do BJ-7800 (1.8), que têm o mesmo
+  circuito, a mesma partida e o mesmo carregador (docs/engenharia-reversa.md, seções 71 e 72). }
 
 interface
 
@@ -83,7 +83,7 @@ type
   TAnc = record
     Claro: TBytes;    // sem a camada KDH: o que vai para o rádio
     Versao: string;   // a do item VERSION, de dentro do app.bin: V0.12 na fábrica, V3.7T...
-    Radio: string;    // o rádio de que é: o BJ-8300, ou o KSUN HF123D no de fábrica dele
+    Radio: string;    // o rádio de que é: o BJ-8300, ou o do firmware de fábrica dele
     Fabrica: Boolean; // um dos FABRICAS
   end;
 
@@ -100,18 +100,20 @@ type
   end;
 
 const
-  FABRICAS: array[0..1] of TFabrica = (
+  FABRICAS: array[0..2] of TFabrica = (
     (Radio: 'BJ-8300'; Versao: 'V0.12'; Arquivo: 'BJ8300_V0.12.anc';
      Sha256: '4952585480cab69c035804e748e512405763abedee966e795b25885e303cf52d'; Tamanho: TAMANHO_ANC; PosVersao: $5FC10),
     (Radio: 'KSUN HF123D'; Versao: 'V0.09'; Arquivo: 'HF123D_V0.09_260126.anc';
-     Sha256: 'b3f9c9251a6d61df1e158eb94cc05540221a6b78fde6eed55a206806aa774050'; Tamanho: 4088384; PosVersao: $5E012));
+     Sha256: 'b3f9c9251a6d61df1e158eb94cc05540221a6b78fde6eed55a206806aa774050'; Tamanho: 4088384; PosVersao: $5E012),
+    (Radio: 'BJ-7800'; Versao: 'V0.17'; Arquivo: 'BJ7800_CN_EN_V0.17_20251126.anc';
+     Sha256: '1509800ac1e6b88d8fe028acc8239c5df696c208ab1be7e5a5a3626c872f5a41'; Tamanho: 4014656; PosVersao: $5E0D4));
 
 function Crc16(const B: TBytes; Inicio, N: Integer): Word;
 function Empacota(const Carga: TBytes): TBytes;
 // A camada KDH do .anc: tira e põe (é a mesma conta, BootHelper.Decrypt).
 procedure Kdh(var B: TBytes);
-// O tamanho de um .anc do BJ-8300 (o de fábrica, ou maior em passos de PASSO_ANC, V4.6T), ou do de fábrica do
-// KSUN HF123D.
+// O tamanho de um .anc do BJ-8300 (o de fábrica, ou maior em passos de PASSO_ANC, V4.6T), ou de um dos outros de
+// fábrica.
 function TamanhoAncValido(N: Int64): Boolean;
 // '' quando o arquivo é um .anc do BJ-8300 inteiro; senão, o que está errado.
 function ConfereAnc(const Dados: TBytes; out A: TAnc): string;
@@ -357,9 +359,18 @@ end;
 
 // O tamanho de um .anc do BJ-8300: o de fábrica, ou maior em passos de PASSO_ANC até SETORES_TEMPRA deles (V4.6T). O do
 // KSUN HF123D não cai num passo, e por isso o tamanho já diz de qual dos dois é.
+// O firmware de fábrica deste tamanho; os outros tamanhos são do BJ-8300 (os deste projeto, maiores que o de fábrica).
+function DeQueRadio(Tamanho: Int64): Integer;
+begin
+  for Result := 1 to High(FABRICAS) do
+    if Tamanho = FABRICAS[Result].Tamanho then
+      Exit;
+  Result := 0;
+end;
+
 function TamanhoAncValido(N: Int64): Boolean;
 begin
-  Result := (N = FABRICAS[1].Tamanho) or
+  Result := (DeQueRadio(N) > 0) or
             (N >= TAMANHO_ANC) and (N <= TAMANHO_ANC + SETORES_TEMPRA * PASSO_ANC) and ((N - TAMANHO_ANC) mod PASSO_ANC = 0);
 end;
 
@@ -456,12 +467,12 @@ begin
   if not Contem(App, 'V01T32') then
     Exit(Tr('Não é um firmware do BJ-8300: falta a marca do hardware dele (V01T32).',
             'Not a BJ-8300 firmware: the radio''s hardware tag (V01T32) is missing.'));
-  I := Ord(Length(Dados) = FABRICAS[1].Tamanho);
+  I := DeQueRadio(Length(Dados));
   A.Radio := FABRICAS[I].Radio;
   if Length(App) > FABRICAS[I].PosVersao + 6 then
     A.Versao := Texto(App, FABRICAS[I].PosVersao, 6);
   A.Fabrica := A.Versao = FABRICAS[I].Versao;
-  if (I = 1) and not A.Fabrica then
+  if (I > 0) and not A.Fabrica then
     Exit(Format(Tr('Tem o tamanho do firmware de fábrica do %s, mas não é a %s dele.',
                    'It has the size of the %s factory firmware, but it is not its %s.'), [A.Radio, FABRICAS[I].Versao]));
   Result := '';

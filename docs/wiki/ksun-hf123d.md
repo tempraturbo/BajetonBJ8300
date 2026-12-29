@@ -9,7 +9,7 @@
 O **KSUN HF123D** é um BJ-8300 com outro nome e duas teclas a mais na frente. O firmware TEMPRA serve nos dois, **com o
 mesmo arquivo**: no KSUN HF123D, depois de gravar, só falta dizer ao rádio de quem é o teclado, no **SYSTEM > KEYPAD**.
 
-**Em resumo:** grave a V4.7T → **SYSTEM > KEYPAD > HF123D** → OK.
+**Em resumo:** grave a V4.8T → **SYSTEM > KEYPAD > HF123D** → OK.
 
 - [🔍 O que é igual e o que muda](#-o-que-é-igual-e-o-que-muda)
 - [📥 Gravar o TEMPRA no KSUN HF123D](#-gravar-o-tempra-no-ksun-hf123d)
@@ -24,7 +24,7 @@ mesmo arquivo**: no KSUN HF123D, depois de gravar, só falta dizer ao rádio de 
 |---|---|---|
 | O circuito e o chip | os mesmos | os mesmos |
 | O cabo, o driver e o modo UPDATE (PTT2 + atalho) | os mesmos | os mesmos |
-| O arquivo do TEMPRA | `BJ8300_BANK_v4.7T.anc` | o mesmo |
+| O arquivo do TEMPRA | `BJ8300_BANK_v4.8T.anc` | o mesmo |
 | O Tempra Link e o módulo do CHIRP | os mesmos | os mesmos |
 | **As teclas da frente** | OK (MENU) e EXIT | OK (MENU), EXIT, **VFO/MR** e **A/B** |
 | O **SYSTEM > KEYPAD** | **BJ-8300**, que já vem escolhido | **HF123D** |
@@ -37,9 +37,9 @@ fazem está nas teclas que ele tem: o EXIT troca a vigia, e o OK segurado troca 
 
 1. **Guarde o que está no rádio.** Os canais e os ajustes ficam num chip à parte, que a gravação do firmware não toca, mas
    salve antes uma cópia deles pelo programa que você já usa com o KSUN HF123D.
-2. **Baixe e abra** o `TempraLink-BJ8300_v1.7.exe`, do [release V4.7T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest), e ligue o cabo no PC e no rádio
+2. **Baixe e abra** o `TempraLink-BJ8300_v1.8.exe`, do [release V4.8T](https://github.com/tempraturbo/BajetonBJ8300/releases/latest), e ligue o cabo no PC e no rádio
    ([o driver do cabo](gravar.md#-o-cabo-e-o-driver)).
-3. Na página **Firmware**, clique em **Baixar e gravar a V4.7T**.
+3. Na página **Firmware**, clique em **Baixar e gravar a V4.8T**.
 4. Quando ele pedir, **desligue o rádio e ligue-o segurando PTT2 + o botão de atalho**, até aparecer `UPDATE`, e confirme.
 5. **Espere terminar**, uns 3 minutos, sem desligar o rádio nem tirar o cabo. Depois, desligue e ligue o rádio.
 6. **Escolha o teclado:** aperte OK para abrir o menu, vá a **SYSTEM > KEYPAD** (ou digite `16` e depois `5`), escolha
@@ -92,11 +92,11 @@ O firmware de fábrica do KSUN HF123D está guardado no projeto, em
 2. Ele baixa o arquivo, confere e pergunta antes de gravar. Ponha o rádio no `UPDATE`, como na ida, e confirme.
 3. No fim, desligue e ligue o rádio.
 
-<p align="center"><img src="../imagens/tempralink-voltar.png" alt="Voltar ao de fábrica: o BJ-8300 ou o KSUN HF123D" width="800"></p>
+<p align="center"><img src="../imagens/tempralink-voltar.png" alt="Voltar ao de fábrica: os três rádios" width="800"></p>
 
 > [!WARNING]
-> **Cada rádio com o seu:** o V0.09 é do KSUN HF123D e o V0.12, do BJ-8300. O TEMPRA serve nos dois, mas os de fábrica
-> não: escolha o do rádio que está no cabo.
+> **Cada rádio com o seu:** o V0.09 é do KSUN HF123D, o V0.12, do BJ-8300, e o V0.17, do BJ-7800. O TEMPRA serve nos três, mas os de
+> fábrica não: escolha o do rádio que está no cabo.
 
 Com o de fábrica, o Tempra Link deixa de ler e gravar o rádio, até o TEMPRA ser gravado de novo. O BinTalk também grava
 esse `.anc`.
@@ -104,7 +104,7 @@ esse `.anc`.
 ## 🆘 Se algo não bater
 
 - **A VFO/MR e a A/B não fazem nada:** o KEYPAD ainda está em BJ-8300. Escolha HF123D.
-- **Um BJ-8300 com as teclas estranhas** (o EXIT não troca mais a vigia): o KEYPAD está em HF123D. Volte-o a BJ-8300.
+- **Um BJ-8300 com as teclas estranhas** (o EXIT não troca mais a vigia): o KEYPAD está em HF123D ou em BJ-7800. Volte-o a BJ-8300.
 - **O rádio não respondeu na gravação,** ou outro erro: [Se der errado](gravar.md#-se-der-errado).
 
 ## 🧪 O que já foi testado

@@ -53,7 +53,7 @@
              targetSdk 36: o mínimo da Play para app novo desde 31/08/2026; a janela vai por baixo das barras do
              sistema, e o app se encaixa entre elas (o PoeRecuos da JanelaCelular) -->
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-        <VerInfo_Keys>package=com.tempraturbo.tempralink;label=Tempra Link;versionCode=2;versionName=1.1;persistent=False;restoreAnyVersion=False;installLocation=auto;largeHeap=False;theme=TitleBar;hardwareAccelerated=true;apiKey=;minSdkVersion=26;targetSdkVersion=36</VerInfo_Keys>
+        <VerInfo_Keys>package=com.tempraturbo.tempralink;label=Tempra Link;versionCode=3;versionName=1.2;persistent=False;restoreAnyVersion=False;installLocation=auto;largeHeap=False;theme=TitleBar;hardwareAccelerated=true;apiKey=;minSdkVersion=26;targetSdkVersion=36</VerInfo_Keys>
         <BT_BuildType>Debug</BT_BuildType>
         <AUP_VIBRATE>true</AUP_VIBRATE>
         <!-- a procura do firmware novo no GitHub -->
@@ -137,6 +137,7 @@
         <DCCReference Include="TelaConectar.pas"/>
         <DCCReference Include="TelaSemInternet.pas"/>
         <DCCReference Include="TelaRadio.pas"/>
+        <DCCReference Include="TelaMensagens.pas"/>
         <DCCReference Include="TemaCelular.pas"/>
         <DCCReference Include="ModeloRadio.pas"/>
         <DCCReference Include="Demonstracao.pas"/>

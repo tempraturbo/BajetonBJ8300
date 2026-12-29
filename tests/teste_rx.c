@@ -22,6 +22,14 @@
  *   T <b[0x14BF2], a caixa e a volta> <b[0x14BEF]> <o BEEP PROMPT> <a tecla presa, + 1> (v112; v114) */
 #include "../firmware/src/mensagem.c"
 
+/* v210: as mensagens do app (firmware/src/morse_ble.c), que o mensagem.c chama; sem Bluetooth, nada acontece */
+#define TEST_BLE_MORSE
+static volatile struct morse_job *trabalho;
+#define JOB trabalho
+static void *ZALLOC(unsigned n) { return calloc(1, n); }
+volatile u32 *ptt_c(unsigned n) { (void)n; return 0; }
+#include "../firmware/src/morse_ble.c"
+
 /* v192: o ROGER em som (firmware/src/som.c), que o gancho do microfone e o do fim da TX chamam, nao entra neste teste
  * (o tests/teste_som.py o confere) */
 void som_bloco(short *b, unsigned n)

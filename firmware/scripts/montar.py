@@ -821,7 +821,7 @@ MENU_SIMBOLOS = ('desvio_busca_fase9', 'b_busca_fase9', 'desvio_menu_tempo', 'b_
 # r0 = b[r4+r0]", 0x01E43F92) vira "call gancho_tx_abc; nop; nop". O r0 que ele devolve e o que o
 # trecho de fabrica testa em seguida (0x01E43F9A); r1..r3 sao escritos antes de lidos, e o r4 (a base
 # 0x14680) a chamada preserva.
-CHAMADAS_NO_LUGAR = ((0x01E43F92, bytes.fromhex('40e0ff04d8ee4000'), 'gancho_tx_abc',
+CHAMADAS_NO_LUGAR = ((0x01E43F92, bytes.fromhex('40e0ff04d8ee4000'), 'gancho_ida_abc',
                       'TX-A/B/C: a leitura do TX-A/B na ida do PTT'),)
 
 # Gancho das teclas do espectro: parado num sinal achado, a seta continua a varredura em vez de
@@ -953,6 +953,9 @@ PRECISA += CABO
 # copias "%15s" do texto (sprintf para buffers de 27 e 28 bytes) passam pelo texto15. A tecla 0 do
 # editor (ABC) ganha o espaco primeiro e o - / = + @, que nenhuma tecla alcancava (o ponteiro dela na
 # tabela 0x01E60B60).
+# v210: o TX MODE > CW so com a chave dele ligada (iambic.h): em 0, o item fica com o FM TONE.
+KEYER_COM_CW = int(re.search(r'#define KEYER_COM_CW (\d)', open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             '..', 'src', 'iambic.h'), encoding='utf-8').read())[1])
 ITENS_DEPOIS[ROGER_ITEM] = [
     # v144: a tela de receber e mandar, a mesma do APRS; o MESSAGE e o SEND foram para a caixa dela
     dict(nome='MORSE MESSAGES', texto='MESSAGES', molde=TDR_ITEM, flags=0, maximo=1, get='acao_le',
@@ -967,7 +970,7 @@ ITENS_DEPOIS[ROGER_ITEM] = [
          set='keyer_set_qsk', titulo='keyer_qsk_title', exibe='keyer_qsk_options', opcoes_cn='keyer_qsk_options'),
     dict(nome='MORSE TX REVERSE', texto='TX REVERSE', molde=TDR_ITEM, flags=0, maximo=2, get='keyer_get_reverse',
          set='keyer_save_reverse', titulo='keyer_reverse_title', exibe='liga_opcoes', opcoes_cn='liga_opcoes'),
-    dict(nome='MORSE TX MODE', texto='TX MODE', molde=TDR_ITEM, flags=0, maximo=2, get='keyer_get_format',
+    dict(nome='MORSE TX MODE', texto='TX MODE', molde=TDR_ITEM, flags=0, maximo=1 + KEYER_COM_CW, get='keyer_get_format',
          set='keyer_save_format', titulo='keyer_format_title', exibe='keyer_format_options', opcoes_cn='keyer_format_options'),
     dict(nome='MORSE QSK DELAY', texto='QSK DELAY', molde=TDR_ITEM, flags=0, maximo=6, get='keyer_get_hold',
          set='keyer_save_hold', titulo='keyer_hold_title', exibe='keyer_hold_options', opcoes_cn='keyer_hold_options'),
@@ -1076,11 +1079,11 @@ MENU_MARCAS[('KEYS', 'QUICK ACCESS')] = MARCA_DIRETO
 # fabrica le so os 3 bits de baixo. As teclas e o PTT sao do rapido.c e do remoto.c; a partida aceita ate 15
 # (AJUSTES_REMENDOS).
 PF2_ITEM, PF2_LONGO_ITEM, PF3_ITEM = 25, 26, 27
-ITENS_MUDADOS.setdefault(PF2_ITEM, {}).update(maximo=10, get='pf2_le', set='pf2_grava', exibe='pf_opcoes',
+ITENS_MUDADOS.setdefault(PF2_ITEM, {}).update(maximo=11, get='pf2_le', set='pf2_grava', exibe='pf_opcoes',
                                               opcoes_cn='pf_opcoes')
-ITENS_MUDADOS.setdefault(PF2_LONGO_ITEM, {}).update(maximo=11, get='pf2_longo_le', set='pf2_longo_grava',
+ITENS_MUDADOS.setdefault(PF2_LONGO_ITEM, {}).update(maximo=12, get='pf2_longo_le', set='pf2_longo_grava',
                                                     exibe='pf2_longo_opcoes', opcoes_cn='pf2_longo_opcoes')
-ITENS_MUDADOS.setdefault(PF3_ITEM, {}).update(maximo=10, get='pf3_le', set='pf3_grava', exibe='pf_opcoes',
+ITENS_MUDADOS.setdefault(PF3_ITEM, {}).update(maximo=11, get='pf3_le', set='pf3_grava', exibe='pf_opcoes',
                                               opcoes_cn='pf_opcoes')
 PRECISA += ('rapido_grava', 'titulo_rapido', 'rapido_exibe', 'b_rapido_zero', 'desvio_rapido_zero', 'rapido_volta',
             'pf2_le', 'pf2_grava', 'pf_opcoes', 'pf2_longo_le', 'pf2_longo_grava', 'pf2_longo_opcoes', 'pf3_le',
@@ -1156,7 +1159,7 @@ PRECISA += ('tema_le', 'tema_grava', 'titulo_tema', 'tema_opcoes', 'freq_cor_le'
 # bipe de 0x01E4C49E) vai a 0xB10, a troca do EXIT sem digitos (0x01E4D44A, que passa pelo gancho_ab). E o evento das
 # outras teclas passa pelo ksun_evento, que com o KEYPAD no KSUN HF123D troca os que la sao outros.
 ITENS_DEPOIS[ROGER_ITEM] += [
-    dict(nome='KEYPAD', molde=TDR_ITEM, flags=0, maximo=2, get='teclado_le', set='teclado_grava',
+    dict(nome='KEYPAD', molde=TDR_ITEM, flags=0, maximo=3, get='teclado_le', set='teclado_grava',
          titulo='titulo_teclado', exibe='teclado_opcoes', opcoes_cn='teclado_opcoes'),
 ]
 PRECISA += ('teclado_le', 'teclado_grava', 'titulo_teclado', 'teclado_opcoes', 'ksun_evento')
@@ -1166,6 +1169,16 @@ KSUN_REMENDOS = ((MATRIZ, MATRIZ_VAZIA, bytes([18]), 'KSUN HF123D: a tecla A/B (
                  (0x01E4BE62, bytes.fromhex('3a03'), bytes.fromhex('100b'),
                   'KSUN HF123D: o evento 30 (a A/B) troca a vigia, como o EXIT sem digitos'))
 CHAMADAS_LIVRE += ((0x01E4651E, 0x01E43E84, 'ksun_evento', 'KEYPAD: o evento das teclas da frente do KSUN HF123D'),)
+# v210: o BJ-7800 (secao 72): o teclado do KSUN HF123D mais a BAND, na outra posicao vazia da matriz, com o codigo cru
+# 20. O evento 26 dela, sem acao no BJ, tem a entrada no mesmo tbh levada ao tecla_banda (banda.c), numa area morta que o
+# deslocamento de 16 bits alcanca; e a frequencia nova, digitada ou das setas, passa pelo banda_muda antes de ir ao
+# registro do VFO.
+KSUN_REMENDOS += ((MATRIZ + 4, MATRIZ_VAZIA, bytes([20]), 'BJ-7800: a tecla BAND (coluna 0, linha 1)'),)
+TBH_TELA = 0x01E4BE2A                         # a tabela das acoes 2 a 52 da tela principal: (alvo - TBH_TELA) / 2
+TBH_BANDA, TBH_BANDA_ERA = TBH_TELA + 2 * (26 - 2), bytes.fromhex('3a03')
+CHAMADAS_LIVRE += ((0x01E45614, 0x01E3A4FE, 'banda_muda', 'BAND: a frequencia que muda de faixa guarda a antiga'),)
+PRECISA += ('tecla_banda', 'banda_proxima', 'banda_muda')
+NOS_MORTOS = ('tecla_banda',)                 # as que o firmware chama e que tem de morar numa area morta (conferir, 2b)
 # v204: o RX WAKE: a luz que a abertura do RX acende (0x01E47E02, "call 0x01E3951C") passa pelo gancho_rx_luz (ajustes.c)
 CHAMADAS_LIVRE += ((0x01E47E02, 0x01E3951C, 'gancho_rx_luz', 'RX WAKE: a abertura do RX so acende a tela apagada em ON'),)
 PRECISA += ('roger_som', 'som_bloco')   # v192: o ROGER em som (som.c), do gancho do fim da TX e do microfone
@@ -1348,6 +1361,10 @@ MENSAGEM = ('texto15', 'gancho_teclas', 'gancho_ida_ptt', 'gancho_fim_tx', 'ganc
 NA_LIVRE += MENSAGEM
 PRECISA += MENSAGEM
 CHAMADAS_LIVRE += ((0x01E477FC, 0x01E3FF3E, 'keyer_audio_tx', 'Morse: mute the microphone at TX start'),)
+# v210: com o manipulador ligado, o PTT do radio e uma palheta em qualquer tela, e nem ele nem o VOX abrem a voz
+CHAMADAS_LIVRE += ((0x01E43FC4, 0x01E41022, 'gancho_ida_voz', 'manipulador: a palheta nao abre a voz'),
+                   (0x01E4749A, 0x01E41022, 'gancho_vox', 'manipulador: o VOX nao abre a voz'))
+PRECISA += ('gancho_ida_abc', 'gancho_ida_voz', 'gancho_vox')
 PRECISA += ('keyer_audio_tx', 'keyer_get_mode', 'keyer_set_mode', 'keyer_mode_title', 'keyer_mode_options')
 PRECISA += ('keyer_get_qsk', 'keyer_set_qsk', 'keyer_qsk_title', 'keyer_qsk_options')
 PRECISA += ('keyer_get_reverse', 'keyer_save_reverse', 'keyer_reverse_title')
@@ -1488,14 +1505,15 @@ FERRAMENTAS = {'FERR_LANTERNA': 'FLASHLIGHT', 'FERR_NOAA': 'NOAA', 'FERR_RADIO':
                'FERR_ESPECTRO': 'SPECTRUM', 'FERR_SSTV': 'SSTV', 'FERR_CASCATA': 'WATERFALL'}
 def confere_rapido(grupos):
     h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'rapido.h'), encoding='utf-8').read()
-    d = {m[0]: int(m[1]) for m in re.findall(r'#define\s+(RAPIDO_PASTAS|RAPIDO_TELAS|GRUPO_TOOLS|RAPIDO_STYLE)\s+(\d+)u', h)}
+    d = {m[0]: int(m[1]) for m in re.findall(r'#define\s+(RAPIDO_PASTAS|RAPIDO_TELAS|GRUPO_\w+|RAPIDO_STYLE)\s+(\d+)u', h)}
     ferr = re.search(r'enum\s*\{\s*(FERR_[^}]*)\}', h)[1]
     ferr = [n.split('=')[0].strip() for n in ferr.split(',')]
     erros = []
     if d.get('RAPIDO_PASTAS') != len(grupos):
         erros.append(f'RAPIDO_PASTAS {d.get("RAPIDO_PASTAS")}, e o menu tem {len(grupos)} pastas')
-    if d.get('GRUPO_TOOLS') != grupos.index('TOOLS'):
-        erros.append(f'GRUPO_TOOLS {d.get("GRUPO_TOOLS")}, e a TOOLS e a {grupos.index("TOOLS")}')
+    for nome, pasta in (('GRUPO_TOOLS', 'TOOLS'), ('GRUPO_APRS', 'APRS (SMS)'), ('GRUPO_MORSE', 'MORSE')):
+        if d.get(nome) != grupos.index(pasta):
+            erros.append(f'{nome} {d.get(nome)}, e a {pasta} e a {grupos.index(pasta)}')
     if d.get('RAPIDO_STYLE') != grupos.index('STYLE') + 1:
         erros.append(f'RAPIDO_STYLE {d.get("RAPIDO_STYLE")}, e a STYLE e o destino {grupos.index("STYLE") + 1}')
     if d.get('RAPIDO_TELAS') != len(GRUPOS['TOOLS']):
@@ -1819,6 +1837,7 @@ def main():
     escritas += [(s, len(a), f'ajustes: {d}') for s, a, _, d in AJUSTES_REMENDOS]
     escritas += [(s, len(a), f'laco do sinal: {d}') for s, a, _, d in SINAL_REMENDOS]
     escritas += [(s, len(a), f'teclas: {d}') for s, a, _, d in TECLAS_REMENDOS + KSUN_REMENDOS]
+    escritas += [(TBH_BANDA, 2, 'teclas: a acao 26, a BAND')]
     escritas += [(s, len(a), f'laterais: {d}') for s, a, _, _, d in LATERAIS_REMENDOS]
     escritas += [(s, len(a), f'barramento: {d}') for s, a, _, d in BARRAMENTO_REMENDOS]
     escritas += [(s, len(a), f'serial: {d}') for s, a, _, d in SERIAL_REMENDOS]
@@ -1944,6 +1963,11 @@ def main():
                 raise SystemExit(f'{sitio:#x} nao e o esperado: {bytes(app[o:o + len(antes)]).hex()}')
             app[o:o + len(antes)] = depois
             print(f'  {rotulo} {sitio:#x}: {oque} ({antes.hex()} -> {depois.hex()})')
+    o = TBH_BANDA - BASE_APP                               # v210: a acao 26 no tecla_banda
+    if bytes(app[o:o + 2]) != TBH_BANDA_ERA:
+        raise SystemExit(f'{TBH_BANDA:#x} nao e a entrada esperada: {bytes(app[o:o + 2]).hex()}')
+    struct.pack_into('<H', app, o, (S['tecla_banda'] - TBH_TELA) // 2)    # fora do alcance, o pack recusa
+    print(f"  teclas {TBH_BANDA:#x}: a acao 26 -> tecla_banda {S['tecla_banda']:#x} (a BAND do BJ-7800)")
     for sitio, era, simbolo, oque in PONTEIROS_LIVRE:      # v65: a tecla 0 do editor
         o = sitio - BASE_APP
         if struct.unpack_from('<I', app, o)[0] != era:

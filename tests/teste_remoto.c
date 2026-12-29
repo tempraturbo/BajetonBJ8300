@@ -4,6 +4,12 @@
 #define TESTE_REMOTO
 #include "../firmware/src/remoto.c"
 
+/* v210: o que o remoto.c entrega ao morse_ble.c (tests/test_morse_ble.c e tests/teste_conversa.py o conferem) */
+static unsigned pedacos, conversas;
+static const volatile unsigned char *entregue;
+void ble_morse_receive(const volatile unsigned char *q) { pedacos++; entregue = q; }
+void chat_recebe(const volatile unsigned char *q) { conversas++; entregue = q; }
+
 #define B(a)  memoria[a]
 #define H(a)  (*(unsigned short *)(memoria + (a)))
 
@@ -91,6 +97,32 @@ int main(void)
     remoto_cabo();
     printf(" %u\n", remote_keyer_settings());
 
+    /* v210: a mensagem do app (20 B, sozinha no buffer) e o pedido da conversa (7 B, sozinho ou junto do quadro): so pelo
+     * Bluetooth e com a soma certa, e o resto vai ao conferidor */
+    printf("do_app");
+    for (k = 0; k < 6; k++) {
+        unsigned n = k < 3 ? 20 : k == 5 ? 14 : 7, s = 0;
+
+        limpa();
+        magic_devolve = 1;                    /* 1 na resposta: o conferidor de fabrica foi chamado */
+        pedacos = conversas = 0;
+        entregue = 0;
+        if (k == 5)
+            quadro(0, 3, 0);
+        for (i = 0; i < (k < 3 ? 20u : 7u); i++)
+            B(0x16671 + n - (k < 3 ? 20 : 7) + i) = (unsigned char)(i == 0 ? '~' : i == 1 ? (k < 3 ? 'M' : 'H') : i * 9);
+        for (i = n - (k < 3 ? 20 : 7); i < n - 1; i++)
+            s += B(0x16671 + i);
+        B(0x16671 + n - 1) = (unsigned char)(s + (k == 1));   /* a soma errada */
+        B(0x153A0) = k != 2 && k != 4;            /* pelo cabo */
+        H(0x1666C) = (unsigned short)n;
+        r = remoto_cabo();
+        printf(" %u %u %u %d", r, pedacos, conversas, entregue ? (int)(entregue - (memoria + 0x16671)) : -1);
+        if (k == 5)
+            printf(" %u", B(0x14BEE) & 31);
+    }
+    printf("\n");
+
     /* 1. o quadro: em qualquer posicao, o mais novo, e o resto vai ao conferidor */
     limpa();
     memcpy(memoria + 0x16671, "lixo", 4);
@@ -113,18 +145,19 @@ int main(void)
     r = remoto_cabo();
     printf("soma_errada %u %u %u\n", r, magic_vezes, B(0x14BEE));
     limpa();
-    quadro(0, 20, 0);                              /* tecla fora da tabela: nenhuma */
+    quadro(0, 21, 0);                              /* tecla fora da tabela: nenhuma */
     H(0x1666C) = 7;
     remoto_cabo();
-    printf("tecla_20 %u\n", B(0x14BEE));
-    /* as duas do KSUN HF123D (v207), do PC e do radio: so com o KEYPAD nele, e com a marca da copia dos ajustes */
-    printf("teclas_ksun");
-    for (i = 0; i < 6; i++) {
-        unsigned t = 18 + (i & 1);
+    printf("tecla_21 %u\n", B(0x14BEE));
+    /* as duas do KSUN HF123D (v207) e a BAND do BJ-7800 (v210), do PC e do radio: so com o KEYPAD num que as tem, e com a
+     * marca da copia dos ajustes */
+    printf("teclas_a_mais");
+    for (i = 0; i < 12; i++) {
+        unsigned t = 18 + i % 3;
 
         limpa();
-        B(0xD4A8) = i < 4 ? 0x5E : 0;
-        B(0xD4A9) = i < 2 ? 0x02 : 0x12;
+        B(0xD4A8) = i < 9 ? 0x5E : 0;              /* o KEYPAD: BJ-8300, KSUN HF123D, BJ-7800, e sem a marca */
+        B(0xD4A9) = (u8)(i / 3 % 3 * 16 + 2 + (i > 8) * 32);
         quadro(0, t, 0);
         H(0x1666C) = 7;
         remoto_cabo();

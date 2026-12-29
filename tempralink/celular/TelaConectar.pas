@@ -2,8 +2,8 @@
 
 { A primeira tela do app: os rádios usados antes (RadiosLembrados), cada um com o apelido que se der a ele, que um
   toque conecta sem a procura inteira (ela para assim que o rádio aparece); e a procura pelo Bluetooth, que mostra os
-  aparelhos achados, que um toque conecta. A demonstração abre o controle remoto com o BJ-8300 simulado, sem rádio. Embaixo, o registro da última conexão (o que
-  o aparelho anuncia: o Bluetooth do rádio nunca foi provado, e é por ele que se descobre o que faltou).
+  aparelhos achados, que um toque conecta. A demonstração abre o controle remoto com o rádio simulado. Embaixo, o registro
+  da última conexão (o que o aparelho anuncia: é por ele que se descobre o que faltou).
 
   No Android, a procura pede antes a permissão de "Dispositivos por perto" (do Android 12 em diante) ou a da
   localização (até o 11, sem a qual o sistema não entrega o que achou). O manifesto declara a procura sem uso da
@@ -13,7 +13,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, System.Types, System.UITypes, System.StrUtils, FMX.Types, FMX.Controls, FMX.Objects,
-  FMX.Layouts, Bluetooth, ModeloRadio, TemaCelular, RadiosLembrados;
+  FMX.Layouts, Bluetooth, TemaCelular, RadiosLembrados;
 
 type
   TTelaConectar = class
@@ -134,7 +134,7 @@ begin
   Cabeca.Parent := FRaiz;
   Cabeca.Align := TAlignLayout.Top;
   Cabeca.Height := 84;
-  T := Texto(Cabeca, Tr('Conectar ao ', 'Connect to the ') + RADIO_NOME, 22, COR_TEXTO, True, TTextAlign.Leading);
+  T := Texto(Cabeca, Tr('Conectar ao rádio', 'Connect to the radio'), 22, COR_TEXTO, True, TTextAlign.Leading);
   T.Align := TAlignLayout.Top;
   T.Height := 32;
   T := Texto(Cabeca, Tr('No rádio, ligue o Bluetooth: MENU › SYSTEM › BLUETOOTH › ON. Depois procure aqui e ' +

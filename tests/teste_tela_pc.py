@@ -38,6 +38,7 @@ FORA = {
     '26f-quick-access-escolha-usadas': 'o QUICK ACCESS desenha as vagas da pilha dele (rapido.c)',
     '26g-keypad-aviso-hf123d': 'a pergunta do KEYPAD (v207) e do mesmo laco do QUICK ACCESS (rapido.c)',
     '26h-keypad-aviso-bj8300': 'a pergunta do KEYPAD (v207) e do mesmo laco do QUICK ACCESS (rapido.c)',
+    '26i-keypad-aviso-bj7800': 'a pergunta do KEYPAD (v210) e do mesmo laco do QUICK ACCESS (rapido.c)',
     '30-espectro': 'as colunas do espectro vem das rotinas dele (o app mostra o quadro sem elas)',
     '31-espectro-digitando-am': 'as colunas do espectro vem das rotinas dele',
     '32-espectro-pelos-ganchos': 'as colunas do espectro vem das rotinas dele',
@@ -138,7 +139,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as pasta:
     grava(os.path.join(pasta, 'tela.c'), t)
     grava(os.path.join(pasta, 'telas.c'), le(os.path.join(SRC, 'telas.c')))
     grava(os.path.join(pasta, 'medidores.h'), le(os.path.join(SRC, 'medidores.h')))   # v190: o telas.c o inclui
-    grava(os.path.join(pasta, 'rapido.h'), le(os.path.join(SRC, 'rapido.h')))         # v198: e o do QUICK ACCESS
+    for h in ('rapido.h', 'iambic.h', 'teclado.h'):            # v198: o do QUICK ACCESS; v210: o manipulador e as teclas
+        grava(os.path.join(pasta, h), le(os.path.join(SRC, h)))
     grava(os.path.join(pasta, 'maquina.c'), troca(le(os.path.join(PREVIA, 'maquina.c')), '#include "../src/tela.c"',
                                                   '#include "tela.c"', 'o maquina.c'))
     p = troca(le(os.path.join(PREVIA, 'previa.c')), 'static void grava(const char *nome)\n{\n', r'''static int med_estado = -1, med_nivel, med_lado;
@@ -292,17 +294,19 @@ static void grava(const char *nome)
     r = retrato(d, ram)
     confere('o menu calado sem a caixa: fora do retrato (2)', lib.tela_bj_desenha(r, len(r), 255, saida), 2)
     # o SYSTEM > KEYPAD do retrato (v207), que diz ao app que teclado mostrar
-    teclados = []
-    for marca, valor in ((0, 0x10), (0x5E, 0x02), (0x5E, 0x12)):
+    teclados, de_cada = [], []
+    for marca, valor in ((0, 0x10), (0x5E, 0x02), (0x5E, 0x12), (0x5E, 0x22)):
         ram = bytearray(d[35:35 + 0x20000])
         ram[0xD4A8], ram[0xD4A9] = marca, valor
         r = retrato(d, ram)
         lib.tela_bj_desenha(r, len(r), 255, saida)
         teclados.append(lib.tela_bj_teclado())
-    if '--amostras' in sys.argv:         # o do KSUN HF123D, o ultimo, para o TesteTempraLink
-        open(os.path.join(sys.argv[sys.argv.index('--amostras') + 1], 'retrato-ksun.bin'), 'wb').write(r)
-    confere('o teclado do ultimo retrato: o do KSUN HF123D so com o KEYPAD nele e a marca dos ajustes',
-            teclados, [0, 0, 1])
+        de_cada.append(r)
+    if '--amostras' in sys.argv:         # os dos dois radios com teclas a mais, para o TesteTempraLink
+        for nome, r in zip(('retrato-ksun.bin', 'retrato-bj7800.bin'), de_cada[2:]):
+            open(os.path.join(sys.argv[sys.argv.index('--amostras') + 1], nome), 'wb').write(r)
+    confere('o teclado do ultimo retrato: o do KSUN HF123D e o do BJ-7800 so com o KEYPAD neles e a marca dos ajustes',
+            teclados, [0, 0, 1, 2])
     # os erros: a saida fica como estava
     lib.tela_bj_desenha(primeiro, len(primeiro), 255, saida)
     antes = bytes(saida)

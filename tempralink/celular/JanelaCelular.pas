@@ -1,15 +1,19 @@
 ﻿unit JanelaCelular;
 
 { A janela do Tempra Link no celular. Antes de tudo, a tela de conectar (TelaConectar): o rádio pelo Bluetooth ou a
-  demonstração. Depois, quatro abas embaixo:
-    Rádio    o controle remoto (TelaRadio), com a chave "Tela do rádio" na barra de cima; ele só fica ligado nesta aba
-             (a leitura e a gravação precisam do rádio só para elas), e a tela do celular fica acesa enquanto isso;
-    Canais   os canais salvos e os bancos, cada canal campo a campo ou vários de uma vez, a ordem deles e o CSV do CHIRP;
-    Ajustes  as pastas do menu do rádio, com os textos, os VFOs e os códigos DTMF onde o Tempra Link do Windows os põe;
-    Mais     ler, gravar, desfazer, os backups, o logo de abertura, o aviso de recepção, trocar de rádio e o registro.
+  demonstração. Depois, cinco abas embaixo:
+    Rádio      o controle remoto (TelaRadio), com a chave "Tela do rádio" na barra de cima;
+    Mensagens  o Morse e o APRS do rádio como numa conversa (TelaMensagens), pela ligação do controle remoto;
+    Canais     os canais salvos e os bancos, cada canal campo a campo ou vários de uma vez, a ordem deles e o CSV do
+               CHIRP;
+    Ajustes    as pastas do menu do rádio, com os textos, os VFOs e os códigos DTMF onde o Tempra Link do Windows os põe;
+    Mais       ler, gravar, desfazer, os backups, o logo de abertura, o manipulador de Morse, o aviso de recepção, trocar
+               de rádio e o registro.
+  A ligação do controle remoto só fica de pé nas duas primeiras (a leitura e a gravação precisam do rádio só para elas), e
+  a tela do celular fica acesa enquanto isso.
   As páginas das abas são listas (ListaCelular) montadas de novo a cada mudança; cada aba guarda a pilha dela, e o
-  voltar (o da barra ou a tecla do Android) desempilha e cai onde a de baixo estava. Os textos se editam numa caixa do sistema (InputQuery) e as
-  opções numa página de escolha. A memória e a conversa com o rádio são do RadioCelular.
+  voltar (o da barra ou a tecla do Android) desempilha e cai onde a de baixo estava. Os textos se editam numa caixa do
+  sistema (InputQuery) e as opções numa página de escolha. A memória e a conversa com o rádio são do RadioCelular.
 
   Fora da frente (a tela apagada, outro app), o PTT e a tecla se soltam e as mudanças não gravadas vão para um rascunho:
   o Android pode fechar o app ali, e ao abrir de novo ele oferece retomá-las. }
@@ -20,12 +24,12 @@ uses
   System.SysUtils, System.Types, System.UITypes, System.Classes, System.IOUtils, System.Math, System.StrUtils,
   System.DateUtils, System.IniFiles, System.Generics.Collections, FMX.Types, FMX.Controls, FMX.Forms, FMX.Graphics,
   FMX.Objects, FMX.Layouts, FMX.Edit, FMX.Platform, FMX.DialogService, FMX.Media, System.Notification, Transporte,
-  Bluetooth, Remoto, BJ8300, Ajustes, TemaCelular, ModeloRadio, ListaCelular, RadioCelular, TelaConectar, TelaRadio,
-  Melodia, Compatibilidade, RadiosLembrados, Atualizacao, Anuncios, TelaSemInternet,
+  Bluetooth, Remoto, Mensagens, BJ8300, Ajustes, TemaCelular, ModeloRadio, ListaCelular, RadioCelular, TelaConectar,
+  TelaRadio, TelaMensagens, Melodia, Compatibilidade, RadiosLembrados, Atualizacao, Anuncios, TelaSemInternet,
   CorrecoesFMX;   // sempre a última: o TForm é o dela (o toque)
 
 type
-  TAba = (abRadio, abCanais, abAjustes, abMais);
+  TAba = (abRadio, abMensagens, abCanais, abAjustes, abMais);
 
   TPagina = record
     Titulo: string;
@@ -56,8 +60,7 @@ type
     FVolta: TRectangle;
     FTitulo, FSubtitulo: TText;
     FChave: TRectangle;
-    FPilula: TRectangle;
-    FBola: TCircle;
+    FPilula: TChave;
     FGravar: TRectangle;
     // o meio e as abas
     FCorpo: TRectangle;
@@ -67,6 +70,7 @@ type
     FMontando: Boolean;      // o campo de busca muda por código, e não pelo usuário
     FConectar: TTelaConectar;
     FRadio: TTelaRadio;
+    FMensagens: TTelaMensagens;
     FLista: TListaCelular;
     FNav: TRectangle;
     FGrade: TGridPanelLayout;
@@ -113,14 +117,21 @@ type
     FAnuncios: TAnuncios;
     FSemInternet: TTelaSemInternet;
     FProcura: TProcura;
-    FRelogioRecuos, FRelogioSublinhado: TTimer;   // a próxima tentativa de cada um (TentaDeNovo); no Tag, quantas faltam
+    FRelogioRecuos: TTimer;     // a próxima tentativa do PoeRecuos; no Tag, quantas faltam
+    FRelogioTeclado: TTimer;    // com um campo em uso, a altura do teclado do Android
+    FTeclado, FTecladoFMX: Single;   // a de agora, e a que o FMX avisou (só ele a diz até o Android 10)
     function AppEvento(Evento: TApplicationEvent; Contexto: TObject): Boolean;
     procedure PoeRecuos(Tentativas: Integer);
-    function CriaRelogio(Ms: Integer): TTimer;
-    procedure TentaDeNovo(Sender: TObject);
+    function CriaRelogio(Ms: Integer; Bateu: TNotifyEvent): TTimer;
+    procedure RecuosDeNovo(Sender: TObject);
+    function AlturaDoTeclado: Single;
+    procedure SegueTeclado(Sender: TObject);
+    procedure TecladoMudou(Sender: TObject; Aberto: Boolean; const Onde: TRect);
+    procedure FocoMudou(Sender: TObject);
+    function CampoEmUso: Boolean;
+    procedure MostraNav;
     procedure CriaBusca;
     procedure BuscaMudou(Sender: TObject);
-    procedure TiraSublinhado(Tentativas: Integer);
     procedure BuscaLimpaClick(Sender: TObject);
     function Buscado: string;
     procedure OfereceRascunho;
@@ -136,12 +147,13 @@ type
     procedure Incompativel(Motivo: TIncompativel; const Msg: string);
     procedure EntraNoApp;
     procedure VaiAba(A: TAba);
+    procedure Religa;
+    procedure AbrePasta(const Nome: string);
     procedure Empilha(const Titulo: string; const Monta: TFunc<TArray<TLinha>>; Busca: Boolean = False);
     procedure Desempilha;
     procedure Atualiza(Topo: Boolean = False);
     procedure Volta(Sender: TObject);
     procedure ChaveClick(Sender: TObject);
-    procedure ComposeMorse;
     procedure OpenKeyer;
     procedure CloseKeyer;
     procedure GravarClick(Sender: TObject);
@@ -265,6 +277,7 @@ uses
   CaboBJ, Idioma, RegistroCelular, SomRoger, SomCelular, ArquivosCelular, LogoCelular, Csv, Guardados;
 
 const
+  COM_RADIO = [abRadio, abMensagens];   // as abas com a ligação do controle remoto
   ICONE_VOLTA = 'M15.4 4.6 L14 3.2 L5.2 12 L14 20.8 L15.4 19.4 L8 12 Z';
   CANAL_AVISO = 'recebendo';
   CANAL_AVISO_MUDO = 'recebendo-mudo';
@@ -278,7 +291,7 @@ const
   PAGINA_PRIVACIDADE = 'https://tempraturbo.com.br/tempralink/privacidade.html';
   FILTRO_BACKUP = 'Tempra Link|*' + EXTENSAO;
   FILTRO_SOM = 'MP3, WAV, MIDI|*.mp3;*.wav;*.wma;*.m4a;*.aac;*.flac;*.mid;*.midi';
-  VERSAO_APP = '1.1';  // a mesma do versionName do TempraLinkCelular.dproj
+  VERSAO_APP = '1.2';  // a mesma do versionName do TempraLinkCelular.dproj
 
 {$IFDEF ANDROID}
 type
@@ -286,6 +299,7 @@ type
   JWindowInsets_TypeClass = interface(JObjectClass)
     ['{0C7794D4-B6A3-48C0-AAF4-49D6F1233731}']
     {class} function displayCutout: Integer; cdecl;
+    {class} function ime: Integer; cdecl;
     {class} function systemBars: Integer; cdecl;
   end;
 
@@ -300,6 +314,7 @@ function NomeDaAba(A: TAba): string;
 begin
   case A of
     abRadio: Result := Tr('Rádio', 'Radio');
+    abMensagens: Result := Tr('Mensagens', 'Messages');
     abCanais: Result := Tr('Canais', 'Channels');
     abAjustes: Result := Tr('Ajustes', 'Settings');
   else
@@ -437,8 +452,11 @@ begin
   FNotaMs := 100;
   FLogoInteira := True;
   LeConfig;
-  FRelogioRecuos := CriaRelogio(100);
-  FRelogioSublinhado := CriaRelogio(50);
+  FRelogioRecuos := CriaRelogio(100, RecuosDeNovo);
+  FRelogioTeclado := CriaRelogio(150, SegueTeclado);
+  OnFocusChanged := FocoMudou;
+  OnVirtualKeyboardShown := TecladoMudou;
+  OnVirtualKeyboardHidden := TecladoMudou;
   CriaBarra;
   CriaNav;
   FCorpo := Caixa(Self, COR_FUNDO, 0);
@@ -446,11 +464,20 @@ begin
   FCorpo.HitTest := False;
   FRadio := TTelaRadio.Create(FCorpo);
   FRadio.OnEstado := AoEstado;
-  FRadio.OnMorseCompose := ComposeMorse;
-  FRadio.OnMorseResult :=
-    procedure(Status: string)
+  FRadio.OnLiga :=
+    procedure(M: TMensageiro)
     begin
-      Mostra(Status);
+      FMensagens.Chat.Liga(M, IfThen(FNucleo.Demonstracao, 'demo', FNucleo.Endereco));
+    end;
+  FRadio.OnRespondeu :=
+    procedure(Tem: Boolean; Versao: string)
+    begin
+      FMensagens.Chat.Respondeu(Tem, Versao);
+    end;
+  FRadio.OnDesliga :=
+    procedure(Motivo: string)
+    begin
+      FMensagens.Desliga(Motivo);
     end;
   FRadio.OnCaiu :=
     procedure(Msg: string)
@@ -462,11 +489,13 @@ begin
     begin
       Incompativel(Motivo, Msg);
     end;
-  FRadio.OnTentaDeNovo :=
-    procedure
+  FRadio.OnTentaDeNovo := Religa;
+  FMensagens := TTelaMensagens.Create(FCorpo);
+  FMensagens.OnTentaDeNovo := Religa;
+  FMensagens.OnAjustes :=
+    procedure(Morse: Boolean)
     begin
-      if FNoApp and (FAba = abRadio) then
-        FRadio.Liga(FNucleo.Abre, True);
+      AbrePasta(IfThen(Morse, 'MORSE', 'APRS (SMS)'));
     end;
   FLista := TListaCelular.Create(FCorpo);
   CriaBusca;
@@ -577,7 +606,8 @@ end;
 
 { Do Android 15 em diante a janela vai por baixo das barras do sistema: o app fica entre elas, com a cor das barras
   dele atrás. Na partida a janela do Android ainda não as conhece, e se tenta de novo logo depois. Contam mesmo
-  escondidas: na volta de um anúncio de tela cheia a barra de cima ainda não reapareceu. }
+  escondidas: na volta de um anúncio de tela cheia a barra de cima ainda não reapareceu. O teclado, em qualquer versão,
+  cobre a janela, e o pé dela sobe para cima dele. }
 procedure TJanela.PoeRecuos(Tentativas: Integer);
 {$IFDEF ANDROID}
 const
@@ -586,50 +616,112 @@ var
   Todos: JWindowInsets;
   I: Jgraphics_Insets;
   D: Single;
+{$ENDIF}
+var
+  Recuo: TRectF;
 begin
-  if not TOSVersion.Check(15) then
-    Exit;
-  Todos := TAndroidHelper.Activity.getWindow.getDecorView.getRootWindowInsets;
-  if Todos <> nil then
+  Recuo := TRectF.Empty;
+{$IFDEF ANDROID}
+  if TOSVersion.Check(15) then
   begin
+    Todos := TAndroidHelper.Activity.getWindow.getDecorView.getRootWindowInsets;
+    if Todos = nil then
+    begin
+      FRelogioRecuos.Tag := Tentativas - 1;
+      FRelogioRecuos.Enabled := Tentativas > 1;
+      Exit;
+    end;
     I := Todos.getInsetsIgnoringVisibility(TJWindowInsets_Type.JavaClass.systemBars or
                                            TJWindowInsets_Type.JavaClass.displayCutout);
     D := TAndroidHelper.DisplayMetrics.density;
-    Padding.Rect := RectF(I.left / D, I.top / D, I.right / D, I.bottom / D);
+    Recuo := RectF(I.left / D, I.top / D, I.right / D, I.bottom / D);
     CallInUIThread(
       procedure
       begin
         TAndroidHelper.Activity.getWindow.getInsetsController.setSystemBarsAppearance(0, ICONES_ESCUROS);
       end);
-  end
-  else if Tentativas > 1 then
-  begin
-    FRelogioRecuos.Tag := Tentativas - 1;
-    FRelogioRecuos.Enabled := True;
   end;
-end;
-{$ELSE}
-begin
-end;
 {$ENDIF}
-
-function TJanela.CriaRelogio(Ms: Integer): TTimer;
-begin
-  Result := TTimer.Create(Self);
-  Result.Enabled := False;
-  Result.Interval := Ms;
-  Result.OnTimer := TentaDeNovo;
+  Recuo.Bottom := Max(Recuo.Bottom, FTeclado);
+  Padding.Rect := Recuo;
 end;
 
 // Um timer, e não o TThread.ForceQueue com atraso: no Android o Delphi só olha a fila da thread principal quando alguém
 // a acorda, e o prazo vencido não acorda ninguém.
-procedure TJanela.TentaDeNovo(Sender: TObject);
+function TJanela.CriaRelogio(Ms: Integer; Bateu: TNotifyEvent): TTimer;
 begin
-  TTimer(Sender).Enabled := False;
-  if Sender = FRelogioRecuos then
-    PoeRecuos(FRelogioRecuos.Tag)
-  else
-    TiraSublinhado(FRelogioSublinhado.Tag);
+  Result := TTimer.Create(Self);
+  Result.Enabled := False;
+  Result.Interval := Ms;
+  Result.OnTimer := Bateu;
+end;
+
+procedure TJanela.RecuosDeNovo(Sender: TObject);
+begin
+  FRelogioRecuos.Enabled := False;
+  PoeRecuos(FRelogioRecuos.Tag);
+end;
+
+{ O teclado do Android. O FMX não empurra a janela, e nem sempre avisa quando ele abre ou se fecha: com um campo em uso, a
+  altura dele se pergunta ao próprio Android (do 11 em diante) a cada 150 ms, até o campo e o teclado saírem. }
+
+function TJanela.AlturaDoTeclado: Single;
+{$IFDEF ANDROID}
+var
+  Todos: JWindowInsets;
+  Alto: Integer;
+begin
+  if not TOSVersion.Check(11) then
+    Exit(FTecladoFMX);
+  Todos := TAndroidHelper.Activity.getWindow.getDecorView.getRootWindowInsets;
+  if Todos = nil then
+    Exit(0);
+  Alto := Todos.getInsets(TJWindowInsets_Type.JavaClass.ime).bottom;
+  if not TOSVersion.Check(15) then   // até aí a janela já acaba em cima da barra de baixo, que essa altura conta
+    Alto := Max(0, Alto - Todos.getInsets(TJWindowInsets_Type.JavaClass.systemBars).bottom);
+  Result := Alto / TAndroidHelper.DisplayMetrics.density;
+end;
+{$ELSE}
+begin
+  Result := 0;
+end;
+{$ENDIF}
+
+procedure TJanela.SegueTeclado(Sender: TObject);
+var
+  Alto: Single;
+begin
+  Alto := AlturaDoTeclado;
+  if Alto <> FTeclado then
+  begin
+    FTeclado := Alto;
+    MostraNav;
+    FMensagens.ComTeclado(Alto > 0);
+    PoeRecuos(1);
+  end;
+  FRelogioTeclado.Enabled := (Alto > 0) or CampoEmUso;
+end;
+
+procedure TJanela.TecladoMudou(Sender: TObject; Aberto: Boolean; const Onde: TRect);
+begin
+  FTecladoFMX := IfThen(Aberto, Onde.Height, 0);
+  SegueTeclado(nil);
+end;
+
+procedure TJanela.FocoMudou(Sender: TObject);
+begin
+  if CampoEmUso then
+    FRelogioTeclado.Enabled := True;
+end;
+
+function TJanela.CampoEmUso: Boolean;
+begin
+  Result := (Focused <> nil) and (Focused.GetObject is TEdit);
+end;
+
+procedure TJanela.MostraNav;
+begin
+  FNav.Visible := FNoApp and not FKeyerPage and (FTeclado = 0);
 end;
 
 function TJanela.AppEvento(Evento: TApplicationEvent; Contexto: TObject): Boolean;
@@ -693,6 +785,7 @@ destructor TJanela.Destroy;
 begin
   // antes dos componentes: o Desliga do TTelaRadio ainda mexe nas teclas dele
   FRadio.Free;
+  FMensagens.Free;
   FConectar.Free;
   FLista.Free;
   FNucleo.Free;
@@ -721,43 +814,15 @@ begin
   Limpa.OnClick := BuscaLimpaClick;
   FBuscaLimpa := Texto(Limpa, '✕', 15, COR_TEXTO_FRACO);
   FBuscaLimpa.Align := TAlignLayout.Client;
-  FBusca := TEdit.Create(Fundo);
-  FBusca.Parent := Fundo;
-  FBusca.Align := TAlignLayout.Client;
-  FBusca.Margins.Rect := RectF(12, 2, 0, 2);
-  FBusca.StyleLookup := 'transparentedit';
-  FBusca.StyledSettings := [];
-  FBusca.TextSettings.Font.Size := 16;
-  FBusca.TextSettings.FontColor := COR_TEXTO;
-  FBusca.TextPrompt := Tr('Buscar', 'Search');
+  FBusca := Campo(Fundo, Tr('Buscar', 'Search'));
   FBusca.ReturnKeyType := TReturnKeyType.Search;
   FBusca.KillFocusByReturn := True;
   FBusca.OnChangeTracking := BuscaMudou;
 end;
 
-// O estilo do Android põe um sublinhado no campo, que aqui já tem a moldura. O estilo só chega ao campo depois de ele
-// aparecer.
-procedure TJanela.TiraSublinhado(Tentativas: Integer);
-{$IFDEF ANDROID}
-var
-  Fundo: TControl;
-begin
-  if FBusca.FindStyleResource<TControl>('background', Fundo) then
-    Fundo.Visible := False
-  else if Tentativas > 1 then
-  begin
-    FRelogioSublinhado.Tag := Tentativas - 1;
-    FRelogioSublinhado.Enabled := True;
-  end;
-end;
-{$ELSE}
-begin
-end;
-{$ENDIF}
-
 procedure TJanela.BuscaMudou(Sender: TObject);
 begin
-  if FMontando or not FNoApp or (FAba = abRadio) then
+  if FMontando or not FNoApp or (FAba in COM_RADIO) then
     Exit;
   FPilhas[FAba][High(FPilhas[FAba])].Buscado := FBusca.Text;
   Atualiza(True);
@@ -782,7 +847,6 @@ var
 begin
   FBarra := Caixa(Self, COR_NAV, 0);
   FBarra.Align := TAlignLayout.Top;
-  FBarra.Height := 60;
   FBarra.HitTest := False;
 
   FVolta := TRectangle.Create(FBarra);
@@ -807,15 +871,9 @@ begin
              TTextAlign.Trailing);
   T.SetBounds(0, 14, 66, 32);
   T.TextSettings.WordWrap := True;
-  FPilula := Caixa(FChave, COR_VERDE, 14);
-  FPilula.HitTest := False;
-  FPilula.SetBounds(72, 16, 46, 28);
-  FBola := TCircle.Create(FPilula);
-  FBola.Parent := FPilula;
-  FBola.HitTest := False;
-  FBola.Stroke.Kind := TBrushKind.None;
-  FBola.Width := 22;
-  FBola.Height := 22;
+  FPilula := TChave.Create(FChave);
+  FPilula.Parent := FChave;
+  FPilula.Position.Point := PointF(72, 16);
 
   // o atalho da gravação, com mudanças por gravar
   FGravar := Caixa(FBarra, COR_AMBAR, 16);
@@ -837,17 +895,15 @@ begin
   FSubtitulo := Texto(Textos, '', 12, COR_TEXTO_FRACO, False, TTextAlign.Leading);
   FSubtitulo.Align := TAlignLayout.Top;
   FSubtitulo.Position.Y := 100;
-  FSubtitulo.Height := 18;
 end;
 
-// As abas numa grade de 4 colunas de 25%: ela se distribui sozinha, sem depender de ouvir o tamanho.
+// As abas numa grade de colunas iguais: ela se distribui sozinha, sem depender de ouvir o tamanho.
 procedure TJanela.CriaNav;
 const
-  ICONES: array[TAba] of string = (ICONE_RADIO, ICONE_CANAIS, ICONE_AJUSTES, ICONE_MAIS);
+  ICONES: array[TAba] of string = (ICONE_RADIO, ICONE_MENSAGENS, ICONE_CANAIS, ICONE_AJUSTES, ICONE_MAIS);
 var
   A: TAba;
   B: TRectangle;
-  K: Integer;
   Coluna: TGridPanelLayout.TColumnItem;
   Linha_: TGridPanelLayout.TRowItem;
 begin
@@ -860,11 +916,11 @@ begin
   FGrade.Align := TAlignLayout.Client;
   FGrade.ColumnCollection.BeginUpdate;
   FGrade.ColumnCollection.Clear;
-  for K := 1 to 4 do
+  for A := Low(TAba) to High(TAba) do
   begin
     Coluna := FGrade.ColumnCollection.Add;
     Coluna.SizeStyle := TGridPanelLayout.TSizeStyle.Percent;
-    Coluna.Value := 25;
+    Coluna.Value := 100 / Length(ICONES);
   end;
   FGrade.ColumnCollection.EndUpdate;
   FGrade.RowCollection.BeginUpdate;
@@ -955,30 +1011,38 @@ end;
 procedure TJanela.MostraConectar;
 begin
   CloseKeyer;
+  FMensagens.Chat.Aparece(False);
   FRadio.Desliga;
   TelaDoCelularAcesa(False);
+  Focused := nil;
   FNoApp := False;
   FRadio.Raiz.Visible := False;
+  FMensagens.Raiz.Visible := False;
   FLista.Raiz.Visible := False;
   FBuscaCaixa.Visible := False;
-  FNav.Visible := False;
+  MostraNav;
   FConectar.Raiz.Visible := True;
   FVolta.Visible := False;
   FChave.Visible := False;
   FGravar.Visible := False;
   FTitulo.Text := 'Tempra Link';
   FTitulo.Margins.Left := 16;
-  FSubtitulo.Text := RADIO_MARCA + ' ' + RADIO_NOME;
+  // os modelos a que ele serve, um por linha
+  FSubtitulo.Text := string.Join(sLineBreak, RADIOS);
   FSubtitulo.Margins.Left := 16;
+  FSubtitulo.Height := 17 * Length(RADIOS);
+  FBarra.Height := 60 + 17 * (Length(RADIOS) - 1);
 end;
 
 procedure TJanela.EntraNoApp;
 begin
   FNoApp := True;
   FConectar.Raiz.Visible := False;
-  FNav.Visible := True;
+  MostraNav;
   FTitulo.Margins.Left := 0;
   FSubtitulo.Margins.Left := 0;
+  FSubtitulo.Height := 18;
+  FBarra.Height := 60;
   FAba := abMais;   // para a troca abaixo ligar o controle remoto
   VaiAba(abRadio);
   OfereceRascunho;
@@ -1001,29 +1065,51 @@ begin
   if A <> FAba then
   begin
     ParaDeEscolher;
-    if FAba = abRadio then
-    begin
-      FRadio.Desliga;
-      TelaDoCelularAcesa(False);
-    end;
-    FAba := A;
-    if A = abRadio then
+    Focused := nil;
+    FMensagens.Chat.Aparece(A = abMensagens);
+    if (A in COM_RADIO) <> (FAba in COM_RADIO) then
     begin
       FUltimoRX := -1;
-      FRadio.Liga(FNucleo.Abre, True);
-      TelaDoCelularAcesa(True);
+      if A in COM_RADIO then
+        FRadio.Liga(FNucleo.Abre, True)
+      else
+        FRadio.Desliga;
+      TelaDoCelularAcesa(A in COM_RADIO);
     end;
+    FAba := A;
   end;
   FRadio.Raiz.Visible := A = abRadio;
-  FLista.Raiz.Visible := A <> abRadio;
+  FMensagens.Raiz.Visible := A = abMensagens;
+  FLista.Raiz.Visible := not (A in COM_RADIO);
   MarcaNav;
   Atualiza(True);
-  // escondida, a frente do rádio não ouve o tamanho: arruma depois de a janela alinhar o que apareceu
+  // escondidas, elas não ouvem o tamanho: arruma depois de a janela alinhar o que apareceu
   TThread.ForceQueue(nil,
     procedure
     begin
       FRadio.Rearruma;
+      FMensagens.Rearruma;
     end);
+end;
+
+// A ligação do controle remoto de novo, depois que ela acabou sozinha.
+procedure TJanela.Religa;
+begin
+  if FNoApp and (FAba in COM_RADIO) then
+    FRadio.Liga(FNucleo.Abre, True);
+end;
+
+// Os ajustes de uma pasta do menu do rádio, de outra aba. Sem a memória lida, a dos ajustes diz o que fazer.
+procedure TJanela.AbrePasta(const Nome: string);
+var
+  P: TPasta;
+begin
+  SetLength(FPilhas[abAjustes], 1);
+  VaiAba(abAjustes);
+  if not FNucleo.Memoria.Vazia then
+    for P in FNucleo.Menu.Pastas do
+      if P.Nome = Nome then
+        AcaoPasta(P)();
 end;
 
 procedure TJanela.Empilha(const Titulo: string; const Monta: TFunc<TArray<TLinha>>; Busca: Boolean);
@@ -1058,23 +1144,14 @@ begin
     Exit;
   FVolta.Visible := True;
   FChave.Visible := (FAba = abRadio) and not FKeyerPage;
-  FGravar.Visible := (FAba <> abRadio) and FNucleo.Memoria.PodeGravar;
+  FGravar.Visible := not (FAba in COM_RADIO) and FNucleo.Memoria.PodeGravar;
   if FGravar.Visible then
     FAnuncios.Prepara(False);
-  if FAba = abRadio then
+  if FAba in COM_RADIO then
   begin
-    FRadio.ShowMorseButton(not FNucleo.Demonstracao);
     FBuscaCaixa.Visible := False;
-    if FKeyerPage then
-    begin
-      FTitulo.Text := 'Iambic Keyer';
-      FSubtitulo.Text := '';
-    end
-    else
-    begin
-      FTitulo.Text := RADIO_MARCA + ' ' + RADIO_NOME;
-      FSubtitulo.Text := FNucleo.Nome;
-    end;
+    FTitulo.Text := IfThen(FKeyerPage, Tr('Manipulador de Morse', 'Morse keyer'), NomeDaAba(FAba));
+    FSubtitulo.Text := FNucleo.Nome;
     MarcaChave;
     Exit;
   end;
@@ -1086,8 +1163,6 @@ begin
   FBuscaCaixa.Visible := P.Busca and not FNucleo.Memoria.Vazia;
   if not FBuscaCaixa.Visible and FBusca.IsFocused then
     Focused := nil;   // e o teclado do celular se fecha
-  if FBuscaCaixa.Visible then
-    TiraSublinhado(20);
   FMontando := True;
   if FBusca.Text <> P.Buscado then
     FBusca.Text := P.Buscado;
@@ -1111,11 +1186,13 @@ begin
     VaiAba(abMais);
     Exit;
   end;
-  if FAba <> abRadio then
+  if CampoEmUso then
+    Focused := nil   // o voltar com o teclado aberto só o fecha
+  else if FAba = abMensagens then
+    VaiAba(abRadio)
+  else if FAba <> abRadio then
   begin
-    if FBusca.IsFocused then
-      Focused := nil   // o voltar com o teclado aberto só o fecha
-    else if Buscado <> '' then
+    if Buscado <> '' then
       FBusca.Text := ''
     else if Length(FPilhas[FAba]) > 1 then
       Desempilha
@@ -1132,6 +1209,10 @@ begin
 end;
 
 procedure TJanela.FormKeyUp(Sender: TObject; var Key: Word; var KeyChar: Char; Shift: TShiftState);
+{$IFDEF MSWINDOWS}
+var
+  Lista: TListaCelular;
+{$ENDIF}
 begin
   if (Key = vkHardwareBack) and FSemInternet.Aberta then
   begin
@@ -1145,10 +1226,13 @@ begin
   end;
 {$IFDEF MSWINDOWS}
   // a versão de PC, que é só para testar: PgDn e PgUp rolam a página, no lugar do dedo
+  Lista := FLista;
+  if FAba = abMensagens then
+    Lista := FMensagens.Lista;
   if Key = vkNext then
-    FLista.Rolagem := FLista.Rolagem + 500
+    Lista.Rolagem := Lista.Rolagem + 500
   else if Key = vkPrior then
-    FLista.Rolagem := FLista.Rolagem - 500;
+    Lista.Rolagem := Lista.Rolagem - 500;
 {$ENDIF}
 end;
 
@@ -1166,7 +1250,7 @@ procedure TJanela.OpenKeyer;
 begin
   VaiAba(abRadio);
   FKeyerPage := True;
-  FNav.Visible := False;
+  MostraNav;
   FRadio.ShowKeyer(True, Self);
   Atualiza(True);
 end;
@@ -1177,24 +1261,7 @@ begin
     Exit;
   FKeyerPage := False;
   FRadio.ShowKeyer(False, Self);
-  FNav.Visible := True;
-end;
-
-procedure TJanela.ComposeMorse;
-begin
-  Pergunta('Transmit Morse over Bluetooth (up to 37 characters)', '',
-    procedure(Value: string)
-    var
-      Text: string;
-    begin
-      if not FNoApp or (FAba <> abRadio) or FForaDaFrente or FVeu.Visible then
-        Exit;
-      Text := UpperCase(Trim(Value));
-      if not MorseTextValid(Text) then
-        Mostra('Enter 1 to 37 characters using letters A–Z, digits, spaces or standard Morse punctuation.')
-      else if not FRadio.SendMorse(Text) then
-        Mostra('Connect to the radio over Bluetooth and release PTT before sending Morse.');
-    end);
+  MostraNav;
 end;
 
 procedure TJanela.ChaveClick(Sender: TObject);
@@ -1205,18 +1272,7 @@ end;
 
 procedure TJanela.MarcaChave;
 begin
-  if FRadio.TelaApagada then
-  begin
-    FPilula.Fill.Color := COR_SUPERFICIE_ALTA;
-    FBola.Fill.Color := COR_TEXTO_FRACO;
-    FBola.Position.Point := PointF(3, 3);
-  end
-  else
-  begin
-    FPilula.Fill.Color := COR_VERDE;
-    FBola.Fill.Color := TAlphaColors.White;
-    FBola.Position.Point := PointF(FPilula.Width - 25, 3);
-  end;
+  FPilula.Marca(not FRadio.TelaApagada);
 end;
 
 // O aparelho escolhido (achado agora ou usado antes): o app entra, e o controle remoto conecta.
@@ -1313,7 +1369,7 @@ begin
   N := FNotificacoes.CreateNotification;
   try
     N.Name := CANAL_AVISO;
-    N.Title := Format(Tr('%s recebendo no %s', '%s receiving on %s'), [RADIO_NOME, E.Letra]);
+    N.Title := Tr('Rádio recebendo no ', 'Radio receiving on ') + E.Letra;
     N.AlertBody := Tr('Sinal ', 'Signal ') + TextoSinal(E.Sinal);
     N.EnableSound := FAvisoSom;
     if FAvisoSom then
@@ -3576,8 +3632,10 @@ begin
                FNucleo.Origem), '', Ler)];
 {$IFDEF ANDROID}
   if not FNucleo.Demonstracao then
-    Result := Result + [Linha('Iambic Keyer', '', '', OpenKeyer)];
 {$ENDIF}
+    Result := Result + [Linha(Tr('Manipulador de Morse', 'Morse keyer'),
+                              Tr('duas palhetas na tela, por Bluetooth', 'two paddles on the screen, over Bluetooth'), '',
+                              OpenKeyer)];
   if not M.Vazia then
   begin
     if M.DoArquivo then
@@ -3606,7 +3664,8 @@ begin
             Tr('neste celular, com o nome que você der', 'on this phone, with the name you give it'), '',
         procedure
         begin
-          Pergunta(Tr('Nome do backup', 'Backup name'), RADIO_NOME + ' ' + FormatDateTime('dd-mm-yyyy hh"h"nn', Now),
+          Pergunta(Tr('Nome do backup', 'Backup name'),
+                   Tr('Rádio ', 'Radio ') + FormatDateTime('dd-mm-yyyy hh"h"nn', Now),
             procedure(V: string)
             begin
               try
@@ -3702,8 +3761,9 @@ begin
       end),
     Secao(Tr('Anúncios', 'Ads'))] + LinhasDosAnuncios + [
     Secao(Tr('Sobre', 'About')),
-    Linha(Tr('Tempra Link do ', 'Tempra Link for the ') + RADIO_NOME, Tr('versão ', 'version ') + VERSAO_APP +
-          IfThen(FNucleo.Versao = '', '', Tr(' · firmware do rádio ', ' · radio firmware ') + FNucleo.Versao), '')];
+    Linha('Tempra Link', Tr('versão ', 'version ') + VERSAO_APP +
+          IfThen(FNucleo.Versao = '', '', Tr(' · firmware do rádio ', ' · radio firmware ') + FNucleo.Versao)),
+    Linha(Tr('Serve a três rádios', 'Works with three radios'), string.Join(' · ', RADIOS))];
   if FProcura.MaisNovo.Versao = '' then
     L := Linha(Tr('Procurar firmware novo', 'Look for new firmware'),
                Tr('no GitHub, pela internet', 'on GitHub, over the internet'), '', ProcuraFirmware)

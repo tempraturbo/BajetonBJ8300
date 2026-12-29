@@ -3,8 +3,9 @@
 { A janela do Tempra Link nas escalas da tela do Windows (100% a 200%), sem o PC estar nelas: o GetDpiForMonitor e o
   GetDpiForWindow respondem a escala pedida, e o DPI do sistema (o Screen.PixelsPerInch) também, como num PC com a tela
   naquela escala. A janela de verdade abre, passa por todas as páginas e por todas as pastas dos Ajustes, e o teste
-  confere que nada se sobrepõe ao vizinho, que nada sai do painel em que está e que os textos cabem. Com uma pasta no
-  segundo argumento, grava a foto de cada página nela.
+  confere que nada se sobrepõe ao vizinho, que nada sai do painel em que está e que os textos cabem. A página Mensagens
+  se usa de verdade, com o controle remoto numa thread e o rádio simulado do outro lado. Com uma pasta no segundo
+  argumento, grava a foto de cada página nela.
   Uso: TesteLayout.exe <dpi> [pasta das fotos]   (96 = 100%, 120 = 125%, 144 = 150%, 168 = 175%, 192 = 200%) }
 
 {$APPTYPE CONSOLE}
@@ -12,8 +13,9 @@
 
 uses
   Winapi.Windows, Winapi.Messages, Winapi.ShellScaling, System.SysUtils, System.Classes, System.Types, System.Rtti,
-  System.Math, System.Generics.Collections, Vcl.Forms, Vcl.Controls, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Graphics,
-  Vcl.Menus, Vcl.Imaging.pngimage, Visual, Principal;
+  System.Math, System.StrUtils, System.Generics.Collections, Vcl.Forms, Vcl.Controls, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Graphics,
+  Vcl.Menus, Vcl.Imaging.pngimage, Visual, Principal, Idioma, Transporte, Remoto, Mensagens, Chat, PaginaMensagens,
+  TelaBJ, SimuladorBJ;
 
 const
   PW_RENDERFULLCONTENT = 2;
@@ -121,6 +123,7 @@ begin
   Fim := GetTickCount64 + Ms;
   repeat
     Application.ProcessMessages;
+    CheckSynchronize;   // num programa de console, a VCL não o chama
     Sleep(10);
   until GetTickCount64 >= Fim;
 end;
@@ -370,21 +373,70 @@ end;
 
 // O tamanho com que a janela abre (o do projeto, na escala), o menor que ela aceita e um bem menor, de uma tela
 // pequena para a escala (o mínimo só vai até a área útil do monitor, e dali para baixo o conteúdo rola).
-// v207: o controle remoto com o teclado do KSUN HF123D, as laterais entre a VFO/MR e a A/B, e de volta ao do BJ-8300
-procedure TestaKsun(const Tamanho: string);
-var
-  C: Integer;
+procedure VaiPara(const Pt, En: string);
 begin
-  C := F.ListaNav.Items.IndexOf('Controle remoto');
-  if C < 0 then
-    C := F.ListaNav.Items.IndexOf('Remote control');
-  Confere(C >= 0, Tamanho + ': a página Controle remoto');
-  F.ListaNav.ItemIndex := C;
+  F.ListaNav.ItemIndex := F.ListaNav.Items.IndexOf(Tr(Pt, En));
   F.ListaNavClick(nil);
-  F.MostraTeclado(True);
-  Espera(50);
-  ConferePagina(Tamanho + ': Controle remoto, HF123D', Tamanho + '-ksun');
-  F.MostraTeclado(False);
+end;
+
+// O controle remoto com o teclado de cada rádio (o SYSTEM > KEYPAD): as laterais, com as que só os outros dois têm.
+// As teclas na escala da janela: o teclado enche a largura do painel, e cada uma tem altura para o que está escrito
+// nela (a 1.7 as fazia com as medidas de 100% em qualquer escala).
+procedure ConfereEscala(const Onde: string);
+var
+  I, Direita, Baixa: Integer;
+  T: TControl;
+begin
+  Direita := 0;
+  Baixa := MaxInt;
+  for I := 0 to F.PainelTeclado.ControlCount - 1 do
+  begin
+    T := F.PainelTeclado.Controls[I];
+    if not T.Visible then
+      Continue;
+    Direita := Max(Direita, T.BoundsRect.Right);
+    Baixa := Min(Baixa, T.Height);
+  end;
+  Confere((Abs(Direita - F.PainelTeclado.Width) <= 2) and (Baixa >= E(46) - 1),
+          Format('%s: as teclas na escala da janela (vão até %d de %d px, e a mais baixa tem %d)',
+                 [Onde, Direita, F.PainelTeclado.Width, Baixa]));
+end;
+
+procedure TestaTeclados(const Tamanho: string);
+const
+  RADIOS: array[TECLADO_BJ8300..TECLADO_BJ7800] of string = ('BJ-8300', 'KSUN HF123D', 'BJ-7800');
+  TECLAS: array[TECLADO_BJ8300..TECLADO_BJ7800] of string = ('PF2 PF3', 'VFO/MR PF2 PF3 A/B', 'VFO/MR PF2 BAND PF3 A/B');
+var
+  Teclado, I: Integer;
+  Fila: TStringList;
+  T: TControl;
+begin
+  VaiPara('Controle remoto', 'Remote control');
+  Fila := TStringList.Create;
+  try
+    for Teclado in [TECLADO_KSUN, TECLADO_BJ7800, TECLADO_BJ8300] do
+    begin
+      F.MostraTeclado(Teclado);
+      Espera(50);
+      ConferePagina(Tamanho + ': Controle remoto, ' + RADIOS[Teclado], Tamanho + '-teclado-' + Arquivo(RADIOS[Teclado]));
+      // a fila das laterais, da esquerda para a direita: a do PF2
+      Fila.Clear;
+      for I := 0 to F.PainelTeclado.ControlCount - 1 do
+      begin
+        T := F.PainelTeclado.Controls[I];
+        if T.Visible and (T is TTecla) and (T.Tag in [TECLA_VFO_MR, TECLA_PF2, TECLA_BANDA, TECLA_PF3, TECLA_AB]) then
+          Fila.Add(Format('%.5d%s', [T.Left, TTecla(T).Caption]));
+      end;
+      Fila.Sort;
+      for I := 0 to Fila.Count - 1 do
+        Fila[I] := Copy(Fila[I], 6, MaxInt);
+      Confere(string.Join(' ', Fila.ToStringArray) = TECLAS[Teclado],
+              Format('%s: as laterais do %s (%s)', [Tamanho, RADIOS[Teclado], string.Join(' ', Fila.ToStringArray)]));
+      ConfereEscala(Tamanho + ': ' + RADIOS[Teclado]);
+    end;
+  finally
+    Fila.Free;
+  end;
 end;
 
 procedure TestaTamanhos;
@@ -393,32 +445,39 @@ begin
   F.ClientHeight := MulDiv(720, F.CurrentPPI, 96);
   ConfereRolagem('normal');
   TestaPaginas('normal');
-  TestaKsun('normal');
+  TestaTeclados('normal');
   F.Width := F.Constraints.MinWidth;
   F.Height := F.Constraints.MinHeight;
   ConfereRolagem('minimo');
   TestaPaginas('minimo');
-  TestaKsun('minimo');
+  TestaTeclados('minimo');
   F.Constraints.MinWidth := 0;
   F.Constraints.MinHeight := 0;
   F.Width := MulDiv(800, F.CurrentPPI, 96);
   F.Height := MulDiv(500, F.CurrentPPI, 96);
   ConfereRolagem('pequena');
   TestaPaginas('pequena');
-  TestaKsun('pequena');
+  TestaTeclados('pequena');
 end;
 
-// um campo privado da janela, pelo RTTI; nil se ela não o tem
-function Campo(const Nome: string): TObject;
+// um campo privado, pelo RTTI; vazio se o objeto não o tem
+function ValorDe(O: TObject; const Nome: string): TValue;
 var
   Ctx: TRttiContext;
   C: TRttiField;
 begin
-  C := Ctx.GetType(F.ClassType).GetField(Nome);
+  C := Ctx.GetType(O.ClassType).GetField(Nome);
   if C = nil then
-    Result := nil
+    Result := TValue.Empty
   else
-    Result := C.GetValue(F).AsObject;
+    Result := C.GetValue(O);
+end;
+
+function Campo(const Nome: string): TObject;
+begin
+  Result := nil;
+  if not ValorDe(F, Nome).IsEmpty then
+    Result := ValorDe(F, Nome).AsObject;
 end;
 
 // As faixas do alto de uma vez (cada uma só aparece numa situação: o rádio mais lento que o cabo, um firmware ou um
@@ -450,6 +509,364 @@ begin
   F.ListaNav.ItemIndex := 0;
   F.ListaNavClick(nil);
   ConferePagina('faixas: ' + F.ListaNav.Items[0], 'faixas-0-' + Arquivo(F.ListaNav.Items[0]));
+end;
+
+{ A página Mensagens }
+
+type
+  // O controle remoto numa thread, como na janela, com o rádio simulado do outro lado: o que o teste muda nele, muda na
+  // thread dele.
+  TRadioLigado = class
+  private
+    FRadio: TRadioBJSimulado;
+    FT: ITransporte;
+    FThread: TThread;
+    FPedido: TProc;
+    procedure Tique;
+  public
+    Remoto: TRemoto;
+    constructor Create(const Versao: string; PeloCabo: Boolean; const Antes: TProc<TRadioBJSimulado>);
+    destructor Destroy; override;
+    procedure Nele(const P: TProc<TRadioBJSimulado>);
+  end;
+
+constructor TRadioLigado.Create(const Versao: string; PeloCabo: Boolean; const Antes: TProc<TRadioBJSimulado>);
+begin
+  FRadio := TRadioBJSimulado.Create;
+  FT := FRadio;
+  FRadio.Versao := Versao;
+  if not PeloCabo then
+    FRadio.FilaBle := FILA_BLE;
+  Antes(FRadio);
+  FRadio.Tique := Tique;
+  Remoto := TRemoto.Create;
+  Remoto.UmRetratoPorVez := True;
+  F.Pagina.Chat.Liga(Remoto.Mensagens, IfThen(PeloCabo, '', Versao));      // um rádio por versão
+  F.Pagina.Habilita(True, True);
+  Remoto.OnEstado :=
+    procedure(E: TEstadoRadio)
+    var
+      Tem: Boolean;
+      Dele: string;
+    begin
+      Tem := Remoto.TemMensagens;
+      Dele := Remoto.Versao;
+      TThread.Queue(nil, procedure begin F.Pagina.Chat.Respondeu(Tem, Dele) end);
+    end;
+  FThread := TThread.CreateAnonymousThread(
+    procedure
+    begin
+      try
+        Remoto.ExecutaReligando(function: ITransporte begin Result := FT end, False);
+      except
+        on E: Exception do
+          Writeln('       o controle remoto acabou: ', E.Message);
+      end;
+    end);
+  FThread.FreeOnTerminate := False;
+  FThread.Start;
+end;
+
+destructor TRadioLigado.Destroy;
+begin
+  Remoto.Parar := True;
+  FThread.WaitFor;
+  FThread.Free;
+  F.Pagina.Chat.Desliga;
+  F.Pagina.Habilita(True, False);
+  FRadio.Tique := nil;
+  Remoto.Free;
+  inherited;
+end;
+
+// a cada leitura do rádio: o relógio dele anda 20 ms sem esperar, e aqui se espera 1
+procedure TRadioLigado.Tique;
+var
+  P: TProc;
+begin
+  Sleep(1);
+  System.TMonitor.Enter(Self);
+  P := FPedido;
+  FPedido := nil;
+  System.TMonitor.Exit(Self);
+  if Assigned(P) then
+    P();
+end;
+
+procedure TRadioLigado.Nele(const P: TProc<TRadioBJSimulado>);
+var
+  Feito: Boolean;
+begin
+  Feito := False;
+  System.TMonitor.Enter(Self);
+  FPedido :=
+    procedure
+    begin
+      P(FRadio);
+      Feito := True;
+    end;
+  System.TMonitor.Exit(Self);
+  while not Feito and not FThread.Finished do
+    Espera(5);
+end;
+
+// o que não vier em 10 s para o teste das mensagens: o resto dele depende disso
+procedure EsperaAte(const Oque: string; const Ja: TFunc<Boolean>);
+var
+  Fim: UInt64;
+begin
+  Fim := GetTickCount64 + 10000;
+  repeat
+    Espera(10);
+    if Ja() then
+    begin
+      Confere(True, 'mensagens: ' + Oque);
+      Exit;
+    end;
+  until GetTickCount64 > Fim;
+  raise Exception.Create('mensagens: não veio em 10 s: ' + Oque);
+end;
+
+// o que a página mostra
+function Botao(const Pt, En: string): TButton;
+var
+  I: Integer;
+begin
+  for I := 0 to F.Pagina.ControlCount - 1 do
+    if (F.Pagina.Controls[I] is TButton) and (TButton(F.Pagina.Controls[I]).Caption = Tr(Pt, En)) then
+      Exit(TButton(F.Pagina.Controls[I]));
+  raise Exception.Create('a página não tem o botão ' + Pt);
+end;
+
+function Texto(const Nome: string): string;
+begin
+  Result := TLabel(ValorDe(F.Pagina, Nome).AsObject).Caption;
+end;
+
+function Caixa(const Nome: string): TEdit;
+begin
+  Result := TEdit(ValorDe(F.Pagina, Nome).AsObject);
+end;
+
+function Baloes: TBaloes;
+begin
+  Result := TBaloes(ValorDe(F.Pagina, 'FBaloes').AsObject);
+end;
+
+function AVista: TArray<TMensagem>;
+begin
+  Result := ValorDe(Baloes, 'FMensagens').AsType<TArray<TMensagem>>;
+end;
+
+function Rolado: Integer;
+begin
+  Result := ValorDe(Baloes, 'FRolado').AsInteger;
+end;
+
+function NoFim: Boolean;
+begin
+  Result := Rolado = Max(0, ValorDe(Baloes, 'FAltura').AsInteger - Baloes.ClientHeight);
+end;
+
+function TelaAberta: Boolean;
+begin
+  Result := Texto('FLabelSituacao') = TextoDaSituacao(stAberta, F.Pagina.Chat.Morse);
+end;
+
+procedure TestaMensagens;
+
+  procedure Pagina(const Nome: string);
+  begin
+    ConferePagina('mensagens: ' + Nome, 'mensagens-' + Arquivo(Nome));
+  end;
+
+  // a barra arrastada como o estilo da VCL faz: o lugar no nPos, e o aviso
+  procedure Arrasta(Lugar: Integer);
+  var
+    Info: TScrollInfo;
+  begin
+    Info.cbSize := SizeOf(Info);
+    Info.fMask := SIF_POS;
+    Info.nPos := Lugar;
+    SetScrollInfo(Baloes.Handle, SB_VERT, Info, False);
+    SendMessage(Baloes.Handle, WM_VSCROLL, SB_THUMBTRACK, 0);
+  end;
+
+var
+  L: TRadioLigado;
+  K, N: Integer;
+  NoAr: string;
+begin
+  F.ClientWidth := MulDiv(1180, F.CurrentPPI, 96);
+  F.ClientHeight := MulDiv(720, F.CurrentPPI, 96);
+  VaiPara('Mensagens', 'Messages');
+  Confere((F.Pagina.Chat.Ligacao = lgNenhuma) and (Pos(VERSAO_MENSAGENS, Texto('FLabelSituacao')) > 0) and
+          not Botao('Enviar', 'Send').Enabled, 'mensagens: sem ligação, a página diz o que falta e não envia');
+
+  // pelo cabo: só o aviso
+  L := TRadioLigado.Create('V4.8T', True, procedure(R: TRadioBJSimulado) begin end);
+  try
+    Espera(200);
+    Confere((F.Pagina.Chat.Ligacao = lgCabo) and Botao('Enviar', 'Send').Enabled, 'mensagens: pelo cabo, o Enviar explica');
+    Pagina('pelo cabo');
+    Caixa('FTexto').Text := 'TESTE';
+    Botao('Enviar', 'Send').Click;
+    Confere(Caixa('FTexto').Text = 'TESTE', 'mensagens: e o texto fica na caixa');
+    Caixa('FTexto').Text := '';
+    N := 1;
+    L.Nele(procedure(R: TRadioBJSimulado) begin N := R.Pedidos end);
+    Confere(N = 0, 'mensagens: e nenhum pedido vai ao rádio');
+  finally
+    L.Free;
+  end;
+
+  // um firmware de antes
+  L := TRadioLigado.Create('V4.7T', False, procedure(R: TRadioBJSimulado) begin end);
+  try
+    EsperaAte('um firmware de antes, a página pede o novo',
+              function: Boolean
+              begin
+                Result := (F.Pagina.Chat.Ligacao = lgAntigo) and (Pos('V4.7T', Texto('FLabelSituacao')) > 0) and
+                          not Botao('Enviar', 'Send').Enabled;
+              end);
+    Pagina('firmware antigo');
+  finally
+    L.Free;
+  end;
+
+  L := TRadioLigado.Create('V4.8T', False,
+    procedure(R: TRadioBJSimulado)
+    var
+      K: Integer;
+    begin
+      R.Conversa := True;
+      R.Chega(True, 0, 'CQ CQ DE N1CALL');
+      R.Chega(True, 2, 'N1CALL DE N6CALL');
+      for K := 1 to 20 do
+        R.Chega(False, 0, Format('N5CALL-%d: >ESTADO %d', [K mod 16, K]));
+      R.Chega(False, 1, 'N1CALL-7> BOM DIA, QSL?', 'N1CALL-7', '12');
+      R.Chega(False, 0, 'N7CALL>N8CALL: MENSAGEM ENTRE OUTROS DOIS, BEM COMPRIDA, QUE QUEBRA A LINHA NO BALAO DELA');
+      R.Chega(False, 2, 'TO N1CALL-7: QSL, BOM DIA', 'N1CALL-7', '1');
+    end);
+  try
+    EsperaAte('as duas de Morse que estavam no rádio, e a tela aberta nele',
+              function: Boolean begin Result := (Length(AVista) = 2) and TelaAberta end);
+    Pagina('Morse');
+    L.Nele(procedure(R: TRadioBJSimulado) begin R.Chega(True, 0, 'BOM DIA') end);
+    EsperaAte('a que chega entra na conversa, com a hora',
+              function: Boolean
+              begin
+                Result := (Length(AVista) = 3) and (AVista[2].Texto = 'BOM DIA') and (AVista[2].Hora <> 0);
+              end);
+
+    Botao('APRS', 'APRS').Click;
+    EsperaAte('no APRS, só as três mensagens', function: Boolean begin Result := (Length(AVista) = 3) and TelaAberta end);
+    Pagina('APRS');
+    TCheckBox(ValorDe(F.Pagina, 'FTudo').AsObject).Checked := True;
+    Confere(Length(AVista) = 23, 'mensagens: com o Mostrar tudo, as 23');
+    Confere(NoFim and (Rolado > 0), 'mensagens: a conversa comprida abre no fim');
+    Pagina('APRS com tudo');
+
+    // a barra, a roda e uma mensagem que chega com quem lê no alto
+    Arrasta(40);
+    Confere(Rolado = 40, Format('mensagens: a barra arrastada rola a conversa (%d)', [Rolado]));
+    N := Rolado;
+    L.Nele(procedure(R: TRadioBJSimulado) begin R.Chega(False, 0, 'N5CALL-1: >MAIS UM') end);
+    EsperaAte('chegou outra', function: Boolean begin Result := Length(AVista) = 24 end);
+    Confere(Rolado = N, 'mensagens: e quem lê mais atrás fica onde está');
+    SendMessage(Baloes.Handle, WM_VSCROLL, SB_BOTTOM, 0);
+    Confere(NoFim, 'mensagens: de volta ao fim');
+    F.ClientHeight := F.ClientHeight - E(60);
+    Espera(50);
+    Confere(NoFim, 'mensagens: a janela mais baixa continua no fim');
+    F.ClientHeight := F.ClientHeight + E(60);
+    Espera(50);
+    TCheckBox(ValorDe(F.Pagina, 'FTudo').AsObject).Checked := False;
+
+    // responder a uma: o clique põe para quem
+    Caixa('FPara').Text := '';
+    with TRect(ValorDe(Baloes, 'FBaloes').GetArrayElement(0).GetReferenceToRawData^) do
+      SendMessage(Baloes.Handle, WM_LBUTTONDOWN, 0, MakeLParam(Left + 4, Top - Rolado + 4));
+    Confere(Caixa('FPara').Text = 'N1CALL-7', 'mensagens: o clique na mensagem põe o Para (' + Caixa('FPara').Text + ')');
+    Caixa('FTexto').Text := 'Olá, você está bem?';
+    Botao('Enviar', 'Send').Click;
+    EsperaAte('no ar, o botão vira o Parar, e o resto espera',
+              function: Boolean
+              begin
+                Result := Texto('FLabelEnvio') = TextoDoEnvio(evNoAr);
+              end);
+    Confere(Botao('Parar', 'Stop').Enabled and Caixa('FTexto').ReadOnly and not Botao('Morse', 'Morse').Enabled,
+            'mensagens: com ela no ar, só dá para parar');
+    Pagina('APRS no ar');
+    EsperaAte('foi, e a caixa fica vazia',
+              function: Boolean
+              begin
+                Result := (Texto('FLabelEnvio') = TextoDoEnvio(evFoi)) and (Caixa('FTexto').Text = '') and
+                          (Caixa('FPara').Text = 'N1CALL-7');
+              end);
+    L.Nele(procedure(R: TRadioBJSimulado) begin NoAr := string.Join('|', R.NoAr) end);
+    Confere(Pos('Ola, voce esta bem?', NoAr) > 0, 'mensagens: no ar, sem os acentos (' + NoAr + ')');
+    EsperaAte('a confirmação põe o entregue, e a resposta entra',
+              function: Boolean
+              var
+                M: TArray<TMensagem>;
+              begin
+                M := AVista;
+                Result := (Length(M) = 5) and (M[3].Quem = qmMinha) and M[3].Entregue and (M[4].Quem = qmParaMim);
+              end);
+    Pagina('APRS respondida');
+
+    // o Parar
+    Botao('Morse', 'Morse').Click;
+    EsperaAte('de volta ao Morse', function: Boolean begin Result := (Length(AVista) = 3) and TelaAberta end);
+    L.Nele(procedure(R: TRadioBJSimulado) begin R.TxMs := 60000 end);
+    Caixa('FTexto').Text := 'cq cq de n6call';
+    Botao('Enviar', 'Send').Click;
+    EsperaAte('o Morse no ar', function: Boolean begin Result := Texto('FLabelEnvio') = TextoDoEnvio(evNoAr) end);
+    Botao('Parar', 'Stop').Click;
+    EsperaAte('parado, com o texto ainda na caixa',
+              function: Boolean
+              begin
+                Result := (Texto('FLabelEnvio') = TextoDoEnvio(evParou)) and (Caixa('FTexto').Text = 'CQ CQ DE N6CALL');
+              end);
+    Pagina('Morse parado');
+
+    // fechada no rádio, e aberta de novo daqui
+    EsperaAte('a tela volta no rádio', function: Boolean begin Result := TelaAberta end);
+    L.Nele(procedure(R: TRadioBJSimulado) begin R.MsgAberta := False end);
+    EsperaAte('fechada no rádio, o Abrir de novo aparece',
+              function: Boolean
+              begin
+                Result := (Texto('FLabelSituacao') = TextoDaSituacao(stFechadaNoRadio, True)) and
+                          Botao('Abrir de novo', 'Open again').Visible;
+              end);
+    Pagina('fechada no radio');
+    Botao('Abrir de novo', 'Open again').Click;
+    EsperaAte('e abre', function: Boolean begin Result := TelaAberta and not Botao('Abrir de novo', 'Open again').Visible end);
+
+    // sair da página fecha a tela no rádio, e voltar a abre
+    VaiPara('Controle remoto', 'Remote control');
+    EsperaAte('fora da página, a tela se fecha no rádio',
+              function: Boolean
+              var
+                A: Boolean;
+              begin
+                L.Nele(procedure(R: TRadioBJSimulado) begin A := R.MsgAberta end);
+                Result := not A;
+              end);
+    VaiPara('Mensagens', 'Messages');
+    EsperaAte('de volta à página, a conversa é a mesma',
+              function: Boolean begin Result := TelaAberta and (Length(AVista) = 3) end);
+    for K := 1 to 2 do
+    begin
+      F.Width := IfThen(K = 1, F.Constraints.MinWidth, MulDiv(1500, F.CurrentPPI, 96));
+      F.Height := IfThen(K = 1, F.Constraints.MinHeight, MulDiv(900, F.CurrentPPI, 96));
+      Pagina(IfThen(K = 1, 'janela minima', 'janela grande'));
+    end;
+  finally
+    L.Free;
+  end;
+  Confere((F.Pagina.Chat.Ligacao = lgNenhuma) and not Botao('Enviar', 'Send').Enabled, 'mensagens: desligado, a página volta ao começo');
 end;
 
 // A janela posta dentro da área útil do monitor (Visual.NaTela): menor que ela e inteira nela.
@@ -500,6 +917,7 @@ begin
     Espera(300);
     Confere(F.CurrentPPI = Integer(Dpi), Format('a janela abriu na escala (CurrentPPI %d)', [F.CurrentPPI]));
     TestaNaTela;
+    TestaMensagens;
     TestaTamanhos;
     TestaFaixas;
   except

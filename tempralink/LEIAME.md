@@ -1,7 +1,7 @@
 # TempraLink-BJ8300.exe
 
-O Tempra Link do BJ-8300 para Windows, sem instalar nada: lê, edita, guarda e grava pelo cabo de programação os
-canais, os bancos, os ajustes do menu, os textos do APRS e do Morse, o DTMF e o logo de abertura de um BJ-8300 com o
+O Tempra Link do BJ-8300, do BJ-7800 e do KSUN HF123D para Windows, sem instalar nada: lê, edita, guarda e grava pelo cabo de
+programação os canais, os bancos, os ajustes do menu, os textos do APRS e do Morse, o DTMF e o logo de abertura de um rádio com o
 firmware TEMPRA de uma versão que ele conhece (abaixo, A compatibilidade), e tenta o mesmo pelo Bluetooth (experimental). É um `.exe` só, sem DLL, de 32
 bits. Como usar: [o manual, com as telas](../docs/wiki/tempra-link.md).
 
@@ -100,6 +100,19 @@ janela, serve também ao app de Android.
 - **O PTT.** O PTT do BJ é o fio do RX da serial do cabo: os bytes do PC o apertam. O firmware v157 em diante ignora o
   PTT do fio com o remoto ligado pelo cabo, e o programa manda os bytes de reserva em 0xFF, com menos bits 0.
 
+## As mensagens
+
+A página Mensagens (1.8, firmware V4.8T) mostra o histórico das telas MESSAGES do rádio, o do Morse e o do APRS, como numa conversa, e manda
+textos. Só pelo Bluetooth, na mesma ligação do controle remoto. O protocolo está na
+[seção 72](../docs/engenharia-reversa.md#72-o-manipulador-de-morse-o-bj-7800-e-a-conversa-pelo-bluetooth-v210), e o código, em três camadas:
+
+- o `Mensagens.pas`, sem nada de janela: os quadros, o `TMensageiro` (um pedido por vez, os prazos, o envio) e a `TConversa` (as mensagens na
+  ordem, o filtro do APRS e a confirmação de entrega);
+- o `Chat.pas`, também sem janela: o que as duas telas têm em comum, a do PC e a do celular (o Para, o texto, os avisos e o que cada um diz);
+- a tela: `PaginaMensagens.pas` no Windows e `celular/TelaMensagens.pas` no Android.
+
+O rádio só recebe mensagens com a tela MESSAGES aberta: o `TMensageiro` a abre quando a página aparece, e a fecha quando ela sai.
+
 ## O firmware
 
 A página Firmware grava o `.anc` pelo cabo (`GravadorBJ.pas`), pelo protocolo do BinTe ANC Bootloader, lido no CIL
@@ -109,8 +122,8 @@ pedaços do arquivo. Antes, o arquivo se confere inteiro (o tamanho, a camada KD
 do BJ-8300); os de fábrica passam igual. Ao abrir, o programa procura no GitHub o release mais novo (`Atualizacao.pas`, a
 API dos releases, sem login); **Baixar e gravar** baixa o `.anc` dele, confere pelo tamanho e pelo SHA-256 que o
 GitHub dá e grava; **Voltar ao de fábrica...** pergunta de qual rádio é (os `FABRICAS` do
-`GravadorBJ.pas`: o V0.12 do BJ-8300 ou o V0.09 do KSUN HF123D,
-[seção 71](../docs/engenharia-reversa.md#71-o-firmware-de-fábrica-do-ksun-hf123d-v009)) e usa o de `firmware/original/`
+`GravadorBJ.pas`: o V0.12 do BJ-8300, o V0.09 do KSUN HF123D ou o V0.17 do BJ-7800,
+[seções 71 e 72](../docs/engenharia-reversa.md#71-o-firmware-de-fábrica-do-ksun-hf123d-v009)) e usa o de `firmware/original/`
 ao lado do programa, ou o baixa do repositório, conferido pelo SHA-256 fixo. Os downloads ficam em `%LOCALAPPDATA%\TempraLink\firmware`. Em qualquer
 conversa pelo cabo, e no **Verificar**, o programa diz o firmware do rádio: o de fábrica, um TEMPRA que não diz a
 versão (de antes da v170) ou o TEMPRA e a versão. No rádio, a gravação funcionou (a v169, em 19/11).
@@ -128,7 +141,7 @@ ou responde, sobe a versão dele, e a faixa do programa junto.
 
 Ao abrir, o `Atualizacao.pas` lê a lista de releases do GitHub (sem login; rascunho e pré-release de fora) e acha
 o firmware mais novo da faixa, o mais novo de todos e o Tempra Link mais novo, pela versão no nome do arquivo
-(`BJ8300_BANK_v4.7T.anc`, `TempraLink-BJ8300_v1.7.exe`). Com um programa mais novo que o `VERSAO_TEMPRA_LINK`,
+(`BJ8300_BANK_v4.8T.anc`, `TempraLink-BJ8300_v1.8.exe`). Com um programa mais novo que o `VERSAO_TEMPRA_LINK`,
 a janela pergunta se atualiza: o novo se baixa, confere pelo tamanho e pelo SHA-256 do GitHub, entra no lugar do
 que está aberto (este vira `.antigo`, que o novo apaga ao abrir) e abre. Para isso, cada release leva o `.exe`
 com a versão no nome.
@@ -149,9 +162,9 @@ a versão é o `versionName` do projeto e o `VERSAO_APP` do `JanelaCelular.pas`)
 memória, o menu, o controle remoto, o Bluetooth, o ROGER CUSTOM e a tela do rádio (a `tela/libtelabj.so`). A primeira
 tela mostra os rádios usados antes (`RadiosLembrados.pas`, cada um com o apelido que se der a ele; um toque
 conecta, com uma procura que para assim que o rádio aparece) e procura os outros (ou abre a demonstração, com um
-BJ-8300 simulado); depois vêm quatro abas: **Rádio** (o controle
-remoto, com a tela do rádio e a chave Tela do rádio), **Canais** (os canais e os bancos), **Ajustes** (as pastas do
-menu, os textos, os VFOs, o DTMF e o ROGER CUSTOM) e **Mais** (ler, gravar, desfazer, os backups, o aviso de recepção,
+BJ-8300 simulado); depois vêm cinco abas: **Rádio** (o controle
+remoto, com a tela do rádio e a chave Tela do rádio), **Mensagens** (o Morse e o APRS, como numa conversa), **Canais** (os canais e os bancos), **Ajustes** (as pastas do
+menu, os textos, os VFOs, o DTMF e o ROGER CUSTOM) e **Mais** (ler, gravar, desfazer, os backups, o manipulador de Morse, o aviso de recepção,
 trocar de rádio e o registro). O registro (`registro.txt`, na pasta do app) guarda as quedas do remoto, o PTT e os
 erros, para o teste longe do PC. Com um firmware de fora da faixa, o app não funciona: avisa e abre a página de
 releases, porque o celular não grava firmware.
@@ -169,7 +182,7 @@ senha não fica em lugar nenhum. O script confere o que saiu (pacote, versão, 1
 
 Os anúncios (`Anuncios.pas`, com as regras em `RegrasAnuncio.pas`, que o teste confere): ao abrir o app, depois de ler e
 depois de gravar, cada um com o seu bloco no AdMob, com 3 minutos ou mais entre dois e nenhum nas duas primeiras aberturas nem
-no controle remoto. Sem internet, a `TelaSemInternet.pas` entra no lugar dos dois últimos. O vídeo premiado dá 24 horas sem
+no controle remoto, nas mensagens e no manipulador. Sem internet, a `TelaSemInternet.pas` entra no lugar dos dois últimos. O vídeo premiado dá 24 horas sem
 anúncios, e só quando o Google avisa que ele foi visto até o fim.
 
 ## Compilar e testar
@@ -187,8 +200,10 @@ CHIRP instalados, os testes conferem também contra o driver do CHIRP:
   B), os registros apagados, o backup, o CSV e o logo; o controle remoto, com o rádio simulado falando o protocolo
   dele (as teclas, o PTT, a tela por fatias, a perda que chega no meio da tela inteira, a TX, o clique curto e a tecla
   segurada); as três velocidades do cabo e o firmware que o cabo mostra; e a gravação do firmware, contra um rádio
-  simulado no modo UPDATE (`testes\SimuladorUpdate.pas`), com os pacotes do próprio BinTalk, a conferência dos dois
-  `.anc` (o de fábrica e o da release) e a leitura do release do GitHub (`testes\github-release.json`);
+  simulado no modo UPDATE (`testes\SimuladorUpdate.pas`), com os pacotes do próprio BinTalk, a conferência dos
+  `.anc` (os de fábrica e o da release) e a leitura do release do GitHub (`testes\github-release.json`);
+- o `testes\ProvaMensagens.pas` prova as mensagens contra o rádio simulado: os quadros, a conversa, o envio, as recusas e a ligação que cai;
+  e o `testes\ProvaRadio.pas`, a mesma conversa contra o **código do firmware**, compilado numa DLL pelo `tests\radio_dll.py` (precisa do zig);
 - o `testes\fixtures.py confere` lê o `gravado.bin` pelo driver e confere as mudanças;
 - o `testes\TesteLayout.dpr` (1.5) abre a janela de verdade nas escalas da tela de 100% a 200%, com o Windows
   respondendo a escala pedida (o `GetDpiForMonitor` e o `GetDpiForWindow` desviados dentro dele), e passa por todas as
@@ -212,6 +227,9 @@ GravadorBJ.pas       a gravação do firmware e a conferência do .anc (sem jane
 Atualizacao.pas      os releases do GitHub, o download conferido e a troca do programa (o mesmo do UV-17L)
 Compatibilidade.pas  a faixa de versões do firmware e a recusa do que está fora dela (o mesmo do UV-17L)
 Remoto.pas           o controle remoto: os quadros, o estado, a tela por fatias (sem janela)
+Mensagens.pas        as mensagens de Morse e APRS pelo Bluetooth: os quadros, o envio e a conversa (sem janela)
+Chat.pas             o que a conversa tem em comum no Windows e no celular (sem janela)
+PaginaMensagens.pas  a página Mensagens do Windows
 Bluetooth.pas        o Bluetooth LE (experimental)
 Transporte.pas       o caminho até o rádio, que a serial, o Bluetooth e o simulado seguem
 PortaSerial.pas      a serial pela API do Windows e a lista das portas (o mesmo do UV-17L)

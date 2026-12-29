@@ -20,6 +20,10 @@ const
   TELA_BJ_ERRO_TAMANHO = -1;  // o retrato não tem o tamanho deste formato
   TELA_BJ_ERRO_VERSAO = -2;   // de outra versão do firmware (outras faixas, ou outras tabelas do menu)
   TELA_BJ_ERRO_SOMA = -3;     // bytes estragados
+  // o SYSTEM > KEYPAD (v207; o BJ-7800, v210): o KSUN HF123D tem o VFO/MR e o A/B, e o BJ-7800, os dois e a BAND
+  TECLADO_BJ8300 = 0;
+  TECLADO_KSUN = 1;
+  TECLADO_BJ7800 = 2;
 
 // O retrato inteiro, do '~' às somas, em bytes; e a versão do formato que este desenho conhece.
 function TamanhoRetrato: Integer;
@@ -28,8 +32,8 @@ function VersaoRetrato: Integer;
 // veio antes dele (o medidor S: os segmentos, o bit 7 o microfone na TX, 255 nenhum). Devolve um dos TELA_BJ_; nos
 // negativos a Imagem fica como estava.
 function DesenhaRetrato(const R: TBytes; Sinal: Integer; var Imagem: TBytes): Integer;
-// O SYSTEM > KEYPAD do último retrato desenhado (v207): True, o do KSUN HF123D, que tem o VFO/MR e o A/B.
-function TecladoDoKsun: Boolean;
+// O SYSTEM > KEYPAD do último retrato desenhado: um dos TECLADO_.
+function Teclado: Integer;
 
 implementation
 
@@ -95,9 +99,9 @@ begin
   Result := tela_bj_versao;
 end;
 
-function TecladoDoKsun: Boolean;
+function Teclado: Integer;
 begin
-  Result := tela_bj_teclado <> 0;
+  Result := tela_bj_teclado;
 end;
 
 function DesenhaRetrato(const R: TBytes; Sinal: Integer; var Imagem: TBytes): Integer;

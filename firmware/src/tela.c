@@ -959,10 +959,40 @@ SEPARADA static void tensao_bateria(const struct estado *e)
     }
 }
 
+/* As etiquetas e os icones, de x em diante, e a tensao. v210: a do manipulador toma o lugar da VOX (com ele, o VOX nao
+ * transmite), da MO e da nota do DTMF e, com o chip do RX ou do TX, tambem o da NR e da NG: com tudo, a barra passaria por
+ * cima da tensao. */
+NO_TEMPRA static void barra_etiquetas(const struct estado *e, unsigned x)
+{
+    static const char DADO_NO_TEMPRA nomes[] = "QSK\0PRACT\0VOX\0TW\0DW\0MO\0NR\0NG";
+    unsigned keyer = MODO_TELA == 0 && KEYER_MODE_RAM();
+
+    if (keyer)
+        x = KEYER_QSK_RAM() ? etiqueta(x, 2, nomes, COR_CHIP_VERMELHO, COR_SEG_VERMELHO, 0)
+                            : etiqueta(x, 2, nomes + 4, COR_CHIP_AMBAR, COR_TEXTO_AMBAR, 0);
+    if (e->vox && !keyer)
+        x = etiqueta(x, 2, nomes + 10, COR_CHIP_DW, COR_TEXTO, 0);
+    if (e->dw)
+        x = etiqueta(x, 2, nomes + (e->vista >= VISTA_TRIPLE ? 14 : 17), COR_CHIP_DW, COR_TEXTO, 0);   /* v142 */
+    if (e->mo && !keyer)
+        x = etiqueta(x, 2, nomes + 20, COR_CHIP_DW, COR_TEXTO, 0);
+    if (!keyer || !(e->tx || e->rx)) {
+        x = etiqueta_nivel(x, nomes + 23, e->nr & 15);
+        x = etiqueta_nivel(x, nomes + 26, e->nr >> 4);
+    }
+    if (e->dtmf && !keyer)
+        x = texto(x + 1, 4, ICONE_NOTA, 1, COR_VERDE) + 1;
+    if (e->bt)
+        x = texto(x + 1, 4, ICONE_BLUETOOTH, 1, COR_VERDE) + 1;
+    if (e->trava)
+        texto(x + 1, 4, ICONE_CADEADO, 1, COR_VERDE);
+    tensao_bateria(e);
+}
+
 /* v156: no menu recebendo, a tensao vai antes e o quem_recebe por ultimo, em salto de cauda: sem o quadro da barra
  * embaixo do dele, que era o caminho mais fundo da interface (pilha.py, com o "{rets, r5, r4}" contado). A caixa
- * dele para em FIM_RECEBENDO, antes da tensao, e a tela sai igual. Fora dele, a ordem de sempre. */
-SEPARADA static void barra_estado(const struct estado *e)
+ * dele para em FIM_RECEBENDO, antes da tensao, e a tela sai igual. v210: fora dele, devolve o x das etiquetas. */
+SEPARADA static unsigned barra_estado(const struct estado *e)
 {
     unsigned x = 4;
 
@@ -980,26 +1010,18 @@ SEPARADA static void barra_estado(const struct estado *e)
     if (e->rx && MODO_TELA == 1) {
         tensao_bateria(e);
         quem_recebe(e, x);
-        return;
+        return 0;
     }
-    if (MODO_TELA == 0 && KEYER_MODE_RAM())
-        x = KEYER_QSK_RAM() ? etiqueta(x, 2, "QSK", COR_CHIP_VERMELHO, COR_SEG_VERMELHO, 0)
-                            : etiqueta(x, 2, "PRACT", COR_CHIP_AMBAR, COR_TEXTO_AMBAR, 0);
-    if (e->vox)
-        x = etiqueta(x, 2, "VOX", COR_CHIP_DW, COR_TEXTO, 0);
-    if (e->dw)
-        x = etiqueta(x, 2, e->vista >= VISTA_TRIPLE ? "TW" : "DW", COR_CHIP_DW, COR_TEXTO, 0);   /* v142 */
-    if (e->mo)
-        x = etiqueta(x, 2, "MO", COR_CHIP_DW, COR_TEXTO, 0);
-    x = etiqueta_nivel(x, "NR", e->nr & 15);
-    x = etiqueta_nivel(x, "NG", e->nr >> 4);
-    if (e->dtmf)
-        x = texto(x + 1, 4, ICONE_NOTA, 1, COR_VERDE) + 1;
-    if (e->bt)
-        x = texto(x + 1, 4, ICONE_BLUETOOTH, 1, COR_VERDE) + 1;
-    if (e->trava)
-        texto(x + 1, 4, ICONE_CADEADO, 1, COR_VERDE);
-    tensao_bateria(e);
+    return x;
+}
+
+/* A barra de cima inteira. Colada em quem a chama: os quadros das duas partes nao se somam na pilha. */
+static COLADA void barra(const struct estado *e)
+{
+    unsigned x = barra_estado(e);
+
+    if (x)
+        barra_etiquetas(e, x);
 }
 
 /* A caixa do DTMF (modo de tela 7, a tecla #), no lugar da de fabrica (0x01E4DA54 abrindo,
@@ -1031,7 +1053,7 @@ static void cena(const struct estado *e)
     unsigned i = e->evidencia, y0 = JAN_Y0, y1 = JAN_Y1;
 
     if (y0 < ALTURA_ESTADO)
-        barra_estado(e);
+        barra(e);
     if (e->vista == VISTA_SINGLE) {
         if (y0 < TOPO_UNICO + ALTURA_UNICO && y1 > TOPO_UNICO) {
             cartao(e, i);

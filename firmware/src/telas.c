@@ -1023,7 +1023,7 @@ static void cena_telas(const struct telas *t)
         return;
     }
     if (NA_JANELA(0, ALTURA_ESTADO))
-        barra_estado(&t->e);
+        barra(&t->e);
     if (((t->modo == 1 && !pasta) || t->modo == 17) && NA_JANELA(ALTURA_ESTADO, TOPO_MENU))
         resumo(&t->e, ALTURA_ESTADO + 2);
     if (pasta)
@@ -1246,8 +1246,8 @@ static void esp_limite(unsigned x0, unsigned x1, unsigned y)
  * decodificador na pilha, e esta cadeia tem de caber no resto dos 740 B de fabrica. */
 
 /* O texto do registro de a (0 = nenhum) de y para baixo, em ate n linhas de 24 quebrando num espaco, em
- * ambar se e mensagem para o meu indicativo. Se nao couber, a etiqueta MORE vai embaixo da ultima linha
- * (v111; ate a v110, ao lado, com a linha cortada para ela caber), e o OK abre. */
+ * ambar se e mensagem para o meu indicativo, e em ciano se fui eu que mandei (v210). Se nao couber, a etiqueta MORE vai
+ * embaixo da ultima linha (v111; ate a v110, ao lado, com a linha cortada para ela caber), e o OK abre. */
 #ifdef PREVIA
 #define NO_CHIP(a)  1                      /* a previa imita o chip em 0x8000 */
 #else
@@ -1272,7 +1272,7 @@ SEPARADA static void aprs_linhas(u32 a, unsigned y, unsigned n)
     le_linha(a, s, 2);
     if ((u8)s[0] != 0x5A)                  /* sem o "usado": gravado pela metade (v75), fica em branco */
         return;
-    cor = s[1] ? COR_TEXTO_AMBAR : COR_TEXTO;
+    cor = s[1] == 2 ? COR_TEXTO_BANCO : s[1] ? COR_TEXTO_AMBAR : COR_TEXTO;   /* 2 e a ENVIADA (v210, mensagem.c) */
     for (a += 2; n--; y += 12) {
         le_linha(a, s, 25);
         for (k = 0; k < 25 && s[k]; k++)
@@ -1732,11 +1732,11 @@ DADO_NO_TEMPRA static const char RAPIDO_TXT[] = "QUICK ACCESS\0NONE\0-\0OK\0EXIT
                                                 "NOTHING CHOSEN YET.\0PICK UP TO 5 MENUS IN\0KEYS > QUICK ACCESS.\0"
                                                 "PF2 OR PF3 CAN ALSO\0OPEN THIS SCREEN.\0"
                                                 "FLASHLIGHT\0NOAA\0RADIO\0SIGNAL INFO\0SPECTRUM\0SSTV\0WATERFALL\0"
-                                                "KEYPAD\0ONLY FOR THE BJ-8300\0ONLY FOR THE HF123D\0"
+                                                "KEYPAD\0ONLY FOR THE BJ-8300\0ONLY FOR THE HF123D\0ONLY FOR THE BJ-7800\0"
                                                 "THIS CHANGES WHAT THE\0FRONT KEYS DO. IF YOUR\0"
                                                 "RADIO IS ANOTHER ONE,\0PRESS EXIT.\0CANCEL";
 enum { R_TITULO, R_NONE, R_TRACO, R_OK, R_EXIT, R_OPEN, R_BACK, R_CHANGE, R_DONE, R_CHOOSE, R_VAZIA, R_AJUDA,
-       R_TELAS = R_AJUDA + 4, R_KEYPAD = R_TELAS + RAPIDO_TELAS, R_SO_PARA, R_PORQUE = R_SO_PARA + 2,
+       R_TELAS = R_AJUDA + 4, R_KEYPAD = R_TELAS + RAPIDO_TELAS, R_SO_PARA, R_PORQUE = R_SO_PARA + 3,
        R_CANCEL = R_PORQUE + 4 };
 
 NO_TEMPRA static const char *rapido_txt(unsigned k)
@@ -1858,7 +1858,7 @@ NO_TEMPRA void tela_rapido(const struct rapido_vista *v)
     le_estado(&e);
     for (y = 0; y < 128; y += 32) {
         janela_b(0, 160, y, y + 32, COR_FUNDO);
-        barra_estado(&e);
+        barra(&e);
         if (v->modo == RAPIDO_ESCOLHE)
             rapido_escolha(v);
         else {
@@ -1900,7 +1900,7 @@ void espectro_b(const struct espectro_previa *p)
     le_estado(&e);
     for (y = 0; y < 128; y += 32) {
         janela_b(0, 160, y, y + 32, COR_FUNDO);
-        barra_estado(&e);
+        barra(&e);
         esp_pontos(p->pontos);
         esp_freq(p->freq, p->digitando);
         esp_modo(p->modo);

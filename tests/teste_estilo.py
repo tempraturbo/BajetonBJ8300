@@ -57,7 +57,7 @@ static u8 ram[0x20000];
 #define JAN_LINHA RAM(u16, 0x14610)
 #define VALOR     RAM(u16, 0x14BFC)
 #define SETOR_EXTRA 0xDC000u
-''' + cores + '\n' + fonte('rapido.h') + r'''
+''' + cores + '\n' + fonte('rapido.h') + fonte('iambic.h') + fonte('teclado.h') + r'''
 static const char *const pastas[] = {"-", ''' + ', '.join(f'"{p}"' for p in PASTAS) + r'''};
 static const char *const telas[] = {''' + ', '.join(f'"{p}"' for p in TOOLS) + r'''};
 const char *rapido_nome(unsigned d, char *s)
@@ -238,13 +238,51 @@ int main(void)
     teclado_grava();
     d &= avisos == 3 && avisado == 0 && gravou == 2 && teclado_le() == 0 && RAM(u8, 0xD4A9) == 2;
     confere("KEYPAD: com o OK grava, vale na hora nos dois sentidos, e o SQL MODE nao muda", d);
-    for (e = 2, d = 1; e < 256; e++) {
+    VALOR = 2;                                /* v210: o do BJ-7800, ida e volta */
+    teclado_grava();
+    d = avisado == 2 && chip[24] == 2 && teclado_le() == 2 && RAM(u8, 0xD4A9) == 0x22;
+    chip[24] = 0;
+    extra_carrega();
+    d &= teclado_le() == 0;
+    chip[24] = 2;
+    extra_carrega();
+    d &= teclado_le() == 2 && RAM(u8, 0xD4A9) == 0x22;
+    confere("KEYPAD: o do BJ-7800 grava e volta na partida", d);
+    for (e = 3, d = 1; e < 256; e++) {
         chip[24] = (u8)e;
         extra_carrega();
         d &= teclado_le() == 0 && RAM(u8, 0xD4A9) == 2;
     }
     chip[24] = 0;
     confere("KEYPAD: um byte invalido vale o BJ-8300", d);
+
+    /* o manipulador (v210): os bytes 26 a 28, com o que ja estava gravado como estava */
+    chip[23] = 5;
+    chip[24] = 2;
+    chip[26] = chip[27] = chip[28] = 0;       /* o registro da V4.7T */
+    d = keyer_get_mode() != KEYER_OFF;        /* o lixo da RAM, que a partida limpa (bancos.c, zera_envio) */
+    keyer_desliga();
+    extra_carrega();
+    d &= keyer_get_reverse() == 0 && keyer_get_format() == 0 && keyer_get_hold() == KEYER_HOLD_DEFAULT;
+    VALOR = 1;
+    keyer_save_reverse();
+    VALOR = 1;
+    keyer_save_format();
+    for (e = 0; e < KEYER_HOLD_OPTIONS; e++) {
+        VALOR = e;
+        keyer_save_hold();
+        d &= chip[28] == e + 1 && keyer_get_hold() == e;
+    }
+    d &= chip[26] == 1 && chip[27] == 1 && chip[23] == 5 && chip[24] == 2 && chip[4] == 2;
+    extra_carrega();
+    d &= keyer_get_reverse() == 1 && keyer_get_format() == 1 && keyer_get_hold() == KEYER_HOLD_OPTIONS - 1 &&
+         keyer_get_mode() == KEYER_OFF && keyer_get_qsk() == 0 && teclado_le() == 2;
+    chip[26] = chip[27] = 7;                  /* um byte invalido */
+    chip[28] = 99;
+    extra_carrega();
+    d &= keyer_get_reverse() == 0 && keyer_get_format() == 0 && keyer_get_hold() == KEYER_HOLD_DEFAULT;
+    memset(chip + 23, 0, 6);
+    confere("manipulador: os tres ajustes gravam so os bytes deles, e o registro da V4.7T abre no padrao", d);
 
     /* as vagas */
     for (e = 0, d = 1; e < RAPIDO_OPCOES; e++) {

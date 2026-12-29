@@ -131,9 +131,14 @@ STYLE = 23
 THEMES = ['GREEN', 'BLUE', 'CYAN', 'PURPLE', 'PINK', 'ORANGE', 'GRAY', 'NIGHT']
 FREQ_COLORS = ['WHITE', 'THEME', 'AMBER', 'CYAN']
 METERS = ['CLASSIC', 'THEME', 'SOLID']
-# SYSTEM > KEYPAD (firmware v207): whose front keys the radio has. The KSUN HF123D is the same hardware with two more keys.
+# SYSTEM > KEYPAD (firmware v207): whose front keys the radio has. The KSUN HF123D is the same hardware with two more keys,
+# and the BJ-7800 (firmware v210) has those two and BAND.
 KEYPAD = 24
-KEYPADS = ['BJ-8300', 'HF123D']
+KEYPADS = ['BJ-8300', 'HF123D', 'BJ-7800']
+# The paddle keyer in the MORSE folder (firmware v210): what the radio keeps of it. TX KEYER and TX QSK always start OFF.
+KEYER_REVERSE, KEYER_FORMAT, KEYER_HOLD = 26, 27, 28
+KEYER_FORMATS = ['FM TONE', 'CW']
+KEYER_HOLDS = ['50 MS', '100 MS', '200 MS', '300 MS', '500 MS', '1 S']   # QSK DELAY; 200 MS by default
 MORSE_WPM = list(range(5, 41))                  # the radio's MORSE > SPEED, 15 by default
 MORSE_TONES = list(range(40, 121, 5))           # MORSE > TONE in tens of Hz (400 to 1200), 70 by default
 APRS_PATHS = ['WIDE1-1', 'WIDE1-1,WIDE2-1', 'None']
@@ -166,7 +171,7 @@ ACK = b'\x06'
 # map here is theirs. From v170 (V3.8T) on, the extended read of 0x3F0000 answers b'TEMPRA ' and the version; the
 # firmwares before it answer what the chip has there, without that prefix, and are refused like any other one outside
 # the range: the radio could keep something else where this driver writes.
-FIRMWARES = ('V3.8T', 'V4.7T')
+FIRMWARES = ('V3.8T', 'V4.8T')
 VERSION_ADDRESS = 0x3F0000
 
 
@@ -744,20 +749,23 @@ class _RogerSetting(MemSetting):
 # KEYS > PF2, PF2 LONG, PF3 and PF3 LONG (firmware v200): every function on every key, with PTTB only on PF2 LONG and
 # PTTC only on PF3 LONG. The bytes are 0x902B to 0x902E (the base class calls them skey2_sp, skey2_lp, skey3_sp and
 # topkey_sp); the radio keeps them from 0 to 15 (before v200, to 8). In the three stock ones the byte is the function:
-# 0 to 6 the stock ones, 8 Quick Access (v198), 9 Monitor, 10 Flashlight and, on PF2 LONG, 11 PTTB. PF3 LONG keeps the
-# values it had (0 Monitor, 1 Quick Access, 8 Flashlight), the stock functions go from 9 to 15 and PTTC is 2. The stock
+# 0 to 6 the stock ones, 8 Quick Access (v198), 9 Monitor, 10 Flashlight, 12 Band (v210) and, on PF2 LONG, 11 PTTB. PF3
+# LONG keeps the values it had (0 Monitor, 1 Quick Access, 8 Flashlight), the stock functions go from 9 to 15, PTTC is 2
+# and Band 3. The stock
 # PTTB on PF2 (7) moves to PF2 LONG when v200 boots. The options are written out here, so the lists do not change with
 # the base class.
-PF_OPTIONS = ['Radio', 'TX Power', 'Scan', 'Search', 'NOAA', 'SOS', 'Spectrum', 'Monitor', 'Flashlight', 'Quick Access']
-PF_VALUES = [0, 1, 2, 3, 4, 5, 6, 9, 10, 8]
-PF3_LONG_VALUES = [9, 10, 11, 12, 13, 14, 15, 0, 8, 1]
+PF_OPTIONS = ['Radio', 'TX Power', 'Scan', 'Search', 'NOAA', 'SOS', 'Spectrum', 'Monitor', 'Flashlight', 'Quick Access',
+              'Band']
+PF_VALUES = [0, 1, 2, 3, 4, 5, 6, 9, 10, 8, 12]
+PF3_LONG_VALUES = [9, 10, 11, 12, 13, 14, 15, 0, 8, 1, 3]
 PF_KEYS = (('skey2_sp', 'PF2 Key (Short Press)', PF_OPTIONS, PF_VALUES),
            ('skey2_lp', 'PF2 Key (Long Press)', PF_OPTIONS + ['PTTB'], PF_VALUES + [11]),
            ('skey3_sp', 'PF3 Key (Short Press)', PF_OPTIONS, PF_VALUES),
            ('topkey_sp', 'PF3 Key (Long Press)', PF_OPTIONS + ['PTTC'], PF3_LONG_VALUES + [2]))
 PF_DOC = ('Set what %s will do (firmware v200 or later: every function on every key). Monitor opens the squelch; '
           'Flashlight turns the screen white at full brightness, until PF2, PF3 or EXIT, and PTT still transmits; '
-          'Quick Access opens the quick access list. PTTB (PF2 Long Press) and PTTC (PF3 Long Press) transmit on '
+          'Quick Access opens the quick access list; Band goes to the next band, in VFO (firmware V4.8T). '
+          'PTTB (PF2 Long Press) and PTTC (PF3 Long Press) transmit on '
           'watch B or C from the long-press time until the key is released, while the short press does its own '
           'function; without that watch, on A (in SINGLE, on the one on screen).')
 
@@ -1149,31 +1157,32 @@ def _vfo_scramble_setting(old, side, vfo):
 # until V2.0T, bj8300_v2.0TEMPRA.py until V2.5T, bj8300_v2.5TEMPRA.py (never released) until V2.6T,
 # bj8300_v2.6TEMPRA.py until V2.7T, bj8300_v2.7TEMPRA.py until V2.8T, bj8300_v2.8TEMPRA.py until
 # V2.9T, bj8300_v2.9TEMPRA.py until V3.0T, bj8300_v3.0TEMPRA.py until V3.1T, bj8300_v3.1TEMPRA.py until
-# V3.2T, bj8300_v3.2TEMPRA.py until V3.5T, bj8300_v3.5TEMPRA.py until V3.6T, bj8300_v3.6TEMPRA.py until V3.7T, bj8300_v3.7TEMPRA.py until V4.2T (V4.0T and V4.1T were never released; their modules, bj8300_v4.0TEMPRA.py and bj8300_v4.1TEMPRA.py, map here too), bj8300_v4.2TEMPRA.py until V4.3T, bj8300_v4.3TEMPRA.py until V4.4T, bj8300_v4.4TEMPRA.py until V4.5T, bj8300_v4.5TEMPRA.py until V4.6T, bj8300_v4.6TEMPRA.py until V4.7T. An image keeps the vendor and model it was saved with, and CHIRP only opens it with a driver
+# V3.2T, bj8300_v3.2TEMPRA.py until V3.5T, bj8300_v3.5TEMPRA.py until V3.6T, bj8300_v3.6TEMPRA.py until V3.7T, bj8300_v3.7TEMPRA.py until V4.2T (V4.0T and V4.1T were never released; their modules, bj8300_v4.0TEMPRA.py and bj8300_v4.1TEMPRA.py, map here too), bj8300_v4.2TEMPRA.py until V4.3T, bj8300_v4.3TEMPRA.py until V4.4T, bj8300_v4.4TEMPRA.py until V4.5T, bj8300_v4.5TEMPRA.py until V4.6T, bj8300_v4.6TEMPRA.py until V4.7T, bj8300_v4.7TEMPRA.py until V4.8T. An image keeps the vendor and model it was saved with, and CHIRP only opens it with a driver
 # whose model matches, directly or through directory.MODEL_COMPAT (get_radio_by_image): this keeps the
 # images saved with the old modules opening here, without more models in the radio list. Up to the
 # V2.8T module the vendor was Baojie; since then it is Bajeton, the brand on the radio, where CHIRP also
 # lists the BJ7800, so the images saved under Baojie map here too (and the ones saved under Bajeton by
 # the test module of v62, still named v2.8TEMPRA).
 if isinstance(getattr(directory, 'MODEL_COMPAT', None), dict):
-    directory.MODEL_COMPAT.update({('Baojie', old): ('Bajeton', 'BJ8300_v4.7TEMPRA')
+    directory.MODEL_COMPAT.update({('Baojie', old): ('Bajeton', 'BJ8300_v4.8TEMPRA')
                                    for old in ('BJ8300_v1.0TEMPRA', 'BJ8300_v2.0TEMPRA',
                                                'BJ8300_v2.5TEMPRA', 'BJ8300_v2.6TEMPRA',
                                                'BJ8300_v2.7TEMPRA', 'BJ8300_v2.8TEMPRA')})
-    directory.MODEL_COMPAT.update({('Bajeton', old): ('Bajeton', 'BJ8300_v4.7TEMPRA')
+    directory.MODEL_COMPAT.update({('Bajeton', old): ('Bajeton', 'BJ8300_v4.8TEMPRA')
                                    for old in ('BJ8300_v2.8TEMPRA', 'BJ8300_v2.9TEMPRA', 'BJ8300_v3.0TEMPRA',
                                                'BJ8300_v3.1TEMPRA', 'BJ8300_v3.2TEMPRA', 'BJ8300_v3.5TEMPRA',
                                                'BJ8300_v3.6TEMPRA', 'BJ8300_v3.7TEMPRA', 'BJ8300_v4.0TEMPRA',
                                                'BJ8300_v4.1TEMPRA', 'BJ8300_v4.2TEMPRA',
                                                'BJ8300_v4.3TEMPRA', 'BJ8300_v4.4TEMPRA',
-                                               'BJ8300_v4.5TEMPRA', 'BJ8300_v4.6TEMPRA')})
+                                               'BJ8300_v4.5TEMPRA', 'BJ8300_v4.6TEMPRA',
+                                               'BJ8300_v4.7TEMPRA')})
 
 
 @directory.register
 class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
     """Bajeton BJ-8300 running the channel banks firmware."""
     VENDOR = 'Bajeton'
-    MODEL = 'BJ8300_v4.7TEMPRA'        # its own name: it only works with the modified firmware
+    MODEL = 'BJ8300_v4.8TEMPRA'        # its own name: it only works with the modified firmware
     VARIANT = ''
     SKEY_SP_LIST = PF_OPTIONS + ['PTTB']   # v200: replaced by _pf_setting (PF_KEYS) in get_settings
 
@@ -1244,7 +1253,7 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
     def get_prompts(cls):
         rp = super().get_prompts()
         rp.experimental = (
-            'Driver for the BJ-8300 running the TEMPRA channel banks firmware (V4.7T).\n'
+            'Driver for the BJ-8300 running the TEMPRA channel banks firmware (V4.8T).\n'
             '\n'
             'The 16 banks are in the Banks tab: one column per bank, and a channel can be in as\n'
             'many banks as you like. Double-click a bank\'s column header to rename it. Each\n'
@@ -1569,10 +1578,12 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
         rs = self._record_list(
             'keypad', 'Keypad (KEYPAD)', _extra_store, KEYPAD, KEYPADS, lambda b: b if b < len(KEYPADS) else 0,
             lambda i: i,
-            'SYSTEM > KEYPAD: which radio this is, BJ-8300 or KSUN HF123D (the same radio with two more keys, VFO/MR and '
-            'A/B). It only changes what the front keys do. Needs firmware V4.7T.')
+            'SYSTEM > KEYPAD: which radio this is, BJ-8300, KSUN HF123D (the same radio with two more keys, VFO/MR and '
+            'A/B) or BJ-7800 (those two and BAND). It only changes what the front keys do. Needs firmware V4.7T, and '
+            'V4.8T for the BJ-7800.')
         rs.set_warning('KEYPAD changes what the front keys do, and each option is only for the radio with that name: '
-                       'BJ-8300 or KSUN HF123D. If your radio is another one, cancel. Change it anyway?', str(rs.value))
+                       'BJ-8300, KSUN HF123D or BJ-7800. If your radio is another one, cancel. Change it anyway?',
+                       str(rs.value))
         return rs
 
     def _aprs_settings(self):
@@ -1623,6 +1634,21 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
             'morse_tone', 'Tone', _morse_store, 6, ['%d Hz' % (t * 10) for t in MORSE_TONES],
             lambda b: ((b if 40 <= b <= 120 else 70) - 40) // 5, lambda i: MORSE_TONES[i],
             'MORSE > TONE: the pitch of the beeps.'))
+        # the paddle keyer (firmware v210), in the radio's order; TX KEYER and TX QSK are not kept: they always start OFF
+        group.append(self._record_list(
+            'keyer_format', 'Keyer TX mode', _extra_store, KEYER_FORMAT, KEYER_FORMATS,
+            lambda b: int(b == 1), lambda i: i,
+            'MORSE > TX MODE: what the paddle keyer puts on the air with TX QSK on: the tone over FM, or the carrier itself '
+            '(CW). Needs firmware V4.8T.'))
+        group.append(self._record_list(
+            'keyer_reverse', 'Keyer reverse', _extra_store, KEYER_REVERSE, ['OFF', 'ON'],
+            lambda b: int(b == 1), lambda i: i,
+            'MORSE > TX REVERSE: swaps the paddles: PTT sends the dashes and PF2 the dots. Needs firmware V4.8T.'))
+        group.append(self._record_list(
+            'keyer_hold', 'Keyer QSK delay', _extra_store, KEYER_HOLD, KEYER_HOLDS,
+            lambda b: b - 1 if 1 <= b <= len(KEYER_HOLDS) else 2, lambda i: i + 1,
+            'MORSE > QSK DELAY: with TX MODE in CW, how long the radio waits after the last element before going back to '
+            'receiving. Needs firmware V4.8T.'))
         return group
 
     def _vfo_settings(self, settings):
@@ -2004,5 +2030,5 @@ class BJ8300(_BankCableMixin, radtel_rt900.BJ7800):
 class BJ8300VhfUhf(BJ8300):
     """VHF/UHF sub-device: this is where the 960 channels are and, with them, the banks."""
     VENDOR = 'Bajeton'
-    MODEL = 'BJ8300_v4.7TEMPRA'
+    MODEL = 'BJ8300_v4.8TEMPRA'
     VARIANT = 'VHF/UHF'

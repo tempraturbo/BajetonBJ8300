@@ -14,6 +14,7 @@ histórico do git. A história completa, com o que quebrou e por quê, está no 
 
 | Arquivo | Estado |
 |---|---|
+| `BJ8300_BANK_v4.8T.anc` | **em teste, ainda não lançada** — a v210: a V4.7T + o **manipulador de Morse** nas teclas do rádio (o treino no alto-falante, o FM TONE e o CW), as **mensagens enviadas** no histórico do Morse e do APRS, em ciano, a **conversa** de Morse e APRS nos apps pelo Bluetooth, o **KEYPAD BJ-7800** e a **BAND**, e o SEND do Morse e do APRS no [TX SIDE](radio.md#20-3-tx-side); use com o Tempra Link 1.8 (no Android, o 1.2) e o driver do CHIRP do mesmo release |
 | `BJ8300_BANK_v4.7T.anc` | **estável, a recomendada** — a v209 com o nome: a V4.6T + a pasta **STYLE** (os 8 temas de cor, a cor da frequência e o desenho da barra S), o **SYSTEM > KEYPAD** para o [KSUN HF123D](ksun-hf123d.md), a **WATERFALL** mais rápida, as laterais que só acendem a tela no primeiro toque, o bipe no QUICK ACCESS e as telas mais fáceis de ler; use com o Tempra Link 1.7 e o driver do CHIRP do mesmo release |
 | `BJ8300_BANK_v4.6T.anc` | estável anterior — a v204 com o nome: a V4.5T + a pasta **TOOLS** (o SSTV pelo microfone, a SIGNAL INFO com o TRACK, a WATERFALL, o SPECTRUM, o NOAA, o RADIO e a FLASHLIGHT), o **QUICK ACCESS**, a pasta **SQL** (o squelch pela SNR ou pela voz), o **ROGER** com três melodias e três sons, as laterais com todas as funções e o **PTTB e o PTTC**, o **MULTI WATCH** e o **RX WAKE**, o logo pelo cabo e o **SYSTEM > MEMORY**; use com o Tempra Link 1.6 (quem vem da V4.5T grava a V4.6T pela primeira vez com ele, ou pelo BinTalk) e o driver do CHIRP do mesmo release |
 | `BJ8300_BANK_v4.5T.anc` | estável anterior — a v186 com o nome: a V4.4T + o **tom achado do scan QT** no cartão do estado, em âmbar (a rotina de fábrica que o escrevia na tela antiga foi trocada); use com o Tempra Link 1.5 (a janela em qualquer escala da tela) e o driver do CHIRP do mesmo release |
@@ -52,13 +53,16 @@ histórico do git. A história completa, com o que quebrou e por quê, está no 
 | `BJ8300_BANK_v12.anc` | bancos, setas, textos, correção do scan e o cabo de 24 bits — testado no rádio |
 | `firmware/original/BJ8300_V0.12.anc` | firmware de fábrica do BJ-8300, para voltar atrás |
 | `firmware/original/HF123D_V0.09_260126.anc` | firmware de fábrica do KSUN HF123D, para voltar atrás nele |
+| `firmware/original/BJ7800_CN_EN_V0.17_20251126.anc` | firmware de fábrica do BJ-7800, para voltar atrás nele |
 
-## ✨ O que mudou da V0.12 de fábrica para a V4.7T
+## ✨ O que mudou da V0.12 de fábrica para a V4.8T
 
 <a id="-o-que-mudou-da-v012-de-fábrica-para-a-v46t"></a>
 
+<a id="-o-que-mudou-da-v012-de-fábrica-para-a-v47t"></a>
+
 A página [Funções do rádio](radio.md) explica cada função como ela é hoje; aqui fica o que mudou em relação
-ao firmware de fábrica, e o que a V4.7T, a V4.6T e a V3.0T trouxeram ao menu.
+ao firmware de fábrica, e o que a V4.8T, a V4.7T, a V4.6T e a V3.0T trouxeram ao menu.
 
 ### 🆕 Recursos novos
 
@@ -106,11 +110,14 @@ ao firmware de fábrica, e o que a V4.7T, a V4.6T e a V3.0T trouxeram ao menu.
 | ⚡ **QUICK ACCESS** (desde a V4.6T)<ul><li>Até 5 pastas do menu ou telas da TOOLS, na ordem escolhida em **KEYS > QUICK ACCESS**.</li><li>Abre segurando o **`0`** ou por uma lateral programada como QUICK ACCESS; o EXIT de uma pasta aberta por ela volta à lista, e sem tecla ela fecha no MENU EXIT TIME.</li><li>Cada pasta ganhou um ícone, no título e na lista.</li></ul> | <img src="../imagens/tela-quick-access.png" alt="O QUICK ACCESS" width="300"> |
 | 🔇 **Pastas SQL e SCAN** (desde a V4.6T)<ul><li>O **MODE** escolhe o squelch: **NORMAL** (o de fábrica), **SNR** (pela relação sinal/ruído do chip) ou **VOICE** (só abre com fala).</li><li>O **SNR LEVEL** e o **VOICE LEVEL** usam os números da SIGNAL INFO; o **HANG TIME** segura o áudio de 0,5 a 3 s depois do sinal; o NORMAL LEVEL (o SQUELCH) e o TAIL CUT vieram da AUDIO.</li><li>Na SCAN: o **RESUME TIME** (1 a 15 s), o **SCAN LAMP** e o **STOP BEEP** da parada.</li></ul> |  |
 | 🔊 **ROGER com melodias e sons** (desde a V4.6T)<ul><li>O ROGER ganha **CUSTOM 1 a 3**, três melodias compostas no Tempra Link, e **SOUND 1 a 3**, até 3 s de um **MP3 ou WAV** que o Tempra Link converte e grava.</li><li>O som toca no fim da TX, e o PTT apertado de novo o corta.</li></ul> | <img src="../imagens/tela-roger.png" alt="O ROGER" width="300"> |
-| 🎛️ **Laterais com todas as funções, PTTB e PTTC** (desde a V4.6T)<ul><li>O PF2, o PF2 LONG, o PF3 e o PF3 LONG têm as mesmas 10 funções: RADIO, TX POWER, SCAN, SEARCH, NOAA, SOS, SPECTRUM, MONITOR, FLASHLIGHT e QUICK ACCESS.</li><li>O **PTTB** (no PF2 LONG) e o **PTTC** (no PF3 LONG) transmitem na vigia B ou na C enquanto a tecla fica segurada; o toque rápido faz a função do curto.</li></ul> | <img src="../imagens/tela-menu-pf2.png" alt="O PF2" width="300"> |
+| 🎛️ **Laterais com todas as funções, PTTB e PTTC** (desde a V4.6T)<ul><li>O PF2, o PF2 LONG, o PF3 e o PF3 LONG têm as mesmas 11 funções: RADIO, TX POWER, SCAN, SEARCH, NOAA, SOS, SPECTRUM, MONITOR, FLASHLIGHT, QUICK ACCESS e, desde a V4.8T, BAND.</li><li>O **PTTB** (no PF2 LONG) e o **PTTC** (no PF3 LONG) transmitem na vigia B ou na C enquanto a tecla fica segurada; o toque rápido faz a função do curto.</li></ul> | <img src="../imagens/tela-menu-pf2.png" alt="O PF2" width="300"> |
 | 💾 **SYSTEM > MEMORY e o logo pelo cabo** (desde a V4.6T)<ul><li>O **MEMORY** mostra o tamanho da flash e o espaço de código que sobra, o chip de dados e o livre dele, e a RAM.</li><li>O logo de abertura passa a ser gravado pelo cabo: o Tempra Link o grava e confere lendo de volta.</li><li>O código novo mora num arquivo próprio da flash, com espaço para crescer até 212 KB.</li></ul> | <img src="../imagens/tela-memory.png" alt="SYSTEM > MEMORY" width="300"> |
 | 🎨 **Pasta STYLE** (desde a V4.7T)<ul><li>**THEME:** 8 cores para as telas, do GREEN de sempre ao NIGHT, todo vermelho, para o escuro.</li><li>**FREQ COLOR:** a cor da frequência grande. **S-METER:** o desenho da barra S.</li><li>As cores que avisam (o vermelho do TX, o âmbar de quem recebe, o ciano dos bancos) ficam.</li></ul> | <img src="../imagens/tela-tema-purple.png" alt="O tema PURPLE" width="300"> |
 | 📟 **SYSTEM > KEYPAD, para o KSUN HF123D** (desde a V4.7T)<ul><li>O mesmo firmware serve no KSUN HF123D, que tem duas teclas a mais: em **HF123D**, a VFO/MR e a A/B funcionam, e as outras agem como nele ([a página do KSUN HF123D](ksun-hf123d.md)).</li><li>Trocar pergunta antes.</li></ul> | <img src="../imagens/tela-keypad.png" alt="SYSTEM > KEYPAD" width="300"> |
 | 💡 **Laterais com a tela apagada** (desde a V4.7T)<ul><li>O primeiro toque só acende a tela, como nas teclas da frente, e o segundo faz a função.</li><li>O PTTB e o PTTC transmitem de primeira, como o PTT.</li></ul> | |
+| 🎹 **Manipulador de Morse** (desde a V4.8T)<ul><li>O **TX KEYER** liga o manipulador de duas palhetas, IAMBIC A ou B: na tela principal, o PTT faz o ponto e o PF2, o traço ([como usar](radio.md#11-5-tx-keyer)).</li><li>Começa sempre no treino (**PRACT**), só no alto-falante; o PF3 liga a transmissão (**QSK**).</li><li>Transmite em FM TONE ou em CW. O CW ainda não foi medido num rádio.</li><li>Veio do [PR #6](https://github.com/tempraturbo/BajetonBJ8300/pull/6), do Hazok652.</li></ul> | <img src="../imagens/tela-morse-qsk.png" alt="O manipulador transmitindo" width="300"> |
+| 💬 **Conversas de Morse e APRS** (desde a V4.8T)<ul><li>As telas MESSAGES guardam também o que você manda, em ciano.</li><li>No Tempra Link do PC e do celular, a página **Mensagens** mostra tudo como numa conversa, pelo Bluetooth, e manda mensagens, com a confirmação de entrega no APRS ([no PC](tempra-link.md#10-mensagens), [no celular](celular.md#4-mensagens)).</li></ul> | <img src="../imagens/tela-aprs-enviada.png" alt="Uma mensagem enviada, em ciano" width="300"> |
+| 📶 **BJ-7800 e a BAND** (desde a V4.8T)<ul><li>O mesmo firmware para o Bajeton BJ-7800, com o SYSTEM > KEYPAD em **BJ-7800** ([a página do BJ-7800](bj-7800.md)). Ainda não testado num BJ-7800.</li><li>A tecla **BAND** dele pula entre sete faixas, de 27 a 462 MHz, e lembra o VFO em cada uma. Nos outros dois rádios, ela pode ir para uma lateral.</li></ul> | <img src="../imagens/tela-keypad-aviso-7800.png" alt="A pergunta do KEYPAD, com o BJ-7800" width="300"> |
 | 🕹️ **Controle remoto**<ul><li>Pelo cabo, o Tempra Link mostra a tela do rádio ao vivo, desenhada no PC com o mesmo código da tela do firmware, e manda as teclas, com o toque longo, e o PTT.</li><li>Pelo Bluetooth, o mesmo, com a tela mais lenta e parada enquanto o PTT está apertado. A tela pelo Bluetooth chegou na V4.3T: até a V4.2T, o rádio perdia o fim de cada uma.</li><li>A tela do rádio pode ficar apagada com o remoto ligado, para poupar a bateria; uma tecla do rádio a acende.</li><li>Se o PC parar de mandar por 1 s, o rádio solta a tecla e o PTT sozinho ([o manual](tempra-link.md#9-controle-remoto)).</li></ul> | <img src="../imagens/tempralink-remoto.png" alt="O controle remoto no Tempra Link" width="300"> |
 | 💻 **Tempra Link**<ul><li>O programa para Windows deste firmware, sem instalar nada.</li><li>Lê, edita e grava os 960 canais, os 16 bancos, as memórias do rádio de AM, FM e SSB, os ajustes do menu, os textos, o DTMF e o ROGER CUSTOM, e guarda um backup a cada leitura.</li><li>Grava o firmware pelo cabo, conferindo o arquivo antes, e baixa sozinho do GitHub a versão certa.</li><li>[O manual, com as telas](tempra-link.md).</li></ul> | <img src="../imagens/tempralink-canais.png" alt="O Tempra Link" width="300"> |
 | 📊 **Espectro**<ul><li>**320 e 640 pontos** além dos 160 de fábrica, e **passo de 10 kHz**.</li><li>**Pico seguro**: a barra sobe na hora e desce aos poucos.</li><li>A coluna medida em branco, a frequência que roda no alto e a do pico de cada passada em verde, com o dBm.</li><li>A luz não apaga enquanto ele está na tela.</li></ul> | <img src="../imagens/tela-espectro.png" alt="Espectro" width="300"> |
@@ -156,7 +163,7 @@ etiquetas coloridas e uma fonte própria:
 | 🟩 **Lado em evidência destacado** | O lado ativo fica num cartão de borda verde, com a frequência grande e a barra S; o outro fica compacto |
 | 📻 **Rádio FM/AM/SSB** | A troca de modulação ficou ~2,5 s mais rápida, e os ajustes salvos (passo, largura, LNA, BFO e as memórias) são conferidos ao entrar e a cada troca: valor fora dos limites dos menus volta ao padrão |
 | ↕️ **Setas do menu invertidas** | A seta de cima passa a subir na lista, em vez de avançar o valor |
-| 🔤 **Textos em inglês revisados** | 25 cadeias corrigidas e padronizadas (ex.: `VOICEPRI` → `ENCRYPT`), o `TDR` virou `TRIPLE WATCH`, porque com o TRIPLE a escuta é tripla (desde a v202, `MULTI WATCH`), e o `TX-A/B` virou `TX SIDE`. O menu `VERSION` mostra `Firmware: V4.7T` |
+| 🔤 **Textos em inglês revisados** | 25 cadeias corrigidas e padronizadas (ex.: `VOICEPRI` → `ENCRYPT`), o `TDR` virou `TRIPLE WATCH`, porque com o TRIPLE a escuta é tripla (desde a v202, `MULTI WATCH`), e o `TX-A/B` virou `TX SIDE`. O menu `VERSION` mostra `Firmware: V4.8T` |
 | 🏷️ **Nomes claros no menu** | Os nomes curtos de fábrica viraram nomes que dizem o que o item faz, iguais aos do Baofeng UV-17L: `SQL` é `SQUELCH`, `STE` é `TAIL CUT`, `BCL` é `BUSY LOCK`, `TXP` é `TX POWER`, `W/N` é `BANDWIDTH`, `TOT` é `TX TIMEOUT` e `MDF-A` é `SHOW A`, entre outros. A [tabela das pastas](radio.md#-índice) traz todos, e a [seção 35](../engenharia-reversa.md#35-os-nomes-do-menu-desde-a-v141) lista o nome antigo de cada um |
 | 📶 **Bluetooth no TX** | O de fábrica desliga o Bluetooth a cada PTT, e o celular perdia o controle remoto. Com uma ligação aberta, ele agora fica ligado; sem ligação, é como de fábrica |
 | 📶 **Nome no Bluetooth** | O rádio aparece como **BJ8300-TEMPRA**, no lugar do walkie-talkie de fábrica, e o Tempra Link do PC e o do celular procuram só esse nome (desde a V4.3T) |
@@ -165,7 +172,7 @@ etiquetas coloridas e uma fonte própria:
 
 ### 🐞 Correções
 
-| Problema da V0.12 | Na V4.7T |
+| Problema da V0.12 | Na V4.8T |
 |---|---|
 | Ao abrir o menu, a tela piscava preta com um traço branco no meio antes do menu | O menu aparece direto |
 | Os ajustes do menu só iam para o chip ao fechar o menu: desligado com ele aberto, o que mudou se perdia | Cada OK grava na hora |
@@ -186,6 +193,29 @@ etiquetas coloridas e uma fonte própria:
 | O idioma chinês e o item `LANGUAGE` | A tela nova só tem letras latinas; o rádio fica sempre em inglês |
 | O item `CH-C` | A C virou um lado completo: o canal dela se escolhe com a tecla A/B, como no A e no B. O CHIRP ainda o grava |
 | As minúsculas (`abc`) no editor de nome | A fonte só tem maiúsculas: ficam `ABC` e `123` |
+
+### 🆕 O que a V4.8T trouxe ao menu
+
+As pastas são as mesmas 20 da V4.7T. A **MORSE** ganhou cinco itens, e os que ela tinha mudaram de número: o SPEED passou de 11-2 a 11-3, e
+o TONE, de 11-3 a 11-4.
+
+- **[MORSE > TX KEYER](radio.md#11-5-tx-keyer)**, novo: o manipulador, em OFF, IAMBIC A ou IAMBIC B. Com ele vêm:
+  - [TX QSK](radio.md#11-7-tx-qsk): o treino ou a transmissão, que o PF3 também troca;
+  - [TX MODE](radio.md#11-6-tx-mode): FM TONE ou CW;
+  - [QSK DELAY](radio.md#11-2-qsk-delay): no CW, a espera antes de voltar a receber;
+  - [TX REVERSE](radio.md#11-8-tx-reverse): troca as palhetas.
+- **[SYSTEM > KEYPAD](radio.md#16-5-keypad):** a opção **BJ-7800**.
+- **[KEYS > PF2, PF2 LONG, PF3 e PF3 LONG](radio.md#9-3-pf2):** a função **BAND**.
+- **As mensagens que você manda** ficam no histórico das telas MESSAGES, em ciano. A sua, repetida por um digipeater, não entra de novo.
+- **O SEND do Morse e o do APRS** saem na vigia do [TX SIDE](radio.md#20-3-tx-side), como o PTT. A confirmação automática do APRS sai na
+  vigia em que a mensagem chegou.
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="../imagens/tela-morse-pract.png" alt="O manipulador no treino" width="260"> | <img src="../imagens/tela-morse-qsk.png" alt="O manipulador transmitindo" width="260"> | <img src="../imagens/tela-morse.png" alt="A pasta MORSE" width="260"> |
+| **PRACT:** o treino, só no alto-falante | **QSK:** o que você bate vai ao ar | **A pasta MORSE,** com os itens novos |
+| <img src="../imagens/tela-morse-enviada.png" alt="Uma mensagem de Morse enviada" width="260"> | <img src="../imagens/tela-aprs-enviada.png" alt="Uma mensagem de APRS enviada" width="260"> | <img src="../imagens/tela-keypad.png" alt="SYSTEM > KEYPAD" width="260"> |
+| **O Morse enviado,** em ciano | **O APRS enviado,** com o destino | **SYSTEM > KEYPAD:** os três rádios |
 
 ### 🆕 O que a V4.7T trouxe ao menu
 
@@ -211,7 +241,7 @@ TX a 19 e a WATCH a 20.
 | <img src="../imagens/tela-style.png" alt="A pasta STYLE" width="260"> | <img src="../imagens/tela-tema-blue.png" alt="O tema BLUE" width="260"> | <img src="../imagens/tela-tema-night.png" alt="O tema NIGHT" width="260"> |
 | **A pasta STYLE:** a cor da frequência, a barra S e o tema | **O tema BLUE,** um dos oito | **O NIGHT:** tudo em vermelho, para o escuro |
 | <img src="../imagens/tela-keypad.png" alt="SYSTEM > KEYPAD" width="260"> | <img src="../imagens/tela-keypad-aviso.png" alt="A pergunta do KEYPAD" width="260"> | <img src="../imagens/tela-waterfall.png" alt="A WATERFALL" width="260"> |
-| **SYSTEM > KEYPAD:** o teclado do BJ-8300 ou o do HF123D | **A pergunta** antes de trocar o teclado | **A WATERFALL,** com as linhas mais altas |
+| **SYSTEM > KEYPAD:** o teclado do BJ-8300 ou o do HF123D (o do BJ-7800 é da V4.8T) | **A pergunta** antes de trocar o teclado | **A WATERFALL,** com as linhas mais altas |
 
 ### 🆕 O que a V4.6T trouxe ao menu
 

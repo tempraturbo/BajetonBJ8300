@@ -1359,10 +1359,6 @@ unsigned keyer_accept_press(unsigned paddles);
 #define keyer_get_format() 0
 #define keyer_get_hold_ms() 200u
 #define keyer_accept_press(k) 0
-#define ble_morse_start() 0
-#define ble_morse_stop() 1
-#define ble_morse_text(n) (*(n) = 0, (const char *)0)
-#define ble_morse_done(sent) ((void)(sent))
 #endif
 FIRMWARE(COLUNAS, 0x01E43CF4);     void COLUNAS(unsigned);    /* o laco repoe as colunas com 60 */
 FIRMWARE(DESARMA_DW, 0x01E3FDE4);  void DESARMA_DW(void);     /* a dupla escuta no lado em evidencia */
@@ -1468,9 +1464,11 @@ static NO_FIM unsigned keyer_mode(void)
     return remote ? (remote >> 2) & 3u : keyer_get_mode();
 }
 
+/* As palhetas valem na tela principal. Com o alarme tocando ou a lanterna acesa elas dao a vez: o PTT e o PF2 param o
+ * alarme, e o PF2 apaga a lanterna (o bit 7 do PF3 LONG, abaixo), como sem o manipulador. */
 NO_FIM unsigned keyer_active(void)
 {
-    return MODO_TELA == 0 ? keyer_mode() : KEYER_OFF;
+    return MODO_TELA == 0 && ALARME != 1 && !(RAM(u8, 0x00014BDA) >> 7) ? keyer_mode() : KEYER_OFF;
 }
 
 #ifndef TESTE_RX
@@ -1528,14 +1526,22 @@ NOS_SONS static unsigned rx_portadora(void)
     return k;
 }
 
-/* A volta acabou (a tela voltou, ou ela desistiu): o bipe como estava, e o estado zerado. Devolve o
+/* A trava do teclado (o # segurado ou o AUTOLOCK) e a luz apagada recusam o OK (0x01E464E8..0x01E4650E). Com o app abrindo a
+ * tela MESSAGES (v210), o radio quase sempre esta assim: a volta acende a luz e tira a trava so enquanto injeta. O bit e o
+ * do amplificador, que so vale dentro do laco. */
+#define TRAVA         RAM(u8, 0x00014B87)
+#define ERA_TRAVADO   128u
+
+/* A volta acabou (a tela voltou, ou ela desistiu): o bipe e a trava como estavam, e o estado zerado. Devolve o
  * FILTRO_OFF, que a tela usa. */
-NOS_MORTOS(28) static unsigned volta_fim(void)
+NO_FIM static unsigned volta_fim(void)
 {
     unsigned f = TELA_APRS / FILTRO_OFF & 1;
 
-    if (INJETA)
+    if (INJETA) {
         BEEP_PROMPT = INJETA >> 7;
+        TRAVA |= TELA_APRS / ERA_TRAVADO;
+    }
     INJETA = 0;
     TELA_APRS = 0;
     return f;
@@ -1607,13 +1613,74 @@ __attribute__((noinline)) NO_FIM static unsigned rapido_injeta(unsigned k)
     return (j & 15) < 5 && (j & 0x70) ? TECLA_OK : 255;   /* o primeiro ciclo, parado */
 }
 
+/* v210: fechar o que esta na tela, como o inicio da TX: a busca para pelo passo 5 dela, e a caixa do DTMF fica. */
+FIRMWARE(FECHA_TELAS, 0x01E40768);       void FECHA_TELAS(unsigned);
+FIRMWARE(MENU_FECHA, 0x01E3C29C);        void MENU_FECHA(void);          /* fora do menu, nada */
+#define BUSCA_PASSO   RAM(u32, 0x000148BC)
+static NO_FIM void fecha_tela(void)
+{
+    unsigned m = MODO_TELA;
+
+    if (m == 3)
+        BUSCA_PASSO = 5;
+    else if (m == 1 || m == 2 || m == 4 || m == 11 || m == 17 || m == 20)
+        FECHA_TELAS(0);
+}
+
+/* v210: a conversa do Tempra Link (morse_ble.c) com a tela MESSAGES fechada. O pedido de abrir fecha o que estiver na
+ * tela e, na volta seguinte dele, na principal, pede a volta da tela, que os OK injetados abrem; ele espera a caixa
+ * aberta, um envio e as outras injecoes. O de fechar desiste da volta e fecha o menu, que o laco da tela deixou aberto. */
+/* A volta comeca: o bipe das teclas calado, a trava fora e a luz acesa. Devolve o INJETA, com o bipe de antes no bit 7. */
+__attribute__((noinline)) static NO_FIM unsigned volta_comeca(void)
+{
+    unsigned j = BEEP_PROMPT << 7;
+
+    BEEP_PROMPT = 0;
+    if (TRAVA) {
+        TRAVA = 0;
+        TELA_APRS |= ERA_TRAVADO;
+    }
+    LUZ_ABR();
+    ACORDA();
+    return j;
+}
+
+/* Fora do quadro do conversa_fora: a pilha do laco do sinal esta no limite de fabrica. */
+__attribute__((noinline)) static NO_FIM void fora_responde(void)
+{
+    chat_estado((TELA_APRS & VOLTA) * (CHAT_VOLTA / VOLTA), 0, 0);
+}
+
+__attribute__((noinline)) static NO_FIM void conversa_fora(void)
+{
+    unsigned p = chat_pedido(), t = TELA_APRS;
+
+    if (!p)
+        return;
+    if (p & CHAT_FECHA) {
+        if (t & VOLTA)
+            volta_fim();
+        if (MODO_TELA == 1 && !(t & CAIXA))
+            MENU_FECHA();
+    } else if ((p & CHAT_ABRE) && !(t & (CAIXA | VOLTA | 32)) && !INJETA && !ESTADO_MSG && !TX_ESTADO && !ALARME) {
+        if (MODO_TELA)
+            fecha_tela();
+        else
+            TELA_APRS = (u8)((t & 64u) | VOLTA | (p & CHAT_MORSE ? TELA_MORSE : 0));
+    }
+    fora_responde();
+}
+
 unsigned gancho_teclas(void)
 {
-    unsigned k = TECLAS(), t = TELA_APRS, j = INJETA, editor = MENU_TIPO == 7 && MENU_EDITANDO == 1;
+    unsigned k = TECLAS(), t, j, editor = MENU_TIPO == 7 && MENU_EDITANDO == 1;
 
     cabo_vigia();                          /* v178: a serial na velocidade do CABLE SPEED, uma vez depois da partida */
     luz_aplica();                          /* v164: o PC apaga e acende a tela na hora; aqui, e nao no remoto_retrato, */
     k = remoto_retrato(k);                 /* fora do quadro dele, que a pilha do laco nao comporta */
+    conversa_fora();                       /* v210: o que o app pede com a tela MESSAGES fechada; mexe nos dois abaixo */
+    t = TELA_APRS;
+    j = INJETA;
     if (k == TECLA_PF2 && keyer_active())
         k = 255;                           /* PF2 acts as a paddle in this mode. */
     k = lateral_ptt(k);                    /* v200: o PF2 em PTTB e o PF3 em PTTC (rapido.c) */
@@ -1643,13 +1710,15 @@ unsigned gancho_teclas(void)
     }
     if (ESTADO_MSG || TX_ESTADO || MODO_TELA > 1 || BIPE || ESTADO_RX < 2)
         return k;                          /* o envio, um bipe ou a sintonia em curso; ou outra tela */
-    if (!j) {
-        j = BEEP_PROMPT << 7;
-        BEEP_PROMPT = 0;
-    }
-    if (!(j & 15) && MODO_TELA && MENU_TABELA != MENU_BASE && MENU_EDITANDO != 1) {
-        MENU_NUMERO = VALOR = t & TELA_MORSE ? 0 : ITEM_MESSAGES;   /* na pasta: o MESSAGES, que o OK abre */
-        MENU_TIPO = 0;
+    if (!j)
+        j = volta_comeca();
+    if (!(j & 15) && MODO_TELA && MENU_EDITANDO != 1) {
+        if (MENU_TABELA == MENU_BASE)      /* v210: a conversa do app abre a tela com o cursor em qualquer pasta */
+            MENU_NUMERO = t & TELA_MORSE ? GRUPO_MORSE : GRUPO_APRS;
+        else {
+            MENU_NUMERO = VALOR = t & TELA_MORSE ? 0 : ITEM_MESSAGES;   /* na pasta: o MESSAGES, que o OK abre */
+            MENU_TIPO = 0;
+        }
     }
     INJETA = j + 1;
     return (j & 15) < 5 && (j & 0x70) ? TECLA_OK : 255;   /* o primeiro ciclo, parado */
@@ -1668,11 +1737,66 @@ NO_FIM static unsigned para(void)
     return parou;
 }
 
+/* v210: o TX SIDE em evidencia, como a ida do PTT de fabrica faz (0x01E43F58, e 0x01E43F92..0x01E43FBC): o menu fecha
+ * antes, porque a saida dele grava o canal ou o VFO do lado em evidencia. A TX que acaba, ou que e recusada, destroca
+ * (bancos.c, gancho_tx_abc). Ate a v209 o SEND saia sempre no lado em evidencia. */
+unsigned gancho_tx_abc(void);
+unsigned ptt_lateral(void);              /* remoto.c: o PTTB ou o PTTC apertado */
+FIRMWARE(TROCA_AB, 0x01E40E52);          void TROCA_AB(unsigned);
+#define LADO_B        RAM(u8, 0x00015E04)
+#define TX_TROCA      RAM(u8, 0x00015384)
+
+__attribute__((noinline)) NO_FIM static void tx_side(void)
+{
+    unsigned t;
+
+    MENU_FECHA();
+    t = gancho_tx_abc();
+    if (t && t - 1 != LADO_B) {
+        if (!TX_TROCA)
+            TROCA_AB(0);
+        TX_TROCA = 1;
+    }
+}
+
+/* O PTT do radio e uma palheta com o manipulador ligado, seja qual for a tela, e nao a voz; o do app e os das laterais
+ * (o PTTB e o PTTC) seguem voz. */
+static NO_FIM unsigned ptt_palheta(void)
+{
+    return keyer_mode() && !(RAM(u8, 0x00014BEE) & 32) && !ptt_lateral();
+}
+
+/* v210: na ida do PTT de fabrica, a leitura do TX SIDE (0x01E43F92) e o inicio da TX (0x01E43FC4). Fora da tela principal
+ * a palheta ainda chega como PTT, e faz o que ele faria antes de transmitir: fecha o menu e para o alarme (a ida de
+ * fabrica, antes daqui), sai do radio AM/FM (o inicio da TX so faz isso nele), para a busca (o passo 5 e o de parar,
+ * 0x01E46ED2) e fecha a do NOAA, o SCAN QT, o espectro e o modo 4 - e a voz nao vai ao ar. */
+NO_FIM unsigned gancho_ida_abc(void)
+{
+    return ptt_palheta() ? 0 : gancho_tx_abc();
+}
+
+NO_FIM void gancho_ida_voz(void)
+{
+    if (!ptt_palheta() || MODO_TELA == 2)
+        INICIO_TX();
+    else
+        fecha_tela();
+}
+
+/* E a do VOX (0x01E4749A): com o manipulador ligado, a voz so sai pelo PTT do app e pelos das laterais. */
+NO_FIM void gancho_vox(void)
+{
+    if (!keyer_mode())
+        INICIO_TX();
+}
+
 /* O inicio da TX como o da ida do PTT (0x01E43F3E: acorda, acende a luz e inicia), e a ida de fabrica
  * por ultimo, como salto: com o PTT solto ela nao faz nada depois do nosso inicio. So o rets no quadro,
- * como na ida de fabrica: o caminho mais fundo continua o de fabrica. */
-__attribute__((noinline)) NOS_MORTOS(7) static void inicia_tx(void)
+ * como na ida de fabrica: o caminho mais fundo continua o de fabrica. O ack do APRS sai no lado que recebeu. */
+__attribute__((noinline)) NO_FIM static void inicia_tx(void)
 {
+    if (ESTADO_MSG != NO_AR(ARMADO_ACK))
+        tx_side();
     ACORDA();
     LUZ_ABR();
     INICIO_TX();
@@ -1688,8 +1812,11 @@ static NO_FIM unsigned keyer_arm(void)
             ESTADO_MSG = 0;
         return 0;
     }
-    if (!keyer_active())
+    if (!keyer_active()) {
+        if (keyer_mode())
+            keyer_accept_press(IAMBIC_BOTH);   /* a palheta que fechou o menu so vale depois de soltar */
         return 0;
+    }
     paddles = keyer_read_paddles();
     if (!keyer_accept_press(paddles) || e || TX_ESTADO || ALARME || BIPE || !keyer_ptt_released())
         return 0;
@@ -1697,6 +1824,7 @@ static NO_FIM unsigned keyer_arm(void)
 }
 
 static NO_FIM void keyer_play_locally(unsigned paddles);
+__attribute__((noinline)) static NO_FIM void guarda_enviada(unsigned morse);   /* junto do historico */
 
 /* Step 0: keep the carrier muted until the Morse generator is ready. */
 NO_FIM void keyer_audio_tx(unsigned mode)
@@ -1731,8 +1859,11 @@ void gancho_ida_ptt(void)
         keyer_play_locally(e);
     }
     e = ESTADO_MSG;
-    if (ARMADO(e & ~0x20) && (e & 0x20)) {
-        if (!PTT_SOLTO() || !TX_ESTADO)    /* o PTT tomou a TX (ela e de voz), ou ela foi recusada */
+    if (GUARDA(e) && !TX_ESTADO) {         /* v210: a mensagem foi, e a portadora ja caiu: ao historico */
+        ESTADO_MSG = 0;
+        guarda_enviada(e == GUARDA_MORSE);
+    } else if (ARMADO(e & ~0x20) && (e & 0x20)) {
+        if ((!PTT_SOLTO() && !ptt_palheta()) || !TX_ESTADO)   /* o PTT tomou a TX (ela e de voz), ou ela foi recusada */
             ESTADO_MSG = 0;
     } else if (ARMADO(e) && !BIPE) {
         ESTADO_MSG = 0;
@@ -1745,16 +1876,15 @@ void gancho_ida_ptt(void)
     IDA_PTT();
 }
 
-static unsigned play_morse_message(unsigned bluetooth)
+/* Bluetooth text uses the same FM tone and saved speed as a message sent from the radio. */
+static unsigned play_morse_message(void)
 {
     struct morse m;
     unsigned n;
-    const char *text;
+    const char *text = ble_morse_text(&n);
 
     le_morse(&m);
-    if (bluetooth)
-        text = ble_morse_text(&n);
-    else {
+    if (!text) {
         text = m.texto;
         n = m.tam < MAX_MSG ? m.tam : MAX_MSG;
     }
@@ -1888,6 +2018,22 @@ static NO_FIM void keyer_play_locally(unsigned paddles)
  * (aprs_guarda_texto). */
 #define CAB(digis)  (16 + 7 * (digis))
 
+/* v210: a mensagem do app no lugar da gravada; o indicativo, o caminho e o numero sao os do radio. */
+__attribute__((noinline)) static NO_FIM void aprs_do_app(struct aprs *a)
+{
+    unsigned n, i;
+    const char *t = ble_morse_text(&n);
+
+    if (!t)
+        return;
+    a->tam_msg = (u8)n;
+    for (i = 0; i < n; i++)
+        a->msg[i] = t[i];
+    for (i = 0, t -= BLE_TO_SIZE; i < BLE_TO_SIZE && t[i] != ' '; i++)
+        a->dest[i] = t[i];
+    a->tam_dest = (u8)i;
+}
+
 static unsigned quadro_aprs(u8 *q, u32 ack)
 {
     struct aprs a;
@@ -1896,6 +2042,8 @@ static unsigned quadro_aprs(u8 *q, u32 ack)
     u8 *p;
 
     le_aprs(&a);
+    if (!ack)
+        aprs_do_app(&a);
     if (!a.tam_ind || (!ack && !a.tam_msg))
         return 0;
     for (i = 0; i < a.tam_ind && i < 6; i++)
@@ -1940,7 +2088,7 @@ static unsigned quadro_aprs(u8 *q, u32 ack)
  * liga o gancho do microfone; o laco espera o ultimo bit, com um prazo (se os blocos do microfone nao
  * vierem, a TX nao trava), e mais 120 ms mudos para o DAC esvaziar. */
 #define AFSK_DAC     'D'
-#define DAC_ESTADO   ((volatile struct afsk_dac *)0x00010190)
+#define DAC_ESTADO   ((volatile struct afsk_dac *)&RAM(u8, 0x00010190))
 
 FIRMWARE(MIC_BLOCO, 0x01E41C06);   void MIC_BLOCO(unsigned, short *, unsigned);
 FIRMWARE(MIC_DAC, 0x01E41BA0);     unsigned MIC_DAC(short *, unsigned);
@@ -1963,7 +2111,8 @@ void gancho_mic(unsigned r0, short *b, unsigned bytes)
     MIC_DAC(b, bytes);
 }
 
-static void afsk_dac_manda(const u8 *q, unsigned n)
+/* Devolve se o pacote foi inteiro. */
+static unsigned afsk_dac_manda(const u8 *q, unsigned n)
 {
     volatile struct afsk_dac *d = DAC_ESTADO;
     u32 t0 = TIQUE_MS, prazo;
@@ -1973,18 +2122,19 @@ static void afsk_dac_manda(const u8 *q, unsigned n)
     ESTADO_MSG = AFSK_DAC;
     while ((d->silencio || d->bit < d->bits) && TIQUE_MS - t0 < prazo)
         WDT();
+    n = d->bit >= d->bits;
     ESPERA_2MS(60);
     ESTADO_MSG = 0;
+    return n;
 }
 
-/* A mensagem ou o status (ack 0), ou o ack cuja origem esta em ack. */
-static void manda_aprs(u32 ack)
+/* A mensagem ou o status (ack 0), ou o ack cuja origem esta em ack. Separada: o quadro inteiro na pilha, so com pacote. */
+__attribute__((noinline)) static NO_FIM unsigned manda_aprs(u32 ack)
 {
     u8 q[CAB(2) + 1 + 9 + 1 + MAX_MSG + 3 + 2];
     unsigned n = quadro_aprs(q, ack);
 
-    if (n)
-        afsk_dac_manda(q, n);
+    return n && afsk_dac_manda(q, n);
 }
 
 /* A tela de enviando (v149): so a palavra, na tela MESSAGES. */
@@ -2035,31 +2185,6 @@ NO_FIM void lanterna_acende(void)
  * religado (v88; o passo 3 o desliga), e o gancho do microfone poe o mudo e o AFSK no lugar das amostras. */
 unsigned roger_som(void);                        /* som.c (v192): o ROGER em som, antes do fim de fabrica */
 
-/* Bluetooth text uses the same FM tone and saved speed as a message sent from the radio. */
-static NO_FIM void finish_ble_morse(void)
-{
-    unsigned s31 = REG_R(0x31), s51 = REG_R(0x51), roger = ROGER, sent;
-
-    AUDIO_TX(4);
-    TOM(0, 0);
-    GERADOR(1);
-    AF(1);
-    REG_W(0x70, 0xE000);
-    REG_W(0x31, s31 & ~2u);
-    REG_W(0x51, s51 & ~0x8000u);
-    sent = !para() && play_morse_message(1);
-    PEDE_AMPLI(10);
-    TOM(0, 0);
-    GERADOR(0);
-    AF(0);
-    REG_W(0x51, s51);
-    REG_W(0x31, s31);
-    ROGER = 0;
-    FIM_TX();
-    ROGER = roger;
-    ble_morse_done(sent);
-}
-
 static NO_FIM unsigned keyer_tx_limit(void)
 {
     unsigned timeout = RAM(u8, 0x00014B71);     /* Same setting as 0x01E46CFC. */
@@ -2104,20 +2229,15 @@ static NO_FIM void finish_keyer_cw(unsigned state)
     REG_W(0x40, s40);
 }
 
-void gancho_fim_tx(void)
+/* v210: a mensagem do app (BLE_MORSE_TX), em Morse ou em APRS, vai pelo caminho da caixa. O que muda: o app a cancela (para),
+ * nao ha tecla a esperar, o SENDING so com a tela MESSAGES a voltar, e ele sabe no fim se ela foi. A que foi inteira entra
+ * no historico depois de a portadora cair (guarda_enviada). */
+__attribute__((noinline)) static NO_FIM void fim_da_tx(void)
 {
-    unsigned e = ESTADO_MSG, r, s31, s51, keyer = KEYER_TX(e);
-    unsigned morse = keyer || e == NO_AR(ARMADO_MORSE);
+    unsigned e = ESTADO_MSG, r, s31, s51, keyer = KEYER_TX(e), app = e == BLE_MORSE_TX, foi = 0;
+    unsigned morse = keyer || e == NO_AR(ARMADO_MORSE) || (app && !ble_morse_aprs());
 
-    if (KEYER_CW_TX(e)) {
-        finish_keyer_cw(e);
-        return;
-    }
-    if (e == BLE_MORSE_TX) {
-        finish_ble_morse();
-        return;
-    }
-    if (!keyer && (!(e & 0x20) || !ARMADO(e & ~0x20))) {
+    if (!keyer && !app && (!(e & 0x20) || !ARMADO(e & ~0x20))) {
         r = ROGER;
         if (roger_som())
             ROGER = 0;                     /* o som tocou no lugar do roger: o fim de fabrica sem ele */
@@ -2125,17 +2245,17 @@ void gancho_fim_tx(void)
         ROGER = (u8)r;
         return;
     }
-    if (!keyer)
+    if (!keyer && !app)
         ESTADO_MSG = 0;
-    if (!keyer && e != NO_AR(ARMADO_ACK))
+    if (!keyer && e != NO_AR(ARMADO_ACK) && (!app || (TELA_APRS & VOLTA)))
         tela_aprs(0, 0, ENVIANDO, 0, 15);
     if (morse) {
         AUDIO_TX(4);                       /* o microfone cortado ja, antes das esperas (v74): a portadora
                                             * muda levava o som do ambiente ao ar */
-        if (!keyer)
+        if (!keyer && !app)
             espera_soltar();
         GERADOR(1);
-        if (keyer)
+        if (keyer || app)
             TOM(0, 0);
         AF(keyer ? 3 : 1);
         REG_W(0x70, 0xE000);
@@ -2154,7 +2274,7 @@ void gancho_fim_tx(void)
         keyer_play(e & IAMBIC_BOTH, keyer_mode(), keyer_tx_limit(), 0);
         ESTADO_MSG = 0;
     } else if (morse) {
-        play_morse_message(0);
+        foi = !(app && para()) && play_morse_message();
     } else {                               /* a mensagem, ou o ack do registro que o RX marcou */
         /* o ADC do microfone do chip religado durante o pacote: a passagem ao passo 3 (o PTT solto,
          * 0x01E479A0..0x01E479AC) desliga o bit 2 do 0x30, e sem ele o DAC chega ao chip e nao vai ao ar
@@ -2162,8 +2282,8 @@ void gancho_fim_tx(void)
         unsigned s30 = REG_R(0x30);
 
         REG_W(0x30, s30 | 4u);
-        manda_aprs(e == NO_AR(ARMADO_ACK) ? HIST_SETOR(ACK_REGISTRO >> 5 & 1) + (ACK_REGISTRO & 31) * REG_HIST
-                                            + ACK_PARA : 0);
+        foi = manda_aprs(e == NO_AR(ARMADO_ACK) ? HIST_SETOR(ACK_REGISTRO >> 5 & 1) + (ACK_REGISTRO & 31) * REG_HIST
+                                                  + ACK_PARA : 0);
         REG_W(0x30, s30);
     }
     REG_W(0x51, s51);
@@ -2178,6 +2298,20 @@ void gancho_fim_tx(void)
     ROGER = 0;
     FIM_TX();
     ROGER = r;
+    if (app)
+        ble_morse_done(foi);
+    else if (foi && e != NO_AR(ARMADO_ACK))
+        ESTADO_MSG = morse ? GUARDA_MORSE : GUARDA_APRS;
+}
+
+void gancho_fim_tx(void)
+{
+    unsigned e = ESTADO_MSG;
+
+    if (KEYER_CW_TX(e))
+        finish_keyer_cw(e);
+    else
+        fim_da_tx();
 }
 
 /* ---------- MORSE ---------- */
@@ -2329,6 +2463,19 @@ __attribute__((noinline)) static unsigned aprs_guarda_texto(unsigned qual)
         a.id = a.id % 99 + 1;
     grava_aprs(&a);
     return a.tam_ind && n;
+}
+
+/* v210: a mensagem do app leva o numero seguinte, como a da caixa. 0 sem o indicativo: ela nao sai. */
+NO_FIM unsigned aprs_numera(void)
+{
+    struct aprs a;
+
+    le_aprs(&a);
+    if (!a.tam_ind)
+        return 0;
+    a.id = a.id % 99 + 1;
+    grava_aprs(&a);
+    return 1;
 }
 
 static char *aprs_texto_exibe(unsigned qual)
@@ -3148,6 +3295,7 @@ void tela_aprs(u32 a0, u32 a1, unsigned aberto, const u16 *num, unsigned faixas)
 #define MARCA_HIST   0x33545348u           /* "HST3" */
 #define POR_SETOR    31u
 #define USADO        0x5A
+#define ENVIADA      2u                    /* no ambar (v210): fui eu que mandei; a tela a poe noutra cor (telas.c) */
 #define ANEL_SUJO    2u                    /* o setor que nao recebe tem cabecalho: precisa ser apagado */
 #define ANEL_VELHOS(a)  ((a) >> 2)
 #define DUPLICADO_MS 30000u                /* a mesma estacao com o mesmo texto: so a primeira entra */
@@ -3313,12 +3461,16 @@ static unsigned conta_setor(unsigned s)
     return n;
 }
 
-/* Apaga o historico (o EXIT segurado na tela): os dois setores, e o primeiro recomeca. */
-NOS_MORTOS(17) static int hist_limpa(unsigned *anel)
+/* Apaga o historico (o EXIT segurado na tela): os dois setores, e o primeiro recomeca, na geracao seguinte (v210): e por ela
+ * que o app ve que ele recomecou. */
+NO_FIM static int hist_limpa(unsigned *anel)
 {
+    u8 g;
+
+    LE_FLASH(HIST_SETOR(*anel & 1) + 4, &g, 1);
     APAGA_SETOR(HIST_SETOR(0));
     APAGA_SETOR(HIST_SETOR(1));
-    setor_novo(0, 0);
+    setor_novo(0, g + 1);
     *anel = 0;
     return 0;
 }
@@ -3428,6 +3580,49 @@ NOS_MORTOS(15) __attribute__((noinline)) static unsigned registro_igual(u32 e, c
  * redesenhada inteira depois de um quadro novo. */
 #define REGISTRO_RASCUNHO  ((struct registro_rx *)&RAM(u8, 0x00010190))
 
+/* v210: o quadro passou por um digipeater, que marca o bit 7 do endereco dele no caminho, ou veio da internet por um igate
+ * (o "}")? So um assim pode ser o eco de uma mensagem minha: o de outro radio com o meu indicativo, ouvido direto, nao e. */
+__attribute__((noinline)) static NO_FIM unsigned repetido(const u8 *q, unsigned n)
+{
+    unsigned i = 13;                       /* o fim da origem; o bit 0 marca o ultimo endereco */
+
+    while (i + 7 < n && !(q[i] & 1)) {
+        i += 7;
+        if (q[i] & 128)
+            return 1;
+    }
+    return i + 3 < n && q[i + 3] == '}';
+}
+
+/* O quadro em r, repetido, e uma mensagem minha? A do registro em e, enviada ha menos de 30 s: ele guarda
+ * "TO DESTINO: texto", ou so o texto, e o quadro comeca pelo meu indicativo e acaba no mesmo texto. */
+__attribute__((noinline)) static NO_FIM unsigned eco(u32 e, const struct registro_rx *r, const char *meu, unsigned n)
+{
+    struct registro_rx *s = REGISTRO_RASCUNHO + 1;
+    const char *t = s->texto, *fim = r->texto;
+    unsigned i;
+
+    for (i = 0; i < n; i++)
+        if (fim[i] != meu[i])
+            return 0;
+    if (!n || (fim[n] != '>' && fim[n] != ':'))
+        return 0;
+    LE_FLASH(e, s, REG_HIST);
+    if (s->ambar != ENVIADA || r->hora - s->hora > DUPLICADO_MS)
+        return 0;
+    for (i = 0; i < 9 && s->para[i] != ' '; i++)
+        ;
+    if (i)
+        t += i + 5;                        /* o "TO " e o ": " */
+    while (*fim)
+        fim++;
+    for (i = 0; t[i]; i++)
+        ;
+    while (i && *--fim == t[i - 1])
+        i--;
+    return !i;
+}
+
 /* Um quadro que acabou de chegar, em texto, no historico. A copia do que ja entrou nos ultimos 30 s (a
  * mesma estacao ouvida direto e pelos digipeaters) nao entra de novo. A mensagem para mim com numero arma
  * o ack (v75): o numero do registro em ACK_REGISTRO, e o laco sai da tela para ele ir ao ar - a cada
@@ -3437,7 +3632,7 @@ __attribute__((noinline)) static void guarda(int *hist, unsigned *anel, const u8
                                              const char *meu, unsigned n_meu)
 {
     struct registro_rx *r = REGISTRO_RASCUNHO;
-    unsigned i, k = 0;
+    unsigned i, k = 0, de_novo = repetido(q, n);
     u32 e;
 
     for (i = 0; i < REG_HIST; i++)
@@ -3453,15 +3648,122 @@ __attribute__((noinline)) static void guarda(int *hist, unsigned *anel, const u8
         r->para[i] = k || !r->ambar ? ' ' : r->texto[i];
     }
     r->hora = TIQUE_MS;
-    for (i = 1, k = 0; i <= 8 && !k && (e = hist_endereco(*hist, *anel, *hist - i)); i++)
+    for (i = 1, k = 0; i <= 8 && !k && (e = hist_endereco(*hist, *anel, *hist - i)); i++) {
+        if (de_novo && eco(e, r, meu, n_meu & 0xFFFFu))
+            return;
         if (registro_igual(e, r))
             k = (e - HIST_SETOR(0)) >> 12 << 5 | (e & 0xFFF) >> 7;
+    }
     if (!k)
         k = hist_grava(hist, anel, r);
     if (k && r->ambar && r->id[0]) {
         ACK_REGISTRO = k;
         ESTADO_MSG = ARMADO_ACK;
     }
+}
+
+/* v210: o texto da mensagem que saiu, no registro: a do app, ou a gravada. No APRS com destino, "TO DESTINO: texto", o
+ * destino no para e o numero no id, com que o app casa a confirmacao que chegar. */
+__attribute__((noinline)) static NO_FIM void enviada_aprs(struct registro_rx *r)
+{
+    struct aprs a;
+    char *p = r->texto;
+    unsigned i;
+
+    le_aprs(&a);
+    aprs_do_app(&a);
+    if (a.tam_dest) {
+        p = junta(p, "TO ");
+        for (i = 0; i < a.tam_dest && i < 9; i++)
+            *p++ = r->para[i] = a.dest[i];
+        p = junta(p, ": ");
+        numero(r->id, a.id, 1);
+    }
+    for (i = 0; i < a.tam_msg && i < MAX_MSG; i++)
+        *p++ = a.msg[i];
+    *p = 0;
+}
+
+__attribute__((noinline)) static NO_FIM void enviada_morse(struct registro_rx *r)
+{
+    struct morse m;
+    unsigned n, i;
+    const char *t = ble_morse_text(&n);
+
+    if (!t) {
+        le_morse(&m);
+        t = m.texto;
+        n = m.tam < MAX_MSG ? m.tam : MAX_MSG;
+    }
+    for (i = 0; i < n; i++)
+        r->texto[i] = t[i];
+    r->texto[n] = 0;
+}
+
+/* v210: a mensagem que acabou de ir ao ar entra no historico como as que chegam. A sessao e a do ultimo registro, que a
+ * entrada da tela le (aprs_rx_grava): sem ela, as copias do que ja chegou entrariam de novo. */
+__attribute__((noinline)) static NO_FIM void guarda_enviada(unsigned morse)
+{
+    struct registro_rx *r = REGISTRO_RASCUNHO;
+    unsigned era = TELA_APRS, anel = 0, i;
+    int hist;
+
+    TELA_APRS = morse ? TELA_MORSE : 0;    /* de quem e o historico (hist_setor) */
+    hist = hist_abre(&anel);
+    for (i = 0; i < REG_HIST; i++)
+        ((u8 *)r)[i] = 0xFF;
+    for (i = 0; i < 9; i++)
+        r->para[i] = ' ';
+    r->id[0] = 0;
+    r->usado = USADO;
+    r->ambar = ENVIADA;
+    r->hora = TIQUE_MS;
+    if (morse)
+        enviada_morse(r);
+    else
+        enviada_aprs(r);
+    if (hist > 0)
+        LE_FLASH(hist_endereco(hist, anel, hist - 1) + __builtin_offsetof(struct registro_rx, sobra), r->sobra, 1);
+    hist_grava(&hist, &anel, r);
+    TELA_APRS = era;
+    ble_morse_saved();
+}
+
+/* v210: a conversa do app (morse_ble.c) com esta tela aberta, entre uma leitura e outra do chip. O pedido leva o ultimo
+ * registro que ele tem, e a resposta e o seguinte, ou o estado, se nao ha. Devolve 1 para o laco sair: por um envio dele, e a
+ * tela volta sozinha; ou para fechar, ou trocar pela outra, e o pedido seguinte acaba o servico (conversa_fora). */
+__attribute__((noinline)) static NO_FIM void conversa_responde(unsigned p, unsigned chegando, int hist, unsigned anel)
+{
+    unsigned velhos = ANEL_VELHOS(anel), lugar = p >> 8 & 255, i;
+    u32 e;
+    u8 g = 0;
+
+    if (hist >= 0)
+        LE_FLASH(HIST_SETOR(anel & 1) + 4, &g, 1);
+    p = p & CHAT_TUDO ? 256 : p >> 16;     /* a geracao; 256, nenhuma */
+    i = p == g ? velhos + lugar : p == (u8)(g - 1) && velhos ? lugar : 0;
+    e = hist_endereco(hist, anel, i);
+    if (e)
+        chat_manda(e, i < velhos ? g - 1u : g, (e & 0xFFF) >> 7 | (TELA_APRS & TELA_MORSE) << 1);
+    else
+        chat_estado(CHAT_ABERTA | (TELA_APRS & TELA_MORSE ? CHAT_MORSE : 0) | (chegando ? CHAT_CHEGANDO : 0) |
+                    (hist < 0 ? CHAT_SEM_HISTORICO : 0), g, hist < 0 ? 0 : hist - velhos);
+}
+
+__attribute__((noinline)) static NO_FIM unsigned conversa_dentro(unsigned chegando, int hist, unsigned anel)
+{
+    unsigned p = chat_pedido(), morse = TELA_APRS & TELA_MORSE;
+
+    if ((p & CHAT_FECHA) || ((p & CHAT_ABRE) && !(p & CHAT_MORSE) != !morse)) {
+        TELA_APRS = 0;
+        return 1;
+    }
+    if (p)
+        conversa_responde(p, chegando, hist, anel);
+    if (!ble_morse_ready(chegando))
+        return 0;
+    TELA_APRS = morse | VOLTA;
+    return 1;
 }
 
 #define MORSE_NUMERO  (1200u / MRX->un)
@@ -3637,10 +3939,14 @@ void aprs_rx_grava(void)
          * (8 palavras, ~107 ms), e uma faixa no comeco do quadro o perdia; a v129 leu 40-50% da rede, a v128
          * nada. */
         if (TIQUE_MS - olha < (modo & MORSE ? 5u : 20u)) {
-            if (pede && !(modo & ESCURO) && !(ativo && TIQUE_MS - sync_em < 2000u)) {
+            if (ativo && TIQUE_MS - sync_em < 2000u)
+                continue;
+            if (pede && !(modo & ESCURO)) {
                 k = pede & -pede;
                 pede ^= k;
                 RX_MOSTRA(k);
+            } else if (conversa_dentro(modo & MORSE ? MRX->n : 0, hist, anel)) {   /* no APRS, os 2 s acima bastam */
+                break;                     /* v210: o app manda uma mensagem, ou fecha a tela */
             }
             continue;
         }

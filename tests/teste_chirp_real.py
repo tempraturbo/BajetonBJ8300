@@ -26,7 +26,7 @@ except ImportError:
     print('chirp nao instalado - nada a testar aqui (o teste_bj8300.py cobre o resto)')
     sys.exit(0)
 
-CAMINHO = os.path.join(RAIZ, 'chirp', 'bj8300_v4.7TEMPRA.py')
+CAMINHO = os.path.join(RAIZ, 'chirp', 'bj8300_v4.8TEMPRA.py')
 _nome = 'chirp.loaded.%s' % os.path.splitext(os.path.basename(CAMINHO))[0]
 _spec = importlib.util.spec_from_file_location(_nome, CAMINHO)
 bj = importlib.util.module_from_spec(_spec)
@@ -118,7 +118,7 @@ def main():
 
     # 1. a classe e um radio do CHIRP, registrado e com o nome combinado
     confere('1. deriva de CloneModeRadio', issubclass(bj.BJ8300, chirp_common.CloneModeRadio), True)
-    confere('1b. nome do modelo', (bj.BJ8300.VENDOR, bj.BJ8300.MODEL), ('Bajeton', 'BJ8300_v4.7TEMPRA'))
+    confere('1b. nome do modelo', (bj.BJ8300.VENDOR, bj.BJ8300.MODEL), ('Bajeton', 'BJ8300_v4.8TEMPRA'))
     confere('1c. 960 canais, como o radio', bj.BJ8300._upper, 960)
 
     # 2. abre uma imagem (e o caminho que o CHIRP usa ao carregar um .img)
@@ -141,6 +141,14 @@ def main():
     muda_ajustes(radio, settings_skey2_sp1='Radio', settings_skey2_lp='Quick Access', settings_skey3_sp='Flashlight',
                  settings_topkey_sp='Monitor')
     confere('2. Radio grava 0, Quick Access 8, Flashlight 10', bytes(radio._mmap[0x902B:0x902E]), bytes([0, 8, 10]))
+    # v210: a BAND, 12 nas tres de fabrica e 3 no PF3 LONG
+    muda_ajustes(radio, settings_skey2_sp1='Band', settings_skey2_lp='Band', settings_skey3_sp='Band',
+                 settings_topkey_sp='Band')
+    confere('2. Band grava 12, e no PF3 LONG 3 (v210)', bytes(radio._mmap[0x902B:0x902F]), bytes([12, 12, 12, 3]))
+    confere('2. e volta na pagina', [str(ajuste_de(radio, n).value) for n in
+                                     ('settings_skey2_sp1', 'settings_skey2_lp', 'settings_skey3_sp', 'settings_topkey_sp')],
+            ['Band'] * 4)
+    muda_ajustes(radio, settings_skey2_sp1='Radio', settings_topkey_sp='Monitor')
     muda_ajustes(radio, settings_skey2_lp='Radio', settings_skey3_sp='Radio')
     rf = radio.get_features()
     confere('2. tem banco e nome de banco', (rf.has_bank, rf.has_bank_names), (True, True))
@@ -167,7 +175,7 @@ def main():
             aberto = directory.get_radio_by_image(arq)
             confere(f'2c{letra}. .img Baojie do {Antigo.MODEL} abre neste, como Bajeton',
                     (isinstance(aberto, bj.BJ8300), aberto.VENDOR, aberto.MODEL),
-                    (True, 'Bajeton', 'BJ8300_v4.7TEMPRA'))
+                    (True, 'Bajeton', 'BJ8300_v4.8TEMPRA'))
         Antigo.VENDOR = 'Bajeton'
         for letra, Antigo.MODEL in (('7', 'BJ8300_v2.8TEMPRA'), ('8', 'BJ8300_v2.9TEMPRA'),
                                     ('9', 'BJ8300_v3.0TEMPRA'), ('a', 'BJ8300_v3.1TEMPRA'),
@@ -179,12 +187,13 @@ def main():
                                     ('j', 'BJ8300_v4.4TEMPRA'),
                                     ('k', 'BJ8300_v4.5TEMPRA'),
                                     ('l', 'BJ8300_v4.6TEMPRA'),
-                                    ('m', 'BJ8300_v4.7TEMPRA')):
+                                    ('m', 'BJ8300_v4.7TEMPRA'),
+                                    ('n', 'BJ8300_v4.8TEMPRA')):
             Antigo(imagem()).save_mmap(arq)
             aberto = directory.get_radio_by_image(arq)
             confere(f'2c{letra}. .img Bajeton do {Antigo.MODEL} abre neste',
                     (isinstance(aberto, bj.BJ8300), aberto.VENDOR, aberto.MODEL),
-                    (True, 'Bajeton', 'BJ8300_v4.7TEMPRA'))
+                    (True, 'Bajeton', 'BJ8300_v4.8TEMPRA'))
         Antigo.MODEL = 'BJ8300_v9.9XYZ'
         Antigo(imagem()).save_mmap(arq)
         try:
@@ -421,7 +430,7 @@ def main():
     aj = r.get_settings()
     confere('10c. VFO A/B/C Channel e FM/AM/SSB Modulation fora do Specific, no topo',
             [g.get_shortname() for g in aj],
-            ['Basic Settings', 'DTMF Settings', 'BJ8300_v4.7TEMPRA Specific', 'VFO A/B/C Channel',
+            ['Basic Settings', 'DTMF Settings', 'BJ8300_v4.8TEMPRA Specific', 'VFO A/B/C Channel',
              'FM/AM/SSB Modulation', 'APRS (SMS)', 'Morse', 'Style', 'SQL and scan', 'Banks'])
     # o SYSTEM > KEYPAD (firmware v207): depois do Bluetooth, com a pergunta ao trocar, e nenhuma ao voltar ao de antes
     sistema = next(g for g in aj if 'keypad' in g)
@@ -429,8 +438,9 @@ def main():
     kp = sistema['keypad']
     confere('10c1. o Keypad logo depois do Bluetooth, com a pergunta so para trocar',
             (chaves[chaves.index('settings_bluetooth') + 1], [str(o) for o in kp.value.get_options()], str(kp.value),
-             kp.get_warning('BJ-8300') is None, 'HF123D' in (kp.get_warning('HF123D') or '')),
-            ('keypad', ['BJ-8300', 'HF123D'], 'BJ-8300', True, True))
+             kp.get_warning('BJ-8300') is None, 'HF123D' in (kp.get_warning('HF123D') or ''),
+             'BJ-7800' in (kp.get_warning('BJ-7800') or '')),
+            ('keypad', ['BJ-8300', 'HF123D', 'BJ-7800'], 'BJ-8300', True, True, True))
     abc = aj['abblock']
     confere('10c2. o WATCH e o MULTI WATCH primeiro no VFO A/B/C Channel, e um bloco para cada lado',
             (abc.keys()[:2], abc['settings_tdr'].get_shortname(), 'settings_tdr' in aj['spec'],

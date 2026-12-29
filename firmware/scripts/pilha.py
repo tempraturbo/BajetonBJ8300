@@ -116,6 +116,7 @@ SITIOS += [(s_, g_) for s_, g_, _ in montar.ENVIA_SITIOS]
 SITIOS += [(s_, montar.SETA_GANCHO[e_]) for s_, e_ in montar.SETAS]              # v140: as setas
 SITIOS += [(s_, d_) for s_, _, d_, _, _, _ in getattr(montar, 'MENU_DESVIOS', ())]   # v53: o EXIT dos grupos
 SITIOS.append((montar.PONTEIRO_EM, 'menu_abre'))                                     # v53: a entrada do menu
+SITIOS.append((montar.TBH_BANDA, 'tecla_banda'))                                     # v210: a acao 26, pelo tbh
 extra = {}
 for s, gn in SITIOS:
     extra.setdefault(rotina_de(s), set()).add(gn)

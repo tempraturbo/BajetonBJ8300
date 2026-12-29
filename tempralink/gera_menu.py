@@ -3,7 +3,7 @@
 Uso: python -I tempralink/gera_menu.py        (precisa do CHIRP instalado, como o tests/teste_chirp_real.py)
 
 O Tempra Link não interpreta os ajustes: para cada item do menu do rádio, ele sabe os bytes que cada valor põe na
-memória. Este gerador tira esses bytes do driver do CHIRP deste repositório (chirp/bj8300_v4.7TEMPRA.py, conferido
+memória. Este gerador tira esses bytes do driver do CHIRP deste repositório (chirp/bj8300_v4.8TEMPRA.py, conferido
 contra o rádio): aplica cada opção do ajuste correspondente numa imagem e anota os bits que mudam de uma opção para
 outra. Os nomes das pastas e dos itens são os do menu do rádio (firmware/scripts/montar.py, GRUPOS); o texto de cada
 valor é o que o rádio mostra quando a lista do rádio diz a mesma coisa que a do CHIRP (TEXTOS_DO_RADIO, tirados das
@@ -33,7 +33,7 @@ except ImportError:
     sys.exit('precisa do chirp instalado (pip install https://codeload.github.com/kk7ds/chirp/tar.gz/refs/heads/master '
              '--no-deps)')
 
-_caminho = os.path.join(RAIZ, 'chirp', 'bj8300_v4.7TEMPRA.py')
+_caminho = os.path.join(RAIZ, 'chirp', 'bj8300_v4.8TEMPRA.py')
 _nome = 'chirp.loaded.%s' % os.path.splitext(os.path.basename(_caminho))[0]
 _spec = importlib.util.spec_from_file_location(_nome, _caminho)
 bj = importlib.util.module_from_spec(_spec)
@@ -76,7 +76,10 @@ MENU = [
              ('EQ TREBLE', '-', 'eq_tx_treble', None), ('MIC AGC', '-', 'settings_unknown_9036', None),
              ('MIC GAIN', '-', 'settings_unknown_9033', None),
              ('NOISE REDUCTION', '-', 'settings_unknown_9032', None)]),
-    ('MORSE', [('SPEED', '-', 'morse_speed', None), ('TONE', '-', 'morse_tone', None)]),
+    # v210: do manipulador, o que o radio guarda (o TX KEYER e o TX QSK partem sempre em OFF)
+    ('MORSE', [('QSK DELAY', '-', 'keyer_hold', None), ('SPEED', '-', 'morse_speed', None),
+               ('TONE', '-', 'morse_tone', None), ('TX MODE', '-', 'keyer_format', None),
+               ('TX REVERSE', '-', 'keyer_reverse', None)]),
     ('REPEATER', [('RPT TAIL CUT', '-', 'settings_rpste', None), ('RPT TAIL DELAY', '-', 'settings_rptrl', None),
                   ('TONE BURST', '-', 'settings_tone', None)] + por_lado('TX SHIFT', 'sftd')),
     ('SCAN', [('RESUME TIME', '-', 'resume_time', None), ('SCAN LAMP', '-', 'scan_lamp', None),   # v190
@@ -110,13 +113,15 @@ TEXTOS_DO_RADIO = {
     'ROGER': ['OFF', 'BEEP 1', 'BEEP 2', 'COIN', 'TONE1200', 'CUSTOM 1', 'CUSTOM 2', 'CUSTOM 3', 'SOUND 1', 'SOUND 2',
               'SOUND 3'],   # v192
     'SCAN RESUME': ['TO', 'CO', 'SE'],
-    # v200: todas as funcoes nas quatro laterais (rapido.c), com o PTTB so no PF2 LONG e o PTTC so no PF3 LONG
-    'PF2': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'MONITOR', 'FLASHLIGHT', 'QUICK ACCESS'],
+    # v200: todas as funcoes nas quatro laterais (rapido.c), com o PTTB so no PF2 LONG e o PTTC so no PF3 LONG; v210: a BAND
+    'PF2': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'MONITOR', 'FLASHLIGHT', 'QUICK ACCESS',
+            'BAND'],
     'PF2 LONG': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'MONITOR', 'FLASHLIGHT',
-                 'QUICK ACCESS', 'PTTB'],
-    'PF3': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'MONITOR', 'FLASHLIGHT', 'QUICK ACCESS'],
+                 'QUICK ACCESS', 'BAND', 'PTTB'],
+    'PF3': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'MONITOR', 'FLASHLIGHT', 'QUICK ACCESS',
+            'BAND'],
     'PF3 LONG': ['RADIO', 'TX POWER', 'SCAN', 'SEARCH', 'NOAA', 'SOS', 'SPECTRUM', 'MONITOR', 'FLASHLIGHT',
-                 'QUICK ACCESS', 'PTTC'],
+                 'QUICK ACCESS', 'BAND', 'PTTC'],
     'TX SHIFT': ['OFF', '+', '-'],
     'POWER-ON MSG': ['LOGO', 'VOLTAGE'],
     'DTMF CODE': ['OFF', 'BOT', 'EOT', 'BOTH'],
@@ -126,6 +131,7 @@ TEXTOS_DO_RADIO = {
     'ALARM MODE': ['ON SITE', 'SEND SOUND', 'SEND CODE'],
     'SCRAMBLE': ['OFF'] + ['%d Hz' % f for f in range(2700, 3401, 100)],
     'RX MODULATION': ['FM', 'AM'],
+    'QSK DELAY': ['50 MS', '100 MS', '200 MS', '300 MS', '500 MS', '1 S'],   # v210
 }
 LIGA = ['OFF', 'ON']   # o OFF e ON de fábrica, de todo item de ligar e desligar
 

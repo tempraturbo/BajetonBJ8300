@@ -1,7 +1,7 @@
 ﻿unit CorrecoesFMX;
 
 { As correções do FMX do Delphi 12.2 que o app precisa, por fora: nada de cópia de unit do Delphi, que é da Embarcadero e
-  não pode ir para o repositório. É o jeito da UCorrecoesFMX do beep.ninja. São duas.
+  não pode ir para o repositório. É o jeito da UCorrecoesFMX do beep.ninja. São três.
 
   O toque que virou rolagem não clica: o FMX clica ao soltar mesmo depois de uma rolagem, porque o controle anda junto
   com o dedo. Na tela de conectar, rolar a lista começando num rádio conectava nele. O TForm daqui só deixa o clique ir
@@ -16,7 +16,16 @@
   toString was not found". Aqui o serviço de timer do FMX é trocado por um igual, em que o timer parado só se libera
   quando o seguinte morre. Liberar pelo ForceQueue também resolve, mas acorda a thread principal mais uma vez a cada
   timer, e o FMX mata uns dez por segundo com o app parado: num Redmi, 27% a mais de CPU no fundo. A FMX.Platform
-  registra o dela no initialization, que roda antes deste porque esta unit a usa. }
+  registra o dela no initialization, que roda antes deste porque esta unit a usa.
+
+  O teclado que a pessoa fecha, pela seta dele ou pelo gesto de voltar: o FMX só avisa que ele se escondeu quando foi ele
+  quem mandou (TKeyboardStateChangedListener.onVirtualKeyboardFrameChanged, na FMX.VirtualKeyboard.Android), e reaberto do
+  mesmo tamanho também não avisa. Do Android 11 em diante a JanelaCelular pergunta a altura ao Android; até o 10, sem o
+  aviso a tela ficaria encolhida com o teclado já fechado. O Java chama os ouvintes na ordem em que entraram: o daqui
+  entra depois do do FMX e, a cada mudança do teclado, manda o aviso que ele não mandou. É o mesmo dos outros apps.
+
+  Atualizou o Delphi: se o run de lá não tiver mais o ReleaseAndNil(FTimer), a correção do timer sai; se ele passar a
+  avisar sempre do teclado, o ouvinte não manda nada e também sai. }
 
 interface
 
@@ -37,8 +46,9 @@ implementation
 
 {$IFDEF ANDROID}
 uses
-  System.SysUtils, System.Diagnostics, Androidapi.JNIBridge, Androidapi.JNI.JavaTypes,
-  Androidapi.JNI.Os, Androidapi.Helpers, FMX.Platform;
+  System.SysUtils, System.Diagnostics, System.Messaging, Androidapi.JNIBridge, Androidapi.JNI.JavaTypes,
+  Androidapi.JNI.Os, Androidapi.JNI.Embarcadero, Androidapi.JNI.GraphicsContentViewText, Androidapi.Helpers,
+  FMX.Platform, FMX.Platform.Android, FMX.Platform.UI.Android;
 {$ENDIF}
 
 const
@@ -73,6 +83,17 @@ type
     function CreateTimer(Interval: Integer; TimerFunc: TTimerProc): TFmxHandle;
     function DestroyTimer(Timer: TFmxHandle): Boolean;
     function GetTick: Double;
+  end;
+
+  TOuvinteDoTeclado = class(TJavaLocal, JOnKeyboardStateChangedListener)
+  private
+    FAvisado: Boolean;   // o FMX já avisou desta mudança
+    procedure Avisou(const Sender: TObject; const M: TMessage);
+  public
+    constructor Create;
+    procedure onVirtualKeyboardFrameChanged(newFrame: JRect); cdecl;
+    procedure onVirtualKeyboardWillHidden; cdecl;
+    procedure onVirtualKeyboardWillShown; cdecl;
   end;
 
 constructor TRelogio.Create(Intervalo: Integer; const Acao: TTimerProc);
@@ -125,9 +146,44 @@ begin
   Result := TStopwatch.GetTimeStamp / TStopwatch.Frequency;     // segundos, no CLOCK_MONOTONIC, como o do FMX
 end;
 
+constructor TOuvinteDoTeclado.Create;
+begin
+  inherited;
+  TMessageManager.DefaultManager.SubscribeToMessage(TVKStateChangeMessage, Avisou);
+  MainActivity.getVirtualKeyboard.addOnKeyboardStateChangedListener(Self);
+end;
+
+procedure TOuvinteDoTeclado.Avisou(const Sender: TObject; const M: TMessage);
+begin
+  FAvisado := True;
+end;
+
+procedure TOuvinteDoTeclado.onVirtualKeyboardFrameChanged(newFrame: JRect);
+var
+  Onde: TRect;
+begin
+  if not FAvisado then
+  begin
+    Onde.TopLeft := ConvertPixelToPoint(PointF(newFrame.left, newFrame.top)).Round;
+    Onde.BottomRight := ConvertPixelToPoint(PointF(newFrame.right, newFrame.bottom)).Round;
+    TMessageManager.DefaultManager.SendMessage(Self,
+      TVKStateChangeMessage.Create(MainActivity.getVirtualKeyboard.isVirtualKeyboardShown, Onde), True);
+  end;
+  FAvisado := False;
+end;
+
+procedure TOuvinteDoTeclado.onVirtualKeyboardWillHidden;
+begin
+end;
+
+procedure TOuvinteDoTeclado.onVirtualKeyboardWillShown;
+begin
+end;
+
 initialization
   TPlatformServices.Current.RemovePlatformService(IFMXTimerService);
   TPlatformServices.Current.AddPlatformService(IFMXTimerService, TServicoDeTimer.Create);
+  TOuvinteDoTeclado.Create;   // depois do ouvinte do FMX, criado no initialization da FMX.Platform
 {$ENDIF}
 
 end.

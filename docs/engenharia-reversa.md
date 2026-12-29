@@ -96,7 +96,8 @@ procurando onde o conteúdo começa a espelhar o endereço 0:
 | `0xFA000` | 4 KB de uso do firmware |
 | **`0xDD000–0xDEFFF`** | **o ROGER CUSTOM 2 e 3**: as notas, um setor cada (v192; [seção 56](#56-o-roger-com-três-melodias-e-três-sons-e-o-bipe-da-parada-da-busca-v192)) |
 | **`0xDF000–0xF0FFF`** | **o ROGER SOUND 1 a 3**: os sons, 6 setores cada (`0xDF000`, `0xE5000`, `0xEB000`; v192) |
-| livre | `0x1B000–0x1FFFF`, `0x9A000–0xBFFFF`, `0xF1000–0xF9FFF`, `0xFB000–0xFFFFF` ≈ **228 KB** |
+| **`0xF1000–0xF1FFF`** | **a memória da BAND**: o VFO de cada uma das sete faixas, para o A, o B e a C (v210; [seção 72](#72-o-manipulador-de-morse-o-bj-7800-e-a-conversa-pelo-bluetooth-v210)) |
+| livre | `0x1B000–0x1FFFF`, `0x9A000–0xBFFFF`, `0xF2000–0xF9FFF`, `0xFB000–0xFFFFF` ≈ **224 KB** |
 
 O firmware **não** mora nesse chip: nenhuma amostra bate com as imagens do `.anc`, nem cruas nem
 decifradas. Ou seja, sobra espaço de **dados** à vontade, mas espaço de **código** continua sendo
@@ -5474,3 +5475,128 @@ já rodou num HF123D.
 **No Tempra Link** (`GravadorBJ.pas`, `FABRICAS`), o tamanho diz de qual rádio é: os 24.544 B a mais do HF123D não são um
 múltiplo do passo de 24.576 B com que o arquivo TEMPRA cresce, e as duas famílias não se confundem. Com esse tamanho, a versão
 tem de ser `V0.09`, ou o arquivo é recusado.
+
+## 72. O manipulador de Morse, o BJ-7800 e a conversa pelo Bluetooth (v210)
+
+O manipulador e o envio de um texto em Morse pelo Bluetooth são do Hazok652 (PR 6). A v210 corrige o que eles quebravam na V4.7T
+e junta o BJ-7800, as mensagens enviadas no histórico e a conversa de Morse e APRS no Tempra Link. Tudo aqui foi lido no código e
+testado no PC: **nada rodou em rádio ainda**.
+
+### O manipulador
+
+**As palhetas** são o PTT (`PA12`, o ponto) e o PF2 (o traço), lidos direto das portas (`keyer_read_paddles`, `remoto.c`), sem a
+espera que o PTT de voz tem. Elas só valem na tela principal, sem alarme e sem a lanterna acesa (`keyer_active`, `mensagem.c`). O
+autômato iâmbico é o `iambic.h`, nos modos A e B, e o laço é o `keyer_play`: ele olha as palhetas a cada 2 ms e só aceita uma
+mudança que se repete em duas leituras.
+
+- **O treino (TX QSK em OFF):** o chip continua em RX, e o tom sai pelo caminho do bipe local: o `0x30` sem o PA, o microfone e o
+  DSP de TX, e o tom 1 na saída de áudio. No fim, os seis registradores mudados voltam.
+- **FM TONE:** o rádio transmite pelo mesmo caminho do SEND (a TX armada pelo `ESTADO_MSG`, e o conteúdo no gancho do fim dela,
+  `gancho_fim_tx`). A portadora fica no ar entre os elementos e cai um ponto e 300 ms depois do último.
+- **CW:** a portadora liga e desliga. O bias do PA (`0x01E44526`) sobe e desce em 6 passos de 2 ms (`keyer_ramp`), e o bit 3 do
+  `0x30`, que é o PA do chip, só fica ligado durante o elemento. O desvio do `0x40` vai a zero, o áudio de TX fica mudo (bit 15 do
+  `0x50`), e o scramble e o subtom saem. A 48 ms por ponto, o limite é de 25 WPM. No fim não há roger nem cauda.
+- **O limite de tempo** é o do TX TIMEOUT, e 60 s com ele em OFF.
+
+**Onde ficam os ajustes.** O TX KEYER e o TX QSK só existem na RAM (`0xD4BC`): a partida, o RESET e os ajustes pelo cabo os desligam.
+O TX REVERSE, o TX MODE e o QSK DELAY moram nos bytes 26, 27 e 28 do registro `XTR1` (`0xDC01A` a `0xDC01C`), que eram zero.
+
+**A chave do CW.** O `KEYER_COM_CW`, no `iambic.h`, tira o CW do menu e ignora o que estiver gravado: serve para lançar uma versão
+antes de o sinal ser medido. **O que falta medir**, numa carga de 50 Ω e com atenuador: a portadora que sobra entre os elementos,
+com o sintetizador ligado e o PA desligado; o espalhamento da subida e da descida; a frequência no começo de cada elemento; e a
+potência e o calor, contra o FM na mesma potência.
+
+### O que o PR quebrava
+
+| O que acontecia com o manipulador ligado | Como ficou |
+|---|---|
+| O PTT apertado no menu ou no SPECTRUM abria uma TX curta de voz, com o roger, até no treino: o `ptt_c` só mentia na tela principal | A ida da TX de fábrica pergunta se o PTT é palheta (`gancho_ida_abc`, `gancho_ida_voz`): fora da principal ele fecha a tela, como antes, e a voz não vai ao ar. O VOX também não (`gancho_vox`) |
+| O PF3 ligava o QSK com a tela apagada ou o teclado travado, porque o manipulador o tratava antes da regra das laterais | O QSK virou uma função das laterais (`LAT_QSK`, `rapido.c`): o primeiro toque só acende a tela, e a trava só deixa o bipe |
+| O PTT e o PF2 não paravam o alarme, e o PF2 não apagava a lanterna | Com um dos dois ligado, o `keyer_active` dá a vez à função de sempre |
+| O RESET e os ajustes pelo cabo desligavam só o QSK | Desligam os dois (`keyer_desliga`) |
+| O KEYPAD, em `0xD4A9`, perdia 3 dos 4 bits, e o Tempra Link lia um HF123D num BJ-8300 | O byte volta a ser do SQL e do KEYPAD; os bits do manipulador foram para o `0xD4BC` |
+| A etiqueta do manipulador empurrava os ícones por cima da tensão | Ela toma o lugar da VOX, da MO e da nota do DTMF, que não valem com ele (`barra_etiquetas`, `tela.c`) |
+
+**O TX SIDE nos envios.** O SEND do Morse e o do APRS chamavam o início da TX direto, sem passar pela troca de vigia que a ida do PTT
+faz (`0x01E43F92` a `0x01E43FBC`), e saíam sempre no lado em evidência. O `tx_side` (`mensagem.c`) faz o que ela faz, nos envios e
+no manipulador: fecha o menu, pergunta ao `gancho_tx_abc` e troca de lado, e o fim da TX destroca. O ack automático do APRS é a
+exceção: sai no lado que recebeu.
+
+### O BJ-7800
+
+O `firmware/original/BJ7800_CN_EN_V0.17_20251126.anc` (sha256 `1509800a…`) abre com a mesma chave, com os CRCs certos:
+
+| | BJ-8300 V0.12 | HF123D V0.09 | BJ-7800 V0.17 |
+|---|---|---|---|
+| Tamanho do `.anc` | 4.063.840 B | 4.088.384 B | 4.014.656 B |
+| Chip e chave | AC695X, 0xC70F | iguais | iguais |
+| Texto da versão no `app.bin` | 0x5FC10 | 0x5E012 | 0x5E0D4 |
+
+**Pelo código, o circuito é o mesmo** dos outros dois: os 34 pinos, a varredura do teclado, o envio à tela, o PA e a leitura do chip
+são iguais. O modo UPDATE também: a partida lê as mesmas três portas, com a mesma lógica (`0x01E54FB4` nele, `0x01E56BB6` no BJ-8300).
+As teclas são as do KSUN HF123D ([seção 69](#69-o-system--keypad-o-teclado-do-ksun-hf123d-v207)), com os mesmos eventos,
+mais a **BAND**, na coluna 0, linha 1 da matriz (`0x01E60DD8`, em 0xFF no BJ-8300).
+
+**A BAND** põe o evento 26 no toque e o 12, o NOAA, segurada. No V0.17 o toque é a rotina `0x01E4B064`, que o V0.12 não tem: em VFO,
+pula entre sete faixas e volta à última frequência usada em cada uma. O `banda.c` faz o mesmo com código nosso:
+
+- **As faixas** acabam em 32, 108, 136, 200, 300 e 400 MHz, e na primeira vez abrem em 27,000, 54,025, 118,050, 144,125, 220,025,
+  350,025 e 462,5625 MHz.
+- **A memória** é um registro de 678 B no setor `0xF1000`, livre até aqui: os 32 B do VFO (a frequência, os tons, a potência e o passo)
+  de cada faixa, para o A, o B e a C. A de fábrica grava a cada mudança de frequência; a nossa, só quando o VFO sai da faixa, e só com
+  a BAND em uso (a tecla do BJ-7800, ou uma lateral com ela).
+- **O evento 26** no BJ-8300 só bipava. A entrada dele no `tbh` da tela principal (`0x01E4BE5A`) alcança só o código de fábrica, então o
+  desvio (`tecla_banda`) mora numa área morta dele.
+
+O KEYPAD guarda o 2 no byte 24 do `XTR1`, e a BAND também é uma função das quatro laterais, nos três rádios (o valor 12, e o 3 no PF3
+LONG). **No Tempra Link**, o tamanho do arquivo diz de qual rádio é o de fábrica, como na [seção 71](#71-o-firmware-de-fábrica-do-ksun-hf123d-v009).
+
+### As mensagens enviadas no histórico
+
+O registro de 128 B do histórico tem um byte que dizia se a mensagem era para o meu indicativo (âmbar). O valor 2 nele é a **enviada**,
+que a tela mostra em ciano. Ela só é gravada se a mensagem foi inteira ao ar, e depois de a portadora cair (`guarda_enviada`). No APRS o
+texto é `TO DESTINO: texto`, com o número da mensagem no campo do ack, com que o Tempra Link casa a confirmação.
+
+**O eco.** Um digipeater repete a própria mensagem, e ela voltava como recebida. O `eco` compara o quadro com as enviadas dos últimos 30 s,
+entre os 8 registros mais novos: se começa pelo meu indicativo e acaba no mesmo texto, ele não entra. A comparação só vale para quadro
+**repetido** (`repetido`): o que tem o bit 7 de um digipeater marcado no caminho, ou o que um igate reenvia dentro de outro, com o `}` na
+frente. O mesmo texto ouvido direto, de outro rádio com o mesmo indicativo, entra como recebido.
+
+**Voltando à V4.7T,** o histórico continua válido, com as enviadas em âmbar, e os ajustes também: provado no PC, com o código das duas
+versões sobre o mesmo registro. Muda só o que ela não conhece: o KEYPAD em BJ-7800 vira BJ-8300, e uma lateral em BAND fica sem função.
+
+### A conversa pelo Bluetooth
+
+O histórico da tela MESSAGES, lido pelo Tempra Link, e o envio de um texto. Só pelo Bluetooth: transmitir com o cabo ligado derruba o
+USB. Cada quadro tem até 20 bytes, e acaba na soma dos anteriores (`morse_ble.c`):
+
+| Quadro | Quem manda | O que é |
+|---|---|---|
+| `~M` id, deslocamento, tamanho, 14 de dados | app | um pedaço do texto. O bit 7 do deslocamento marca o último; o do tamanho, o APRS, com os 9 do TO na frente. Deslocamento 255 com tamanho 0 cancela |
+| `~m` id, estado | rádio | 1 aceito, 2 transmitido, 3 ocupado, 4 parado, 5 texto inválido, 6 sem o indicativo |
+| `~H` pedido, geração, lugar, 0 | app | o que se quer (1 a do Morse, 2 abrir a tela, 4 fechar, 8 desde o começo) e o último registro que ele tem |
+| `~h` lugar, geração, deslocamento, 14 do registro | rádio | o registro seguinte, em até 9 pedaços |
+| `~k` estado, geração, lugar | rádio | nada de novo: 1 a do Morse, 2 aberta, 4 chegando uma mensagem, 8 sem histórico, 16 a tela vai abrir sozinha |
+
+- **Quem responde é o laço da tela,** entre uma leitura e outra do chip; o tratador do Bluetooth só guarda o pedido. No APRS, ele fica
+  calado por 2 s depois de cada sync, para não atrasar a leitura de um pacote.
+- **A geração** é a do setor do histórico, que anda a cada volta do anel e no apagar: é por ela que o app sabe que ele recomeçou.
+- **Abrir a tela** com o menu, a busca ou outra tela aberta fecha o que estiver aberto e segue pelo caminho da volta sozinha
+  (os OK injetados), que agora também acende a luz e passa pela trava. **Um envio** com a tela aberta sai dela, vai ao ar e volta.
+- **Se a ligação cai,** a tela fica aberta no rádio, recebendo: o EXIT a fecha.
+
+**As palhetas do app** vão no pedido do controle remoto (`~R`), nos dois últimos bytes: `K` e os bits (0 e 1 as palhetas, 2 e 3 o modo,
+4 o QSK, 5 o invertido, 6 ligado). O bit 7 do lado em evidência, na resposta, diz ao app que o firmware as entende.
+
+### O TX TIMEOUT de fábrica
+
+Uma diferença do V0.12, achada ao conferir o limite do manipulador e **ainda não medida no rádio**: o menu escreve o valor vezes 15
+(`0x01E395FE`: 15S, 30S... 75S), mas o passo 1 da TX arma a contagem com o valor vezes 300 (`0x01E46D04`), e quem a desconta é o tique de
+2 ms, uma vez a cada 50 (`0x01E417B4`, registrado em `0x01E56CFC`): 30 s por passo, o dobro do que está escrito. O manipulador e os envios
+do app seguem a contagem, como o PTT.
+
+### O que os testes cobrem
+
+`teste_manipulador.py` (as palhetas, o PTT, o PF3, o VOX, o alarme e a lanterna, no código do firmware), `teste_banda.py`,
+`teste_conversa.py` e o `tests/radio_dll.py`: o `mensagem.c` e o `morse_ble.c` compilados numa DLL, com que o teste do Tempra Link conversa
+pelo mesmo controle remoto que usa com o rádio.

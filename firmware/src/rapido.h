@@ -5,6 +5,8 @@
 #define RAPIDO_TELAS   7u                  /* os itens da TOOLS, na ordem dela (v199: FLASHLIGHT, NOAA e RADIO) */
 #define RAPIDO_OPCOES  (1u + RAPIDO_PASTAS + RAPIDO_TELAS)   /* 0 nenhuma, 1..20 a pasta, 21..27 a tela */
 #define GRUPO_TOOLS    17u                 /* a pasta TOOLS (montar.py confere) */
+#define GRUPO_APRS     0u                  /* as das telas MESSAGES (v210; montar.py confere) */
+#define GRUPO_MORSE    10u
 #define RAPIDO_STYLE   15u                 /* a pasta STYLE como destino (v206; montar.py confere) */
 /* Os itens da TOOLS como destinos, na ordem dela (montar.py confere); o pedido da medidores.c diz qual por eles. */
 enum { FERR_LANTERNA = RAPIDO_PASTAS + 1, FERR_NOAA, FERR_RADIO, FERR_SINAL, FERR_ESPECTRO, FERR_SSTV, FERR_CASCATA };
@@ -13,11 +15,13 @@ enum { FERR_LANTERNA = RAPIDO_PASTAS + 1, FERR_NOAA, FERR_RADIO, FERR_SINAL, FER
 enum { RAPIDO_LISTA, RAPIDO_VAGAS, RAPIDO_ESCOLHE, RAPIDO_AVISO };
 
 /* v200: as laterais (rapido.c): a funcao de cada uma, na ordem do menu delas; o PTT (o PTTB no PF2 LONG, o PTTC no PF3
- * LONG) so nos longos. PF_PTT e o valor dele no PF2 LONG, e PF3_LONGO_PTT no PF3 LONG. */
+ * LONG) so nos longos. PF_PTT e o valor dele no PF2 LONG, e PF3_LONGO_PTT no PF3 LONG. A BAND e a tecla do BJ-7800
+ * (v210, banda.c). */
 enum { LAT_RADIO, LAT_POTENCIA, LAT_SCAN, LAT_BUSCA, LAT_NOAA, LAT_SOS, LAT_ESPECTRO, LAT_MONITOR, LAT_LANTERNA,
-       LAT_RAPIDO, LAT_PTT, LAT_NADA };
+       LAT_RAPIDO, LAT_BANDA, LAT_PTT, LAT_NADA };
 #define PF_PTT         11u
 #define PF3_LONGO_PTT  2u
+unsigned banda_em_uso(void);              /* rapido.c: a tecla do BJ-7800, ou uma lateral com ela */
 
 /* O que a tela mostra: o modo, o cursor, a vaga que se escolhe e o topo da escolha; na lista, os destinos das vagas
  * usadas, em ordem; nas vagas e na escolha, as 5 vagas. */

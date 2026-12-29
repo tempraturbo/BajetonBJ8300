@@ -14,6 +14,7 @@ git history. The full story, with what broke and why, is in the [changelog](../c
 
 | File | Status |
 |---|---|
+| `BJ8300_BANK_v4.8T.anc` | **being tested, not released yet** — v210: V4.7T + the **Morse keyer** on the radio's keys (practice on the speaker, FM TONE and CW), the **messages you send** in the Morse and APRS history, in cyan, the Morse and APRS **chat** in the apps over Bluetooth, **KEYPAD BJ-7800** and **BAND**, and the Morse and APRS SEND on the [TX SIDE](radio.en.md#20-3-tx-side) watch; use with Tempra Link 1.8 (on Android, 1.2) and the CHIRP driver from the same release |
 | `BJ8300_BANK_v4.7T.anc` | **stable, the recommended one** — v209 with the name: V4.6T + the **STYLE** folder (the 8 colour themes, the colour of the frequency and the drawing of the S-meter), **SYSTEM > KEYPAD** for the [KSUN HF123D](ksun-hf123d.en.md), a faster **WATERFALL**, side keys that only light the screen on the first press, the beep in QUICK ACCESS and screens that are easier to read; use with Tempra Link 1.7 and the CHIRP driver from the same release |
 | `BJ8300_BANK_v4.6T.anc` | previous stable — v204 with the name: V4.5T + the **TOOLS** folder (SSTV through the microphone, SIGNAL INFO with TRACK, WATERFALL, SPECTRUM, NOAA, RADIO and FLASHLIGHT), **QUICK ACCESS**, the **SQL** folder (the squelch by SNR or by voice), **ROGER** with three melodies and three sounds, the side keys with every function and **PTTB and PTTC**, **MULTI WATCH** and **RX WAKE**, the logo over the cable and **SYSTEM > MEMORY**; use with Tempra Link 1.6 (coming from V4.5T, flash V4.6T the first time with it, or with BinTalk) and the CHIRP driver from the same release |
 | `BJ8300_BANK_v4.5T.anc` | previous stable — v186 with the name: V4.4T + the **tone found by QT scan** in the state card, in amber (the stock routine that wrote it on the old screen was replaced); use with Tempra Link 1.5 (the window at any screen scale) and the CHIRP driver from the same release |
@@ -52,13 +53,16 @@ git history. The full story, with what broke and why, is in the [changelog](../c
 | `BJ8300_BANK_v12.anc` | banks, arrows, texts, the scan fix and the 24-bit cable — tested on the radio |
 | `firmware/original/BJ8300_V0.12.anc` | the BJ-8300's stock firmware, to go back |
 | `firmware/original/HF123D_V0.09_260126.anc` | the KSUN HF123D's stock firmware, to go back on it |
+| `firmware/original/BJ7800_CN_EN_V0.17_20251126.anc` | the BJ-7800's stock firmware, to go back on it |
 
-## ✨ What changed from the stock V0.12 to V4.7T
+## ✨ What changed from the stock V0.12 to V4.8T
 
 <a id="-what-changed-from-the-stock-v012-to-v46t"></a>
 
+<a id="-what-changed-from-the-stock-v012-to-v47t"></a>
+
 [The radio's features](radio.en.md) explains each function as it is today; this is what changed from the
-stock firmware, and what V4.7T, V4.6T and V3.0T brought to the menu.
+stock firmware, and what V4.8T, V4.7T, V4.6T and V3.0T brought to the menu.
 
 ### 🆕 New features
 
@@ -106,11 +110,14 @@ stock firmware, and what V4.7T, V4.6T and V3.0T brought to the menu.
 | ⚡ **QUICK ACCESS** (since V4.6T)<ul><li>Up to 5 menu folders or TOOLS screens, in the order picked in **KEYS > QUICK ACCESS**.</li><li>It opens by holding **`0`** or from a side key set to QUICK ACCESS; EXIT in a folder it opened goes back to the list, and without a key it closes at MENU EXIT TIME.</li><li>Each folder got an icon, in its title and in the list.</li></ul> | <img src="../imagens/tela-quick-access.png" alt="QUICK ACCESS" width="300"> |
 | 🔇 **The SQL and SCAN folders** (since V4.6T)<ul><li>**MODE** picks the squelch: **NORMAL** (the stock one), **SNR** (by the chip's signal-to-noise ratio) or **VOICE** (only opens on speech).</li><li>**SNR LEVEL** and **VOICE LEVEL** use the SIGNAL INFO numbers; **HANG TIME** keeps the audio open 0.5 to 3 s after the signal; NORMAL LEVEL (the SQUELCH) and TAIL CUT came from AUDIO.</li><li>In SCAN: **RESUME TIME** (1 to 15 s), **SCAN LAMP** and the stop **STOP BEEP**.</li></ul> |  |
 | 🔊 **ROGER with melodies and sounds** (since V4.6T)<ul><li>ROGER gets **CUSTOM 1 to 3**, three melodies composed in Tempra Link, and **SOUND 1 to 3**, up to 3 s of an **MP3 or WAV** that Tempra Link converts and writes.</li><li>The sound plays at the end of TX, and pressing PTT again cuts it.</li></ul> | <img src="../imagens/tela-roger.png" alt="ROGER" width="300"> |
-| 🎛️ **Side keys with every function, PTTB and PTTC** (since V4.6T)<ul><li>PF2, PF2 LONG, PF3 and PF3 LONG have the same 10 functions: RADIO, TX POWER, SCAN, SEARCH, NOAA, SOS, SPECTRUM, MONITOR, FLASHLIGHT and QUICK ACCESS.</li><li>**PTTB** (on PF2 LONG) and **PTTC** (on PF3 LONG) transmit on watch B or C while the key is held; a quick press does the short function.</li></ul> | <img src="../imagens/tela-menu-pf2.png" alt="PF2" width="300"> |
+| 🎛️ **Side keys with every function, PTTB and PTTC** (since V4.6T)<ul><li>PF2, PF2 LONG, PF3 and PF3 LONG have the same 11 functions: RADIO, TX POWER, SCAN, SEARCH, NOAA, SOS, SPECTRUM, MONITOR, FLASHLIGHT, QUICK ACCESS and, since V4.8T, BAND.</li><li>**PTTB** (on PF2 LONG) and **PTTC** (on PF3 LONG) transmit on watch B or C while the key is held; a quick press does the short function.</li></ul> | <img src="../imagens/tela-menu-pf2.png" alt="PF2" width="300"> |
 | 💾 **SYSTEM > MEMORY and the logo over the cable** (since V4.6T)<ul><li>MEMORY shows the size of the flash and the code room left, the data chip and its free space, and the RAM.</li><li>The boot logo is now written over the cable: Tempra Link writes it and checks by reading it back.</li><li>The new code lives in a file of its own in the flash, with room to grow up to 212 KB.</li></ul> | <img src="../imagens/tela-memory.png" alt="SYSTEM > MEMORY" width="300"> |
 | 🎨 **The STYLE folder** (since V4.7T)<ul><li>**THEME:** 8 colours for the screens, from the usual GREEN to NIGHT, all red, for the dark.</li><li>**FREQ COLOR:** the colour of the big frequency. **S-METER:** the drawing of the S-meter.</li><li>The colours that warn (the red of TX, the amber of whoever is receiving, the cyan of the banks) stay.</li></ul> | <img src="../imagens/tela-tema-purple.png" alt="The PURPLE theme" width="300"> |
 | 📟 **SYSTEM > KEYPAD, for the KSUN HF123D** (since V4.7T)<ul><li>The same firmware works on the KSUN HF123D, which has two more keys: on **HF123D**, VFO/MR and A/B work, and the others act as on it ([the KSUN HF123D page](ksun-hf123d.en.md)).</li><li>Changing it asks first.</li></ul> | <img src="../imagens/tela-keypad.png" alt="SYSTEM > KEYPAD" width="300"> |
 | 💡 **Side keys with the screen off** (since V4.7T)<ul><li>The first press only turns the screen on, as on the front keys, and the second one does the function.</li><li>PTTB and PTTC transmit on the first press, as PTT does.</li></ul> | |
+| 🎹 **Morse keyer** (since V4.8T)<ul><li>**TX KEYER** turns on the two-paddle keyer, IAMBIC A or B: on the main screen, PTT sends the dit and PF2 the dah ([how to use it](radio.en.md#11-5-tx-keyer)).</li><li>It always starts in practice (**PRACT**), on the speaker only; PF3 turns transmitting on (**QSK**).</li><li>It transmits in FM TONE or in CW. CW has not been measured on a radio yet.</li><li>It came from [PR #6](https://github.com/tempraturbo/BajetonBJ8300/pull/6), by Hazok652.</li></ul> | <img src="../imagens/tela-morse-qsk.png" alt="The keyer transmitting" width="300"> |
+| 💬 **Morse and APRS chats** (since V4.8T)<ul><li>The MESSAGES screens also keep what you send, in cyan.</li><li>In Tempra Link, on the PC and on the phone, the **Messages** page shows it all as a chat, over Bluetooth, and sends messages, with the delivery acknowledgement in APRS ([on the PC](tempra-link.en.md#10-messages), [on the phone](celular.en.md#4-messages)).</li></ul> | <img src="../imagens/tela-aprs-enviada.png" alt="A message sent, in cyan" width="300"> |
+| 📶 **BJ-7800 and BAND** (since V4.8T)<ul><li>The same firmware for the Bajeton BJ-7800, with SYSTEM > KEYPAD on **BJ-7800** ([the BJ-7800 page](bj-7800.en.md)). Not tested on a BJ-7800 yet.</li><li>Its **BAND** key jumps between seven bands, from 27 to 462 MHz, and remembers the VFO on each one. On the other two radios, it can go on a side key.</li></ul> | <img src="../imagens/tela-keypad-aviso-7800.png" alt="The KEYPAD question, with the BJ-7800" width="300"> |
 | 🕹️ **Remote control**<ul><li>Over the cable, Tempra Link shows the radio's screen live, drawn on the PC with the same code as the firmware's screen, and sends the keys, with the long press, and PTT.</li><li>Over Bluetooth, the same, with a slower screen, paused while PTT is held. The screen over Bluetooth came in V4.3T: up to V4.2T, the radio lost the end of each one.</li><li>The radio's screen can stay off with the remote on, to save the battery; a key on the radio turns it on.</li><li>If the PC stops sending for 1 s, the radio releases the key and PTT by itself ([the manual](tempra-link.en.md#9-remote-control)).</li></ul> | <img src="../imagens/tempralink-remoto-en.png" alt="The remote control in Tempra Link" width="300"> |
 | 💻 **Tempra Link**<ul><li>This firmware's Windows program, with nothing to install.</li><li>It reads, edits and writes the 960 channels, the 16 banks, the AM/FM/SSB radio memories, the menu settings, the texts, DTMF and ROGER CUSTOM, and keeps a backup of every reading.</li><li>It flashes the firmware over the cable, checking the file first, and downloads the right version from GitHub by itself.</li><li>[The manual, with the screens](tempra-link.en.md).</li></ul> | <img src="../imagens/tempralink-canais-en.png" alt="Tempra Link" width="300"> |
 | 📊 **Spectrum**<ul><li>**320 and 640 points** on top of the stock 160, and a **10 kHz step**.</li><li>**Peak hold**: the bar goes up at once and comes down slowly.</li><li>The measured column in white, the running frequency at the top and each sweep's peak frequency in green, with the dBm.</li><li>The light stays on while it is on screen.</li></ul> | <img src="../imagens/tela-espectro.png" alt="Spectrum" width="300"> |
@@ -156,7 +163,7 @@ a font of its own:
 | 🟩 **The side in focus stands out** | The active side sits in a green-bordered card, with the big frequency and the S-meter; the other one is compact |
 | 📻 **FM/AM/SSB radio** | Switching modulation became ~2.5 s faster, and the saved settings (step, bandwidth, LNA, BFO and the memories) are checked on entry and on each switch: a value outside the menu limits goes back to the default |
 | ↕️ **Menu arrows swapped** | The up arrow now moves up the list, instead of stepping the value |
-| 🔤 **English texts revised** | 25 strings fixed and made consistent (e.g. `VOICEPRI` → `ENCRYPT`), `TDR` became `TRIPLE WATCH`, because with TRIPLE the watch is triple (since v202, `MULTI WATCH`), and `TX-A/B` became `TX SIDE`. The `VERSION` menu shows `Firmware: V4.7T` |
+| 🔤 **English texts revised** | 25 strings fixed and made consistent (e.g. `VOICEPRI` → `ENCRYPT`), `TDR` became `TRIPLE WATCH`, because with TRIPLE the watch is triple (since v202, `MULTI WATCH`), and `TX-A/B` became `TX SIDE`. The `VERSION` menu shows `Firmware: V4.8T` |
 | 🏷️ **Clear menu names** | The short stock names became names that say what the item does, the same as the Baofeng UV-17L's: `SQL` is `SQUELCH`, `STE` is `TAIL CUT`, `BCL` is `BUSY LOCK`, `TXP` is `TX POWER`, `W/N` is `BANDWIDTH`, `TOT` is `TX TIMEOUT` and `MDF-A` is `SHOW A`, among others. The [folder table](radio.en.md#-contents) has them all, and [section 35](../reverse-engineering.md#35-the-menu-names-since-v141) lists each old name |
 | 📶 **Bluetooth during TX** | The stock firmware turns Bluetooth off on every PTT, and the phone lost the remote control. With a link open, it now stays on; with no link, it is as stock |
 | 📶 **Bluetooth name** | The radio shows up as **BJ8300-TEMPRA**, in place of the stock walkie-talkie, and Tempra Link on the PC and on the phone look only for that name (since V4.3T) |
@@ -165,7 +172,7 @@ a font of its own:
 
 ### 🐞 Fixes
 
-| V0.12 problem | In V4.7T |
+| V0.12 problem | In V4.8T |
 |---|---|
 | Opening the menu, the screen flashed black with a white line across before the menu | The menu shows straight away |
 | Menu settings only reached the chip when the menu closed: switched off with it open, whatever had changed was lost | Every OK saves right away |
@@ -186,6 +193,29 @@ a font of its own:
 | The Chinese language and the `LANGUAGE` item | The new screen only has Latin letters; the radio is always in English |
 | The `CH-C` item | C became a full side: its channel is picked with the A/B key, as on A and B. CHIRP still writes it |
 | Lower case (`abc`) in the name editor | The font only has capitals: `ABC` and `123` remain |
+
+### 🆕 What V4.8T brought to the menu
+
+The folders are the same 20 as in V4.7T. **MORSE** got five new items, and the ones it had changed numbers: SPEED went from 11-2 to 11-3, and
+TONE from 11-3 to 11-4.
+
+- **[MORSE > TX KEYER](radio.en.md#11-5-tx-keyer)**, new: the keyer, in OFF, IAMBIC A or IAMBIC B. With it come:
+  - [TX QSK](radio.en.md#11-7-tx-qsk): practice or transmitting, which PF3 also switches;
+  - [TX MODE](radio.en.md#11-6-tx-mode): FM TONE or CW;
+  - [QSK DELAY](radio.en.md#11-2-qsk-delay): in CW, the wait before going back to receiving;
+  - [TX REVERSE](radio.en.md#11-8-tx-reverse): swaps the paddles.
+- **[SYSTEM > KEYPAD](radio.en.md#16-5-keypad):** the **BJ-7800** option.
+- **[KEYS > PF2, PF2 LONG, PF3 and PF3 LONG](radio.en.md#9-3-pf2):** the **BAND** function.
+- **The messages you send** stay in the history of the MESSAGES screens, in cyan. Yours, repeated by a digipeater, does not come in again.
+- **The Morse and APRS SEND** go out on the [TX SIDE](radio.en.md#20-3-tx-side) watch, as PTT does. The automatic APRS ack goes out on the
+  watch the message came in on.
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="../imagens/tela-morse-pract.png" alt="The keyer in practice" width="260"> | <img src="../imagens/tela-morse-qsk.png" alt="The keyer transmitting" width="260"> | <img src="../imagens/tela-morse.png" alt="The MORSE folder" width="260"> |
+| **PRACT:** practice, on the speaker only | **QSK:** what you key goes on the air | **The MORSE folder,** with the new items |
+| <img src="../imagens/tela-morse-enviada.png" alt="A Morse message sent" width="260"> | <img src="../imagens/tela-aprs-enviada.png" alt="An APRS message sent" width="260"> | <img src="../imagens/tela-keypad.png" alt="SYSTEM > KEYPAD" width="260"> |
+| **Morse sent,** in cyan | **APRS sent,** with its destination | **SYSTEM > KEYPAD:** the three radios |
 
 ### 🆕 What V4.7T brought to the menu
 
@@ -211,7 +241,7 @@ and WATCH 20.
 | <img src="../imagens/tela-style.png" alt="The STYLE folder" width="260"> | <img src="../imagens/tela-tema-blue.png" alt="The BLUE theme" width="260"> | <img src="../imagens/tela-tema-night.png" alt="The NIGHT theme" width="260"> |
 | **The STYLE folder:** the colour of the frequency, the S-meter and the theme | **The BLUE theme,** one of eight | **NIGHT:** everything in red, for the dark |
 | <img src="../imagens/tela-keypad.png" alt="SYSTEM > KEYPAD" width="260"> | <img src="../imagens/tela-keypad-aviso.png" alt="The KEYPAD question" width="260"> | <img src="../imagens/tela-waterfall.png" alt="WATERFALL" width="260"> |
-| **SYSTEM > KEYPAD:** the BJ-8300 keypad or the HF123D one | **The question** before changing the keypad | **WATERFALL,** with taller lines |
+| **SYSTEM > KEYPAD:** the BJ-8300 keypad or the HF123D one (the BJ-7800 one is from V4.8T) | **The question** before changing the keypad | **WATERFALL,** with taller lines |
 
 ### 🆕 What V4.6T brought to the menu
 

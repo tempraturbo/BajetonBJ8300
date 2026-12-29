@@ -487,6 +487,20 @@ def main():
     confere('8o. o HF123D grava 1 no byte 24, com o STYLE como estava, e le de volta',
             (sim.gravacoes_estendidas, sim.chip[0x0DC018], sim.chip[0x0DC017],
              str(real.ajuste_de(baixa(sim), 'keypad').value)), ([0x0DC000], 1, 7 | 2 << 3 | 2 << 5, 'HF123D'))
+    # v210: o BJ-7800 no KEYPAD, e o que o radio guarda do manipulador (bytes 26 a 28), zerado no padrao
+    nomes = ('keyer_format', 'keyer_reverse', 'keyer_hold')
+    volta = baixa(sim)
+    confere('8p. o manipulador zerado le FM TONE, OFF e 200 MS', [str(real.ajuste_de(volta, n).value) for n in nomes],
+            ['FM TONE', 'OFF', '200 MS'])
+    real.muda_ajustes(volta, keypad='BJ-7800', keyer_format='CW', keyer_reverse='ON', keyer_hold='1 S')
+    sim.gravacoes_estendidas = []
+    sobe(volta, sim)
+    confere('8q. o BJ-7800 grava 2 no byte 24, e o manipulador 1, 1 e 6 nos bytes 26 a 28, com o resto como estava',
+            (sim.gravacoes_estendidas, [sim.chip[0x0DC000 + k] for k in (24, 26, 27, 28)], sim.chip[0x0DC017]),
+            ([0x0DC000], [2, 1, 1, 6], 7 | 2 << 3 | 2 << 5))
+    volta = baixa(sim)
+    confere('8r. e le de volta', [str(real.ajuste_de(volta, n).value) for n in ('keypad',) + nomes],
+            ['BJ-7800', 'CW', 'ON', '1 S'])
 
     # ---------- 9. a velocidade (v157, v160): 460800, 115200 e 57600 com os firmwares de antes ----------
     novo = RadioSimulado(True, espaco_de_fabrica(0), chip_com_bancos())

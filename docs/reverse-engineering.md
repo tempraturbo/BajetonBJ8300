@@ -96,7 +96,8 @@ by looking for where content starts mirroring address 0:
 | `0xFA000` | 4 KB used by the firmware |
 | **`0xDD000–0xDEFFF`** | **ROGER CUSTOM 2 and 3**: the notes, one sector each (v192; [section 56](#56-roger-with-three-melodies-and-three-sounds-and-the-scan-stop-beep-v192)) |
 | **`0xDF000–0xF0FFF`** | **ROGER SOUND 1 to 3**: the sounds, 6 sectors each (`0xDF000`, `0xE5000`, `0xEB000`; v192) |
-| free | `0x1B000–0x1FFFF`, `0x9A000–0xBFFFF`, `0xF1000–0xF9FFF`, `0xFB000–0xFFFFF` ≈ **228 KB** |
+| **`0xF1000–0xF1FFF`** | **BAND's memory**: the VFO of each of the seven bands, for A, B and C (v210; [section 72](#72-the-morse-keyer-the-bj-7800-and-the-conversation-over-bluetooth-v210)) |
+| free | `0x1B000–0x1FFFF`, `0x9A000–0xBFFFF`, `0xF2000–0xF9FFF`, `0xFB000–0xFFFFF` ≈ **224 KB** |
 
 The firmware does **not** live on this chip: no sample matches the `.anc` images, raw or decrypted.
 So there is plenty of room for **data**, while **code** space remains the 3295 bytes in the image.
@@ -5589,3 +5590,131 @@ starts from V0.12 and has already run on an HF123D.
 **In Tempra Link** (`GravadorBJ.pas`, `FABRICAS`), the size says which radio it is: the HF123D's extra 24,544 B are not a multiple
 of the 24,576 B step the TEMPRA file grows by, so the two families never get mixed up. With that size, the version has to be
 `V0.09`, or the file is refused.
+
+## 72. The Morse keyer, the BJ-7800 and the conversation over Bluetooth (v210)
+
+The keyer and sending a text in Morse over Bluetooth are Hazok652's work (PR 6). v210 fixes what they broke on V4.7T and adds the
+BJ-7800, the sent messages in the history and the Morse and APRS conversation in Tempra Link. Everything here was read in the code and
+tested on the PC: **nothing has run on a radio yet**.
+
+### The keyer
+
+**The paddles** are the PTT (`PA12`, the dit) and PF2 (the dah), read straight from the ports (`keyer_read_paddles`, `remoto.c`), without
+the wait the voice PTT has. They only count on the main screen, with no alarm and with the flashlight off (`keyer_active`,
+`mensagem.c`). The iambic state machine is `iambic.h`, in modes A and B, and the loop is `keyer_play`: it looks at the paddles every 2 ms
+and only takes a change that repeats in two readings.
+
+- **Practice (TX QSK at OFF):** the chip stays in RX, and the tone takes the path of the local beep: `0x30` without the PA, the microphone
+  and the TX DSP, and tone 1 on the audio output. At the end, the six changed registers go back.
+- **FM TONE:** the radio transmits through the same path as SEND (the TX armed by `ESTADO_MSG`, and the content in the hook at its end,
+  `gancho_fim_tx`). The carrier stays up between elements and drops one dit and 300 ms after the last one.
+- **CW:** the carrier switches on and off. The PA bias (`0x01E44526`) goes up and down in 6 steps of 2 ms (`keyer_ramp`), and bit 3 of
+  `0x30`, the chip's PA, is only on during the element. The deviation in `0x40` goes to zero, the TX audio is muted (bit 15 of `0x50`), and
+  the scrambler and the sub-tone leave. At 48 ms per dit, the limit is 25 WPM. There is no roger and no tail at the end.
+- **The time limit** is TX TIMEOUT's, and 60 s with it at OFF.
+
+**Where the settings live.** TX KEYER and TX QSK exist only in RAM (`0xD4BC`): startup, RESET and settings written over the cable switch them
+off. TX REVERSE, TX MODE and QSK DELAY live in bytes 26, 27 and 28 of the `XTR1` record (`0xDC01A` to `0xDC01C`), which were zero.
+
+**The CW switch.** `KEYER_COM_CW`, in `iambic.h`, takes CW out of the menu and ignores whatever is stored: it allows a release before the
+signal is measured. **What is left to measure**, on a 50 Ω load and with an attenuator: the carrier left between elements, with the
+synthesizer on and the PA off; the spread of the rise and fall; the frequency at the start of each element; and power and heat, against FM
+at the same power.
+
+### What the PR broke
+
+| What happened with the keyer on | How it is now |
+|---|---|
+| The PTT pressed in the menu or in SPECTRUM started a short voice TX, roger included, even in practice: `ptt_c` only lied on the main screen | The stock start of TX asks whether the PTT is a paddle (`gancho_ida_abc`, `gancho_ida_voz`): outside the main screen it closes the screen, as before, and the voice does not go on the air. Neither does VOX (`gancho_vox`) |
+| PF3 switched QSK on with the screen off or the keypad locked, because the keyer handled it before the side keys' rule | QSK became a side key function (`LAT_QSK`, `rapido.c`): the first press only lights the screen, and the lock leaves only the beep |
+| The PTT and PF2 did not stop the alarm, and PF2 did not switch the flashlight off | With either of them on, `keyer_active` gives way to the usual function |
+| RESET and settings written over the cable switched only QSK off | They switch both off (`keyer_desliga`) |
+| KEYPAD, in `0xD4A9`, lost 3 of its 4 bits, and Tempra Link read an HF123D on a BJ-8300 | The byte belongs to SQL and KEYPAD again; the keyer's bits went to `0xD4BC` |
+| The keyer's label pushed the icons over the voltage | It takes the place of VOX, MO and the DTMF note, which do not apply with it (`barra_etiquetas`, `tela.c`) |
+
+**TX SIDE on sending.** Morse SEND and APRS SEND called the start of TX directly, without the watch swap the PTT does (`0x01E43F92` to
+`0x01E43FBC`), and always went out on the side in evidence. `tx_side` (`mensagem.c`) does what it does, for the messages and for the keyer:
+it closes the menu, asks `gancho_tx_abc` and swaps sides, and the end of TX swaps back. APRS's automatic ack is the exception: it goes out on
+the side that received.
+
+### The BJ-7800
+
+`firmware/original/BJ7800_CN_EN_V0.17_20251126.anc` (sha256 `1509800a…`) opens with the same key, with the right CRCs:
+
+| | BJ-8300 V0.12 | HF123D V0.09 | BJ-7800 V0.17 |
+|---|---|---|---|
+| Size of the `.anc` | 4,063,840 B | 4,088,384 B | 4,014,656 B |
+| Chip and key | AC695X, 0xC70F | the same | the same |
+| Version text in `app.bin` | 0x5FC10 | 0x5E012 | 0x5E0D4 |
+
+**By the code, the circuit is the same** as the other two: the 34 pins, the keypad scan, the transfer to the screen, the PA and the chip reads
+are equal. So is UPDATE mode: the boot reads the same three ports, with the same logic (`0x01E54FB4` on it, `0x01E56BB6` on the BJ-8300).
+The keys are the KSUN HF123D's ([section 69](#69-system--keypad-the-ksun-hf123ds-keypad-v207)), with the same events, plus **BAND**, in
+column 0, row 1 of the matrix (`0x01E60DD8`, 0xFF on the BJ-8300).
+
+**BAND** queues event 26 on a tap and 12, NOAA, when held. In V0.17 the tap is the routine `0x01E4B064`, which V0.12 does not have: in VFO, it
+steps through seven bands and goes back to the last frequency used in each one. `banda.c` does the same with our own code:
+
+- **The bands** end at 32, 108, 136, 200, 300 and 400 MHz, and the first time they open at 27.000, 54.025, 118.050, 144.125, 220.025,
+  350.025 and 462.5625 MHz.
+- **The memory** is a 678 B record in sector `0xF1000`, free until now: the 32 B of the VFO (frequency, tones, power and step) of each
+  band, for A, B and C. The stock one writes on every frequency change; ours, only when the VFO leaves the band, and only with BAND in
+  use (the BJ-7800's key, or a side key set to it).
+- **Event 26** only beeped on the BJ-8300. Its entry in the main screen's `tbh` (`0x01E4BE5A`) only reaches the stock code, so the detour
+  (`tecla_banda`) lives in one of its dead areas.
+
+KEYPAD stores 2 in byte 24 of `XTR1`, and BAND is also a function of the four side keys, on all three radios (value 12, and 3 on PF3
+LONG). **In Tempra Link**, the size of the file says which radio a factory firmware is from, as in
+[section 71](#71-the-ksun-hf123ds-factory-firmware-v009).
+
+### The sent messages in the history
+
+The history's 128 B record has a byte that said whether the message was for my callsign (amber). A 2 in it is a **sent** one, which the
+screen shows in cyan. It is only stored if the whole message went on the air, and after the carrier dropped (`guarda_enviada`). On APRS the
+text is `TO ADDRESSEE: text`, with the message number in the ack field, which is what Tempra Link matches the confirmation with.
+
+**The echo.** A digipeater repeats your own message, and it came back as received. `eco` compares the frame with the ones sent in the last
+30 s, among the 8 newest records: if it starts with my callsign and ends in the same text, it does not go in. Only a **repeated** frame is
+compared (`repetido`): one with a digipeater's bit 7 set in the path, or one an igate resends inside another, with a `}` in front. The same
+text heard directly, from another radio with the same callsign, goes in as received.
+
+**Going back to V4.7T,** the history stays valid, with the sent ones in amber, and so do the settings: proven on the PC, with the code of both
+versions on the same record. Only what it does not know changes: KEYPAD on BJ-7800 becomes BJ-8300, and a side key on BAND does nothing.
+
+### The conversation over Bluetooth
+
+The history of the MESSAGES screen, read by Tempra Link, and the sending of a text. Over Bluetooth only: transmitting with the cable plugged
+in takes the USB down. Each frame has up to 20 bytes and ends with the sum of the ones before it (`morse_ble.c`):
+
+| Frame | Sender | What it is |
+|---|---|---|
+| `~M` id, offset, size, 14 of data | app | a piece of the text. Bit 7 of the offset marks the last one; bit 7 of the size, APRS, with the 9 of TO in front. Offset 255 with size 0 cancels |
+| `~m` id, status | radio | 1 accepted, 2 transmitted, 3 busy, 4 stopped, 5 invalid text, 6 no callsign |
+| `~H` request, generation, slot, 0 | app | what is wanted (1 the Morse one, 2 open the screen, 4 close it, 8 from the beginning) and the last record it has |
+| `~h` slot, generation, offset, 14 of the record | radio | the next record, in up to 9 pieces |
+| `~k` status, generation, slot | radio | nothing new: 1 the Morse one, 2 open, 4 a message is arriving, 8 no history, 16 the screen will open by itself |
+
+- **The screen's loop is what answers,** between one chip reading and the next; the Bluetooth handler only stores the request. On APRS it
+  stays quiet for 2 s after each sync, so as not to delay the reading of a packet.
+- **The generation** is that of the history's sector, which moves on every turn of the ring and on erasing: it tells the app that the
+  history started over.
+- **Opening the screen** with the menu, the scan or another screen open closes whatever is open and follows the path of the screen that comes
+  back by itself (the injected OKs), which now also lights the screen and gets past the lock. **A message sent** with the screen open leaves
+  it, goes on the air and comes back.
+- **If the link drops,** the screen stays open on the radio, receiving: EXIT closes it.
+
+**The app's paddles** travel in the remote control request (`~R`), in its last two bytes: `K` and the bits (0 and 1 the paddles, 2 and 3 the
+mode, 4 QSK, 5 reversed, 6 on). Bit 7 of the side in evidence, in the reply, tells the app that the firmware understands them.
+
+### The stock TX TIMEOUT
+
+A discrepancy in V0.12, found while checking the keyer's limit and **not measured on the radio yet**: the menu writes the value times 15
+(`0x01E395FE`: 15S, 30S... 75S), but step 1 of TX arms the counter with the value times 300 (`0x01E46D04`), and what counts it down is the 2 ms
+tick, once every 50 (`0x01E417B4`, registered at `0x01E56CFC`): 30 s per step, twice what is written. The keyer and the app's messages follow
+the counter, like the PTT.
+
+### What the tests cover
+
+`teste_manipulador.py` (the paddles, PTT, PF3, VOX, the alarm and the flashlight, on the firmware's code), `teste_banda.py`,
+`teste_conversa.py` and `tests/radio_dll.py`: `mensagem.c` and `morse_ble.c` compiled into a DLL that Tempra Link's test talks to, through the same
+remote control it uses with the radio.

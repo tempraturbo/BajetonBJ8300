@@ -1,13 +1,14 @@
 ﻿unit Principal;
 
-{ A janela do Tempra Link do BJ-8300: a navegação à esquerda (Canais, Bancos, Ajustes, Logo de abertura, Controle
-  remoto, Firmware, Backup e Registro), o rádio, a porta e as ações no alto, e o andamento embaixo. O que fala com o
-  rádio roda numa thread. As grades se editam na própria célula: o texto e a frequência num campo, as escolhas numa
-  lista (o sim e o não também, numa lista SIM/NÃO), e os bancos numa lista de marcar; com várias linhas
-  escolhidas, o valor vai para todas. A mesma janela do Tempra Link do UV-17L, com o Bluetooth na lista das portas. O
-  ROGER CUSTOM (firmware v164) se edita na pasta TX dos ajustes, com o editor do UV-17L. O controle remoto (v159) traz
-  a tela do rádio, pelo cabo e pelo Bluetooth. O firmware se grava pelo cabo, como o BinTe ANC Bootloader faz
-  (GravadorBJ), o arquivo escolhido, o do último release do GitHub ou o de fábrica, sempre conferido antes. }
+{ A janela do Tempra Link do BJ-8300, do BJ-7800 e do KSUN HF123D: a navegação à esquerda (Canais, Bancos, Ajustes, Logo
+  de abertura, Controle remoto, Mensagens, Firmware, Backup e Registro), o rádio, a porta e as ações no alto, e o
+  andamento embaixo. O que fala com o rádio roda numa thread. As grades se editam na própria célula: o texto e a
+  frequência num campo, as escolhas numa lista (o sim e o não também, numa lista SIM/NÃO), e os bancos numa lista de
+  marcar; com várias linhas escolhidas, o valor vai para todas. A mesma janela do Tempra Link do UV-17L, com o Bluetooth
+  na lista das portas. O ROGER CUSTOM (firmware v164) se edita na pasta TX dos ajustes, com o editor do UV-17L. O
+  controle remoto (v159) traz a tela do rádio, pelo cabo e pelo Bluetooth, e a mesma ligação serve às Mensagens
+  (PaginaMensagens). O firmware se grava pelo cabo, como o BinTe ANC Bootloader faz (GravadorBJ), o arquivo escolhido, o
+  do último release do GitHub ou o de fábrica, sempre conferido antes. }
 
 interface
 
@@ -15,10 +16,10 @@ uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Classes, System.Types, Vcl.Graphics, Vcl.Controls,
   Vcl.Forms, Vcl.StdCtrls, Vcl.ComCtrls, Vcl.ExtCtrls, Vcl.Dialogs, Vcl.Grids, Vcl.WinXPanels, Vcl.WinXCtrls,
   Vcl.CheckLst, Vcl.Menus, Transporte, CaboBJ, Logo, LogoFormato, Ajustes, BJ8300, PortaSerial, Bluetooth, Visual, Remoto,
-  TelaBJ, EditorRoger, GravadorBJ, Atualizacao, Compatibilidade;
+  TelaBJ, EditorRoger, GravadorBJ, Atualizacao, Compatibilidade, PaginaMensagens;
 
 const
-  VERSAO_TEMPRA_LINK = '1.7';  // a mesma do Recursos.rc e a do nome do .exe nos releases (TempraLink-BJ8300_v1.7.exe)
+  VERSAO_TEMPRA_LINK = '1.8';  // a mesma do Recursos.rc e a do nome do .exe nos releases (TempraLink-BJ8300_v1.8.exe)
 
 type
   TFim = (fOk, fCancelado, fFalha, fSemRadio, fConflito, fIncompativel, fErro);
@@ -158,6 +159,7 @@ type
     PainelTeclado: TPanel;
     LabelAvisoCabo: TLabel;
     LabelControleNota: TLabel;
+    CartaoMensagens: TCard;
     CartaoFirmware: TCard;
     LabelArquivo: TLabel;
     LabelInfo: TLabel;
@@ -283,6 +285,9 @@ type
     FEstadoRemoto: TEstadoRadio;    // o último estado que ele mandou
     FBotaoPtt: TTecla;
     FTeclas: TArray<TTecla>;       // as do rádio, na ordem do TECLAS_RADIO
+    FTecladoAVista: Integer;       // o do rádio ligado: um dos TECLADO_ (MostraTeclado)
+    FPagina: TPaginaMensagens;
+    FPastaDepois: string;          // a pasta dos Ajustes a abrir quando o controle remoto desligar
     FRemotoPorCabo: Boolean;        // o controle remoto ligado pelo cabo: o PTT daqui não transmite (o TeclaSobe)
     FSegurado: TTimer;             // anda enquanto uma tecla ou o PTT está apertado: solta se o mouse soltou fora
     FTela: TBitmap;                 // a última tela do rádio que chegou
@@ -459,6 +464,7 @@ type
     procedure ConfereSegurado(Sender: TObject);
     procedure WMDropFiles(var Msg: TWMDropFiles); message WM_DROPFILES;
     procedure CMDialogKey(var Message: TCMDialogKey); message CM_DIALOGKEY;
+    procedure AbreAjustes(const Pasta: string);
     function RemotoLigado: Boolean;
     function TecladoNoRemoto: Boolean;
     // a edição na célula
@@ -483,8 +489,9 @@ type
   protected
     procedure CreateWnd; override;
   public
-    procedure MostraTeclado(Ksun: Boolean);  // v207: com as duas teclas do HF123D ou sem; o TesteLayout a usa
+    procedure MostraTeclado(Teclado: Integer);   // um dos TECLADO_ (TelaBJ), com as teclas a mais dele; o TesteLayout a usa
     procedure EscolheAbaRoger(K: Integer);   // v192: a aba do ROGER (0 a 2 CUSTOM, 3 a 5 SOUND); o TesteLayout a usa
+    property Pagina: TPaginaMensagens read FPagina;
   end;
 
 var
@@ -505,9 +512,12 @@ const
   CARTAO_AJUSTES = 3;
   CARTAO_LOGO = 4;
   CARTAO_CONTROLE = 5;
-  CARTAO_FIRMWARE = 6;
-  CARTAO_BACKUP = 7;
-  CARTAO_REGISTRO = 8;
+  CARTAO_MENSAGENS = 6;
+  CARTAO_FIRMWARE = 7;
+  CARTAO_BACKUP = 8;
+  CARTAO_REGISTRO = 9;
+  // as que usam a ligação do controle remoto
+  CARTOES_DO_REMOTO = [CARTAO_CONTROLE, CARTAO_MENSAGENS];
   // a grade do rádio de AM, FM e SSB
   COL_R_MEMORIA = 0;
   COL_R_NOME = 1;
@@ -679,9 +689,10 @@ type
   end;
 
 const
-  // a linha de cima, os algarismos em 4 linhas de 3 e as laterais, com as duas do KSUN HF123D em volta delas
-  // (MostraTeclado); o código é o cru da varredura (firmware/src/remoto.c)
-  TECLAS_RADIO: array[0..19] of TTeclaRadio = (
+  // a linha de cima, os algarismos em 4 linhas de 3 e as laterais, com as que só o KSUN HF123D e o BJ-7800 têm junto
+  // delas (MostraTeclado); o código é o cru da varredura (firmware/src/remoto.c)
+  LATERAIS = 16;
+  TECLAS_RADIO: array[0..20] of TTeclaRadio = (
     (Texto: 'MENU'; Letras: 'OK'; Codigo: TECLA_OK; Tipo: ttFuncao), (Texto: '▲'; Codigo: TECLA_CIMA; Tipo: ttFuncao),
     (Texto: '▼'; Codigo: TECLA_BAIXO; Tipo: ttFuncao), (Texto: 'EXIT'; Codigo: TECLA_EXIT; Tipo: ttFuncao),
     (Texto: '1'; Codigo: 6), (Texto: '2'; Letras: 'ABC'; Codigo: 7), (Texto: '3'; Letras: 'DEF'; Codigo: 8),
@@ -689,7 +700,8 @@ const
     (Texto: '7'; Letras: 'PQRS'; Codigo: 14), (Texto: '8'; Letras: 'TUV'; Codigo: 15), (Texto: '9'; Letras: 'WXYZ'; Codigo: 16),
     (Texto: '*'; Codigo: TECLA_ESTRELA), (Texto: '0'; Codigo: TECLA_ZERO), (Texto: '#'; Codigo: TECLA_CERQUILHA),
     (Texto: 'VFO/MR'; Codigo: TECLA_VFO_MR; Tipo: ttFuncao), (Texto: 'PF2'; Codigo: TECLA_PF2; Tipo: ttFuncao),
-    (Texto: 'PF3'; Codigo: TECLA_PF3; Tipo: ttFuncao), (Texto: 'A/B'; Codigo: TECLA_AB; Tipo: ttFuncao));
+    (Texto: 'PF3'; Codigo: TECLA_PF3; Tipo: ttFuncao), (Texto: 'A/B'; Codigo: TECLA_AB; Tipo: ttFuncao),
+    (Texto: 'BAND'; Codigo: TECLA_BANDA; Tipo: ttFuncao));
   // as durações das notas novas do ROGER, em ms
   DURACOES_NOVAS: array[0..7] of Integer = (30, 50, 80, 100, 150, 200, 300, 500);
   // em 96 dpi: o teclado tem a largura de 4 teclas de cima; os números, 3 por linha, na mesma largura
@@ -725,12 +737,12 @@ begin
   FMemoria := TMemoriaBJ8300.Create(FMenu);
   Caption := 'Tempra Link';
   LabelMarca.Caption := 'Tempra Link';
-  LabelModelo.Caption := 'Baojie BJ-8300';
+  LabelModelo.Caption := 'Bajeton BJ-8300'#13#10'Bajeton BJ-7800'#13#10'KSUN HF123D';
   LabelVersao.Caption := Tr('versão ', 'version ') + VERSAO_TEMPRA_LINK;
   ListaNav.Items.Text := Tr('Canais'#13#10'Bancos'#13#10'Rádio AM/FM/SSB'#13#10'Ajustes'#13#10'Logo de abertura'#13#10 +
-                            'Controle remoto'#13#10'Firmware'#13#10'Backup'#13#10'Registro',
+                            'Controle remoto'#13#10'Mensagens'#13#10'Firmware'#13#10'Backup'#13#10'Registro',
                             'Channels'#13#10'Banks'#13#10'AM/FM/SSB radio'#13#10'Settings'#13#10'Boot logo'#13#10 +
-                            'Remote control'#13#10'Firmware'#13#10'Backup'#13#10'Log');
+                            'Remote control'#13#10'Messages'#13#10'Firmware'#13#10'Backup'#13#10'Log');
   BotaoAtualizar.Caption := Tr('Atualizar', 'Refresh');
   BotaoLer.Caption := Tr('Ler do rádio', 'Read from radio');
   BotaoGravarRadio.Caption := Tr('Gravar no rádio', 'Write to radio');
@@ -964,21 +976,23 @@ begin
     '2. Ligue o cabo no PC e no rádio, e escolha a porta do cabo no alto (o Bluetooth não grava firmware).'#13#10 +
     '3. Desligue o rádio e ligue-o segurando o PTT2 e o atalho, até aparecer UPDATE na tela.'#13#10 +
     '4. Clique em Gravar. Não desligue o rádio nem tire o cabo até o registro dizer que terminou; depois, desligue e ' +
-    'ligue o rádio: em SYSTEM > VERSION aparece a versão nova. Num KSUN HF123D, escolha SYSTEM > KEYPAD > HF123D.' +
+    'ligue o rádio: em SYSTEM > VERSION aparece a versão nova. Num KSUN HF123D ou num BJ-7800, escolha o seu em ' +
+    'SYSTEM > KEYPAD.' +
     #13#10#13#10 +
     'O arquivo é conferido inteiro antes de gravar (o tamanho, a camada KDH, os CRCs do cabeçalho, da tabela e de cada ' +
-    'parte, e a marca do hardware do BJ-8300): o que não passa não vai para o rádio. Os de fábrica (o V0.12 do BJ-8300 ' +
-    'e o V0.09 do KSUN HF123D) passam igual, e com o dele o rádio volta a ser como veio.',
+    'parte, e a marca do hardware, a mesma nos três rádios): o que não passa não vai para o rádio. Os de fábrica (o V0.12 ' +
+    'do BJ-8300, o V0.17 do BJ-7800 e o V0.09 do KSUN HF123D) passam igual, e com o dele o rádio volta a ser como veio.',
     '1. Read the radio first, on the Channels page, to have the backup of the channels and settings.'#13#10 +
     '2. Connect the cable to the PC and to the radio, and choose the cable port at the top (Bluetooth does not flash ' +
     'firmware).'#13#10 +
     '3. Turn the radio off and turn it on holding PTT2 and the shortcut key, until UPDATE shows on screen.'#13#10 +
     '4. Click Flash. Do not turn the radio off or pull the cable until the log says it finished; then turn the radio ' +
-    'off and on: SYSTEM > VERSION shows the new version. On a KSUN HF123D, choose SYSTEM > KEYPAD > HF123D.' +
+    'off and on: SYSTEM > VERSION shows the new version. On a KSUN HF123D or a BJ-7800, choose yours in SYSTEM > KEYPAD.' +
     #13#10#13#10 +
     'The whole file is checked before flashing (the size, the KDH layer, the CRCs of the header, of the table and of ' +
-    'each part, and the BJ-8300 hardware tag): what fails does not go to the radio. The factory ones (V0.12 of the ' +
-    'BJ-8300 and V0.09 of the KSUN HF123D) pass the same way, and with its own the radio goes back to how it came.');
+    'each part, and the hardware tag, the same on the three radios): what fails does not go to the radio. The factory ' +
+    'ones (V0.12 of the BJ-8300, V0.17 of the BJ-7800 and V0.09 of the KSUN HF123D) pass the same way, and with its own ' +
+    'the radio goes back to how it came.');
   BotaoGravar.Caption := Tr('Gravar', 'Flash');
   BotaoVerificar.Caption := Tr('Verificar o rádio e o GitHub', 'Check the radio and GitHub');
   BotaoBaixar.Caption := Tr('Baixar e gravar a mais nova', 'Download and flash the newest');
@@ -1060,6 +1074,12 @@ begin
 
   // o controle remoto: o teclado como o do rádio, e o toque longo segurando o botão
   FTela := TBitmap.Create;
+  FPagina := TPaginaMensagens.Create(Self);
+  FPagina.Parent := CartaoMensagens;
+  FPagina.Align := alClient;
+  FPagina.OnConectar := procedure begin BotaoConectarClick(nil) end;
+  FPagina.OnAviso := procedure(Msg: string) begin Alerta(Msg) end;
+  FPagina.OnAjustes := procedure(Morse: Boolean) begin AbreAjustes(IfThen(Morse, 'MORSE', 'APRS (SMS)')) end;
   LabelAvisoCabo.Caption := Tr(
     'A tela do rádio vem pelo cabo e pelo Bluetooth; pelo Bluetooth, ela para enquanto o PTT está apertado. Com o ' +
     'cabo plugado, o microfone e o alto-falante podem passar a ser os do plugue: isso não foi testado no BJ.',
@@ -1087,11 +1107,13 @@ begin
                               LabelAvisoCabo.Width, MulDiv(112, CurrentPPI, 96));
   LabelTeclasRemoto.Caption := Tr(
     'Pelo teclado do PC, com esta página aberta: as setas são o ▲ e o ▼, o Enter é o MENU, o Backspace e o Esc são o ' +
-    'EXIT, os números, o * e o # são os do rádio, F2 e F3 são o PF2 e o PF3 (no HF123D, F4 é o VFO/MR e F5, o A/B), e a ' +
-    'barra de espaço é o PTT (só pelo Bluetooth). Segurar a tecla segura a do rádio, até a janela perder o foco.',
+    'EXIT, os números, o * e o # são os do rádio, F2 e F3 são o PF2 e o PF3 (no KSUN HF123D e no BJ-7800, F4 é o VFO/MR ' +
+    'e F5, o A/B; no BJ-7800, F6 é o BAND), e a barra de espaço é o PTT (só pelo Bluetooth). Segurar a tecla segura a do ' +
+    'rádio, até a janela perder o foco.',
     'From the PC keyboard, with this page open: the arrows are ▲ and ▼, Enter is MENU, Backspace and Esc are EXIT, ' +
-    'the digits, * and # are the radio''s, F2 and F3 are PF2 and PF3 (on the HF123D, F4 is VFO/MR and F5 is A/B), and ' +
-    'the space bar is PTT (over Bluetooth only). Holding a key holds the radio''s, until the window loses focus.');
+    'the digits, * and # are the radio''s, F2 and F3 are PF2 and PF3 (on the KSUN HF123D and the BJ-7800, F4 is VFO/MR ' +
+    'and F5 is A/B; on the BJ-7800, F6 is BAND), and the space bar is PTT (over Bluetooth only). Holding a key holds the ' +
+    'radio''s, until the window loses focus.');
   LabelRemoto.Caption := '';
   LabelTelaRadio.Caption := Tr('Tela do rádio', 'Radio screen');
   FChaveTela := TChave.Create(Self);
@@ -1114,6 +1136,16 @@ begin
   for I := 0 to High(TECLAS_RADIO) + 1 do
   begin
     T := TTecla.Create(Self);
+    // as medidas são as de 100%, e vêm antes do Parent: é ele que põe a tecla na escala da janela
+    if I < 4 then
+      T.SetBounds(I * (TECLA_LARGURA + TECLA_VAO), 0, TECLA_LARGURA, TECLA_ALTURA)
+    else if I < 16 then
+      T.SetBounds((I - 4) mod 3 * (TECLADO_LARGURA - DIGITO_LARGURA) div 2,
+                  (1 + (I - 4) div 3) * (TECLA_ALTURA + TECLA_VAO), DIGITO_LARGURA, TECLA_ALTURA)
+    else if I <= High(TECLAS_RADIO) then
+      T.SetBounds(0, 5 * (TECLA_ALTURA + TECLA_VAO), TECLA_LARGURA, TECLA_ALTURA)   // o lugar, o MostraTeclado dá
+    else
+      T.SetBounds(0, 6 * (TECLA_ALTURA + TECLA_VAO), TECLADO_LARGURA, TECLA_ALTURA);
     T.Parent := PainelTeclado;
     if I <= High(TECLAS_RADIO) then
     begin
@@ -1130,16 +1162,6 @@ begin
       T.Tag := -1;
       T.Tipo := ttPtt;
     end;
-    if I < 4 then
-      T.SetBounds(I * (TECLA_LARGURA + TECLA_VAO), 0, TECLA_LARGURA, TECLA_ALTURA)
-    else if I < 16 then
-      T.SetBounds((I - 4) mod 3 * (TECLADO_LARGURA - DIGITO_LARGURA) div 2,
-                  (1 + (I - 4) div 3) * (TECLA_ALTURA + TECLA_VAO), DIGITO_LARGURA, TECLA_ALTURA)
-    else if I <= High(TECLAS_RADIO) then
-      T.SetBounds((I - 16) * (TECLA_LARGURA + TECLA_VAO), 5 * (TECLA_ALTURA + TECLA_VAO), TECLA_LARGURA, TECLA_ALTURA)
-    else
-      T.SetBounds(0, 6 * (TECLA_ALTURA + TECLA_VAO), TECLADO_LARGURA, TECLA_ALTURA);
-    T.ScaleForPPI(CurrentPPI);
     // os números grandes, as setas médias, os nomes menores
     if Length(T.Caption) > 1 then
       T.Font.Height := -MulDiv(12, CurrentPPI, 96)
@@ -1150,7 +1172,7 @@ begin
     T.OnMouseDown := TeclaDesce;
     T.OnMouseUp := TeclaSobe;
   end;
-  MostraTeclado(False);
+  MostraTeclado(TECLADO_BJ8300);
   FSegurado := TTimer.Create(Self);
   FSegurado.Enabled := False;
   FSegurado.Interval := 100;
@@ -1243,16 +1265,22 @@ end;
 // cresce onde o texto pedir. Roda depois do FormCreate, a cada mudança de tamanho ou de escala, ao trocar de página e
 // quando muda um texto que pode pedir outra linha.
 procedure TFormPrincipal.ArrumaTudo;
+var
+  Y: Integer;
 begin
   if not FArrumado then
     Exit;
   LabelModelo.Top := LabelMarca.Top + LabelMarca.Height + Escala(Self, 1);
+  Y := LabelModelo.Top + LabelModelo.Height + Escala(Self, 14);
+  ListaNav.SetBounds(0, Y, ListaNav.Width, LabelVersao.Top - Escala(Self, 18) - Y);
   ArrumaTopo;
   ArrumaBancos;
   AjustaAltura(LabelRadioNota, 32);
+  AjustaAltura(LabelTeclasRemoto, 112);
   ArrumaFirmware;
   ArrumaBackup;
   ArrumaRoger;
+  FPagina.Arruma;
   ArrumaFaixas;
 end;
 
@@ -1442,11 +1470,11 @@ end;
 
 procedure TFormPrincipal.Mostra(Cartao: Integer);
 begin
-  // 1.4: com o controle remoto ligado, as outras páginas ficam paradas (os botões delas dependem do rádio livre): fica a
-  // dele, e o aviso diz como sair
-  if RemotoLigado and (Cartao <> CARTAO_CONTROLE) then
+  // 1.4: com o controle remoto ligado, as outras páginas ficam paradas (os botões delas dependem do rádio livre): ficam a
+  // dele e a das mensagens, e o aviso diz como sair
+  if RemotoLigado and not (Cartao in CARTOES_DO_REMOTO) then
   begin
-    ListaNav.ItemIndex := CARTAO_CONTROLE;
+    ListaNav.ItemIndex := Cartoes.ActiveCardIndex;
     Alerta(Tr('O controle remoto está ligado, e as outras páginas ficam paradas enquanto ele estiver. Para usá-las, ' +
               'toque em Desconectar.',
               'The remote control is on, and the other pages wait while it is. To use them, click Disconnect.'));
@@ -1460,7 +1488,24 @@ begin
   Cartoes.ActiveCardIndex := Cartao;
   LabelTitulo.Caption := ListaNav.Items[Cartao];
   ArrumaTudo;   // a página que aparece tem o tamanho de agora só depois de aparecer
+  FPagina.Chat.Aparece(Cartao = CARTAO_MENSAGENS);
   ListaNav.Invalidate;
+end;
+
+// Uma pasta dos Ajustes, de outra página. Com o controle remoto ligado, ele se desliga antes, e o Terminou a abre.
+procedure TFormPrincipal.AbreAjustes(const Pasta: string);
+begin
+  if RemotoLigado then
+  begin
+    FPastaDepois := Pasta;
+    FRemoto.Parar := True;
+    Exit;
+  end;
+  Mostra(CARTAO_AJUSTES);
+  ListaPastas.ItemIndex := ListaPastas.Items.IndexOf(Pasta);
+  ListaPastasClick(nil);
+  if FMemoria.Vazia then
+    Avisa(Tr('Leia o rádio para ver e mudar os ajustes dele.', 'Read the radio to see and change its settings.'));
 end;
 
 procedure TFormPrincipal.PaintMarcaPaint(Sender: TObject);
@@ -1491,7 +1536,7 @@ begin
     ItemDeLista(ListaNav, Index, Rect, Index = ListaNav.ItemIndex, State, COR_NAV, COR_AMBAR, 14, True)
   else
     ItemDeLista(ListaNav, Index, Rect, Index = ListaNav.ItemIndex, State, COR_NAV,
-                IfThen(RemotoLigado and (Index <> CARTAO_CONTROLE), COR_TEXTO_APAGADO, COR_TEXTO_FRACO), 14);
+                IfThen(RemotoLigado and not (Index in CARTOES_DO_REMOTO), COR_TEXTO_APAGADO, COR_TEXTO_FRACO), 14);
 end;
 
 function TFormPrincipal.RemotoLigado: Boolean;
@@ -1524,7 +1569,9 @@ procedure TFormPrincipal.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShi
 var
   T: TTecla;
 begin
-  if (Key = Ord('Z')) and (ssCtrl in Shift) and not (ssAlt in Shift) and not FEditor.Visible then
+  // nas Mensagens, o Ctrl+Z é o da caixa em que se escreve
+  if (Key = Ord('Z')) and (ssCtrl in Shift) and not (ssAlt in Shift) and not FEditor.Visible and
+     (ListaNav.ItemIndex <> CARTAO_MENSAGENS) then
   begin
     BotaoDesfazerClick(nil);
     Key := 0;
@@ -1628,15 +1675,15 @@ begin
   N := Length(FMemoria.Mudancas);
   if N > 0 then
   begin
-    LabelRadio.Caption := Format(Tr('BJ-8300 · firmware %s · %s · %d %s que ainda não foram para o rádio',
-                                    'BJ-8300 · firmware %s · %s · %d %s not yet written to the radio'),
+    LabelRadio.Caption := Format(Tr('Firmware %s · %s · %d %s que ainda não foram para o rádio',
+                                    'Firmware %s · %s · %d %s not yet written to the radio'),
                                  [FMemoria.Versao, FOrigem, N, IfThen(N = 1, Tr('mudança', 'change'),
                                                                       Tr('mudanças', 'changes'))]);
     LabelRadio.Font.Color := COR_AMBAR;
   end
   else
   begin
-    LabelRadio.Caption := Format('BJ-8300 · firmware %s · %s, %s',
+    LabelRadio.Caption := Format('Firmware %s · %s, %s',
                                  [FMemoria.Versao, FOrigem, FormatDateTime('dd/mm/yyyy hh:nn', FMemoria.Lida)]);
     LabelRadio.Font.Color := COR_TEXTO_FRACO;
   end;
@@ -3754,28 +3801,35 @@ begin
     Result := Buf[0];
 end;
 
-{ As laterais lado a lado, na largura do teclado; no KSUN HF123D (o SYSTEM > KEYPAD do rádio, v207), entre o VFO/MR e o
-  A/B, que ficam nas colunas do MENU e do EXIT, como nele. As medidas são as da linha de cima, já na escala da tela. }
-procedure TFormPrincipal.MostraTeclado(Ksun: Boolean);
+{ As laterais lado a lado, na largura do teclado. No KSUN HF123D e no BJ-7800 (o SYSTEM > KEYPAD do rádio, v207 e v210),
+  entre o VFO/MR e o A/B, e no BJ-7800 com a BAND no meio. A largura e o vão são os da linha de cima, já na escala da
+  tela. }
+procedure TFormPrincipal.MostraTeclado(Teclado: Integer);
 var
-  Pf2, Pf3: TTecla;
-  Direita, Meia: Integer;
+  Fila: TArray<Integer>;
+  T: TTecla;
+  I, K, Vao, Passo: Integer;
 begin
-  FTeclas[16].Visible := Ksun;
-  FTeclas[19].Visible := Ksun;
-  Pf2 := FTeclas[17];
-  Pf3 := FTeclas[18];
-  if Ksun then
-  begin
-    Pf2.SetBounds(FTeclas[1].Left, Pf2.Top, FTeclas[1].Width, Pf2.Height);
-    Pf3.SetBounds(FTeclas[2].Left, Pf3.Top, FTeclas[2].Width, Pf3.Height);
-  end
+  FTecladoAVista := Teclado;
+  case Teclado of
+    TECLADO_KSUN: Fila := [TECLA_VFO_MR, TECLA_PF2, TECLA_PF3, TECLA_AB];
+    TECLADO_BJ7800: Fila := [TECLA_VFO_MR, TECLA_PF2, TECLA_BANDA, TECLA_PF3, TECLA_AB];
   else
+    Fila := [TECLA_PF2, TECLA_PF3];
+  end;
+  Vao := FTeclas[1].Left - FTeclas[0].Width;
+  Passo := FTeclas[3].Left + FTeclas[3].Width + Vao;
+  for I := LATERAIS to High(FTeclas) do
   begin
-    Direita := FTeclas[3].Left + FTeclas[3].Width;
-    Meia := (Direita - (FTeclas[1].Left - FTeclas[0].Width)) div 2;
-    Pf2.SetBounds(0, Pf2.Top, Meia, Pf2.Height);
-    Pf3.SetBounds(Direita - Meia, Pf3.Top, Meia, Pf3.Height);
+    T := FTeclas[I];
+    T.Visible := False;
+    for K := 0 to High(Fila) do
+      if Fila[K] = T.Tag then
+      begin
+        T.SetBounds(K * Passo div Length(Fila), T.Top, (K + 1) * Passo div Length(Fila) - Vao - K * Passo div Length(Fila),
+                    T.Height);
+        T.Visible := True;
+      end;
   end;
 end;
 
@@ -3805,6 +3859,8 @@ begin
       Codigo := TECLA_VFO_MR;
     VK_F5:
       Codigo := TECLA_AB;
+    VK_F6:
+      Codigo := TECLA_BANDA;
   else
     Ch := CaractereDaTecla(Key);
     Codigo := -1;
@@ -3993,6 +4049,7 @@ begin
   BotaoSalvarLogo.Enabled := Livre and (FLogo <> nil);
   BotaoGravarLogo.Enabled := ComPorta and (FLogo <> nil);
   BotaoConectar.Enabled := ComPorta or Remoto;
+  FPagina.Habilita(ComPorta or Remoto, Remoto);
   if Remoto then
     BotaoConectar.Caption := Tr('Desconectar', 'Disconnect')
   else
@@ -4453,6 +4510,7 @@ procedure TFormPrincipal.BotaoConectarClick(Sender: TObject);
 var
   R: TRemoto;
   Abre: TFunc<ITransporte>;
+  Endereco: string;
 begin
   if (FTarefa <> nil) and (FAcao = acRemoto) then
   begin
@@ -4467,21 +4525,29 @@ begin
   R.UmRetratoPorVez := Escolhida >= Length(FPortas);
   FRemotoPorCabo := Escolhida < Length(FPortas);
   R.Apaga(not FChaveTela.Ligada);
+  Endereco := '';
+  if not FRemotoPorCabo then
+    Endereco := FRadiosBle[Escolhida - Length(FPortas)].Endereco;
+  FPagina.Chat.Liga(R.Mensagens, Endereco);
   R.OnRegistro := Avisos();
   R.OnEstado :=
     procedure(E: TEstadoRadio)
     var
-      Apagando: Boolean;
+      Apagando, Conversa: Boolean;
       Baud: Cardinal;
+      Versao: string;
     begin
       Apagando := R.Apagando;   // aqui, na thread do remoto: na janela o R pode já não existir
       Baud := R.Velocidade;
+      Conversa := R.TemMensagens;
+      Versao := R.Versao;
       NaJanela(
         procedure
         var
           S: string;
         begin
           FConectado := True;
+          FPagina.Chat.Respondeu(Conversa, Versao);
           FEstadoRemoto := E;
           MostraVelocidade(Baud, True);
           // a chave segue o rádio: uma tecla dele acendeu a tela apagada (v165)
@@ -4502,16 +4568,16 @@ begin
   R.OnTela :=
     procedure(Pixels: TBytes; Codigo: Integer)
     var
-      Ksun: Boolean;
+      Teclado: Integer;
     begin
-      Ksun := R.TecladoDoKsun;   // aqui, na thread do remoto: na janela o R pode já não existir
+      Teclado := R.Teclado;   // aqui, na thread do remoto: na janela o R pode já não existir
       NaJanela(
         procedure
         var
           B: TBitmap;
         begin
-          if Ksun <> FTeclas[16].Visible then
-            MostraTeclado(Ksun);
+          if Teclado <> FTecladoAVista then
+            MostraTeclado(Teclado);
           if Pixels <> nil then
           begin
             B := LogoParaBitmap(Pixels, TELA_LARGURA, TELA_ALTURA);
@@ -5387,7 +5453,7 @@ end;
 procedure TFormPrincipal.Terminou(Sender: TObject);
 var
   T: TTarefa;
-  Arq: string;
+  Arq, Pasta: string;
   Gravar, Abrir: Boolean;
 begin
   T := Sender as TTarefa;
@@ -5419,7 +5485,8 @@ begin
                             [E.Message]));
         end;
         MostraMemoria;
-        if ListaNav.ItemIndex in [CARTAO_LOGO, CARTAO_CONTROLE, CARTAO_FIRMWARE, CARTAO_BACKUP, CARTAO_REGISTRO] then
+        if ListaNav.ItemIndex in [CARTAO_LOGO, CARTAO_CONTROLE, CARTAO_MENSAGENS, CARTAO_FIRMWARE, CARTAO_BACKUP,
+                                  CARTAO_REGISTRO] then
           Mostra(CARTAO_CANAIS);
       end
       else
@@ -5526,6 +5593,7 @@ begin
         FBotaoPtt.Caption := Tr('PTT  ·  segure para transmitir', 'PTT  ·  hold to transmit');
         FChaveTela.Ligada := True;   // sem o remoto, o rádio volta com a tela acesa
         FAvisoTela := '';
+        FPagina.Chat.Desliga;
         if T.Fim = fOk then
           Registra(Tr('Controle remoto desconectado.', 'Remote control disconnected.'))
         else
@@ -5620,6 +5688,12 @@ begin
     // o novo no lugar: ele abre, e este sai sem perguntar de novo (o DescartaMudancas já perguntou)
     ShellExecute(0, nil, PChar(ParamStr(0)), nil, nil, SW_SHOWNORMAL);
     Application.Terminate;
+  end
+  else if FPastaDepois <> '' then
+  begin
+    Pasta := FPastaDepois;
+    FPastaDepois := '';
+    AbreAjustes(Pasta);
   end
   else if Gravar then
     GravaFirmware

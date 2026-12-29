@@ -168,10 +168,11 @@ EXPORTA int tela_bj_desenha(const unsigned char *r, int n, int sinal, unsigned s
     return janela_ruim && k == TELA_BJ_INTEIRA ? TELA_BJ_JANELA : k;
 }
 
-/* O SYSTEM > KEYPAD do ultimo retrato desenhado (v207): 1 o do KSUN HF123D, com as duas teclas a mais, 0 o do BJ-8300. */
+/* O SYSTEM > KEYPAD do ultimo retrato desenhado (v207): 0 o do BJ-8300, 1 o do KSUN HF123D, com as duas teclas a mais, e 2
+ * o do BJ-7800 (v210), com elas e a BAND. */
 EXPORTA int tela_bj_teclado(void)
 {
-    return KEYPAD_KSUN;
+    return KEYPAD;
 }
 
 /* Para o teste (tests/teste_tela_pc.py): o mesmo, com o medidor dado (estado, segmentos e lado de fabrica). */

@@ -355,16 +355,16 @@ unsigned teclado_confirma(unsigned novo)
  * 0x01E5FDC5 (RADIO 7, TX POWER 10, SCAN 28, SEARCH 29, NOAA 12, SOS 3, SPECTRUM 36), 8 o QUICK ACCESS (v198), 9 o
  * MONITOR, 10 a FLASHLIGHT e, so no PF2 LONG, 11 o PTTB. No PF3 LONG ficam os valores que ja tinha, 0 o MONITOR, 1 o
  * QUICK ACCESS e 8 a FLASHLIGHT (os bits 7:4 sao da lanterna acesa, mensagem.c), as de fabrica vao de 9 a 15 e o PTTC
- * e o 2. */
+ * e o 2. v210: a BAND e o 12 nas tres de fabrica e o 3 no PF3 LONG. */
 #define VALOR      RAM(u16, 0x00014BFC)      /* o valor do item em edicao (o motor de menus) */
-static const u8 pf_valor[LAT_PTT + 1] = {0, 1, 2, 3, 4, 5, 6, 9, 10, 8, PF_PTT};
-static const u8 pf3_longo_valor[LAT_PTT + 1] = {9, 10, 11, 12, 13, 14, 15, 0, 8, 1, PF3_LONGO_PTT};
+static const u8 pf_valor[LAT_PTT + 1] = {0, 1, 2, 3, 4, 5, 6, 9, 10, 8, 12, PF_PTT};
+static const u8 pf3_longo_valor[LAT_PTT + 1] = {9, 10, 11, 12, 13, 14, 15, 0, 8, 1, 3, PF3_LONGO_PTT};
 const char *const pf_opcoes[LAT_PTT] = {"RADIO", "TX POWER", "SCAN", "SEARCH", "NOAA", "SOS", "SPECTRUM", "MONITOR",
-                                        "FLASHLIGHT", "QUICK ACCESS"};
+                                        "FLASHLIGHT", "QUICK ACCESS", "BAND"};
 const char *const pf2_longo_opcoes[LAT_PTT + 1] = {"RADIO", "TX POWER", "SCAN", "SEARCH", "NOAA", "SOS", "SPECTRUM",
-                                                   "MONITOR", "FLASHLIGHT", "QUICK ACCESS", "PTTB"};
+                                                   "MONITOR", "FLASHLIGHT", "QUICK ACCESS", "BAND", "PTTB"};
 const char *const pf3_longo_opcoes[LAT_PTT + 1] = {"RADIO", "TX POWER", "SCAN", "SEARCH", "NOAA", "SOS", "SPECTRUM",
-                                                   "MONITOR", "FLASHLIGHT", "QUICK ACCESS", "PTTC"};
+                                                   "MONITOR", "FLASHLIGHT", "QUICK ACCESS", "BAND", "PTTC"};
 const char titulo_pf3_longo[] = "PF3 LONG";
 
 /* A funcao do valor v (n funcoes na tabela t), ou LAT_NADA. */
@@ -383,6 +383,16 @@ static unsigned pf_lateral(unsigned l)
     unsigned v = RAM(u8, 0x00014BD7 + l), n = LAT_PTT + (l & 1);
 
     return l == 3 ? pf_funcao(pf3_longo_valor, n, v & 15u) : pf_funcao(pf_valor, n, v);
+}
+
+unsigned banda_em_uso(void)
+{
+    unsigned l;
+
+    for (l = 0; l < 4; l++)
+        if (pf_lateral(l) == LAT_BANDA)
+            return 1;
+    return KEYPAD == KEYPAD_BJ7800;
 }
 
 static u16 pf_le(unsigned l)
@@ -427,10 +437,10 @@ FIRMWARE(POSTA_EVENTO, 0x01E43E84);    void POSTA_EVENTO(u8 *);
 FIRMWARE(ACORDA, 0x01E39EE4);          void ACORDA(void);           /* sai da economia de bateria */
 void lanterna_acende(void);            /* mensagem.c */
 
-/* v207: e devolve a tecla do laco. As duas do KSUN HF123D (teclado.h) nao passam com a TX no ar: nela a fabrica poe um
- * evento ja no aperto, pelas tabelas de 18 entradas, que elas nao tem; fora dela o aperto nao poe nada (0x01E46398). No
- * alarme, que tambem transmite, o aperto segue o caminho de fora da TX (0x01E4632C), e elas passam: qualquer tecla o
- * para. */
+/* v207: e devolve a tecla do laco. As teclas a mais do KSUN HF123D e do BJ-7800 (teclado.h) nao passam com a TX no ar:
+ * nela a fabrica poe um evento ja no aperto, pelas tabelas de 18 entradas, que elas nao tem; fora dela o aperto nao poe
+ * nada (0x01E46398). No alarme, que tambem transmite, o aperto segue o caminho de fora da TX (0x01E4632C), e elas
+ * passam: qualquer tecla o para. */
 unsigned lateral_ptt(unsigned k)
 {
     if (TELA_APRS & 64u) {
@@ -439,7 +449,7 @@ unsigned lateral_ptt(unsigned k)
         else if (!TECLA_PRESA)
             TELA_APRS &= (u8)~64u;
     }
-    return TECLA_KSUN(k) && TX_ESTADO == 1 && ALARME != 1 ? 255 : k;
+    return TECLA_A_MAIS(k) && TX_ESTADO == 1 && ALARME != 1 ? 255 : k;
 }
 
 /* O segurado na 98a volta (a fabrica manda o longo na 100a) e o curto quando a fabrica aceita a mudanca (a mesma leitura
@@ -456,36 +466,40 @@ unsigned lateral_ptt(unsigned k)
  * (o 30, que o montar.py leva a troca do EXIT) e, segurada, abre o QUICK ACCESS (o 33), que la nada faz; a VFO/MR troca
  * o VFO e o canal (o 31, o do OK segurado no BJ) e, segurada, abre o espectro (o 36). A fabrica nunca as solta: o curto e
  * o longo dela leriam as tabelas de 18 entradas. No menu e nas outras telas o evento segue, e cada uma o trata como la
- * (o radio AM/FM/SSB usa o 31; as demais so bipam); so o QUICK ACCESS, como nas laterais, e da tela principal. */
-enum { LAT_AB = LAT_NADA + 1, LAT_VM };          /* so das teclas do KSUN HF123D: a troca de vigia, e o VFO e o canal */
-static const u8 evento_lateral[LAT_VM + 1] = {7, 10, 28, 29, 12, 3, 36, 5, 0, 33, 0, 0, 30, 31};
-static const u8 funcao_ksun[4] = {LAT_AB, LAT_RAPIDO, LAT_VM, LAT_ESPECTRO};    /* o curto e o segurado de cada uma */
+ * (o radio AM/FM/SSB usa o 31; as demais so bipam); so o QUICK ACCESS, como nas laterais, e da tela principal.
+ * v210: a BAND do BJ-7800 tambem: o 26, que o montar.py leva a banda.c, e o NOAA segurada, como no radio dele. */
+enum { LAT_AB = LAT_NADA + 1, LAT_VM,            /* so das teclas a mais: a troca de vigia, e o VFO e o canal */
+       LAT_QSK };                                /* o PF3 com o manipulador ligado: o TX QSK */
+static const u8 evento_lateral[LAT_QSK + 1] = {7, 10, 28, 29, 12, 3, 36, 5, 0, 33, 26, 0, 0, 30, 31, 0};
+/* O curto e o segurado de cada uma, na ordem do teclado.h. */
+static const u8 funcao_a_mais[6] = {LAT_AB, LAT_RAPIDO, LAT_VM, LAT_ESPECTRO, LAT_BANDA, LAT_NOAA};
 
-/* A funcao da tecla a (o PF3 e a VFO/MR sao os impares), ou FICA_COM_A_FABRICA. A parte, para a laterais_tecla nao
+/* A funcao da tecla a, ou FICA_COM_A_FABRICA. A parte, para a laterais_tecla nao
  * passar da pilha de antes: a lanterna, embaixo dela, e o caminho mais fundo do laco do sinal (scripts/pilha.py). */
 #define FICA_COM_A_FABRICA 255u
 
 __attribute__((noinline)) static unsigned tecla_funcao(unsigned a, unsigned longa)
 {
-    unsigned l = (a & 1) * 2 + longa, f;
+    unsigned f;
 
-    if (TECLA_KSUN(a))
-        return funcao_ksun[l];
-    f = pf_lateral(l);
+    if (TECLA_A_MAIS(a))
+        return funcao_a_mais[(a - TECLA_AB) * 2 + longa];
+    if (a == TECLA_PF3 && !longa && keyer_active())
+        return LAT_QSK;
+    f = pf_lateral(a * 2 + longa);
     return ALARME == 1 || (MODO_TELA == 1 && f != LAT_PTT) ? FICA_COM_A_FABRICA : f;
 }
 
-__attribute__((noinline)) static unsigned keyer_handle_qsk_button(void)
+/* O PF3 com o manipulador: o TX QSK liga e desliga; com a trava, so o bipe. Com uma palheta apertada, a varredura das
+ * teclas pode ver o PF3 sem ele estar; ai nada muda. */
+__attribute__((noinline)) static void qsk_troca(void)
 {
-    if (TX_ESTADO || ALARME || !keyer_active())
-        return 0;
-    ANTERIOR = 255;
-    if (!keyer_read_paddles()) {                 /* A held paddle can mask PF3 in the key scan. */
+    if (TRAVA) {
+        BIPE(0);
+    } else if (!keyer_read_paddles()) {
         keyer_toggle_qsk();
-        LUZ_ABR();
         redraw_keyer_status();
     }
-    return 1;
 }
 
 unsigned laterais_tecla(unsigned k)
@@ -493,10 +507,8 @@ unsigned laterais_tecla(unsigned k)
     unsigned a = ANTERIOR, longa = k == a && CONTA_TECLA >= 98, f;
     u8 ev[2] = {0, 0};
 
-    if ((a > TECLA_PF3 && !TECLA_KSUN(a)) || (!longa && (k == a || LIDA_1 != k || LIDA_2 != k)))
+    if ((a > TECLA_PF3 && !TECLA_A_MAIS(a)) || (!longa && (k == a || LIDA_1 != k || LIDA_2 != k)))
         return 0;
-    if (a == TECLA_PF3 && !longa && keyer_handle_qsk_button())
-        return 1;
     f = tecla_funcao(a, longa);
     if (f == FICA_COM_A_FABRICA)
         return 0;
@@ -516,9 +528,11 @@ unsigned laterais_tecla(unsigned k)
     }
     if (f == LAT_LANTERNA && !MODO_TELA)
         lanterna_acende();
+    if (f == LAT_QSK)
+        qsk_troca();
     ev[1] = evento_lateral[f];
     if (!ev[1] || (f == LAT_RAPIDO && MODO_TELA))
-        return 1;                              /* a lanterna, ou um valor sem funcao */
+        return 1;                              /* a lanterna, o QSK, ou um valor sem funcao */
     if (ev[1] >= 16 && TRAVA)
         BIPE(0);
     else
@@ -526,8 +540,9 @@ unsigned laterais_tecla(unsigned k)
     return 1;
 }
 
-/* O evento das teclas da frente, no lugar em que a fabrica o poe na fila (0x01E4651E), com o KEYPAD no KSUN HF123D (v207).
- * As acoes de cada evento sao as mesmas nos dois radios, tela por tela; o que muda e o evento de cada tecla:
+/* O evento das teclas da frente, no lugar em que a fabrica o poe na fila (0x01E4651E), com o KEYPAD no KSUN HF123D (v207)
+ * ou no BJ-7800 (v210), iguais nisto. As acoes de cada evento sao as mesmas nos tres radios, tela por tela; o que muda e
+ * o evento de cada tecla:
  *   o OK segurado      31 (o VFO e o canal, que la e a VFO/MR)   nada
  *   o EXIT             18 (volta; sem digitos, troca a vigia)    na tela principal e sem digitos, so o bipe
  *   o 1 segurado       36 (o espectro)                           28, a busca

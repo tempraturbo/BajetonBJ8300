@@ -679,8 +679,7 @@ NA_LIVRE_COD static void zera_envio(void)
 
 void extra_carrega(void);                  /* ajustes.c (v190) */
 #include "morse_ble.h"
-void keyer_startup(void);
-void keyer_disable_qsk(void);
+void keyer_desliga(void);                  /* ajustes.c: o TX KEYER e o TX QSK em OFF */
 unsigned extra_do_cabo(void);              /* a copia na RAM vale na hora, como o EQ e o MIC; 1 com o STYLE mudado (v206) */
 /* v200: o PTT das laterais e so dos longos (rapido.c): o PTTB de fabrica (o 7 no PF2) e o PTT curto de uma previa da v200
  * (o 11 no PF2 ou no PF3) vao para o longo da mesma tecla, e o curto fica no RADIO (o 0). Na partida e nos ajustes pelo
@@ -711,7 +710,7 @@ void gancho_partida(void)
     if (watch_vista() == WATCH_SINGLE)     /* no SINGLE a dupla escuta fica desligada (WATCH, abaixo) */
         TDR = 0;
     marca_todos();                         /* v182: o que mudou pelo cabo enquanto ele estava desligado */
-    keyer_startup();
+    keyer_desliga();
     extra_carrega();                       /* v190: os ajustes novos para a RAM (ajustes.c) */
     ble_morse_init();
     aplica_filtro(0);
@@ -2302,7 +2301,7 @@ NA_LIVRE_COD void gancho_ajustes(void)
 {
     zera_envio();
     ble_morse_reset();
-    keyer_disable_qsk();
+    keyer_desliga();
     laterais_migra();
     if (watch_vista() == WATCH_SINGLE)     /* o RESET (VFO e ALL) poe o TDR de fabrica, 1 (a tabela de
                                             * 0x01E607B1), e o CHIRP pode liga-lo: no SINGLE fica em 0 (v82) */

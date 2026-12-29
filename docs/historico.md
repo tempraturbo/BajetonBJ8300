@@ -5,6 +5,45 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v210 (V4.8T) — 28/12 — o manipulador de Morse, a conversa no Tempra Link e o BJ-7800 (em teste)
+
+Nasceu do [PR #6](https://github.com/tempraturbo/BajetonBJ8300/pull/6), do **Hazok652**: o manipulador de Morse no rádio e no app do Android.
+O PR foi feito em cima da V4.7T e quebrava parte dela; aqui ele entrou corrigido, com o que o dono pediu junto. Os detalhes estão na
+[seção 72](engenharia-reversa.md#72-o-manipulador-de-morse-o-bj-7800-e-a-conversa-pelo-bluetooth-v210).
+
+**No rádio**
+
+- **O manipulador** (MORSE > TX KEYER, TX QSK, TX MODE, QSK DELAY e TX REVERSE): o PTT faz o ponto e o PF2, o traço, nos modos iâmbicos A e
+  B; o treino sai só no alto-falante, e a transmissão, em FM TONE ou em CW.
+- **As mensagens enviadas** entram no histórico das telas MESSAGES, em ciano, no Morse e no APRS. O eco de um digipeater não entra de novo.
+- **O SEND do Morse e o do APRS seguem o TX SIDE**, que eles ignoravam desde que existem. O ack automático sai no lado que recebeu.
+- **O BJ-7800:** o SYSTEM > KEYPAD ganhou a opção dele, com a tecla **BAND**, que também é uma função das laterais nos três rádios. O
+  firmware de fábrica dele (V0.17) está em `firmware/original/`.
+- **O envio e a leitura das mensagens pelo Bluetooth**, para o Tempra Link.
+
+**O que o PR quebrava, e foi corrigido:** o PTT fora da tela principal abria uma TX curta de voz com o manipulador ligado, até no treino, e o
+VOX também; o PF3 ligava a transmissão com a tela apagada ou o teclado travado; o manipulador ignorava o TX SIDE; o PTT e o PF2 não
+paravam o alarme nem apagavam a lanterna; o RESET não o desligava inteiro; a etiqueta dele empurrava os ícones; e o KEYPAD tinha perdido o
+espaço da terceira opção, com o que o Tempra Link mostrava o teclado do KSUN HF123D num BJ-8300.
+
+**No Tempra Link 1.8 (Windows) e 1.2 (Android)**
+
+- **A página Mensagens:** o Morse e o APRS como numa conversa, pelo Bluetooth, com o envio, o cancelamento e a confirmação de entrega. O botão
+  Morse TX do PR saiu: o envio dele virou o Enviar desta página.
+- **O manipulador no Android**, com as palhetas do PR na tela, em português e em inglês. O PTT do app se solta se a ligação cair, também do PR.
+- **Os três rádios** no alto dos dois apps, no KEYPAD, no controle remoto (o F6 do PC é a BAND) e, no Windows, no **Voltar ao de fábrica**.
+- **As teclas do controle remoto do Windows** saíam no tamanho de 100% em telas a 125% ou mais, já na 1.7: corrigido.
+- **No Android**, a barra de rolagem fica à vista em toda lista que rola, e a busca não fica mais atrás do teclado.
+
+**O driver do CHIRP** traz os ajustes do manipulador que o rádio guarda, a BAND e o BJ-7800.
+
+**Testado só no PC:** a bateria do firmware (as teclas, o manipulador, a BAND, a conversa, a pilha e a conferência do `.anc`), a prévia das telas
+contra as da V4.7T, os testes do Tempra Link e das janelas de 100% a 200%, e o driver contra o CHIRP. **Nada rodou em rádio nem em celular
+ainda.** O sinal do CW ainda não foi medido, e o BJ-7800 nunca recebeu este firmware.
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.285.024 B, sha256 `8064ccdad3e85ad1c4c2269c13cd164a9dfc11f2f4063409f0a546edd3d7e802`.
+`TempraLink-BJ8300.exe` (o 1.8): sha256 `7f3ce5e7b95087bdea8ab12d19bac9367939e4ce21d9b316ece3accde260ce26`.
+
 ## Tempra Link do Android — 23/12 — rolar a lista de rádios não conecta mais neles (depois da 1.1)
 
 - **O toque que vira rolagem.** Na tela de conectar, rolar a lista começando em cima de um rádio conectava nele ao soltar o

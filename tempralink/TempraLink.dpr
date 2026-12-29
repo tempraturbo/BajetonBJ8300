@@ -1,8 +1,8 @@
 ﻿program TempraLink;
 
-{ O Tempra Link do BJ-8300: lê, edita, guarda e grava o BJ-8300 com o firmware TEMPRA pelo cabo de programação, ou
-  (experimental) pelo Bluetooth: os canais, os bancos, os ajustes do menu, os textos do APRS e do Morse e o logo de
-  abertura, sem instalar nada. Compila com o compilar.bat, que gera o TempraLink-BJ8300.exe. }
+{ O Tempra Link do BJ-8300, do BJ-7800 e do KSUN HF123D: lê, edita, guarda e grava o rádio com o firmware TEMPRA pelo cabo
+  de programação, ou (experimental) pelo Bluetooth: os canais, os bancos, os ajustes do menu, os textos do APRS e do Morse
+  e o logo de abertura, sem instalar nada. Compila com o compilar.bat, que gera o TempraLink-BJ8300.exe. }
 
 {$R 'Recursos.res' 'Recursos.rc'}
 
@@ -16,6 +16,9 @@ uses
   BJ8300 in 'BJ8300.pas',
   Csv in 'Csv.pas',
   Visual in 'Visual.pas',
+  Mensagens in 'Mensagens.pas',
+  Chat in 'Chat.pas',
+  PaginaMensagens in 'PaginaMensagens.pas',
   PortaSerial in 'PortaSerial.pas',
   Bluetooth in 'Bluetooth.pas',
   Melodia in 'Melodia.pas',

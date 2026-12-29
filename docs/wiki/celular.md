@@ -7,8 +7,9 @@
 [📖 Wiki](README.md) · [🏠 Página inicial](../../README.md)
 
 O **Tempra Link** do celular controla e programa o rádio pelo Bluetooth, sem cabo: a tela do rádio ao vivo no celular, as
-teclas e o PTT, os canais, os bancos, os ajustes, o ROGER, o logo de abertura e os backups. É de graça, em português e em
-inglês, e serve no **Bajeton BJ-8300** e no **KSUN HF123D** com o firmware TEMPRA.
+teclas e o PTT, as mensagens de Morse e de APRS como numa conversa, os canais, os bancos, os ajustes, o ROGER, o logo de abertura
+e os backups. É de graça, em português e em inglês, e serve no **Bajeton BJ-8300**, no **Bajeton BJ-7800** e no **KSUN HF123D**
+com o firmware TEMPRA.
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.tempraturbo.tempralink"><img src="https://img.shields.io/badge/Baixar%20na%20Play%20Store-01875f?style=for-the-badge&logo=googleplay&logoColor=white" alt="Baixar o Tempra Link na Play Store" height="44"></a>
@@ -18,37 +19,40 @@ inglês, e serve no **Bajeton BJ-8300** e no **KSUN HF123D** com o firmware TEMP
 
 | | | |
 |:---:|:---:|:---:|
-| <a href="#3-controle-remoto"><img src="../imagens/celular-remoto.png" alt="O controle remoto, com a tela do rádio" width="240"></a> | <a href="#5-canais"><img src="../imagens/celular-canais.png" alt="A lista dos canais, com a busca" width="240"></a> | <a href="#6-bancos"><img src="../imagens/celular-bancos.png" alt="Os 16 bancos de canais" width="240"></a> |
-| [**Controle remoto**](#3-controle-remoto) | [**Canais**](#5-canais) | [**Bancos**](#6-bancos) |
-| <a href="#8-ajustes"><img src="../imagens/celular-ajustes.png" alt="As pastas dos ajustes do rádio" width="240"></a> | <a href="#9-roger-custom-e-sound"><img src="../imagens/celular-roger.png" alt="O ROGER, as melodias e os sons" width="240"></a> | <a href="#4-ler-o-rádio-e-gravar-de-volta"><img src="../imagens/celular-mais.png" alt="A aba Mais: ler, gravar e os backups" width="240"></a> |
-| [**Ajustes**](#8-ajustes) | [**ROGER**](#9-roger-custom-e-sound) | [**Ler, gravar e backups**](#4-ler-o-rádio-e-gravar-de-volta) |
+| <a href="#3-controle-remoto"><img src="../imagens/celular-remoto.png" alt="O controle remoto, com a tela do rádio" width="240"></a> | <a href="#4-mensagens"><img src="../imagens/celular-mensagens.png" alt="As mensagens do APRS, como numa conversa" width="240"></a> | <a href="#35-o-manipulador-de-morse"><img src="../imagens/celular-manipulador.png" alt="O manipulador de Morse, com as duas palhetas" width="240"></a> |
+| [**Controle remoto**](#3-controle-remoto) | [**Mensagens**](#4-mensagens) | [**Manipulador de Morse**](#35-o-manipulador-de-morse) |
+| <a href="#6-canais"><img src="../imagens/celular-canais.png" alt="A lista dos canais, com a busca" width="240"></a> | <a href="#7-bancos"><img src="../imagens/celular-bancos.png" alt="Os 16 bancos de canais" width="240"></a> | <a href="#5-ler-o-rádio-e-gravar-de-volta"><img src="../imagens/celular-mais.png" alt="A aba Mais: ler, gravar e os backups" width="240"></a> |
+| [**Canais**](#6-canais) | [**Bancos**](#7-bancos) | [**Ler, gravar e backups**](#5-ler-o-rádio-e-gravar-de-volta) |
+| <a href="#9-ajustes"><img src="../imagens/celular-ajustes.png" alt="As pastas dos ajustes do rádio" width="240"></a> | <a href="#10-roger-custom-e-sound"><img src="../imagens/celular-roger.png" alt="O ROGER, as melodias e os sons" width="240"></a> | |
+| [**Ajustes**](#9-ajustes) | [**ROGER**](#10-roger-custom-e-sound) | |
 
 ## 📑 Índice
 
 <!-- indice: gerado pelo tools/gera_wiki.py --indices; não editar à mão -->
 - [1. Antes de começar](#1-antes-de-começar)
 - [2. Conectar ao rádio](#2-conectar-ao-rádio): [A primeira vez](#21-a-primeira-vez) · [Os rádios usados antes](#22-os-rádios-usados-antes) · [O firmware que o app não conhece](#23-o-firmware-que-o-app-não-conhece) · [A demonstração, sem rádio](#24-a-demonstração-sem-rádio)
-- [3. Controle remoto](#3-controle-remoto): [As teclas](#31-as-teclas) · [O PTT](#32-o-ptt) · [A chave Tela do rádio](#33-a-chave-tela-do-rádio) · [Quando a ligação cai](#34-quando-a-ligação-cai)
-- [4. Ler o rádio e gravar de volta](#4-ler-o-rádio-e-gravar-de-volta)
-- [5. Canais](#5-canais): [A lista e a busca](#51-a-lista-e-a-busca) · [Criar e editar](#52-criar-e-editar) · [Vários de uma vez](#53-vários-de-uma-vez) · [As ferramentas](#54-as-ferramentas)
-- [6. Bancos](#6-bancos)
-- [7. Rádio AM/FM/SSB](#7-rádio-amfmssb)
-- [8. Ajustes](#8-ajustes)
-- [9. ROGER CUSTOM e SOUND](#9-roger-custom-e-sound)
-- [10. Logo de abertura](#10-logo-de-abertura)
-- [11. Backups](#11-backups)
-- [12. Aviso de recepção](#12-aviso-de-recepção)
-- [13. Anúncios e privacidade](#13-anúncios-e-privacidade)
-- [14. Problemas comuns](#14-problemas-comuns)
-- [15. O que só o do Windows faz](#15-o-que-só-o-do-windows-faz)
+- [3. Controle remoto](#3-controle-remoto): [As teclas](#31-as-teclas) · [O PTT](#32-o-ptt) · [A chave Tela do rádio](#33-a-chave-tela-do-rádio) · [Quando a ligação cai](#34-quando-a-ligação-cai) · [O manipulador de Morse](#35-o-manipulador-de-morse)
+- [4. Mensagens](#4-mensagens): [Enviar](#41-enviar) · [O que fica guardado](#42-o-que-fica-guardado)
+- [5. Ler o rádio e gravar de volta](#5-ler-o-rádio-e-gravar-de-volta)
+- [6. Canais](#6-canais): [A lista e a busca](#61-a-lista-e-a-busca) · [Criar e editar](#62-criar-e-editar) · [Vários de uma vez](#63-vários-de-uma-vez) · [As ferramentas](#64-as-ferramentas)
+- [7. Bancos](#7-bancos)
+- [8. Rádio AM/FM/SSB](#8-rádio-amfmssb)
+- [9. Ajustes](#9-ajustes)
+- [10. ROGER CUSTOM e SOUND](#10-roger-custom-e-sound)
+- [11. Logo de abertura](#11-logo-de-abertura)
+- [12. Backups](#12-backups)
+- [13. Aviso de recepção](#13-aviso-de-recepção)
+- [14. Anúncios e privacidade](#14-anúncios-e-privacidade)
+- [15. Problemas comuns](#15-problemas-comuns)
+- [16. O que só o do Windows faz](#16-o-que-só-o-do-windows-faz)
 <!-- /indice -->
 
 ## 1. Antes de começar
 
 - **O celular:** Android 8.0 ou mais novo, de 64 bits, com Bluetooth. O idioma segue o do Android: português, ou inglês
   nos outros.
-- **O rádio** precisa estar com o **firmware TEMPRA**, da **V4.3T** em diante (o melhor é a mais nova, a V4.7T). Com o de
-  fábrica o app não acha o rádio. **O celular não grava firmware:** isso se faz uma vez, pelo cabo, com o Tempra Link do
+- **O rádio** precisa estar com o **firmware TEMPRA**, da **V4.3T** em diante (o melhor é a mais nova, a V4.8T: só
+  ela tem as [mensagens](#4-mensagens) e o [manipulador](#35-o-manipulador-de-morse)). Com o de fábrica o app não acha o rádio. **O celular não grava firmware:** isso se faz uma vez, pelo cabo, com o Tempra Link do
   Windows ou com o BinTalk ([como gravar](gravar.md)).
 - **O Bluetooth do rádio:** em **MENU > SYSTEM > BLUETOOTH > ON**. Ele passa a aparecer como **BJ8300-TEMPRA**. **Não o pareie**
   nas configurações do Android: quem conecta é o app.
@@ -63,7 +67,7 @@ inglês, e serve no **Bajeton BJ-8300** e no **KSUN HF123D** com o firmware TEMP
    antigo ele pede a de localização, porque ali o sistema só deixa procurar aparelhos Bluetooth com ela; o app não usa a
    sua localização.
 3. A procura leva 6 segundos. Toque no rádio em **Achados agora**, e o app abre no controle remoto.
-4. Vá à aba **Mais** e toque em [**Ler do rádio**](#4-ler-o-rádio-e-gravar-de-volta), para ver e mudar os canais e os ajustes.
+4. Vá à aba **Mais** e toque em [**Ler do rádio**](#5-ler-o-rádio-e-gravar-de-volta), para ver e mudar os canais e os ajustes.
 
 ### 2.2 Os rádios usados antes
 
@@ -74,7 +78,7 @@ o guarda depois de uns segundos no controle remoto, ou de uma leitura ou gravaç
 - **Esquecer** tira o rádio da lista. Os backups ficam.
 
 Para usar outro rádio, toque em **Mais > Trocar de rádio**. A memória lida é a do rádio de antes e não passa para o outro; para
-levar os canais de um rádio a outro, use um [backup](#11-backups).
+levar os canais de um rádio a outro, use um [backup](#12-backups).
 
 ### 2.3 O firmware que o app não conhece
 
@@ -83,8 +87,8 @@ atualizar o app. Com uma mais velha, avisa e oferece a página do release, porqu
 
 ### 2.4 A demonstração, sem rádio
 
-**Demonstração, sem rádio**, no pé da tela de conectar, abre o app com um BJ-8300 simulado: a tela com o sinal andando, canais,
-bancos e ajustes. Ler e gravar funcionam nele, e nada vai a rádio nenhum.
+**Demonstração, sem rádio**, no pé da tela de conectar, abre o app com um BJ-8300 simulado: a tela com o sinal andando, mensagens,
+canais, bancos e ajustes. Ler e gravar funcionam nele, e nada vai a rádio nenhum.
 
 ## 3. Controle remoto
 
@@ -96,8 +100,8 @@ aberta.
 ### 3.1 As teclas
 
 Estão todas: **MENU/OK**, **▲**, **▼**, **EXIT**, os números, **\***, **#**, **PF2** e **PF3**. Elas valem como as do rádio:
-um toque é o curto, e **segurar 1 segundo é o longo**. No **KSUN HF123D**, com o **SYSTEM > KEYPAD** em HF123D, aparecem também a
-**VFO/MR** e a **A/B**.
+um toque é o curto, e **segurar 1 segundo é o longo**. No [**KSUN HF123D**](ksun-hf123d.md) e no [**BJ-7800**](bj-7800.md), com o
+**SYSTEM > KEYPAD** no rádio certo, aparecem também a **VFO/MR** e a **A/B**, e no BJ-7800 a **BAND**.
 
 ### 3.2 O PTT
 
@@ -114,14 +118,66 @@ No alto, à direita. Desligada, ela **apaga a tela do rádio** e poupa a bateria
 ### 3.4 Quando a ligação cai
 
 O app avisa e se reconecta sozinho. Se não conseguir, a mensagem fica no visor: toque nele para tentar de novo. O que
-aconteceu fica em [**Mais > Registro**](#14-problemas-comuns).
+aconteceu fica em [**Mais > Registro**](#15-problemas-comuns).
 
-## 4. Ler o rádio e gravar de volta
+### 3.5 O manipulador de Morse
+
+<p align="center"><img src="../imagens/celular-manipulador.png" alt="O manipulador de Morse no celular" width="300"></p>
+
+Em **Mais > Manipulador de Morse**: duas palhetas na tela, para bater Morse com os dedos. É o [TX KEYER](radio.md#11-5-tx-keyer) do
+rádio, com o som no alto-falante dele. Precisa do firmware **V4.8T** ou mais novo e do rádio na tela principal.
+
+- **PONTO e TRAÇO:** segurar um repete o elemento; segurar os dois alterna.
+- **Treino / No ar:** abre sempre em **Treino**, e nada vai ao ar. Em **No ar**, o rádio transmite o que você bate.
+- **Modo:** iâmbico A, iâmbico B ou desligado. **Invertido** troca as palhetas.
+- **A velocidade, o tom e o jeito de transmitir** são os do rádio: SPEED, TONE, TX MODE e QSK DELAY, na pasta
+  [MORSE](radio.md#11-morse).
+- **Nada disso fica gravado no rádio.** Ao sair da tela, ou se a ligação cair, ele volta a ser o que era, com o PTT solto.
+
+## 4. Mensagens
+
+<p align="center"><img src="../imagens/celular-mensagens.png" alt="As mensagens do APRS no celular" width="300"></p>
+
+A aba **Mensagens** mostra, como numa conversa, o que o rádio recebe e manda em **Morse** e em **APRS**: as mesmas mensagens das telas
+MESSAGES dele ([a do Morse](radio.md#11-1-messages) e [a do APRS](radio.md#1-3-messages)). Precisa do firmware **V4.8T** ou mais novo.
+
+- **Com a aba à vista, o rádio fica na tela MESSAGES,** porque é só com ela aberta que ele recebe mensagens. Ao sair da aba, ela se
+  fecha. Se alguém a fechar no rádio, o app avisa e mostra **Abrir de novo**.
+- **As cores** são as do rádio: em âmbar, o que chega para o seu indicativo; em ciano, à direita, o que você mandou. As do APRS dizem de
+  quem e para quem.
+- **✓ entregue:** o outro lado confirmou a sua mensagem de APRS.
+- **Mostrar tudo,** no APRS, põe também as posições, os status e as confirmações, que de início ficam de fora.
+- **Ajustes** abre a pasta MORSE ou a APRS (SMS) dos ajustes.
+
+### 4.1 Enviar
+
+Escreva até **37 letras** e toque em **Enviar**: o rádio transmite **na hora**, na frequência em que ele está e na vigia do
+[TX SIDE](radio.md#20-3-tx-side). **Parar** corta no meio. A caixa abre com o texto que está gravado no rádio, e mandar outro não o
+muda. Os acentos saem ao enviar.
+
+- **No APRS,** o **Para** é o indicativo de quem recebe. Vazio, o texto vai para todos, como status. Toque numa mensagem para responder a
+  quem a mandou. O rádio precisa do seu indicativo no [CALLSIGN](radio.md#1-1-callsign).
+- **No Morse,** a mensagem vai em tom no FM, com o SPEED e o TONE do rádio.
+- **Se o rádio estiver ocupado,** com o PTT ou uma tecla apertada, nada vai, e o app diz por quê.
+
+> [!WARNING]
+> O Enviar **transmite de verdade**. Só o use com a antena no rádio e dentro da sua licença.
+
+### 4.2 O que fica guardado
+
+A conversa mora **no rádio**, no histórico das telas MESSAGES: some lá, some aqui. **Segure o dedo** numa mensagem para copiar o texto. A
+hora é a do celular, nas mensagens que passaram com a aba aberta.
+
+- **Se a ligação cair, ou o app for fechado à força, com a aba aberta,** o rádio continua na tela MESSAGES: o EXIT dele a fecha.
+
+## 5. Ler o rádio e gravar de volta
+
+<a id="4-ler-o-rádio-e-gravar-de-volta"></a>
 
 <p align="center"><img src="../imagens/celular-mais.png" alt="A aba Mais" width="300"></p>
 
 1. **Mais > Ler do rádio.** Vêm os canais, os bancos, os ajustes, os textos e as memórias do rádio. Num rádio com 77 canais
-   levou uns 20 segundos. Cada leitura guarda um [backup](#11-backups) sozinha.
+   levou uns 20 segundos. Cada leitura guarda um [backup](#12-backups) sozinha.
 2. **Mude o que quiser** nas abas Canais e Ajustes. Nada vai ao rádio enquanto você não gravar, e **Desfazer a última mudança**
    volta uma por vez.
 3. **Gravar**, o botão âmbar no alto, que aparece quando há mudanças, ou **Mais > Gravar no rádio**. O app diz quantas mudanças
@@ -132,16 +188,18 @@ aconteceu fica em [**Mais > Registro**](#14-problemas-comuns).
   novo, para não passar por cima.
 - **As mudanças não se perdem** se o Android fechar o app: ao conectar de novo, ele pergunta se você quer continuar com elas.
 
-## 5. Canais
+## 6. Canais
+
+<a id="5-canais"></a>
 
 <p align="center"><img src="../imagens/celular-canais.png" alt="A aba Canais" width="300"></p>
 
-### 5.1 A lista e a busca
+### 6.1 A lista e a busca
 
 A aba **Canais** mostra os canais lidos, com a busca no alto (por nome, número ou frequência). No começo dela ficam o **Novo
-canal**, os [**Bancos**](#6-bancos), o [**rádio AM/FM/SSB**](#7-rádio-amfmssb) e as **Ferramentas**.
+canal**, os [**Bancos**](#7-bancos), o [**rádio AM/FM/SSB**](#8-rádio-amfmssb) e as **Ferramentas**.
 
-### 5.2 Criar e editar
+### 6.2 Criar e editar
 
 - **Novo canal:** no número vazio que você quiser. Para pôr um num número ocupado, abra o canal que está lá e toque em **Pôr um
   canal novo aqui**: ele e os logo abaixo descem uma posição.
@@ -149,7 +207,7 @@ canal**, os [**Bancos**](#6-bancos), o [**rádio AM/FM/SSB**](#7-rádio-amfmssb)
   só recebe), tons CTCSS e DCS, potência, largura, modulação, varredura, canal ocupado, DTMF e bancos.
 - Na mesma página: mudar o número, duplicar e apagar, com ou sem os de baixo subirem.
 
-### 5.3 Vários de uma vez
+### 6.3 Vários de uma vez
 
 **Segure o dedo num canal** e toque nos outros (ou **Ferramentas > Escolher vários canais**). Com eles escolhidos:
 
@@ -157,13 +215,15 @@ canal**, os [**Bancos**](#6-bancos), o [**rádio AM/FM/SSB**](#7-rádio-amfmssb)
 - **Copiar**, e depois **Ferramentas > Colar**, a partir do número que você disser.
 - **Apagar**, deixando os números vazios ou subindo os canais de baixo.
 
-### 5.4 As ferramentas
+### 6.4 As ferramentas
 
 - **Mostrar os números vazios:** um toque num deles cria um canal ali.
 - **Compactar:** os canais ficam em 1, 2, 3..., sem vazios no meio.
 - **CSV do CHIRP:** **Importar**, **Salvar** num arquivo ou **Compartilhar**.
 
-## 6. Bancos
+## 7. Bancos
+
+<a id="6-bancos"></a>
 
 <p align="center"><img src="../imagens/celular-bancos.png" alt="Os bancos no celular" width="300"></p>
 
@@ -171,12 +231,16 @@ Em **Canais > Bancos**: os [16 bancos](radio.md#3-banks) do rádio. Em cada um, 
 ligado (A, B e C). Dá para mudar a ordem deles e para criar os bancos a partir das zonas de fábrica. Os bancos de um canal
 também se escolhem na página dele, ou em vários canais de uma vez.
 
-## 7. Rádio AM/FM/SSB
+## 8. Rádio AM/FM/SSB
+
+<a id="7-rádio-amfmssb"></a>
 
 Em **Canais**: as memórias do rádio de AM, FM e SSB, com nome, frequência e, onde se aplica, a largura e o BFO. São as mesmas
 da página [Rádio AM/FM/SSB](tempra-link.md#6-rádio-amfmssb) do Tempra Link do Windows.
 
-## 8. Ajustes
+## 9. Ajustes
+
+<a id="8-ajustes"></a>
 
 <p align="center"><img src="../imagens/celular-ajustes.png" alt="As pastas dos ajustes" width="300"></p>
 
@@ -184,7 +248,9 @@ O **menu inteiro do rádio**, nas mesmas pastas e com os mesmos nomes, com uma b
 está em [Funções do rádio](radio.md). Aqui se escreve com o teclado do celular o que no rádio dá trabalho: os textos do APRS e
 do Morse, os códigos DTMF, as frequências dos VFOs e o deslocamento de repetidora. O que você mudou fica em âmbar até gravar.
 
-## 9. ROGER CUSTOM e SOUND
+## 10. ROGER CUSTOM e SOUND
+
+<a id="9-roger-custom-e-sound"></a>
 
 <p align="center"><img src="../imagens/celular-roger.png" alt="O ROGER no celular" width="300"></p>
 
@@ -195,7 +261,9 @@ Em **Ajustes > TX**, os sons que o rádio toca ao soltar o PTT. O item **ROGER**
 - **SOUND 1, 2 e 3:** até 3 segundos de um **MP3 ou WAV** seu. Precisa do firmware **V4.6T** ou mais novo. O som vai ao rádio por
   um botão próprio, na página dele, e não pelo Gravar dos canais.
 
-## 10. Logo de abertura
+## 11. Logo de abertura
+
+<a id="10-logo-de-abertura"></a>
 
 Em **Mais > Logo de abertura**, a imagem que o rádio mostra ao ligar:
 
@@ -204,7 +272,9 @@ Em **Mais > Logo de abertura**, a imagem que o rádio mostra ao ligar:
    se preciso. O que aparece é o que vai ao rádio.
 3. **Gravar no rádio.** Precisa do firmware **V4.6T** ou mais novo.
 
-## 11. Backups
+## 12. Backups
+
+<a id="11-backups"></a>
 
 Em **Mais > Backups**:
 
@@ -217,15 +287,19 @@ Em **Mais > Backups**:
 
 Os backups moram na pasta do app, que o **Android apaga quando você o desinstala**. Guarde os importantes em um arquivo.
 
-## 12. Aviso de recepção
+## 13. Aviso de recepção
+
+<a id="12-aviso-de-recepção"></a>
 
 Em **Mais > Aviso de recepção**, o celular avisa quando o rádio recebe, com o controle remoto aberto. Escolha o **lado** (qualquer,
 A, B ou C) e se o aviso tem **som**. Vem desligado, e o Android só pede a permissão de notificações quando você o liga.
 
-## 13. Anúncios e privacidade
+## 14. Anúncios e privacidade
+
+<a id="13-anúncios-e-privacidade"></a>
 
 - **O app é de graça e mostra anúncios:** ao abrir (qualquer toque seu na tela o cancela), depois de ler e depois de gravar.
-  Sempre com 3 minutos ou mais entre um e outro, e **nunca no controle remoto**. Nas duas primeiras vezes que você abre o app não
+  Sempre com 3 minutos ou mais entre um e outro, e **nunca no controle remoto, nas mensagens nem no manipulador**. Nas duas primeiras vezes que você abre o app não
   há nenhum.
 - **24 horas sem anúncios:** em **Mais**, assista a um vídeo até o fim. Outro vídeo soma mais 24 horas.
 - **Sem internet**, no lugar do anúncio de depois de ler ou de gravar entra um aviso de 5 segundos. O que você fez no rádio já
@@ -233,7 +307,9 @@ A, B ou C) e se o aviso tem **som**. Vem desligado, e o Android só pede a permi
 - **Não há cadastro nem login.** Os canais e os backups ficam no celular e no rádio. O que os anúncios do Google usam está na
   [política de privacidade](https://tempraturbo.com.br/tempralink/privacidade.html), que se abre também em **Mais**.
 
-## 14. Problemas comuns
+## 15. Problemas comuns
+
+<a id="14-problemas-comuns"></a>
 
 - **"Nenhum rádio achado":** confira o **SYSTEM > BLUETOOTH** do rádio em ON, o Bluetooth do celular ligado e o rádio perto. O
   firmware precisa ser o TEMPRA V4.3T ou mais novo: com um de antes, o rádio aparece com outro nome e o app não o mostra.
@@ -241,11 +317,13 @@ A, B ou C) e se o aviso tem **som**. Vem desligado, e o Android só pede a permi
 - **O rádio não aparece, ou aparece e não conecta:** ele não pode estar conectado nem pareado com outro celular ou computador.
   Feche o Tempra Link do PC, tire o rádio da lista de pareados do outro aparelho, desligue e ligue o **BLUETOOTH** do rádio e
   tente de novo.
-- **O cabo parou de responder depois do Bluetooth:** desligue e ligue o rádio ([por quê](tempra-link.md#13-bluetooth-experimental)).
+- **O cabo parou de responder depois do Bluetooth:** desligue e ligue o rádio ([por quê](tempra-link.md#14-bluetooth-experimental)).
 - **Para pedir ajuda:** **Mais > Registro** guarda o que aconteceu na ligação, e o **Compartilhar** dele manda o texto. Abra uma
   [issue](https://github.com/tempraturbo/BajetonBJ8300/issues) com ele e com a versão do app, que está em **Mais > Sobre**.
 
-## 15. O que só o do Windows faz
+## 16. O que só o do Windows faz
+
+<a id="15-o-que-só-o-do-windows-faz"></a>
 
 - **Gravar o firmware** do rádio, e voltar ao de fábrica.
 - Usar o **cabo** de programação.

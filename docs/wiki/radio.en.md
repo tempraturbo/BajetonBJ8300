@@ -6,8 +6,8 @@
 
 [📖 Wiki](README.en.md) · [🏠 Home page](../../README.en.md)
 
-The manual of the BJ-8300 (and of the [KSUN HF123D](ksun-hf123d.en.md)) with the TEMPRA **V4.7T** firmware: the keypad,
-the main screen, the menu and every item of the 20 folders, in the order they appear on the radio. Each item's number (`14-2`) is the same one you type in the menu
+The manual of the Bajeton BJ-8300, the [Bajeton BJ-7800](bj-7800.en.md) and the [KSUN HF123D](ksun-hf123d.en.md) with the TEMPRA
+**V4.8T** firmware: the keypad, the main screen, the menu and every item of the 20 folders, in the order they appear on the radio. Each item's number (`14-2`) is the same one you type in the menu
 to go straight to it. What changed from one version to another is on the [Releases](versoes.en.md) page.
 
 ## 📑 Contents
@@ -26,7 +26,7 @@ to go straight to it. What changed from one version to another is on the [Releas
 - [8 DTMF](#8-dtmf): [DTMF CODE](#8-1-dtmf-code) · [DTMF DELAY](#8-2-dtmf-delay) · [DTMF GROUP](#8-3-dtmf-group) · [DTMF SIDETONE](#8-4-dtmf-sidetone)
 - [9 KEYS](#9-keys): [AUTOLOCK](#9-1-autolock) · [KEY BEEP](#9-2-key-beep) · [PF2](#9-3-pf2) · [PF2 LONG](#9-4-pf2-long) · [PF3](#9-5-pf3) · [PF3 LONG](#9-6-pf3-long) · [QUICK ACCESS](#9-7-quick-access)
 - [10 MIC](#10-mic): [COMPRESSOR](#10-1-compressor) · [EQ BASS](#10-2-eq-bass) · [EQ TREBLE](#10-3-eq-treble) · [MIC AGC](#10-4-mic-agc) · [MIC GAIN](#10-5-mic-gain) · [NOISE REDUCTION](#10-6-noise-reduction)
-- [11 MORSE](#11-morse): [MESSAGES](#11-1-messages) · [SPEED](#11-2-speed) · [TONE](#11-3-tone) · [TX KEYER](#11-4-tx-keyer) · [TX QSK](#11-5-tx-qsk) · [TX REVERSE](#11-6-tx-reverse) · [TX MODE](#11-7-tx-mode) · [QSK DELAY](#11-8-qsk-delay)
+- [11 MORSE](#11-morse): [MESSAGES](#11-1-messages) · [QSK DELAY](#11-2-qsk-delay) · [SPEED](#11-3-speed) · [TONE](#11-4-tone) · [TX KEYER](#11-5-tx-keyer) · [TX MODE](#11-6-tx-mode) · [TX QSK](#11-7-tx-qsk) · [TX REVERSE](#11-8-tx-reverse)
 - [12 REPEATER](#12-repeater): [OFFSET](#12-1-offset) · [RPT TAIL CUT](#12-2-rpt-tail-cut) · [RPT TAIL DELAY](#12-3-rpt-tail-delay) · [TONE BURST](#12-4-tone-burst) · [TX SHIFT](#12-5-tx-shift)
 - [13 SCAN](#13-scan): [RESUME TIME](#13-1-resume-time) · [SCAN ADD](#13-2-scan-add) · [SCAN LAMP](#13-3-scan-lamp) · [SCAN RESUME](#13-4-scan-resume) · [STOP BEEP](#13-5-stop-beep) · [THRESHOLD](#13-6-threshold)
 - [14 SQL](#14-sql): [HANG TIME](#14-1-hang-time) · [MODE](#14-2-mode) · [NORMAL LEVEL](#14-3-normal-level) · [SNR LEVEL](#14-4-snr-level) · [TAIL CUT](#14-5-tail-cut) · [VOICE LEVEL](#14-6-voice-level)
@@ -56,7 +56,9 @@ to go straight to it. What changed from one version to another is on the [Releas
 - **With the screen off,** the first press only turns it on, on the front keys and on the side keys, and the second one
   does the function. PTT, PTTB and PTTC transmit on the first press.
 - **On a KSUN HF123D,** with [KEYPAD](#16-5-keypad) on HF123D, VFO/MR and A/B work too, and some keys change:
-  [the KSUN HF123D table](ksun-hf123d.en.md#-the-keys).
+  [the KSUN HF123D table](ksun-hf123d.en.md#-the-keys). **On a BJ-7800,** with KEYPAD on BJ-7800, it is the same, with the
+  **BAND** key added: [the BJ-7800 table](bj-7800.en.md#-the-keys).
+- **With the Morse keyer on** ([TX KEYER](#11-5-tx-keyer)), PTT, PF2 and PF3 become its keys on the main screen.
 - **The held numbers (2 to 9)** open a single item, already open to change its value; EXIT closes it. CH MEMORY's SAVE
   is one of them.
 - **On the TOOLS screens and the MESSAGES screens,** the keys change function; each one is explained under its item.
@@ -83,7 +85,8 @@ to go straight to it. What changed from one version to another is on the [Releas
   more than one, `ALL` with no bank).
 - **The top bar** shows only what is on: RX (green dot) and TX (red), the watch when on (DW in DUAL, TW in TRIPLE), VOX,
   MO (the monitor), NR (the microphone noise reduction) and NG (the noise gate), DTMF ST, Bluetooth, the padlock, the
-  voltage in volts and the battery, which gets a red outline and blinks when it is low.
+  voltage in volts and the battery, which gets a red outline and blinks when it is low. With the [keyer](#11-5-tx-keyer) on,
+  **PRACT** (amber, practice) or **QSK** (red, it transmits) takes the place of VOX, MO and DTMF ST.
 - **The colours** of the screen, of the frequency and of the S-meter are picked in the [STYLE](#15-style) folder.
 - **While typing,** the frequency goes in its place, over the `---.---` mask, and the channel, in the channel label.
 - **Receiving with the menu open,** the top bar shows, in an amber box, the letter and the name of the one receiving.
@@ -157,7 +160,10 @@ The screen where messages come in and go out from.
 
 - **The keys:** `#` the message, `#` held the TO, `0` the FILTER, OK opens the whole message, `*` turns the screen off
   and EXIT held clears the history.
-- **Sending:** OK in the box sends the message to [TO](#1-6-to) (empty, it goes as a status), with a new number. The
+- **The colours:** white is what arrives; amber, what arrives for your callsign; **cyan**, what you sent, which goes into the history
+  after it has been on the air. Your own message repeated by a digipeater does not go in again.
+- **Sending:** OK in the box sends the message to [TO](#1-6-to) (empty, it goes as a status), with a new number, on the watch
+  [TX SIDE](#20-3-tx-side) picks. The automatic ack goes out on the watch that received. The
   radio only transmits with the menu closed: after sending, and after the automatic ack of what arrives for your
   callsign, the MESSAGES screen reopens by itself. A key or PTT in the meantime stops the return. While it is on the
   air, the screen shows only **SENDING**.
@@ -167,6 +173,10 @@ The screen where messages come in and go out from.
   a TNC. Its gain is [MODEM GAIN](#4-3-modem-gain).
 - **Sound:** the screen is silent, with or without a signal; with the squelch at 0, you hear everything.
 - **In the box,** EXIT with it empty, or held, cancels. While you type, reception pauses.
+- **On the phone and on the PC,** Tempra Link's **Messages** page shows these same messages as a chat, and sends others, over Bluetooth
+  ([on the phone](celular.en.md#4-messages), [on the PC](tempra-link.en.md#10-messages)).
+
+<p align="center"><img src="../imagens/tela-aprs-enviada.png" alt="A sent message, in cyan" width="360"></p>
 
 ### 1-4 PATH
 
@@ -471,7 +481,7 @@ The key beep, in [QUICK ACCESS](#9-7-quick-access) too.
 
 <p align="center"><img src="../imagens/tela-menu-pf2.png" alt="PF2" width="360"></p>
 
-What a short press on the PF2 side key does. The four side keys (PF2, PF2 LONG, PF3 and PF3 LONG) have the same 10
+What a short press on the PF2 side key does. The four side keys (PF2, PF2 LONG, PF3 and PF3 LONG) have the same 11
 functions:
 
 - **RADIO:** opens the [AM/FM/SSB radio](#18-3-radio).
@@ -485,8 +495,11 @@ functions:
   bar).
 - **FLASHLIGHT:** the [screen flashlight](#18-1-flashlight).
 - **QUICK ACCESS:** opens [QUICK ACCESS](#9-7-quick-access).
+- **BAND:** the [BJ-7800's BAND key](bj-7800.en.md#-the-band-key), on any of the three radios: on the VFO, it jumps to the next band
+  (27, 54, 118, 144, 220, 350 and 462 MHz), with the VFO as it was the last time on it. On a channel, it only beeps.
 
-With the screen off, the first press on a side key only turns it on, and the second one does the function.
+With the screen off, the first press on a side key only turns it on, and the second one does the function. With the
+[Morse keyer](#11-5-tx-keyer) on, PF2 and a short press on PF3 belong to it on the main screen.
 
 ### 9-4 PF2 LONG
 
@@ -565,13 +578,16 @@ The microphone noise reduction, done by the radio's audio processor. When it is 
 
 ## 11 MORSE
 
-Morse messages: the screen that reads what comes in and sends what you write.
+Morse: the screen that reads what comes in and sends what you write, and the keyer, to send by hand on the radio's keys.
+
+<p align="center"><img src="../imagens/tela-morse.png" alt="The MORSE folder" width="360"></p>
 
 ### 11-1 MESSAGES
 
 <a id="-the-morse-messages-screen-in-v37t"></a>
 
-The same screen as APRS, without FILTER and P: incoming Morse becomes text, word by word, and the messages are kept.
+The same screen as APRS, without FILTER and P: incoming Morse becomes text, word by word, and the messages are kept, yours too,
+in cyan.
 
 | | |
 |:---:|:---:|
@@ -579,59 +595,83 @@ The same screen as APRS, without FILTER and P: incoming Morse becomes text, word
 | **The screen:** the last message in a card, the history below and, at the foot, the speed read (WPM) and the keys | **`#`** opens the **SEND** box, with the last message and up to 37 characters; OK sends it |
 
 - **Sending:** 0.5 s of silent carrier, so the receiver's squelch opens, then KA, the text and AR, in FM, through the
-  tone generator. PTT or any key stops it midway. While it is on the air, the screen shows only **SENDING**.
+  tone generator, on the watch [TX SIDE](#20-3-tx-side) picks. PTT or any key stops it midway. While it is on the air, the screen shows only **SENDING**.
 - **Reading** comes from the signal level in the radio chip, because received audio does not reach the processor: on
   the air, up to **15 wpm**, and the best tone is **700 Hz**.
 - **Sound:** the screen is silent, with or without a signal; with the squelch at 0, you hear everything.
+- **On the phone and on the PC,** Tempra Link's **Messages** page shows these same messages as a chat, and sends others, over Bluetooth
+  ([on the phone](celular.en.md#4-messages), [on the PC](tempra-link.en.md#10-messages)).
 
-### 11-2 SPEED
+<p align="center"><img src="../imagens/tela-morse-enviada.png" alt="A sent message, in cyan, above the received one" width="360"></p>
 
-The speed of the Morse sent.
+### 11-2 QSK DELAY
 
-**Values:** 5 to 40 wpm.
+Only with [TX MODE](#11-6-tx-mode) on CW: how long the radio waits after the last element before going back to receive. A paddle
+pressed within that time continues the same transmission.
 
-### 11-3 TONE
+**Values:** 50, 100, 200, 300 and 500 ms and 1 s. **Factory default:** 200 ms.
 
-The tone of the Morse sent.
+### 11-3 SPEED
+
+The speed of the Morse, for the messages and for the keyer.
+
+**Values:** 5 to 40 wpm. On [CW](#11-6-tx-mode), the keyer goes up to 25.
+
+### 11-4 TONE
+
+The tone of the Morse, for the messages and for the keyer.
 
 **Values:** 400 to 1200 Hz, in steps of 50.
 
-### 11-4 TX KEYER
+### 11-5 TX KEYER
 
-Select **IAMBIC A** or **IAMBIC B**, then return to the main radio screen. The main PTT (PTT A) keys dits and the
-PF2 button (PTT B) keys dahs. A held button repeats its element. Hold both to alternate dits and dahs. On release,
-mode A finishes the current element and mode B adds one opposite element. The radio starts in **OFF** at every
-power-up, so the buttons start with their normal functions.
+The **keyer**: sending Morse by hand on the radio's keys, as on a two-paddle keyer. With it on, on the main screen, **PTT** makes the
+dit and **PF2**, the dah. Holding one repeats its element; holding both alternates dits and dahs.
 
-Both practice and transmission use **MORSE > SPEED** and **MORSE > TONE**.
+| | |
+|:---:|:---:|
+| <img src="../imagens/tela-morse-pract.png" alt="The keyer in practice" width="360"> | <img src="../imagens/tela-morse-qsk.png" alt="The keyer transmitting" width="360"> |
+| **PRACT:** practice, with the tone only on the radio's speaker | **QSK:** what you key also goes on the air |
 
-### 11-5 TX QSK
+- **IAMBIC A** and **IAMBIC B:** when both paddles are released, A finishes the current element, and B adds one more, the opposite one.
+- **To use it:** pick the mode here, go back to the main screen and key. It always starts in practice; a short press on **PF3** switches
+  transmission on and off ([TX QSK](#11-7-tx-qsk)).
+- **While it is on, the radio's PTT does not transmit voice,** on any screen, and neither does VOX. PTTB, PTTC and Tempra Link's PTT still
+  transmit voice.
+- **Off the main screen** the keys are the usual ones: in the menu, PTT closes the menu.
+- **With the alarm sounding or the flashlight on,** PTT and PF2 do what they always do: they stop the alarm, and PF2 turns the flashlight
+  off.
+- **When the radio is turned on** it is always OFF, and a RESET also turns it off: the keys go back to being the radio's.
 
-With the keyer enabled, tap **PF3** on the main screen with both paddles released, or use **MORSE > TX QSK**.
-**OFF** shows **PRACT** and plays the keyer tone through the speaker. **ON** shows **QSK**, plays the tone through
-the speaker, and transmits in the selected **TX MODE**. The radio starts in **OFF** at power-up.
+**Values:** OFF, IAMBIC A, IAMBIC B.
 
-In **FM TONE** the carrier stays up through short pauses. A continuous transmission follows **TX TIMEOUT**,
-with a 60-second limit when that setting is off. Release both paddles to start again after a timeout.
+### 11-6 TX MODE
 
-### 11-6 TX REVERSE
+How the keyer transmits:
 
-Set **ON** to key dahs with PTT A and dits with PTT B (PF2). **OFF** is the default, with dits on PTT A and dahs
-on PTT B. The radio saves this setting for both practice and transmission.
+- **FM TONE:** an audio tone on FM, like the messages'. The carrier stays up between elements and drops a little after the last one. Any
+  FM radio hears it.
+- **CW:** the carrier switches on and off at each element, as on a CW radio, with no tone, up to 25 wpm and with no roger at the end.
+  The other end needs a CW or SSB receiver. **Being tested: the signal has not been measured on a radio yet.** Until then, only use it on
+  a dummy load, with no antenna.
 
-### 11-7 TX MODE
+**Values:** FM TONE, CW. **Factory default:** FM TONE.
 
-**FM TONE**, the default, sends live keying as a tone using the channel's FM or narrow FM setting.
-**CW** keys the carrier directly, limits keying to 25 WPM, and uses the same speaker sidetone controls.
-In CW mode, the transmitter drops RF between elements and skips the FM end-of-transmission tone.
-The mode applies to the radio and app paddles.
+### 11-7 TX QSK
 
-### 11-8 QSK DELAY
+On **OFF**, the keyer only practises: the tone comes out of the speaker, nothing goes on the air, and **PRACT** shows in the top bar. On
+**ON**, it transmits, on the watch [TX SIDE](#20-3-tx-side) picks, and **QSK** shows. On the main screen, a short press on **PF3** switches
+between the two; with the screen off, the first press only turns it on, and with the keypad locked it does not switch.
 
-In CW mode, this is the idle time after the last element before the radio returns to receive.
-Choose **50**, **100**, **200**, **300**, or **500 ms**, or **1 s**. The default is **200 ms**.
-The carrier is off during this interval. A paddle press within the interval continues the same transmission
-session. The keyer still enforces the minimum spacing of one dit between elements.
+- **The time limit** is [TX TIMEOUT](#19-2-tx-timeout)'s, and 60 s with it on OFF. After it, release both paddles to start again.
+
+**Values:** OFF, ON. When the radio is turned on, it is always OFF.
+
+### 11-8 TX REVERSE
+
+Swaps the paddles: PTT makes the dah and PF2, the dit. It applies to practice and to transmission.
+
+**Values:** OFF, ON. **Factory default:** OFF.
 
 ## 12 REPEATER
 
@@ -830,18 +870,19 @@ the last one that worked. Tempra Link and the CHIRP driver find the speed by the
 
 ### 16-5 KEYPAD
 
-Which radio the front keypad is from: **BJ-8300** or **HF123D**, the [KSUN HF123D](ksun-hf123d.en.md), which is the same
-radio with two more keys, VFO/MR and A/B. On HF123D they start working, and the others act as on the KSUN HF123D
-([what changes on each key](ksun-hf123d.en.md#-the-keys)).
+Which radio the front keypad is from: **BJ-8300**, **HF123D** (the [KSUN HF123D](ksun-hf123d.en.md)) or **BJ-7800** (the
+[Bajeton BJ-7800](bj-7800.en.md)). The three are the same radio, with more keys on the front: VFO/MR and A/B on the KSUN HF123D, and those
+plus BAND on the BJ-7800. With the right option they start working, and the others act as on the stock radio
+([on the KSUN HF123D](ksun-hf123d.en.md#-the-keys), [on the BJ-7800](bj-7800.en.md#-the-keys)).
 
 | | |
 |:---:|:---:|
 | <img src="../imagens/tela-keypad.png" alt="SYSTEM > KEYPAD" width="360"> | <img src="../imagens/tela-keypad-aviso.png" alt="The question before changing" width="360"> |
-| **The item,** with the two radios | **Changing it asks first:** OK changes, EXIT cancels |
+| **The item,** with the three radios | **Changing it asks first:** OK changes, EXIT cancels |
 
 On a BJ-8300, leave it on BJ-8300.
 
-**Values:** BJ-8300, HF123D. **Factory default:** BJ-8300.
+**Values:** BJ-8300, HF123D, BJ-7800. **Factory default:** BJ-8300.
 
 ### 16-6 MEMORY
 
@@ -855,7 +896,7 @@ The factory reset. The radio asks first (`Sure to Reset?`). Make a backup with T
 
 ### 16-8 VERSION
 
-Read-only: the firmware version (`Firmware: V4.7T`).
+Read-only: the firmware version (`Firmware: V4.8T`).
 
 ## 17 TONES
 
@@ -1045,7 +1086,8 @@ cases, and [BACKLIGHT TIME](#7-1-backlight-time) does not change.
 
 Which watch the radio's PTT transmits on. On **OFF**, the one in focus; on **A**, **B** or **C**, always that one,
 whichever watch is in focus. If the chosen one does not exist (C in DUAL, and B and C in SINGLE), the one in focus
-applies. The side keys' PTTB and PTTC take precedence while they are held.
+applies. The side keys' PTTB and PTTC take precedence while they are held. Messages sent from the MESSAGES screens and the
+[Morse keyer](#11-5-tx-keyer) follow the same side.
 
 - On B or C, the watch comes into focus while PTT is pressed, and everything goes back as it was on release.
 - On a channel with no TX, the TX side stays in view with the **NO TX** warning until PTT is released.

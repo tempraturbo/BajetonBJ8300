@@ -36,7 +36,7 @@ def confere(nome, obtido, esperado):
 _temporaria = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
 pasta = _temporaria.name
 exe = os.path.join(pasta, 'teste_rx.exe')
-r = subprocess.run([sys.executable, '-m', 'ziglang', 'cc', '-O1', '-Wall', '-Wextra', '-DTESTE_RX',
+r = subprocess.run([sys.executable, '-m', 'ziglang', 'cc', '-O1', '-UNDEBUG', '-Wall', '-Wextra', '-DTESTE_RX',
                     '-I', os.path.join(RAIZ, 'tests'), '-o', exe, os.path.join(RAIZ, 'tests', 'teste_rx.c')],
                    capture_output=True, text=True)
 if r.returncode or 'warning' in r.stderr:
@@ -326,7 +326,7 @@ confere('10. a volta: espera o envio, um ciclo parado, um OK por ciclo, o MESSAG
          [(8, 0, 1, 0, 0, 0, 4, 0), (8, 144, 0, 0, 0, 0, 4, 0), (8, 160, 0, 0, 0, 0, 4, 0), (8, 161, 0, 2, 2, 0, 4, 0),
           (0, 0, 1, 2, 2, 0, 4, 0), (12, 0, 1, 2, 2, 0, 0, 0)]))
 confere('10. a volta presa desiste depois de 7 ciclos, com o bipe de volta', (k[6], rr[6]),
-        (presa, (0, 0, 1, 2, 2, 0, 2, 0)))
+        (presa, (0, 0, 1, 0, 2, 0, 2, 0)))        # v210: nos grupos, o cursor vai a pasta da tela
 confere('10. a tecla presa: nada passa ate 5 leituras soltas seguidas, nem a leitura falsa 0',
         (k[7:13], [r[7] for r in rr[7:13]]),
         ([[255] * 3, [255], [255] * 4, [255], [255] * 5, [17]], [5, 5, 1, 5, 0, 0]))

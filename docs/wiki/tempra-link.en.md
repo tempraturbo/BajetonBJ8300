@@ -1,4 +1,4 @@
-# Tempra Link for the BJ-8300: the manual
+# Tempra Link for Windows: the manual
 
 <p align="center">
   <a href="tempra-link.md"><img src="../imagens/botao-portugues.svg" alt="Versão em português" height="56"></a>
@@ -6,10 +6,10 @@
 
 [📖 Wiki](README.en.md) · [🏠 Home page](../../README.en.md)
 
-**Tempra Link** is the Windows program for the Bajeton BJ-8300 TEMPRA firmware. Over the programming cable, it reads,
-edits and writes the radio's channels, banks, AM/FM/SSB radio memories and settings, keeps backups, works as a **remote
-control**, with the radio's screen live on the PC, and **flashes the firmware itself**. It is a single `.exe`, with
-nothing to install. This manual follows the order of the program's pages, in the list on the left.
+**Tempra Link** is the Windows program for the TEMPRA firmware of the **Bajeton BJ-8300**, the **Bajeton BJ-7800** and the
+**KSUN HF123D**. Over the programming cable, it reads, edits and writes the radio's channels, banks, AM/FM/SSB radio memories and
+settings, keeps backups, works as a **remote control**, with the radio's screen live on the PC, and **flashes the firmware itself**.
+Over Bluetooth, it shows and sends the Morse and APRS **messages**. It is a single `.exe`, with nothing to install. This manual follows the order of the program's pages, in the list on the left.
 
 <p align="center"><img src="../imagens/tempralink-remoto-en.png" alt="The remote control, with the radio's screen on the PC" width="900"></p>
 
@@ -25,25 +25,26 @@ nothing to install. This manual follows the order of the program's pages, in the
 - [7. Settings](#7-settings): [The folders and the search](#71-the-folders-and-the-search) · [Beyond the menu](#72-beyond-the-menu) · [ROGER CUSTOM](#73-roger-custom) · [ROGER SOUND](#74-roger-sound)
 - [8. Boot logo](#8-boot-logo): [Read from radio and Save as PNG](#81-read-from-radio-and-save-as-png) · [Choose image](#82-choose-image) · [Write to radio](#83-write-to-radio)
 - [9. Remote control](#9-remote-control): [Connect and Disconnect](#91-connect-and-disconnect) · [The radio's screen on the PC](#92-the-radios-screen-on-the-pc) · [The on-screen keypad](#93-the-on-screen-keypad) · [The PC keyboard](#94-the-pc-keyboard) · [PTT](#95-ptt) · [Radio screen: On or Off](#96-radio-screen-on-or-off) · [When the link drops](#97-when-the-link-drops) · [Over Bluetooth](#98-over-bluetooth)
-- [10. Firmware](#10-firmware): [Flashing the firmware, step by step](#101-flashing-the-firmware-step-by-step) · [If it does not work](#102-if-it-does-not-work) · [Back to factory](#103-back-to-factory) · [Firmware versions](#104-firmware-versions) · [The newest Tempra Link](#105-the-newest-tempra-link) · [Downloaded firmwares](#106-downloaded-firmwares)
-- [11. Backup](#11-backup): [Automatic backups](#111-automatic-backups) · [Save and Open backup](#112-save-and-open-backup) · [Restoring](#113-restoring) · [What the backup keeps](#114-what-the-backup-keeps)
-- [12. Log](#12-log)
-- [13. Bluetooth (experimental)](#13-bluetooth-experimental)
-- [14. Common problems](#14-common-problems)
-- [15. The phone app (Android)](#15-the-phone-app-android)
+- [10. Messages](#10-messages): [Opening the chat](#101-opening-the-chat) · [Sending](#102-sending)
+- [11. Firmware](#11-firmware): [Flashing the firmware, step by step](#111-flashing-the-firmware-step-by-step) · [If it does not work](#112-if-it-does-not-work) · [Back to factory](#113-back-to-factory) · [Firmware versions](#114-firmware-versions) · [The newest Tempra Link](#115-the-newest-tempra-link) · [Downloaded firmwares](#116-downloaded-firmwares)
+- [12. Backup](#12-backup): [Automatic backups](#121-automatic-backups) · [Save and Open backup](#122-save-and-open-backup) · [Restoring](#123-restoring) · [What the backup keeps](#124-what-the-backup-keeps)
+- [13. Log](#13-log)
+- [14. Bluetooth (experimental)](#14-bluetooth-experimental)
+- [15. Common problems](#15-common-problems)
+- [16. The phone app (Android)](#16-the-phone-app-android)
 <!-- /indice -->
 
 ## 1. Before you start
 
-- **The radio's firmware.** Tempra Link 1.7 works with TEMPRA firmware **V4.7T** (and with V4.6T, V4.5T, V4.4T, V4.3T, V4.2T
+- **The radio's firmware.** Tempra Link 1.8 works with TEMPRA firmware **V4.8T** (and with V4.7T, V4.6T, V4.5T, V4.4T, V4.3T, V4.2T
   and V3.8T, which only existed as a test build). With the factory firmware or an older TEMPRA, it reads and writes
-  nothing, but it flashes the right firmware: see [Flashing the firmware](#101-flashing-the-firmware-step-by-step).
+  nothing, but it flashes the right firmware: see [Flashing the firmware](#111-flashing-the-firmware-step-by-step).
 - **The cable** is the radio's USB programming cable, with the CH340 chip, the same one the factory CPS and CHIRP use. If
   Windows does not recognize it, install the driver from the release's `CH340-driver.zip` (see the
   [flashing page](gravar.en.md#-the-cable-and-the-driver)).
-- **Download** `TempraLink-BJ8300_v1.7.exe` from the
-  [V4.7T release page](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) and put it in a folder of your
-  own. It installs nothing: the backups go to the user's folder ([Backup](#11-backup)).
+- **Download** `TempraLink-BJ8300_v1.8.exe` from the
+  [V4.8T release page](https://github.com/tempraturbo/BajetonBJ8300/releases/latest) and put it in a folder of your
+  own. It installs nothing: the backups go to the user's folder ([Backup](#12-backup)).
 - **The first time,** Windows may warn that the program comes from an unknown publisher (SmartScreen), because the `.exe`
   is not signed: **More info** → **Run anyway**.
 - **The language** follows Windows: Portuguese on a Portuguese Windows, English on the others.
@@ -56,7 +57,7 @@ nothing to install. This manual follows the order of the program's pages, in the
 ### 2.1 The top
 
 The cable **port** (`USB-SERIAL CH340 (COMx)`; the last item of the list looks for the radio over
-[Bluetooth](#13-bluetooth-experimental)), **Refresh** (the port list, after plugging the cable), **Undo** (also Ctrl+Z),
+[Bluetooth](#14-bluetooth-experimental)), **Refresh** (the port list, after plugging the cable), **Undo** (also Ctrl+Z),
 **Read from radio** and **Write to radio**. Below the title, the radio, the firmware version and where the memory on
 screen came from (the reading, with its time, or the open backup); in amber, how many changes have not gone to the radio
 yet.
@@ -64,7 +65,7 @@ yet.
 ### 2.2 The page list
 
 On the left: **Channels**, **Banks**, **AM/FM/SSB radio**, **Settings**, **Boot logo**, **Remote control**,
-**Firmware**, **Backup** and **Log**, in the order of this manual. With a new version of Tempra Link or of the firmware,
+**Messages**, **Firmware**, **Backup** and **Log**, in the order of this manual. With a new version of Tempra Link or of the firmware,
 the **Firmware** page turns amber.
 
 ### 2.3 The notice bands
@@ -72,7 +73,7 @@ the **Firmware** page turns amber.
 Amber bands show at the top of the window:
 
 - **The newest Tempra Link:** "There is a new Tempra Link"; **Update...** asks before updating
-  ([The newest Tempra Link](#105-the-newest-tempra-link)).
+  ([The newest Tempra Link](#115-the-newest-tempra-link)).
 - **The newest firmware,** after reading the radio, when GitHub has a TEMPRA newer than the radio's: the button goes to
   the Firmware page.
 - **The cable speed,** if the cable talked below 460800: it explains how to raise **SYSTEM > CABLE SPEED** and has a
@@ -82,7 +83,7 @@ The **×** hides the band until the program closes.
 
 ### 2.4 The bottom bar
 
-The last message (all of them stay on the [Log](#12-log) page). In the right corner, the speed at which the radio last
+The last message (all of them stay on the [Log](#13-log) page). In the right corner, the speed at which the radio last
 answered (`Cable at 460800 bps`), or `Bluetooth`. While the firmware flashes, this bar turns red, with a spinning wheel.
 
 ## 3. Reading the radio and writing it back
@@ -207,7 +208,7 @@ The radio's menu folders, with the same names and the same values ([each item ex
 at the top looks for the item in all of them. Editing works as on the Channels page.
 
 The radio's colours are in the **STYLE** folder. Changing **KEYPAD**, in SYSTEM, asks first, as on the radio: the option is
-only for the radio with that name (the BJ-8300 or the [KSUN HF123D](ksun-hf123d.en.md)).
+only for the radio with that name (the BJ-8300, the [KSUN HF123D](ksun-hf123d.en.md) or the [BJ-7800](bj-7800.en.md)).
 
 ### 7.2 Beyond the menu
 
@@ -291,13 +292,15 @@ firmware's screen, from what the radio sends.
 
 Each key stays pressed on the radio while the mouse button is pressed on it; holding 1 s is the long press
 ([what each key does](radio.en.md#-the-keypad-and-shortcuts)). With the radio on [HF123D](ksun-hf123d.en.md#-the-keys),
-**VFO/MR** and **A/B** show too.
+**VFO/MR** and **A/B** show too, and on [BJ-7800](bj-7800.en.md#-the-keys), those and **BAND**.
+
+<p align="center"><img src="../imagens/tempralink-remoto-bj7800-en.png" alt="The remote control with the BJ-7800 keys" width="900"></p>
 
 ### 9.4 The PC keyboard
 
 With this page open, wherever the focus is (outside a field or a list): the arrows are ▲ and ▼, Enter is MENU, Backspace
-and Esc are EXIT, the digits, * and # are the radio's, F2 and F3 are PF2 and PF3, F4 and F5 are the KSUN
-HF123D's VFO/MR and A/B, and the space bar is PTT (which only transmits over Bluetooth). Holding a key holds the radio's, and it releases by itself if the window loses focus.
+and Esc are EXIT, the digits, * and # are the radio's, F2 and F3 are PF2 and PF3, F4 and F5 are the
+KSUN HF123D's and the BJ-7800's VFO/MR and A/B, F6 is the BJ-7800's BAND, and the space bar is PTT (which only transmits over Bluetooth). Holding a key holds the radio's, and it releases by itself if the window loses focus.
 
 ### 9.5 PTT
 
@@ -325,21 +328,61 @@ Log says how many screens arrived whole and how many corrupted. On the radio, it
 
 With the cable plugged, the radio's microphone and speaker may switch to the plug's: this was not tested on the BJ.
 
-## 10. Firmware
+## 10. Messages
+
+<p align="center"><img src="../imagens/tempralink-mensagens-en.png" alt="The Messages page, in APRS" width="900"></p>
+
+The radio's **Morse** and **APRS** messages, as a chat: the same ones as on its MESSAGES screens
+([the Morse one](radio.en.md#11-1-messages) and [the APRS one](radio.en.md#1-3-messages)). **Over Bluetooth only** and with firmware
+**V4.8T** or newer: over the cable, the page says so and does not send, because the radio transmitting locks up the cable's USB chip, as with
+[PTT](#95-ptt).
+
+### 10.1 Opening the chat
+
+1. Pick the radio over [Bluetooth](#14-bluetooth-experimental), in the list at the top, and click **Connect**, on this page or on the
+   remote control one: the connection is the same, and with it you can go from one page to the other.
+2. Pick **Morse** or **APRS**. The radio goes to its MESSAGES screen, because it only receives messages with it open, and stays there while
+   this page is in view.
+3. **Disconnect**, or going to another page, closes the screen on the radio. If someone closes it there, **Open again** shows up.
+
+- **The colours** are the radio's: amber, what arrives for your callsign; cyan, on the right, what you sent.
+- **✓ delivered:** the other side acknowledged your APRS message.
+- **Show everything,** in APRS, also brings the positions, the statuses and the acks.
+- **Morse settings...** and **APRS settings...** open their folder in [Settings](#7-settings), after disconnecting.
+- **Right-click** a message: **Copy the text**.
+
+### 10.2 Sending
+
+Write up to **37 letters** and click **Send**, or press Enter: the radio transmits **right away**, on the frequency it is on and on the watch
+[TX SIDE](radio.en.md#20-3-tx-side) picks. **Stop** cuts it midway. The box opens with the text saved on the radio, and sending another one
+does not change it. Accents are dropped when sending.
+
+- **In APRS,** **To** is the callsign of who receives it. Empty, the text goes to everyone, as a status. Click a message to answer who sent
+  it. The radio needs your callsign in [CALLSIGN](radio.en.md#1-1-callsign).
+- **In Morse,** the message goes as a tone in FM, with the radio's SPEED and TONE.
+- **If the radio is busy,** with PTT or a key pressed, nothing goes, and the page says why.
+
+The chat lives on the radio, in the history of the MESSAGES screens. If the link drops, the radio stays on its screen: its EXIT closes it.
+
+## 11. Firmware
+
+<a id="10-firmware"></a>
 
 <p align="center"><img src="../imagens/tempralink-firmware-en.png" alt="The Firmware page" width="900"></p>
 
 The **Firmware** page flashes the `.anc` over the cable, with the radio in **UPDATE** mode, with the same protocol as the
 factory flasher (BinTalk). First, the whole file is checked: the size, the KDH layer, the CRCs of the header, of the table
 and of each part, and the BJ-8300 hardware tag. What fails does not go to the radio. The factory ones (V0.12 of the
-BJ-8300 and V0.09 of the KSUN HF123D) pass the same way. Channels, settings and calibration are on a separate chip, which flashing the firmware does not touch.
+BJ-8300, V0.17 of the BJ-7800 and V0.09 of the KSUN HF123D) pass the same way. Channels, settings and calibration are on a separate chip, which flashing the firmware does not touch.
 
-### 10.1 Flashing the firmware, step by step
+### 11.1 Flashing the firmware, step by step
+
+<a id="101-flashing-the-firmware-step-by-step"></a>
 
 <a id="11-flashing-the-firmware"></a>
 
 1. **Read the radio first** (Channels page), to have the backup of the channels and settings.
-2. **The file.** The easiest is the **Download and flash V4.7T** button: it downloads from GitHub the newest firmware this
+2. **The file.** The easiest is the **Download and flash V4.8T** button: it downloads from GitHub the newest firmware this
    Tempra Link works with, checks it by size and SHA-256 and goes on to flashing. Or **Browse...** for an `.anc` on the
    PC; a `BJ8300_BANK_v*.anc` in the program's folder opens by itself.
 3. **The port** is the cable's, at the top: the firmware does not flash over Bluetooth.
@@ -353,16 +396,17 @@ BJ-8300 and V0.09 of the KSUN HF123D) pass the same way. Channels, settings and 
      at this point;
    - *Flashing the firmware to the radio*: about 2 minutes;
    - *The radio finished flashing.*
-7. **Turn the radio off and on.** **SYSTEM > VERSION** shows `Firmware: V4.7T`. The **Check the radio and GitHub**
+7. **Turn the radio off and on.** **SYSTEM > VERSION** shows `Firmware: V4.8T`. The **Check the radio and GitHub**
    button, with the radio on normally, shows the version too.
-8. **Only on a KSUN HF123D:** on the radio, pick **SYSTEM > KEYPAD > HF123D** ([its page](ksun-hf123d.en.md)).
+8. **Only on a KSUN HF123D or a BJ-7800:** on the radio, pick yours in **SYSTEM > KEYPAD** ([the KSUN HF123D page](ksun-hf123d.en.md),
+   [the BJ-7800 page](bj-7800.en.md)).
 
 <p align="center"><img src="../imagens/tempralink-gravando-en.png" alt="Flashing in progress: the bottom bar in red" width="900"></p>
 
 **Cancel** only works before the radio answers: after that, stopping would leave it without firmware, and flashing goes
 on to the end.
 
-### 10.2 If it does not work
+### 11.2 If it does not work
 
 - **"The radio did not answer"** when flashing: check `UPDATE` on the screen, the cable and the port, and that no other
   program has it. Turn the radio off, put it in UPDATE again and flash again.
@@ -370,10 +414,10 @@ on to the end.
   before any part TEMPRA modifies, and that is how the radio came back from a test firmware that would not start; the
   same path is the first thing to try.
 
-### 10.3 Back to factory
+### 11.3 Back to factory
 
-**Back to factory...** asks which radio it is and flashes its factory firmware: **BJ-8300 (V0.12)** or
-**KSUN HF123D (V0.09)**. The file is the one in `firmware/original/` next to the program or, without it, this repository's,
+**Back to factory...** asks which radio it is and flashes its factory firmware: **BJ-8300 (V0.12)**,
+**KSUN HF123D (V0.09)** or **BJ-7800 (V0.17)**. The file is the one in `firmware/original/` next to the program or, without it, this repository's,
 downloaded and checked against a fixed SHA-256.
 
 <p align="center"><img src="../imagens/tempralink-voltar-en.png" alt="Picking the factory firmware" width="900"></p>
@@ -381,7 +425,7 @@ downloaded and checked against a fixed SHA-256.
 Pick the one of the radio on the cable. With the factory firmware, Tempra Link no longer talks to the radio until TEMPRA is
 flashed again; on the BJ-8300, the channels are edited with CHIRP, in the stock models.
 
-### 10.4 Firmware versions
+### 11.4 Firmware versions
 
 <a id="13-firmware-versions"></a>
 
@@ -389,65 +433,69 @@ Since V3.8T, the radio reports its firmware version over the cable and Bluetooth
 it knows, because each version may keep things in another place of the memory. With another one, it reads and writes
 nothing and offers the right thing:
 
-| On the radio | What Tempra Link 1.7 does |
+| On the radio | What Tempra Link 1.8 does |
 |---|---|
-| TEMPRA V4.7T, V4.6T, V4.5T, V4.4T, V4.3T, V4.2T or V3.8T | everything |
-| an older TEMPRA, up to V3.7T (does not report the version) | reads and writes nothing; offers to download and flash V4.7T |
-| the factory firmware (V0.12) | reads and writes nothing; offers to download and flash V4.7T |
-| a TEMPRA newer than V4.7T | reads and writes nothing; offers the newer Tempra Link |
+| TEMPRA V4.8T, V4.7T, V4.6T, V4.5T, V4.4T, V4.3T, V4.2T or V3.8T | everything |
+| an older TEMPRA, up to V3.7T (does not report the version) | reads and writes nothing; offers to download and flash V4.8T |
+| the factory firmware (V0.12) | reads and writes nothing; offers to download and flash V4.8T |
+| a TEMPRA newer than V4.8T | reads and writes nothing; offers the newer Tempra Link |
 
 The CHIRP driver does the same: each release brings the module for its version.
 
-### 10.5 The newest Tempra Link
+### 11.5 The newest Tempra Link
 
 On startup, Tempra Link also looks on GitHub for a newer version of itself. If there is one, the "There is a new Tempra
 Link" band shows at the top: **Update...** asks, downloads it, checks the SHA-256, puts the new one in place of this one
 and opens it. The **Update Tempra Link** button, on this page, does the same.
 
-### 10.6 Downloaded firmwares
+### 11.6 Downloaded firmwares
 
 They go to `%LOCALAPPDATA%\TempraLink\firmware`, and the last 5 downloaded are kept. The page says how many there are,
 with **Open the folder** and **Clear...**; a deleted firmware is downloaded again from GitHub.
 
-## 11. Backup
+## 12. Backup
+
+<a id="11-backup"></a>
 
 <a id="12-backup-and-log"></a>
 
-### 11.1 Automatic backups
+### 12.1 Automatic backups
 
 Each reading of the radio keeps a backup by itself, in `%LOCALAPPDATA%\TempraLink\backups`, and the newest 30 are kept.
 The Backup page says how many there are, and has **Open the folder** and **Clear...**, which asks first and only deletes
 this radio's automatic ones.
 
-### 11.2 Save and Open backup
+### 12.2 Save and Open backup
 
 **Save backup...** keeps the memory on screen, with the changes not yet written to the radio, and **Open backup...**
 brings it back.
 
-### 11.3 Restoring
+### 12.3 Restoring
 
 Open the backup and click **Write to radio**: with a backup open, the button works even with no change, and writes
 everything in the backup that differs from the radio, except the calibration, which belongs to each radio.
 
-### 11.4 What the backup keeps
+### 12.4 What the backup keeps
 
 The backup (`.tempra`) keeps the channels, settings, banks, texts, DTMF, WATCH, VFO C, the ROGER CUSTOM notes (the three
 melodies) and the radio's calibration. The ROGER SOUND sounds are not part of it. An older backup opens, with the
 melodies it lacks empty. The Baofeng UV-17L Tempra Link's backup does not open here, and this one does not open there.
 
-## 12. Log
+## 13. Log
+
+<a id="12-log"></a>
 
 <p align="center"><img src="../imagens/tempralink-registro-en.png" alt="The Log page" width="900"></p>
 
 Everything that happened since the program opened, with the time: it is what helps to understand a problem.
 
-## 13. Bluetooth (experimental)
+## 14. Bluetooth (experimental)
 
-<a id="14-bluetooth-experimental"></a>
+<a id="13-bluetooth-experimental"></a>
 
 With the radio's **BLUETOOTH** ON (SYSTEM folder), the last item of the port list looks for the radio over the PC's
 Bluetooth for 6 s, and the ones found join the list. Only radios named **BJ8300-TEMPRA** show up, the firmware's name
-since V4.3T: with an older one, named walkie-talkie like the stock firmware, flash V4.7T over the cable. Over Bluetooth
+since V4.3T: with an older one, named walkie-talkie like the stock firmware, flash V4.8T over the cable. Over Bluetooth
 go reading, writing the channels and the remote control, with the screen; the firmware only flashes over the cable. On
 the radio, the remote control over Bluetooth, with the screen, which needs V4.3T, worked with the
 [phone app](celular.en.md) and with the PC one. Reading and writing over it worked with the phone app; with the PC one they
@@ -458,37 +506,37 @@ or write ends, or until it is turned off and on. Reading and writing end that wa
 control: when it disconnects, it opens and closes a short session, and the cable works again. If Bluetooth drops
 halfway, or the radio was used by another program over Bluetooth, turn the radio off and on before using the cable.
 
-## 14. Common problems
+## 15. Common problems
 
-<a id="15-common-problems"></a>
+<a id="14-common-problems"></a>
 
 - **The port does not show:** plug the cable and click **Refresh**. If it still does not show, install the CH340 driver.
 - **"The radio did not answer"** when reading or in the remote control: the radio must be on normally, not in UPDATE,
   with the cable plug well seated. Close CHIRP, the CPS and BinTalk. If you raised **SYSTEM > CABLE SPEED** and the PC
   stopped finding the radio, set it back to the previous speed: the cable cannot handle the higher one. With V4.2T,
-  which only talks at 460800, flash V4.7T with BinTalk: it starts at 57600
+  which only talks at 460800, flash V4.8T with BinTalk: it starts at 57600
   ([Flashing the firmware](gravar.en.md#-if-it-goes-wrong)).
-- **"This radio runs firmware ..., too old for this Tempra Link"**, or the factory one: flash V4.7T from the Firmware
-  page ([Firmware versions](#104-firmware-versions)).
+- **"This radio runs firmware ..., too old for this Tempra Link"**, or the factory one: flash V4.8T from the Firmware
+  page ([Firmware versions](#114-firmware-versions)).
 - **"The radio changed since it was read (...). Nothing was written"**: the radio was touched after the reading. Read it
   again and redo the changes (or save a backup before reading, and write from it).
 - **GitHub does not answer** (no internet, or a firewall blocking the program): the rest works. For the firmware, use an
   `.anc` downloaded from the releases page.
 
-## 15. The phone app (Android)
+## 16. The phone app (Android)
 
-<a id="16-the-phone-app-android"></a>
+<a id="15-the-phone-app-android"></a>
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.tempraturbo.tempralink"><img src="https://img.shields.io/badge/Get%20it%20on%20the%20Play%20Store-01875f?style=for-the-badge&logo=googleplay&logoColor=white" alt="Get Tempra Link on the Play Store" height="40"></a>
 </p>
 
-Tempra Link is on the phone too, over the radio's Bluetooth: the remote control with its screen, the channels, the banks, the
+Tempra Link is on the phone too, over the radio's Bluetooth: the remote control with its screen, the messages, the channels, the banks, the
 settings, ROGER, the boot logo and the backups, which open on the PC one and the other way round. It is free.
 
 **[📱 The phone app manual](celular.en.md)**, with the screens.
 
-The phone does not flash firmware: that stays with this one, over the cable ([Firmware](#10-firmware)).
+The phone does not flash firmware: that stays with this one, over the cable ([Firmware](#11-firmware)).
 
 ---
 

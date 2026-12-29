@@ -6,8 +6,8 @@
 
 [📖 Wiki](README.md) · [🏠 Página inicial](../../README.md)
 
-O manual do BJ-8300 (e do [KSUN HF123D](ksun-hf123d.md)) com o firmware TEMPRA **V4.7T**: o teclado, a tela principal,
-o menu e cada item das 20 pastas, na ordem em que aparecem no rádio. O número de cada item (`14-2`) é o mesmo que se digita no menu para ir direto a ele. O
+O manual do Bajeton BJ-8300, do [Bajeton BJ-7800](bj-7800.md) e do [KSUN HF123D](ksun-hf123d.md) com o firmware TEMPRA
+**V4.8T**: o teclado, a tela principal, o menu e cada item das 20 pastas, na ordem em que aparecem no rádio. O número de cada item (`14-2`) é o mesmo que se digita no menu para ir direto a ele. O
 que mudou de uma versão para outra fica na página [Versões](versoes.md).
 
 ## 📑 Índice
@@ -26,7 +26,7 @@ que mudou de uma versão para outra fica na página [Versões](versoes.md).
 - [8 DTMF](#8-dtmf): [DTMF CODE](#8-1-dtmf-code) · [DTMF DELAY](#8-2-dtmf-delay) · [DTMF GROUP](#8-3-dtmf-group) · [DTMF SIDETONE](#8-4-dtmf-sidetone)
 - [9 KEYS](#9-keys): [AUTOLOCK](#9-1-autolock) · [KEY BEEP](#9-2-key-beep) · [PF2](#9-3-pf2) · [PF2 LONG](#9-4-pf2-long) · [PF3](#9-5-pf3) · [PF3 LONG](#9-6-pf3-long) · [QUICK ACCESS](#9-7-quick-access)
 - [10 MIC](#10-mic): [COMPRESSOR](#10-1-compressor) · [EQ BASS](#10-2-eq-bass) · [EQ TREBLE](#10-3-eq-treble) · [MIC AGC](#10-4-mic-agc) · [MIC GAIN](#10-5-mic-gain) · [NOISE REDUCTION](#10-6-noise-reduction)
-- [11 MORSE](#11-morse): [MESSAGES](#11-1-messages) · [SPEED](#11-2-speed) · [TONE](#11-3-tone)
+- [11 MORSE](#11-morse): [MESSAGES](#11-1-messages) · [QSK DELAY](#11-2-qsk-delay) · [SPEED](#11-3-speed) · [TONE](#11-4-tone) · [TX KEYER](#11-5-tx-keyer) · [TX MODE](#11-6-tx-mode) · [TX QSK](#11-7-tx-qsk) · [TX REVERSE](#11-8-tx-reverse)
 - [12 REPEATER](#12-repeater): [OFFSET](#12-1-offset) · [RPT TAIL CUT](#12-2-rpt-tail-cut) · [RPT TAIL DELAY](#12-3-rpt-tail-delay) · [TONE BURST](#12-4-tone-burst) · [TX SHIFT](#12-5-tx-shift)
 - [13 SCAN](#13-scan): [RESUME TIME](#13-1-resume-time) · [SCAN ADD](#13-2-scan-add) · [SCAN LAMP](#13-3-scan-lamp) · [SCAN RESUME](#13-4-scan-resume) · [STOP BEEP](#13-5-stop-beep) · [THRESHOLD](#13-6-threshold)
 - [14 SQL](#14-sql): [HANG TIME](#14-1-hang-time) · [MODE](#14-2-mode) · [NORMAL LEVEL](#14-3-normal-level) · [SNR LEVEL](#14-4-snr-level) · [TAIL CUT](#14-5-tail-cut) · [VOICE LEVEL](#14-6-voice-level)
@@ -56,7 +56,10 @@ que mudou de uma versão para outra fica na página [Versões](versoes.md).
 - **Com a tela apagada,** o primeiro toque só a acende, nas teclas da frente e nas laterais, e o segundo faz a função. O
   PTT, o PTTB e o PTTC transmitem de primeira.
 - **Num KSUN HF123D,** com o [KEYPAD](#16-5-keypad) em HF123D, a VFO/MR e a A/B também funcionam, e algumas teclas
-  mudam: [a tabela do KSUN HF123D](ksun-hf123d.md#-as-teclas).
+  mudam: [a tabela do KSUN HF123D](ksun-hf123d.md#-as-teclas). **Num BJ-7800,** com o KEYPAD em BJ-7800, é igual, com a
+  tecla **BAND** a mais: [a tabela do BJ-7800](bj-7800.md#-as-teclas).
+- **Com o manipulador de Morse ligado** ([TX KEYER](#11-5-tx-keyer)), o PTT, o PF2 e o PF3 viram as teclas dele na tela
+  principal.
 - **Os números segurados (2 a 9)** abrem um item só, já aberto para mudar o valor; o EXIT fecha. O SAVE do CH MEMORY é
   um deles.
 - **Nas telas da TOOLS e nas telas MESSAGES,** as teclas mudam de função; cada uma está explicada no item dela.
@@ -83,7 +86,9 @@ que mudou de uma versão para outra fica na página [Versões](versoes.md).
   um, `ALL` sem banco).
 - **A barra de cima** mostra só o que está ligado: RX (bolinha verde) e TX (vermelha), a escuta ligada (DW no DUAL, TW no
   TRIPLE), VOX, MO (o monitor), NR (a redução de ruído do microfone) e NG (a porta de ruído), DTMF ST, o Bluetooth, o
-  cadeado, a tensão em volts e a bateria, que fica com contorno vermelho e pisca quando está fraca.
+  cadeado, a tensão em volts e a bateria, que fica com contorno vermelho e pisca quando está fraca. Com o
+  [manipulador](#11-5-tx-keyer) ligado, **PRACT** (âmbar, o treino) ou **QSK** (vermelho, transmite) toma o lugar da VOX, da
+  MO e do DTMF ST.
 - **As cores** da tela, da frequência e da barra S se escolhem na pasta [STYLE](#15-style).
 - **Digitando,** a frequência entra no lugar dela, sobre a máscara `---.---`, e o canal, na etiqueta do canal.
 - **Recebendo com o menu aberto,** a barra de cima mostra, numa caixa âmbar, a letra e o nome de quem recebe.
@@ -156,7 +161,10 @@ A tela onde as mensagens chegam e de onde saem.
 
 - **As teclas:** `#` a mensagem, `#` segurado o TO, `0` o FILTER, OK abre a mensagem inteira, `*` apaga a tela e o EXIT
   segurado limpa o histórico.
-- **O envio:** o OK da caixa manda a mensagem ao [TO](#1-6-to) (vazio, ela vai como status), com um número novo. O rádio
+- **As cores:** em branco, o que chega; em âmbar, o que chega para o seu indicativo; em **ciano**, o que você mandou, que entra no
+  histórico depois de ir ao ar. A sua mensagem repetida por um digipeater não entra de novo.
+- **O envio:** o OK da caixa manda a mensagem ao [TO](#1-6-to) (vazio, ela vai como status), com um número novo, pela vigia do
+  [TX SIDE](#20-3-tx-side). O ack automático sai na vigia que recebeu. O rádio
   só transmite com o menu fechado: depois do envio, e do ack automático do que chega para o seu indicativo, a tela
   MESSAGES reabre sozinha. Uma tecla ou o PTT nesse meio interrompem a volta. Enquanto vai ao ar, a tela mostra só
   **SENDING**.
@@ -166,6 +174,10 @@ A tela onde as mensagens chegam e de onde saem.
   dele é o [MODEM GAIN](#4-3-modem-gain).
 - **O som:** a tela é calada, com ou sem sinal; com o squelch em 0, ouve-se tudo.
 - **Na caixa,** o EXIT com ela vazia, ou segurado, cancela. Enquanto se digita, a recepção fica parada.
+- **No celular e no PC,** a página **Mensagens** do Tempra Link mostra estas mesmas mensagens como numa conversa, e manda outras,
+  pelo Bluetooth ([no celular](celular.md#4-mensagens), [no PC](tempra-link.md#10-mensagens)).
+
+<p align="center"><img src="../imagens/tela-aprs-enviada.png" alt="Uma mensagem enviada, em ciano" width="360"></p>
 
 ### 1-4 PATH
 
@@ -467,7 +479,7 @@ O bipe das teclas, também no [QUICK ACCESS](#9-7-quick-access).
 
 <p align="center"><img src="../imagens/tela-menu-pf2.png" alt="O PF2" width="360"></p>
 
-O que o toque na lateral PF2 faz. As quatro laterais (o PF2, o PF2 LONG, o PF3 e o PF3 LONG) têm as mesmas 10 funções:
+O que o toque na lateral PF2 faz. As quatro laterais (o PF2, o PF2 LONG, o PF3 e o PF3 LONG) têm as mesmas 11 funções:
 
 - **RADIO:** abre o [rádio AM/FM/SSB](#18-3-radio).
 - **TX POWER:** troca a potência.
@@ -479,8 +491,11 @@ O que o toque na lateral PF2 faz. As quatro laterais (o PF2, o PF2 LONG, o PF3 e
 - **MONITOR:** abre o squelch do lado em evidência, com a barra S lendo o sinal (aparece **MO** na barra de cima).
 - **FLASHLIGHT:** a [lanterna de tela](#18-1-flashlight).
 - **QUICK ACCESS:** abre o [QUICK ACCESS](#9-7-quick-access).
+- **BAND:** a tecla [BAND do BJ-7800](bj-7800.md#-a-tecla-band), em qualquer dos três rádios: no VFO, pula para a próxima faixa
+  (27, 54, 118, 144, 220, 350 e 462 MHz), com o VFO como estava na última vez nela. Num canal, só bipa.
 
-Com a tela apagada, o primeiro toque numa lateral só a acende, e o segundo faz a função.
+Com a tela apagada, o primeiro toque numa lateral só a acende, e o segundo faz a função. Com o
+[manipulador de Morse](#11-5-tx-keyer) ligado, o PF2 e o toque no PF3 são dele na tela principal.
 
 ### 9-4 PF2 LONG
 
@@ -559,14 +574,16 @@ A redução de ruído do microfone, feita pelo processador de áudio do rádio. 
 
 ## 11 MORSE
 
-Mensagens em Morse: a tela que lê o que chega e manda o que você escreve.
+O Morse: a tela que lê o que chega e manda o que você escreve, e o manipulador, para bater à mão nas teclas do rádio.
+
+<p align="center"><img src="../imagens/tela-morse.png" alt="A pasta MORSE" width="360"></p>
 
 ### 11-1 MESSAGES
 
 <a id="-a-tela-messages-do-morse-na-v37t"></a>
 
 A mesma tela do APRS, sem o FILTER e o P: o Morse que chega vira texto, palavra por palavra, e as mensagens ficam
-guardadas.
+guardadas, as suas também, em ciano.
 
 | | |
 |:---:|:---:|
@@ -574,25 +591,82 @@ guardadas.
 | **A tela:** a última mensagem num cartão, o histórico embaixo e, no rodapé, a velocidade lida (WPM) e as teclas | **O `#`** abre a caixa **SEND**, com a última mensagem e até 37 caracteres; o OK envia |
 
 - **O envio:** 0,5 s de portadora muda, para o squelch de quem recebe abrir, o KA, o texto e o AR, em FM, pelo gerador
-  de tom. O PTT ou qualquer tecla param no meio. Enquanto vai ao ar, a tela mostra só **SENDING**.
+  de tom, na vigia do [TX SIDE](#20-3-tx-side). O PTT ou qualquer tecla param no meio. Enquanto vai ao ar, a tela mostra só
+  **SENDING**.
 - **A leitura** sai do nível do sinal no chip de rádio, porque o áudio recebido não chega ao processador: no ar, até
   **15 wpm**, e o melhor tom é **700 Hz**.
 - **O som:** a tela é calada, com ou sem sinal; com o squelch em 0, ouve-se tudo.
+- **No celular e no PC,** a página **Mensagens** do Tempra Link mostra estas mesmas mensagens como numa conversa, e manda outras,
+  pelo Bluetooth ([no celular](celular.md#4-mensagens), [no PC](tempra-link.md#10-mensagens)).
 
-### 11-2 SPEED
+<p align="center"><img src="../imagens/tela-morse-enviada.png" alt="Uma mensagem enviada, em ciano, em cima da recebida" width="360"></p>
 
-A velocidade do Morse enviado.
+### 11-2 QSK DELAY
 
-**Valores:** de 5 a 40 wpm.
+Só com o [TX MODE](#11-6-tx-mode) em CW: quanto o rádio espera, depois do último elemento, antes de voltar a receber. Uma palheta
+apertada nesse tempo continua a mesma transmissão.
 
-### 11-3 TONE
+**Valores:** 50, 100, 200, 300 e 500 ms e 1 s. **De fábrica:** 200 ms.
 
-O tom do Morse enviado.
+### 11-3 SPEED
+
+A velocidade do Morse, das mensagens e do manipulador.
+
+**Valores:** de 5 a 40 wpm. Em [CW](#11-6-tx-mode), o manipulador vai até 25.
+
+### 11-4 TONE
+
+O tom do Morse, das mensagens e do manipulador.
 
 **Valores:** de 400 a 1200 Hz, de 50 em 50.
 
-See the English guide for [TX KEYER](radio.en.md#11-4-tx-keyer), [TX QSK](radio.en.md#11-5-tx-qsk)
-and [TX REVERSE](radio.en.md#11-6-tx-reverse).
+### 11-5 TX KEYER
+
+O **manipulador**: bater Morse à mão nas teclas do rádio, como num manipulador de duas palhetas. Ligado, na tela principal, o
+**PTT** faz o ponto e o **PF2**, o traço. Segurar uma repete o elemento; segurar as duas alterna ponto e traço.
+
+| | |
+|:---:|:---:|
+| <img src="../imagens/tela-morse-pract.png" alt="O manipulador no treino" width="360"> | <img src="../imagens/tela-morse-qsk.png" alt="O manipulador transmitindo" width="360"> |
+| **PRACT:** o treino, com o tom só no alto-falante do rádio | **QSK:** o que você bate também vai ao ar |
+
+- **IAMBIC A** e **IAMBIC B:** ao soltar as duas palhetas, o A termina o elemento em curso, e o B acrescenta mais um, o oposto.
+- **Para usar:** escolha o modo aqui, volte à tela principal e bata. Ele começa sempre no treino; o toque no **PF3** liga e desliga a
+  transmissão (o [TX QSK](#11-7-tx-qsk)).
+- **Enquanto ele está ligado, o PTT do rádio não transmite voz,** em tela nenhuma, nem o VOX. O PTTB, o PTTC e o PTT do Tempra Link
+  seguem transmitindo voz.
+- **Fora da tela principal** as teclas são as de sempre: no menu, o PTT fecha o menu.
+- **Com o alarme tocando ou a lanterna acesa,** o PTT e o PF2 fazem o de sempre: param o alarme, e o PF2 apaga a lanterna.
+- **Ao ligar o rádio** ele está sempre em OFF, e um RESET também o desliga: as teclas voltam a ser as do rádio.
+
+**Valores:** OFF, IAMBIC A, IAMBIC B.
+
+### 11-6 TX MODE
+
+Como o manipulador transmite:
+
+- **FM TONE:** um tom de áudio em FM, como o das mensagens. A portadora fica no ar entre os elementos e cai um pouco depois do
+  último. Quem recebe ouve com qualquer rádio FM.
+- **CW:** a portadora liga e desliga a cada elemento, como num rádio de CW, sem tom, até 25 wpm e sem o roger no fim. Quem recebe
+  precisa de um receptor de CW ou SSB. **Em teste: o sinal ainda não foi medido num rádio.** Até lá, só o use numa carga, sem antena.
+
+**Valores:** FM TONE, CW. **De fábrica:** FM TONE.
+
+### 11-7 TX QSK
+
+Em **OFF**, o manipulador só treina: o tom sai no alto-falante, nada vai ao ar, e aparece **PRACT** na barra de cima. Em **ON**, ele
+transmite, na vigia do [TX SIDE](#20-3-tx-side), e aparece **QSK**. Na tela principal, o toque no **PF3** troca entre os dois; com a tela
+apagada, o primeiro toque só a acende, e com o teclado travado ele não troca.
+
+- **O limite de tempo** é o do [TX TIMEOUT](#19-2-tx-timeout), e 60 s com ele em OFF. Depois dele, solte as duas palhetas para recomeçar.
+
+**Valores:** OFF, ON. Ao ligar o rádio, está sempre em OFF.
+
+### 11-8 TX REVERSE
+
+Troca as palhetas: o PTT faz o traço e o PF2, o ponto. Vale no treino e na transmissão.
+
+**Valores:** OFF, ON. **De fábrica:** OFF.
 
 ## 12 REPEATER
 
@@ -788,18 +862,19 @@ A velocidade do cabo de programação. Escolher outra grava e reinicia o rádio;
 
 ### 16-5 KEYPAD
 
-De qual rádio é o teclado da frente: **BJ-8300** ou **HF123D**, o [KSUN HF123D](ksun-hf123d.md), que é o mesmo rádio com
-duas teclas a mais, a VFO/MR e a A/B. Em HF123D, elas passam a funcionar, e as outras agem como no KSUN HF123D
-([o que muda em cada tecla](ksun-hf123d.md#-as-teclas)).
+De qual rádio é o teclado da frente: **BJ-8300**, **HF123D** (o [KSUN HF123D](ksun-hf123d.md)) ou **BJ-7800** (o
+[Bajeton BJ-7800](bj-7800.md)). Os três são o mesmo rádio, com teclas a mais na frente: a VFO/MR e a A/B no KSUN HF123D, e elas e a
+BAND no BJ-7800. Com a opção certa, elas passam a funcionar, e as outras agem como no rádio de fábrica
+([no KSUN HF123D](ksun-hf123d.md#-as-teclas), [no BJ-7800](bj-7800.md#-as-teclas)).
 
 | | |
 |:---:|:---:|
 | <img src="../imagens/tela-keypad.png" alt="SYSTEM > KEYPAD" width="360"> | <img src="../imagens/tela-keypad-aviso.png" alt="A pergunta antes de trocar" width="360"> |
-| **O item,** com os dois rádios | **Trocar pergunta antes:** OK troca, EXIT cancela |
+| **O item,** com os três rádios | **Trocar pergunta antes:** OK troca, EXIT cancela |
 
 Num BJ-8300, deixe em BJ-8300.
 
-**Valores:** BJ-8300, HF123D. **De fábrica:** BJ-8300.
+**Valores:** BJ-8300, HF123D, BJ-7800. **De fábrica:** BJ-8300.
 
 ### 16-6 MEMORY
 
@@ -813,7 +888,7 @@ O reset de fábrica. O rádio pergunta antes (`Sure to Reset?`). Faça um backup
 
 ### 16-8 VERSION
 
-Só leitura: a versão do firmware (`Firmware: V4.7T`).
+Só leitura: a versão do firmware (`Firmware: V4.8T`).
 
 ## 17 TONES
 
@@ -997,7 +1072,8 @@ sinal) até uma tecla, o PTT incluído, a acender. Com a tela acesa, ela fica ac
 
 Por qual vigia o PTT do rádio transmite. Em **OFF**, pela que está em evidência; em **A**, **B** ou **C**, sempre por ela,
 qualquer que seja a vigia em evidência. Se a escolhida não existe (a C no DUAL, e o B e a C no SINGLE), vale a que está
-em evidência. O PTTB e o PTTC das laterais passam na frente enquanto ficam segurados.
+em evidência. O PTTB e o PTTC das laterais passam na frente enquanto ficam segurados. Os envios das telas MESSAGES e o
+[manipulador de Morse](#11-5-tx-keyer) seguem o mesmo lado.
 
 - Em B ou C, a vigia fica em evidência enquanto o PTT está apertado, e tudo volta como estava ao soltar.
 - Num canal sem TX, o lado da TX fica à vista com o aviso **NO TX** até soltar o PTT.

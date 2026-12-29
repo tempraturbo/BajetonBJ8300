@@ -1,8 +1,9 @@
 ﻿program TempraLinkCelular;
 
-{ O Tempra Link do BJ-8300 no celular (Android): o controle remoto, os canais, os ajustes e os backups pelo Bluetooth
-  do rádio, e a demonstração sem ele. Compila e instala pelo compilar.ps1 desta pasta (o msbuild do Delphi, sem a IDE);
-  com -Windows, sai também para o PC (Win64), para testar as telas com o rádio simulado. }
+{ O Tempra Link no celular (Android), para o BJ-8300, o BJ-7800 e o KSUN HF123D: o controle remoto, as mensagens, os
+  canais, os ajustes e os backups pelo Bluetooth do rádio, e a demonstração sem ele. Compila e instala pelo
+  compilar.ps1 desta pasta (o msbuild do Delphi, sem a IDE); com -Windows, sai também para o PC (Win64), para testar as
+  telas com o rádio simulado. }
 
 uses
   FMX.Forms,
@@ -12,6 +13,7 @@ uses
   TelaConectar in 'TelaConectar.pas',
   TelaSemInternet in 'TelaSemInternet.pas',
   TelaRadio in 'TelaRadio.pas',
+  TelaMensagens in 'TelaMensagens.pas',
   TemaCelular in 'TemaCelular.pas',
   ModeloRadio in 'ModeloRadio.pas',
   Demonstracao in 'Demonstracao.pas',

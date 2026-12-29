@@ -17,7 +17,10 @@
   cabe se perde (o envio do firmware, 0x01E4E884); a cada IntervaloBle ms saem até PorEventoBle. Com o VoltaBle, o
   quadro do remoto não se atende na hora: fica guardado, o mais novo no lugar do que o rádio ainda não atendeu (o REM
   do remoto_cabo, firmware/src/remoto.c), até a volta seguinte do laço das teclas, e a tecla nova para o laço por
-  OcupaTecla ms. }
+  OcupaTecla ms.
+  As mensagens de Morse e de APRS (V4.8T, Mensagens.pas): a tela MESSAGES abre AbreMs depois do pedido, o histórico
+  são setores de 31 registros, de que ficam os dois últimos, e um envio vai ao ar por TxMs, com a tela fechada, e
+  entra no histórico. Com o Conversa, o rádio da demonstração confirma e responde ao que se manda. }
 
 interface
 
@@ -40,11 +43,24 @@ type
     FEvento: UInt64;         // o próximo evento da ligação BLE
     FGuardado: TBytes;       // com o VoltaBle, o quadro do remoto que o laço ainda não atendeu
     FVolta: UInt64;          // a próxima volta do laço das teclas
+    FGeracao: array[Boolean] of Byte;   // a do primeiro setor do Historico
+    FAbreEm: UInt64;         // quando a MESSAGES pedida abre (0, nenhuma)
+    FEnvio: TBytes;          // o envio, do primeiro pedaço ao fim da transmissão
+    FEnvioId: Byte;
+    FEnvioAprs, FEnvioVolta: Boolean;
+    FEnvioDesde, FEnvioFim: UInt64;     // desde quando está pronto, e quando sai do ar (0, ainda não foi)
+    FNumero: Integer;        // o da última mensagem de APRS
+    FResponde: array[0..1] of UInt64;   // com o Conversa: quando chegam a confirmação e a resposta
+    FRespondePara: string;
     procedure GravaFabrica(Endereco: Cardinal; const Dados: TBytes);
     procedure Processa;
     procedure Manda(const B: TBytes);
     procedure Remoto;
     procedure Atende(const Q: TBytes);
+    procedure MandaComSoma(const B: TBytes);
+    procedure PedidoDaConversa(const Q: TBytes);
+    procedure PedacoDoEnvio(const Q: TBytes);
+    procedure AndaMensagens;
   public
     Memoria: TBytes;              // o chip de dados, 1 MB
     Fabrica: Boolean;             // o firmware de fábrica: sem o estendido
@@ -78,6 +94,20 @@ type
                                   // fim de uma sessão (o 'E') ou a partida (docs/engenharia-reversa.md, seção 37)
     Outro: TBytes;                // a tela troca com a tecla: o Retrato passa a ser este, e este o de antes
     Tique: TProc;                 // a cada leitura, antes do resto: o teste age numa hora só dele
+    // as mensagens (o índice True é o Morse)
+    MsgAberta, MsgMorse: Boolean; // a tela MESSAGES, e qual
+    Historico: array[Boolean] of TArray<TBytes>;
+    Indicativo: Boolean;
+    Ocupado: Boolean;             // não transmite: o envio espera, e no fim do prazo ouve que o rádio está ocupado
+    MsgMuda: Boolean;             // outra tela: nenhum pedido se atende
+    MsgAlheio: Boolean;           // o setor do histórico com outros dados
+    AbreMs, TxMs: Integer;
+    PerdePedaco: Integer;         // o pedaço de registro que some do ar, a contar de agora (0, nenhum)
+    Pedidos: Integer;             // quantos da conversa chegaram
+    NoAr: TArray<string>;         // o que se transmitiu, com o TO antes no APRS
+    Conversa: Boolean;
+    procedure Chega(Morse: Boolean; Quem: Byte; const Texto: string; const Para: string = ''; const Numero: string = '');
+    procedure ApagaHistorico(Morse: Boolean);
     constructor Create;
     destructor Destroy; override;
     function NaSessao: Boolean;
@@ -95,7 +125,7 @@ type
 implementation
 
 uses
-  System.Math, CaboBJ, Remoto;
+  System.Math, CaboBJ, Remoto, Mensagens, Compatibilidade;
 
 const
   MAGIA: RawByteString = 'PROGRAMBT11U';
@@ -119,6 +149,11 @@ begin
   RemTecla := -1;
   RemBits := -1;
   Status := TBytes.Create(0, 4, 13, 4, 167);    // parado, recebendo, S7, a B (em evidência, DUAL), 7,4 V
+  Indicativo := True;
+  AbreMs := 600;
+  TxMs := 1500;
+  FGeracao[False] := 7;
+  FGeracao[True] := 250;
 end;
 
 destructor TRadioBJSimulado.Destroy;
@@ -226,7 +261,7 @@ var
   R: TBytes;
 begin
   Inc(RemQuadros);
-  K := IfThen(Q[2] < 18, Q[2], -1);
+  K := IfThen(Q[2] <= TECLA_BANDA, Q[2], -1);
   Nova := (K >= 0) and (K <> RemTecla);
   if K <> RemTecla then
   begin
@@ -267,6 +302,213 @@ begin
   end;
 end;
 
+{ As mensagens: o registro é o registro_rx do firmware/src/mensagem.c. }
+
+procedure TRadioBJSimulado.MandaComSoma(const B: TBytes);
+var
+  K: Integer;
+  S: Byte;
+begin
+  S := 0;
+  for K := 0 to High(B) do
+    S := Byte(S + B[K]);
+  Manda(B + [S]);
+end;
+
+procedure TRadioBJSimulado.Chega(Morse: Boolean; Quem: Byte; const Texto, Para, Numero: string);
+var
+  R, T: TBytes;
+begin
+  SetLength(R, 128);
+  FillChar(R[0], 128, $FF);
+  R[0] := $5A;
+  R[1] := Quem;
+  T := TEncoding.ASCII.GetBytes(Copy(Texto, 1, 104)) + [0];
+  Move(T[0], R[2], Length(T));
+  T := TEncoding.ASCII.GetBytes(Para.PadRight(9));
+  Move(T[0], R[107], 9);
+  T := TEncoding.ASCII.GetBytes(Numero) + [0];
+  Move(T[0], R[116], Length(T));
+  Historico[Morse] := Historico[Morse] + [R];
+end;
+
+procedure TRadioBJSimulado.ApagaHistorico(Morse: Boolean);
+begin
+  FGeracao[Morse] := Byte(FGeracao[Morse] + Length(Historico[Morse]) div 31 + 2);
+  Historico[Morse] := nil;
+end;
+
+// O registro seguinte ao que o app tem, ou o estado (o conversa_responde do firmware/src/mensagem.c).
+procedure TRadioBJSimulado.PedidoDaConversa(const Q: TBytes);
+const
+  LUGARES = 31;
+var
+  N, Setor, Primeiro, I, D: Integer;
+  G: Byte;
+  R: TBytes;
+  Acabou: Boolean;
+begin
+  Inc(Pedidos);
+  if MsgMuda or (FEnvioFim <> 0) then
+    Exit;
+  if MsgAberta then
+  begin
+    if (Q[2] and CONVERSA_FECHA <> 0) or
+       (Q[2] and CONVERSA_ABRE <> 0) and ((Q[2] and CONVERSA_MORSE <> 0) <> MsgMorse) then
+    begin
+      MsgAberta := False;      // o laço da tela sai sem responder
+      Exit;
+    end;
+    N := Length(Historico[MsgMorse]);
+    Setor := Max(N - 1, 0) div LUGARES;
+    Primeiro := Max(Setor - 1, 0) * LUGARES;
+    G := Byte(FGeracao[MsgMorse] + Setor);
+    I := Primeiro;
+    if Q[2] and CONVERSA_TUDO = 0 then
+      if Q[3] = G then
+        I := Setor * LUGARES + Q[4]
+      else if (Q[3] = Byte(G - 1)) and (Setor > 0) then
+        I := Primeiro + Q[4];
+    if MsgAlheio then
+      MandaComSoma([Ord('~'), Ord('k'), CONVERSA_ABERTA or Ord(MsgMorse) or CONVERSA_ALHEIO, 0, 0])
+    else if I >= N then
+      MandaComSoma([Ord('~'), Ord('k'), CONVERSA_ABERTA or Ord(MsgMorse), G, Byte(N - Setor * LUGARES)])
+    else
+    begin
+      R := Historico[MsgMorse][I];
+      Acabou := False;
+      D := 0;
+      while D < 126 do
+      begin
+        if not Acabou or (D + 14 > 107) then
+        begin
+          Dec(PerdePedaco);
+          if PerdePedaco <> 0 then
+            MandaComSoma([Ord('~'), Ord('h'), Byte(I mod LUGARES + 1) or Byte(Ord(MsgMorse) shl 5) or
+                          Byte(IfThen(D = 112, 128, 0)), Byte(FGeracao[MsgMorse] + I div LUGARES), Byte(D)] + Copy(R, D, 14));
+          for N := Max(D, 2) to D + 13 do
+            Acabou := Acabou or (R[N] = 0);
+        end;
+        Inc(D, 14);
+      end;
+    end;
+    Exit;
+  end;
+  if (Q[2] and CONVERSA_ABRE <> 0) and (FAbreEm = 0) then
+  begin
+    MsgMorse := Q[2] and CONVERSA_MORSE <> 0;
+    FAbreEm := FRelogio + UInt64(AbreMs);
+  end
+  else if Q[2] and CONVERSA_FECHA <> 0 then
+    FAbreEm := 0;
+  MandaComSoma([Ord('~'), Ord('k'), Byte(IfThen(FAbreEm <> 0, CONVERSA_VOLTA)), 0, 0]);
+end;
+
+procedure TRadioBJSimulado.PedacoDoEnvio(const Q: TBytes);
+begin
+  if (Q[3] = 255) and (Q[4] = 0) then
+  begin
+    if (FEnvio <> nil) and (Q[2] = FEnvioId) then
+    begin
+      FEnvio := nil;
+      if FEnvioFim <> 0 then
+        FAbreEm := IfThen(FEnvioVolta, FRelogio + 800, 0);
+      FEnvioFim := 0;
+      FEnvioDesde := 0;
+      MandaComSoma([Ord('~'), Ord('m'), Q[2], ENVIO_PAROU]);
+    end;
+    Exit;
+  end;
+  if FEnvioDesde <> 0 then
+    Exit;
+  if Q[3] and $7F = 0 then
+  begin
+    FEnvio := nil;
+    FEnvioId := Q[2];
+    FEnvioAprs := Q[4] and $80 <> 0;
+  end;
+  if (Q[2] <> FEnvioId) or (Q[3] and $7F <> Length(FEnvio)) then
+    Exit;
+  FEnvio := FEnvio + Copy(Q, 5, Q[4] and $7F);
+  if Q[3] and $80 <> 0 then
+    FEnvioDesde := FRelogio;
+end;
+
+procedure TRadioBJSimulado.AndaMensagens;
+var
+  Texto, Para: string;
+
+  procedure Acaba(Estado: Byte);
+  begin
+    FEnvio := nil;
+    FEnvioDesde := 0;
+    FEnvioFim := 0;
+    MandaComSoma([Ord('~'), Ord('m'), FEnvioId, Estado]);
+  end;
+
+begin
+  if (FAbreEm <> 0) and (FRelogio >= FAbreEm) then
+  begin
+    FAbreEm := 0;
+    MsgAberta := True;
+  end;
+  if (FEnvioDesde <> 0) and (FEnvioFim = 0) then
+  begin
+    if FEnvioAprs and not Indicativo then
+      Acaba(ENVIO_SEM_INDICATIVO)
+    else if not Ocupado then
+    begin
+      MandaComSoma([Ord('~'), Ord('m'), FEnvioId, ENVIO_ACEITO]);
+      FEnvioFim := FRelogio + UInt64(TxMs);
+      FEnvioVolta := MsgAberta;
+      MsgAberta := False;
+    end
+    else if FRelogio > FEnvioDesde + 5000 then
+      Acaba(ENVIO_OCUPADO);
+  end;
+  if (FEnvioFim <> 0) and (FRelogio >= FEnvioFim) then
+  begin
+    Texto := TEncoding.ASCII.GetString(FEnvio);
+    NoAr := NoAr + [Texto];
+    Para := '';
+    if FEnvioAprs then
+    begin
+      Para := Trim(Copy(Texto, 1, 9));
+      Delete(Texto, 1, 9);
+    end;
+    if Para = '' then
+      Chega(not FEnvioAprs, 2, Texto)
+    else
+    begin
+      Inc(FNumero);
+      Chega(False, 2, 'TO ' + Para + ': ' + Texto, Para, IntToStr(FNumero));
+    end;
+    if FEnvioVolta then
+      FAbreEm := FRelogio + 800;
+    if Conversa then
+    begin
+      FRespondePara := Para;
+      FResponde[0] := FRelogio + 3000;
+      FResponde[1] := FRelogio + 7000;
+    end;
+    Acaba(ENVIO_FOI);
+  end;
+  if (FResponde[0] <> 0) and (FRelogio >= FResponde[0]) then
+  begin
+    FResponde[0] := 0;
+    if FRespondePara <> '' then
+      Chega(False, 1, FRespondePara + '> ACK ' + IntToStr(FNumero), FRespondePara);
+  end;
+  if (FResponde[1] <> 0) and (FRelogio >= FResponde[1]) then
+  begin
+    FResponde[1] := 0;
+    if FRespondePara <> '' then
+      Chega(False, 1, FRespondePara + '> RECEBIDO, 73', FRespondePara)
+    else if MsgMorse then
+      Chega(True, 0, 'R R 73');
+  end;
+end;
+
 procedure TRadioBJSimulado.Processa;
 var
   Letra, Tam: Byte;
@@ -282,7 +524,20 @@ begin
           begin
             if Length(FEntrada) < 7 then
               Exit;
-            Remoto;
+            if CharInSet(Chr(FEntrada[1]), ['H', 'M']) and (Versao <> '') and
+               (ComparaVersoes(Versao, VERSAO_MENSAGENS) >= 0) then
+            begin
+              // cada quadro vem sozinho na escrita dele, inteiro
+              if FEntrada[1] = Ord('H') then
+                PedidoDaConversa(Copy(FEntrada, 0, 7))
+              else if Length(FEntrada) = 20 then
+                PedacoDoEnvio(FEntrada)
+              else
+                Lixo := True;
+              Delete(FEntrada, 0, IfThen(FEntrada[1] = Ord('H'), 7, 20));
+            end
+            else
+              Remoto;
             Continue;
           end;
           SetLength(M, Length(MAGIA));
@@ -429,6 +684,7 @@ var
 begin
   if Assigned(Tique) then
     Tique();
+  AndaMensagens;
   if (FGuardado <> nil) and (FRelogio >= FVolta) then
   begin
     Q := FGuardado;
