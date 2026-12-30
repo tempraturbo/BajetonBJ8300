@@ -27,7 +27,7 @@ que mudou de uma versão para outra fica na página [Versões](versoes.md).
 - [9 KEYS](#9-keys): [AUTOLOCK](#9-1-autolock) · [KEY BEEP](#9-2-key-beep) · [PF2](#9-3-pf2) · [PF2 LONG](#9-4-pf2-long) · [PF3](#9-5-pf3) · [PF3 LONG](#9-6-pf3-long) · [QUICK ACCESS](#9-7-quick-access)
 - [10 MIC](#10-mic): [COMPRESSOR](#10-1-compressor) · [EQ BASS](#10-2-eq-bass) · [EQ TREBLE](#10-3-eq-treble) · [MIC AGC](#10-4-mic-agc) · [MIC GAIN](#10-5-mic-gain) · [NOISE REDUCTION](#10-6-noise-reduction)
 - [11 MORSE](#11-morse): [MESSAGES](#11-1-messages) · [QSK DELAY](#11-2-qsk-delay) · [SPEED](#11-3-speed) · [TONE](#11-4-tone) · [TX KEYER](#11-5-tx-keyer) · [TX MODE](#11-6-tx-mode) · [TX QSK](#11-7-tx-qsk) · [TX REVERSE](#11-8-tx-reverse)
-- [12 REPEATER](#12-repeater): [OFFSET](#12-1-offset) · [RPT TAIL CUT](#12-2-rpt-tail-cut) · [RPT TAIL DELAY](#12-3-rpt-tail-delay) · [TONE BURST](#12-4-tone-burst) · [TX SHIFT](#12-5-tx-shift)
+- [12 REPEATER](#12-repeater): [Receber numa frequência e transmitir em outra](#receber-numa-frequência-e-transmitir-em-outra) · [OFFSET](#12-1-offset) · [RPT TAIL CUT](#12-2-rpt-tail-cut) · [RPT TAIL DELAY](#12-3-rpt-tail-delay) · [TONE BURST](#12-4-tone-burst) · [TX SHIFT](#12-5-tx-shift)
 - [13 SCAN](#13-scan): [RESUME TIME](#13-1-resume-time) · [SCAN ADD](#13-2-scan-add) · [SCAN LAMP](#13-3-scan-lamp) · [SCAN RESUME](#13-4-scan-resume) · [STOP BEEP](#13-5-stop-beep) · [THRESHOLD](#13-6-threshold)
 - [14 SQL](#14-sql): [HANG TIME](#14-1-hang-time) · [MODE](#14-2-mode) · [NORMAL LEVEL](#14-3-normal-level) · [SNR LEVEL](#14-4-snr-level) · [TAIL CUT](#14-5-tail-cut) · [VOICE LEVEL](#14-6-voice-level)
 - [15 STYLE](#15-style): [FREQ COLOR](#15-1-freq-color) · [S-METER](#15-2-s-meter) · [THEME](#15-3-theme)
@@ -333,6 +333,9 @@ Apaga um canal salvo. O rádio pergunta antes (`DELETE?`): o OK apaga, e o EXIT 
 Salva o lado em evidência num canal livre. A lista mostra só os números livres; o OK abre o editor do nome, e o OK do
 editor grava o canal com o nome (em branco, ele fica com o número, como `CH 101`). Cancelar não salva. Depois de
 salvar, o lado fica no canal salvo. Com os 960 usados, aparece `MEMORY FULL`.
+
+O deslocamento da TX e os tons vão junto: veja
+[como receber numa frequência e transmitir em outra](#receber-numa-frequência-e-transmitir-em-outra).
 
 <p align="center"><img src="../imagens/tela-save-nome.png" alt="O editor do nome depois do SAVE" width="360"></p>
 
@@ -675,9 +678,46 @@ Repetidoras: o deslocamento da TX e os tempos de cauda. O TX SHIFT e o OFFSET va
 
 <p align="center"><img src="../imagens/tela-aviso-vfo.png" alt="O aviso VFO ONLY" width="360"></p>
 
+### Receber numa frequência e transmitir em outra
+
+É o caso da repetidora, e dá para fazer tudo no rádio, sem cabo e sem celular: monta-se no VFO e salva-se num canal. O
+exemplo recebe em 439.000 e transmite em 439.500.
+
+1. **Vá para o VFO:** segure **MENU** até a etiqueta do lado em evidência mostrar `VFO` (no KSUN HF123D e no BJ-7800, é
+   um toque na **VFO/MR**) e digite `439000`.
+2. **Diga de quanto é a diferença:** em **REPEATER > [OFFSET](#12-1-offset)**, aperte OK, digite `005000` e, quando a
+   tela mostrar `0.5000`, OK de novo.
+3. **Diga para que lado:** em **REPEATER > [TX SHIFT](#12-5-tx-shift)**, escolha **+** (transmite acima) ou **−**
+   (transmite abaixo) e OK.
+4. **Se a repetidora pede um tom,** ponha-o em **TONES > [TX CTCSS](#17-3-tx-ctcss)** ou **[TX DCS](#17-4-tx-dcs)**.
+5. **Salve:** em **CH MEMORY > [SAVE](#5-3-save)**, escolha um número livre e OK; escreva o nome e OK.
+
+| | |
+|:---:|:---:|
+| <img src="../imagens/tela-offset.png" alt="O OFFSET com 0.5000" width="360"> | <img src="../imagens/tela-canal-deslocado.png" alt="O canal com o + e a frequência de TX" width="360"> |
+| **No passo 2:** os seis algarismos viram `0.5000`, e só falta o OK | **Pronto:** o canal mostra o **+** e, no SINGLE, também a frequência de TX |
+
+- **Para conferir,** aperte o PTT: a frequência na tela muda para `439.500`.
+- **Um canal já salvo** não se muda por aqui (`VFO ONLY`): acerte-o no [Tempra Link](tempra-link.md), ou apague-o no
+  [DELETE](#5-2-delete) e salve de novo no mesmo número.
+- **O VFO continua deslocado** depois de salvar. Quando voltar a ele, ponha o TX SHIFT em OFF.
+
 ### 12-1 OFFSET
 
-O tamanho do deslocamento da TX em relação à RX.
+O tamanho do deslocamento da TX em relação à RX. O valor se digita, e as setas não o mudam.
+
+Com o item aberto, digite **seis algarismos**, contados de 100 em 100 Hz: no sexto, a tela mostra o valor em MHz, e o OK
+grava.
+
+| Deslocamento | Digite | A tela mostra |
+|---|---|---|
+| 0,5 MHz | `005000` | `0.5000` |
+| 0,6 MHz | `006000` | `0.6000` |
+| 5 MHz | `050000` | `5.0000` |
+
+- **O engano mais fácil:** `000500` dá `0.0500`, que são 0,05 MHz.
+- **Enquanto você digita,** o ponto aparece em outro lugar (`005.00--`); vale o que a tela mostrar no sexto algarismo.
+- **Errou?** Depois do sexto, o próximo algarismo começa de novo. Com menos de seis, o OK não grava.
 
 ### 12-2 RPT TAIL CUT
 

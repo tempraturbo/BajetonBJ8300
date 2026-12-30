@@ -37,6 +37,10 @@ espaço da terceira opção, com o que o Tempra Link mostrava o teclado do KSUN 
 
 **O driver do CHIRP** traz os ajustes do manipulador que o rádio guarda, a BAND e o BJ-7800.
 
+**O manual** ganhou, em 30/12, o passo a passo de [receber numa frequência e transmitir em outra](wiki/radio.md#receber-numa-frequência-e-transmitir-em-outra)
+só pelo rádio, com a digitação do OFFSET, que conta de 100 em 100 Hz. Foi escrito pela leitura do código e vale também para a V4.7T; no rádio,
+falta conferir.
+
 **Testado só no PC:** a bateria do firmware (as teclas, o manipulador, a BAND, a conversa, a pilha e a conferência do `.anc`), a prévia das telas
 contra as da V4.7T, os testes do Tempra Link e das janelas de 100% a 200%, e o driver contra o CHIRP. **Nada rodou em rádio nem em celular
 ainda.** O sinal do CW ainda não foi medido, e o BJ-7800 nunca recebeu este firmware.

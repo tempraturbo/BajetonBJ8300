@@ -27,7 +27,7 @@ to go straight to it. What changed from one version to another is on the [Releas
 - [9 KEYS](#9-keys): [AUTOLOCK](#9-1-autolock) · [KEY BEEP](#9-2-key-beep) · [PF2](#9-3-pf2) · [PF2 LONG](#9-4-pf2-long) · [PF3](#9-5-pf3) · [PF3 LONG](#9-6-pf3-long) · [QUICK ACCESS](#9-7-quick-access)
 - [10 MIC](#10-mic): [COMPRESSOR](#10-1-compressor) · [EQ BASS](#10-2-eq-bass) · [EQ TREBLE](#10-3-eq-treble) · [MIC AGC](#10-4-mic-agc) · [MIC GAIN](#10-5-mic-gain) · [NOISE REDUCTION](#10-6-noise-reduction)
 - [11 MORSE](#11-morse): [MESSAGES](#11-1-messages) · [QSK DELAY](#11-2-qsk-delay) · [SPEED](#11-3-speed) · [TONE](#11-4-tone) · [TX KEYER](#11-5-tx-keyer) · [TX MODE](#11-6-tx-mode) · [TX QSK](#11-7-tx-qsk) · [TX REVERSE](#11-8-tx-reverse)
-- [12 REPEATER](#12-repeater): [OFFSET](#12-1-offset) · [RPT TAIL CUT](#12-2-rpt-tail-cut) · [RPT TAIL DELAY](#12-3-rpt-tail-delay) · [TONE BURST](#12-4-tone-burst) · [TX SHIFT](#12-5-tx-shift)
+- [12 REPEATER](#12-repeater): [Receiving on one frequency and transmitting on another](#receiving-on-one-frequency-and-transmitting-on-another) · [OFFSET](#12-1-offset) · [RPT TAIL CUT](#12-2-rpt-tail-cut) · [RPT TAIL DELAY](#12-3-rpt-tail-delay) · [TONE BURST](#12-4-tone-burst) · [TX SHIFT](#12-5-tx-shift)
 - [13 SCAN](#13-scan): [RESUME TIME](#13-1-resume-time) · [SCAN ADD](#13-2-scan-add) · [SCAN LAMP](#13-3-scan-lamp) · [SCAN RESUME](#13-4-scan-resume) · [STOP BEEP](#13-5-stop-beep) · [THRESHOLD](#13-6-threshold)
 - [14 SQL](#14-sql): [HANG TIME](#14-1-hang-time) · [MODE](#14-2-mode) · [NORMAL LEVEL](#14-3-normal-level) · [SNR LEVEL](#14-4-snr-level) · [TAIL CUT](#14-5-tail-cut) · [VOICE LEVEL](#14-6-voice-level)
 - [15 STYLE](#15-style): [FREQ COLOR](#15-1-freq-color) · [S-METER](#15-2-s-meter) · [THEME](#15-3-theme)
@@ -335,6 +335,9 @@ Deletes a saved channel. The radio asks first (`DELETE?`): OK deletes, and EXIT 
 Saves the side in focus to a free channel. The list shows only the free numbers; OK opens the name editor, and the
 editor's OK saves the channel with the name (blank, it keeps the number, like `CH 101`). Cancelling does not save.
 After saving, the side stays on the saved channel. With all 960 used, `MEMORY FULL` shows.
+
+The TX offset and the tones go along: see
+[how to receive on one frequency and transmit on another](#receiving-on-one-frequency-and-transmitting-on-another).
 
 <p align="center"><img src="../imagens/tela-save-nome.png" alt="The name editor after SAVE" width="360"></p>
 
@@ -680,9 +683,47 @@ Repeaters: the TX offset and the tail times. TX SHIFT and OFFSET apply on the VF
 
 <p align="center"><img src="../imagens/tela-aviso-vfo.png" alt="The VFO ONLY warning" width="360"></p>
 
+### Receiving on one frequency and transmitting on another
+
+This is the repeater case, and it can all be done on the radio, with no cable and no phone: set it up on the VFO and save
+it to a channel. The example receives on 439.000 and transmits on 439.500.
+
+1. **Go to the VFO:** hold **MENU** until the label of the side in focus shows `VFO` (on the KSUN HF123D and the BJ-7800,
+   it is one press of **VFO/MR**) and type `439000`.
+2. **Set how far apart they are:** in **REPEATER > [OFFSET](#12-1-offset)**, press OK, type `005000` and, when the screen
+   shows `0.5000`, press OK again.
+3. **Set the direction:** in **REPEATER > [TX SHIFT](#12-5-tx-shift)**, pick **+** (transmits above) or **−** (transmits
+   below) and press OK.
+4. **If the repeater needs a tone,** set it in **TONES > [TX CTCSS](#17-3-tx-ctcss)** or **[TX DCS](#17-4-tx-dcs)**.
+5. **Save it:** in **CH MEMORY > [SAVE](#5-3-save)**, pick a free number and press OK; type the name and press OK.
+
+| | |
+|:---:|:---:|
+| <img src="../imagens/tela-offset.png" alt="OFFSET showing 0.5000" width="360"> | <img src="../imagens/tela-canal-deslocado.png" alt="The channel with the + and the TX frequency" width="360"> |
+| **In step 2:** the six digits turn into `0.5000`, and only OK is left | **Done:** the channel shows the **+** and, in SINGLE, the TX frequency too |
+
+- **To check it,** press PTT: the frequency on the screen changes to `439.500`.
+- **A channel already saved** cannot be changed here (`VFO ONLY`): fix it in [Tempra Link](tempra-link.en.md), or delete
+  it in [DELETE](#5-2-delete) and save it again under the same number.
+- **The VFO keeps the offset** after you save. When you go back to it, set TX SHIFT to OFF.
+
 ### 12-1 OFFSET
 
-The size of the TX offset from RX.
+The size of the TX offset from RX. You type the value; the arrows do not change it.
+
+With the item open, type **six digits**, counted in steps of 100 Hz: at the sixth, the screen shows the value in MHz, and
+OK saves it.
+
+| Offset | Type | The screen shows |
+|---|---|---|
+| 0.5 MHz | `005000` | `0.5000` |
+| 0.6 MHz | `006000` | `0.6000` |
+| 5 MHz | `050000` | `5.0000` |
+
+- **The easiest mistake:** `000500` gives `0.0500`, which is 0.05 MHz.
+- **While you type,** the point shows up somewhere else (`005.00--`); what counts is what the screen shows at the sixth
+  digit.
+- **Got it wrong?** After the sixth, the next digit starts over. With fewer than six, OK does not save.
 
 ### 12-2 RPT TAIL CUT
 

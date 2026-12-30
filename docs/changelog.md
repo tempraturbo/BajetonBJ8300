@@ -37,6 +37,10 @@ which made Tempra Link show the KSUN HF123D's keypad on a BJ-8300.
 
 **The CHIRP driver** brings the keyer settings the radio keeps, BAND and the BJ-7800.
 
+**The manual** got, on Dec 30, the step by step for [receiving on one frequency and transmitting on another](wiki/radio.en.md#receiving-on-one-frequency-and-transmitting-on-another)
+on the radio alone, with how to type OFFSET, which counts in steps of 100 Hz. It was written from reading the code and also applies to V4.7T; it
+still has to be checked on a radio.
+
 **Tested on the PC only:** the firmware's battery (the keys, the keyer, BAND, the chat, the stack and the check of the `.anc`), the preview of the
 screens against V4.7T's, the Tempra Link tests and the windows from 100% to 200%, and the driver against CHIRP. **Nothing has run on a radio or on a
 phone yet.** The CW signal has not been measured, and no BJ-7800 has received this firmware.

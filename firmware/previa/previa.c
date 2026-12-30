@@ -334,6 +334,12 @@ int main(int argc, char **argv)
     memoria[0x15E04] = 1;
     tela_b();
     grava("34-single-vfo-com-deslocamento");
+    /* o canal que o SAVE deixa: recebe em 439.000 e transmite em 439.500 (a tela do manual, 12-1 OFFSET) */
+    limpa();
+    lado(0, 43900000, 43950000, "REPETIDORA", 103, 1, 0);
+    memoria[0x14DC4 + 10] = 1;         /* + */
+    tela_b();
+    grava("34b-single-canal-com-deslocamento");
 
     limpa();
     lado(0, 14612500, 14672500, "REPETIDORA", 25, 1, 0);
@@ -810,6 +816,12 @@ int main(int argc, char **argv)
         memoria[0x14BF9] = 1;
         telas_b(1, 0);
         grava("21-menu-offset-digitando");
+        /* e com os seis algarismos (005000, de 100 em 100 Hz): a linha passa ao valor em MHz antes do OK, com o lado
+         * em VFO, onde o item abre (a tela do manual, 12-1 OFFSET) */
+        lado(0, 43900000, 43900000, "", 0, 0, 0);
+        LINHA(0, 1, "0.5000");
+        telas_b(1, 0);
+        grava("21b-menu-offset-digitado");
 
         /* v53: os grupos do menu, a janela de pasta - o BANKS (3 itens) e o CHANNEL (7, o maior) */
         BASE_TELAS();
