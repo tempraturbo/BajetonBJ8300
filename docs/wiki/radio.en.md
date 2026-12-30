@@ -495,7 +495,7 @@ functions:
 - **SOS:** sets off the alarm, as [ALARM MODE](#16-1-alarm-mode) says.
 - **SPECTRUM:** opens the [spectrum](#18-5-spectrum).
 - **MONITOR:** opens the squelch of the side in focus, with the S-meter reading the signal (**MO** shows in the top
-  bar).
+  bar). A short press turns it on and off; held, it stays open until you release the key.
 - **FLASHLIGHT:** the [screen flashlight](#18-1-flashlight).
 - **QUICK ACCESS:** opens [QUICK ACCESS](#9-7-quick-access).
 - **BAND:** the [BJ-7800's BAND key](bj-7800.en.md#-the-band-key), on any of the three radios: on the VFO, it jumps to the next band
@@ -664,7 +664,8 @@ How the keyer transmits:
 
 On **OFF**, the keyer only practises: the tone comes out of the speaker, nothing goes on the air, and **PRACT** shows in the top bar. On
 **ON**, it transmits, on the watch [TX SIDE](#20-3-tx-side) picks, and **QSK** shows. On the main screen, a short press on **PF3** switches
-between the two; with the screen off, the first press only turns it on, and with the keypad locked it does not switch.
+between the two; with the screen off, the first press only turns it on, and with the keypad locked or the keyer on the air it does not
+switch.
 
 - **The time limit** is [TX TIMEOUT](#19-2-tx-timeout)'s, and 60 s with it on OFF. After it, release both paddles to start again.
 
@@ -739,7 +740,8 @@ The repeater tail delay (the stock RPT-RL).
 
 ### 12-4 TONE BURST
 
-The frequency of the repeater opening tone (the 1750 Hz of European repeaters).
+The frequency of the repeater opening tone (the 1750 Hz of European repeaters). To send it, hold **PF3** while transmitting: the tone goes out
+for as long as it stays pressed, whatever the function of [PF3](#9-5-pf3) is.
 
 **Values:** 1000, 1450, 1750, 2100 Hz.
 

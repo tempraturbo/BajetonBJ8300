@@ -5,6 +5,27 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v211 (V4.8T) — Dec 30 — the tone that stayed on the air and the MONITOR that did not close (being tested)
+
+Three key defects, found from a fix by **Hazok652** in PR 6 (`a26749c`). The second one is the factory's own. The details are in
+[section 73](reverse-engineering.md#73-the-release-the-stock-firmware-has-to-see-the-tone-in-tx-and-monitor-v211).
+
+- **PF3 while transmitting.** Held, it sends the repeater opening tone (TONE BURST). Since V4.6T, on release, the tone did not stop, and the
+  radio stayed on the air even without PTT. Now the tone ends with the key.
+- **The keypad's 1 while transmitting** did the same with its DTMF tone, already in the stock firmware of the three radios. So did the other
+  front keys, if the light went off or the lock came on while they were pressed, or if they were released right as PTT went in. Now, with the
+  tone on and no key pressed, the firmware turns it off.
+- **MONITOR held** (on PF3, from the factory) stayed open after the release, also since V4.6T. Now it closes, as in the stock firmware. On a
+  short press, it still turns on and off.
+
+No setting changed: Tempra Link 1.8 and the CHIRP driver are the same as v210's. The manual now explains the TONE BURST tone, MONITOR when held
+and PF3 while the keyer is on the air.
+
+**Tested on the PC only:** the firmware test suite (62 cases in `teste_laterais.py`), the stack, the `.anc` check, the preview screens (the same
+as v210's) and the whole `.anc` in an emulator of the processor, with random key presses, against V0.12 and v210. **Nothing ran on a radio.**
+
+`BJ8300_BANK.anc` (not in `firmware/releases/`): 4,285,024 B, sha256 `68a87921d023fbf0b63877e76e02d59715f2d365bb6ff724468b19af18b8eef0`.
+
 ## v210 (V4.8T) — Dec 28 — the Morse keyer, the chat in Tempra Link and the BJ-7800 (being tested)
 
 It was born from [PR #6](https://github.com/tempraturbo/BajetonBJ8300/pull/6), by **Hazok652**: the Morse keyer on the radio and in the Android

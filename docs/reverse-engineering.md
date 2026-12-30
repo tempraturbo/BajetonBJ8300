@@ -5154,9 +5154,11 @@ without the steps in between; and entering the menu without the black screen wit
   - the function's event, under the same conditions as the reader;
   - FLASHLIGHT (the PF3 LONG flashlight, `lanterna_acende`), only on the main screen, and now PF2 turns it off too;
   - QUICK ACCESS (event 33), also only on the main screen;
-  - MONITOR, which is event 5, the same as the stock PF3 hold.
+  - MONITOR, which is event 5, the same as the stock PF3 hold. Held, it closes on release since v211
+    ([section 73](#73-the-release-the-stock-firmware-has-to-see-the-tone-in-tx-and-monitor-v211)).
 - In the menu and in the alarm, the stock machine keeps the key, except PTT. The alarm stops with any key.
-- While transmitting, the other functions do not act.
+- While transmitting, the other functions do not act. Since v211, PF3 belongs to the stock firmware in TX: it is the call tone
+  ([section 73](#73-the-release-the-stock-firmware-has-to-see-the-tone-in-tx-and-monitor-v211)).
 
 **The bytes.** The four PF bytes are `b[0x14BD7..0x14BDA]`. Boot zeroed all four from 9 up (`0x01E55D18`); the patch
 `35e90900` → `35e91000` keeps them up to 15 (disassembled: `if (r5 >= 16)`).
@@ -5718,3 +5720,39 @@ the counter, like the PTT.
 `teste_manipulador.py` (the paddles, PTT, PF3, VOX, the alarm and the flashlight, on the firmware's code), `teste_banda.py`,
 `teste_conversa.py` and `tests/radio_dll.py`: `mensagem.c` and `morse_ble.c` compiled into a DLL that Tempra Link's test talks to, through the same
 remote control it uses with the radio.
+
+## 73. The release the stock firmware has to see: the tone in TX and MONITOR (v211)
+
+In PR 6, Hazok652 fixed (`a26749c`) PF3, which, pressed while transmitting, left the tone on the air after the release. The defect was ours, from
+v200 (V4.6T). Looking for what else lost a key's release turned up two more: one of the factory's own, and MONITOR's.
+
+**In TX, the stock firmware** posts one event as soon as the key goes down, and another on release, with bit 7 in the first byte:
+- PF3 turns on the TONE BURST tone (`0x01E4BC64`: the value in `b[0x14B8A]`, for 1000, 1450, 1750 or 2100 Hz), and the front keys, the DTMF
+  tones. The routine is the same (`0x01E48484`), and leaves `b[0x15382]` at 1.
+- Only the event with bit 7 turns the tone off (`0x01E4B8FE`), and TX does not end while it is on: step 3 (`0x01E46D7E`) waits for that mark to
+  clear, even with PTT released.
+
+**Who lost the release:**
+- **PF3, from v200 to v210.** `laterais_tecla` took it for the side key's function. Now, with TX on the air, PF3 stays with the stock firmware
+  (`tecla_funcao`), whatever its function is.
+- **The keypad's 1, already in V0.12** (and, with the same bytes, in the KSUN HF123D's V0.09 and the BJ-7800's V0.17): its release event comes out
+  the same as the press (`0x01E463B6`).
+- **The other front keys, also from the factory:** if the light goes off or the lock comes on with the key pressed (`0x01E464EC`), or if it is
+  released right as PTT goes in.
+
+**The guard.** Instead of one fix per path, `lateral_ptt` posts the release event (`0x80`, 5) when the tone is on and there is no accepted key
+(`b[0x7030]` = 255). In normal use the stock firmware has already turned it off, and the guard has nothing to do; one more of these events changes
+nothing either.
+
+**MONITOR held.** From the factory, holding PF3 opens MO with event 5 (`0x01E4532C`: `b[0x15370]` at 1 and mode 5), and the release after the long
+press posts event 6 (`0x01E46404`), which closes it (`0x01E4BDFE`, through the routine at `0x01E40D68`). With the release taken since v200, it stayed
+open until another hold, EXIT or PTT. Now `laterais_tecla` sets bit 7 of the held key (`PRESA_MONITOR`, in `b[0x14BF1]`), and `lateral_ptt`, five
+readings after the release, posts event 6 if MO is still open. This goes for PF2 LONG and PF3 LONG. On a short press it turns on and off, because in
+mode 5 event 5 closes it too.
+
+**The keyer on the air** does not go through here: the elements come from a loop of its own, which does not read PF3. Pressed during TX, it neither
+sends a tone nor changes TX QSK.
+
+**The tests.** `teste_laterais.py` has 62 cases: the imitation of the stock firmware now covers the keys in TX and MO, with the release lost in each
+way. Outside the repository, a pi32v2 emulator ran the whole `.anc` with random key presses: against V0.12, with PF3, DTMF and PTT, the same actions
+on the chip; against v210, differences only in the tone and in MONITOR, and no stuck TX. On a radio, nothing.

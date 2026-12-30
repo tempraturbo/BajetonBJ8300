@@ -5048,9 +5048,11 @@ TOOLS sem os passos no meio; e a entrada no menu sem a tela preta com o traço.
   - o evento da função, com as mesmas condições do leitor;
   - a FLASHLIGHT (a lanterna do PF3 LONG, `lanterna_acende`), só na tela principal, e que agora apaga também pelo PF2;
   - o QUICK ACCESS (o evento 33), também só na tela principal;
-  - o MONITOR, que é o evento 5, o mesmo do PF3 segurado de fábrica.
+  - o MONITOR, que é o evento 5, o mesmo do PF3 segurado de fábrica. Segurado, ele fecha ao soltar desde a v211
+    ([seção 73](#73-a-soltura-que-a-fábrica-tem-de-ver-o-tom-na-tx-e-o-monitor-v211)).
 - No menu e no alarme, a fábrica fica com a tecla, menos o PTT. O alarme para com qualquer tecla.
-- Transmitindo, as outras funções não agem.
+- Transmitindo, as outras funções não agem. Desde a v211, o PF3 fica com a fábrica na TX: é o tom de chamada
+  ([seção 73](#73-a-soltura-que-a-fábrica-tem-de-ver-o-tom-na-tx-e-o-monitor-v211)).
 
 **Os bytes.** Os quatro PF são `b[0x14BD7..0x14BDA]`. A partida zerava os quatro de 9 em diante (`0x01E55D18`); o
 remendo `35e90900` → `35e91000` deixa até 15 (desmontado: `if (r5 >= 16)`).
@@ -5600,3 +5602,38 @@ do app seguem a contagem, como o PTT.
 `teste_manipulador.py` (as palhetas, o PTT, o PF3, o VOX, o alarme e a lanterna, no código do firmware), `teste_banda.py`,
 `teste_conversa.py` e o `tests/radio_dll.py`: o `mensagem.c` e o `morse_ble.c` compilados numa DLL, com que o teste do Tempra Link conversa
 pelo mesmo controle remoto que usa com o rádio.
+
+## 73. A soltura que a fábrica tem de ver: o tom na TX e o MONITOR (v211)
+
+No PR 6, o Hazok652 corrigiu (`a26749c`) o PF3 que, apertado transmitindo, deixava o tom no ar depois de solto. O defeito era nosso, da v200
+(a V4.6T). Procurando o que mais perdia a soltura de uma tecla, apareceram outros dois: um da própria fábrica e o do MONITOR.
+
+**Na TX, a fábrica** põe um evento já no aperto da tecla, e outro ao soltar, com o bit 7 no primeiro byte:
+- O PF3 liga o tom do TONE BURST (`0x01E4BC64`: o valor de `b[0x14B8A]`, para 1000, 1450, 1750 ou 2100 Hz), e as teclas da frente, os tons do
+  DTMF. A rotina é a mesma (`0x01E48484`), e deixa `b[0x15382]` em 1.
+- Só o evento com o bit 7 desliga o tom (`0x01E4B8FE`), e a TX não acaba com ele ligado: o passo 3 (`0x01E46D7E`) espera essa marca sair, mesmo
+  com o PTT solto.
+
+**Quem perdia a soltura:**
+- **O PF3, da v200 à v210.** A `laterais_tecla` a tomava para a função da lateral. Agora, com a TX no ar, o PF3 fica com a fábrica
+  (`tecla_funcao`), qualquer que seja a função dele.
+- **O 1 do teclado, já na V0.12** (e, com os mesmos bytes, no KSUN HF123D V0.09 e no BJ-7800 V0.17): o evento de soltar dele sai igual ao de
+  apertar (`0x01E463B6`).
+- **As outras teclas da frente, também de fábrica:** se a luz apaga ou a trava entra com a tecla apertada (`0x01E464EC`), ou se ela solta no
+  instante em que o PTT entra.
+
+**A guarda.** Em vez de um conserto por caminho, a `lateral_ptt` põe o evento de soltar (`0x80`, 5) quando o tom está ligado e não há tecla
+aceita (`b[0x7030]` = 255). No uso normal a fábrica já o desligou, e a guarda não tem o que fazer; um evento desses a mais também não muda nada.
+
+**O MONITOR segurado.** De fábrica, o PF3 segurado abre o MO com o evento 5 (`0x01E4532C`: `b[0x15370]` em 1 e o modo 5), e a soltura depois do
+longo põe o 6 (`0x01E46404`), que o fecha (`0x01E4BDFE`, pela rotina `0x01E40D68`). Com a soltura tomada desde a v200, ele ficava aberto até
+segurar de novo, o EXIT ou o PTT. Agora a `laterais_tecla` marca o bit 7 da tecla presa (`PRESA_MONITOR`, em `b[0x14BF1]`), e a `lateral_ptt`, com
+a tecla solta há cinco leituras, põe o 6, se o MO ainda estiver aberto. Vale no PF2 LONG e no PF3 LONG. No toque ele liga e desliga, porque no
+modo 5 o evento 5 também o fecha.
+
+**O manipulador no ar** não passa por aqui: os elementos saem de um laço próprio, que não lê o PF3. Tocado durante a TX, ele não manda tom nem
+muda o TX QSK.
+
+**Os testes.** O `teste_laterais.py` tem 62 casos: a imitação da fábrica agora cobre as teclas na TX e o MO, com a soltura perdida de cada jeito.
+Fora do repositório, um emulador do pi32v2 rodou o `.anc` inteiro, com toques sorteados: contra a V0.12, com o PF3, o DTMF e o PTT, as mesmas
+ações no chip; contra a v210, diferença só no tom e no MONITOR, e nenhuma TX presa. Em rádio, nada.

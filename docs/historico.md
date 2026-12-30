@@ -5,6 +5,27 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v211 (V4.8T) — 30/12 — o tom que ficava no ar e o MONITOR que não fechava (em teste)
+
+Três defeitos nas teclas, achados a partir de uma correção do **Hazok652** no PR 6 (`a26749c`). O segundo é da própria fábrica. Os detalhes
+estão na [seção 73](engenharia-reversa.md#73-a-soltura-que-a-fábrica-tem-de-ver-o-tom-na-tx-e-o-monitor-v211).
+
+- **O PF3 durante a transmissão.** Segurado, ele manda o tom de abertura de repetidora (o TONE BURST). Desde a V4.6T, ao soltar, o tom não
+  parava, e o rádio seguia no ar mesmo sem o PTT. Agora o tom acaba com a tecla.
+- **O 1 do teclado durante a transmissão** fazia o mesmo com o tom do DTMF, já no firmware de fábrica dos três rádios. As outras teclas da
+  frente também, se a luz apagasse ou a trava entrasse com elas apertadas, ou se elas soltassem bem na hora do PTT. Agora, com o tom ligado
+  e nenhuma tecla apertada, o firmware o desliga.
+- **O MONITOR segurado** (de fábrica, no PF3) ficava aberto depois de soltar, também desde a V4.6T. Agora ele fecha, como na fábrica. No
+  toque, ele continua ligando e desligando.
+
+Nenhum ajuste mudou: o Tempra Link 1.8 e o driver do CHIRP são os mesmos da v210. O manual passou a explicar o tom do TONE BURST, o MONITOR
+segurado e o PF3 com o manipulador no ar.
+
+**Testado só no PC:** a bateria do firmware (62 casos no `teste_laterais.py`), a pilha, a conferência do `.anc`, as telas da prévia (iguais às
+da v210) e o `.anc` inteiro num emulador do processador, com toques sorteados, contra a V0.12 e a v210. **Nada rodou em rádio.**
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.285.024 B, sha256 `68a87921d023fbf0b63877e76e02d59715f2d365bb6ff724468b19af18b8eef0`.
+
 ## v210 (V4.8T) — 28/12 — o manipulador de Morse, a conversa no Tempra Link e o BJ-7800 (em teste)
 
 Nasceu do [PR #6](https://github.com/tempraturbo/BajetonBJ8300/pull/6), do **Hazok652**: o manipulador de Morse no rádio e no app do Android.

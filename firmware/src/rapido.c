@@ -429,35 +429,55 @@ void pf3_longo_grava(void) { pf_grava(3); }
 #define MODO_TELA      RAM(u8, 0x0001533D)
 #define TX_ESTADO      RAM(u8, 0x0001533C)
 #define ALARME         RAM(u8, 0x00014950)
+#define TOM_LIGADO     RAM(u8, 0x00015382)   /* na TX, o tom do PF3 ou do DTMF: so o evento de soltar o desliga */
 #define LUZ_ACESA      RAM(u8, 0x00015386)
 #define TRAVA          RAM(u8, 0x00014B87)
 #define TECLA_PF2      0u
 #define TECLA_PF3      1u
-FIRMWARE(POSTA_EVENTO, 0x01E43E84);    void POSTA_EVENTO(u8 *);
+FIRMWARE(POSTA_EVENTO, 0x01E43E84);    void POSTA_EVENTO(const u8 *);
 FIRMWARE(ACORDA, 0x01E39EE4);          void ACORDA(void);           /* sai da economia de bateria */
 void lanterna_acende(void);            /* mensagem.c */
 
 /* v207: e devolve a tecla do laco. As teclas a mais do KSUN HF123D e do BJ-7800 (teclado.h) nao passam com a TX no ar:
  * nela a fabrica poe um evento ja no aperto, pelas tabelas de 18 entradas, que elas nao tem; fora dela o aperto nao poe
  * nada (0x01E46398). No alarme, que tambem transmite, o aperto segue o caminho de fora da TX (0x01E4632C), e elas
- * passam: qualquer tecla o para. */
+ * passam: qualquer tecla o para.
+ * v211: com o tom ligado e nenhuma tecla aceita, a soltura se perdeu, e a TX nunca acabaria (0x01E46D7E): ela vai aqui.
+ * A fabrica a perde com o 1 (0x01E463B6: o evento de soltar sai igual ao de apertar) e, nas outras teclas da frente,
+ * com a luz que apaga ou a trava que entra durante o aperto (0x01E464EC), ou solta no instante em que o PTT entra.
+ * E o MONITOR segurado fecha quando a tecla solta, se ainda estiver aberto (o modo 5; o PTT o fecha antes): da v200 a
+ * v210 ele ficava aberto. No toque ele liga e desliga, porque o evento 5 no modo 5 tambem o fecha (0x01E4BDFE). */
 unsigned lateral_ptt(unsigned k)
 {
+    static const u8 solta[2] = {0x80, 5};    /* o bit 7: a tecla soltou */
+    static const u8 fecha_mo[2] = {0, 6};    /* o que a fabrica manda ao soltar o MO (0x01E46404) */
+
+    if (TECLA_PRESA == PRESA_MONITOR) {
+        TECLA_PRESA = 0;
+        if (MODO_TELA == 5)
+            POSTA_EVENTO(fecha_mo);
+    }
     if (TELA_APRS & 64u) {
         if (k == TECLA_PF2 || k == TECLA_PF3)
             TECLA_PRESA = 5;
         else if (!TECLA_PRESA)
             TELA_APRS &= (u8)~64u;
     }
-    return TECLA_A_MAIS(k) && TX_ESTADO == 1 && ALARME != 1 ? 255 : k;
+    if (TX_ESTADO != 1 || ALARME == 1)
+        return k;
+    if (TOM_LIGADO && ANTERIOR == 255)
+        POSTA_EVENTO(solta);
+    return TECLA_A_MAIS(k) ? 255 : k;
 }
 
 /* O segurado na 98a volta (a fabrica manda o longo na 100a) e o curto quando a fabrica aceita a mudanca (a mesma leitura
  * tres vezes, 0x01E46280..0x01E462F8). Nos dois a tecla aceita vai a 255, e a fabrica nao manda nada. No menu e no
  * alarme (que para com a tecla) a fabrica faz outra coisa com elas e fica com tudo, menos o PTT, que vale em qualquer
- * tela, como o do radio; transmitindo, o resto nada faz. O que age: o PTT, o evento da tecla, como o leitor das
- * laterais o poria (0x01E464E4: o de 16 em diante so sem a trava, senao o bipe dele), a lanterna ou o QUICK ACCESS
- * (estes dois so na tela principal).
+ * tela, como o do radio. Transmitindo, o PF3 e so da fabrica (v211): e o tom de chamada (o TONE BURST), que ela liga no
+ * aperto e so desliga com a soltura, e a TX nao acaba com ele ligado (0x01E46D7E); da v200 a v210 a soltura parava aqui,
+ * e o radio seguia no ar com o tom depois de tudo solto. As outras nada fazem nela. O que age: o PTT, o evento da tecla,
+ * como o leitor das laterais o poria (0x01E464E4: o de 16 em diante so sem a trava, senao o bipe dele), a lanterna ou o
+ * QUICK ACCESS (estes dois so na tela principal).
  * v205: com a tela apagada, o toque so a acende, com o bipe 0, como nas teclas da frente (0x01E464F0); a funcao fica para
  * o toque seguinte, menos o PTT. E, como depois de todo evento de tecla (0x01E46538 e 0x01E4653C), o tempo da luz
  * recomeca e o radio sai da economia de bateria: da v200 a v204 nada disso acontecia, e a lateral nem acendia a tela, porque
@@ -484,14 +504,16 @@ __attribute__((noinline)) static unsigned tecla_funcao(unsigned a, unsigned long
 
     if (TECLA_A_MAIS(a))
         return funcao_a_mais[(a - TECLA_AB) * 2 + longa];
+    if (a == TECLA_PF3 && TX_ESTADO == 1)
+        return FICA_COM_A_FABRICA;             /* v211: o tom de chamada, que a fabrica tem de ver soltar */
     if (a == TECLA_PF3 && !longa && keyer_active())
         return LAT_QSK;
     f = pf_lateral(a * 2 + longa);
     return ALARME == 1 || (MODO_TELA == 1 && f != LAT_PTT) ? FICA_COM_A_FABRICA : f;
 }
 
-/* O PF3 com o manipulador: o TX QSK liga e desliga; com a trava, so o bipe. Com uma palheta apertada, a varredura das
- * teclas pode ver o PF3 sem ele estar; ai nada muda. */
+/* O PF3 com o manipulador: o TX QSK liga e desliga; com a trava, so o bipe. A varredura de fabrica olha o PF2 antes das
+ * outras (0x01E43D5E): apertado, ele esconde o PF3, que parece ter soltado; com uma palheta apertada, nada muda. */
 __attribute__((noinline)) static void qsk_troca(void)
 {
     if (TRAVA) {
@@ -537,6 +559,8 @@ unsigned laterais_tecla(unsigned k)
         BIPE(0);
     else
         POSTA_EVENTO(ev);
+    if (longa && f == LAT_MONITOR)
+        TECLA_PRESA = PRESA_MONITOR + 5;
     return 1;
 }
 

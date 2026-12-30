@@ -1420,7 +1420,8 @@ NA_RESERVA static void espera_soltar(void)
  * de [obj+4] desligado) - a fabrica aguenta isso porque so aceita a mesma tecla em tres leituras seguidas.
  * Na v114 uma leitura assim soltava a marca do #, a fabrica via o # segurado e, em 1 s, ligava a trava do
  * teclado (o codigo longo do #, o evento 2: 0x01E49630 alterna b[0x14B87], o 0x901B dos ajustes). */
-#define TECLA_PRESA   RAM(u8, 0x00014BF1)   /* 0: nenhuma; 1 a 5: presa, as leituras soltas que ainda faltam */
+#define TECLA_PRESA   RAM(u8, 0x00014BF1)   /* 0: nenhuma; 1 a 5: presa, as leituras soltas que ainda faltam; e o bit 7,
+                                             * o PRESA_MONITOR (rapido.h) */
 #define ESTADO_RX     RAM(u8, 0x00015367)   /* 0 e 1 sintoniza, 2 espera, 3 vigia, 4 recebendo, 5 MO */
 
 /* A caixa da tela MESSAGES (v112). O # curto abre por cima da tela a caixa MESSAGE TO SEND, sempre vazia, e o
@@ -1685,7 +1686,7 @@ unsigned gancho_teclas(void)
         k = 255;                           /* PF2 acts as a paddle in this mode. */
     k = lateral_ptt(k);                    /* v200: o PF2 em PTTB e o PF3 em PTTC (rapido.c) */
     if (TECLA_PRESA) {                     /* a tecla que ja agiu segurada: nada passa ate soltar de vez */
-        TECLA_PRESA = k == 255 ? TECLA_PRESA - 1 : 5;
+        TECLA_PRESA = k == 255 ? TECLA_PRESA - 1 : (TECLA_PRESA & PRESA_MONITOR) + 5;
         k = 255;
     } else if (k == TECLA_EXIT && editor && CONTA_TECLA >= 60) {
         EDITOR_CURSOR = 0;

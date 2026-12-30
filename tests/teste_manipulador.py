@@ -129,7 +129,7 @@ static volatile u32 *PORTA(unsigned n) { porta12[1] = RAM(u32, 0x001E5004); retu
 static int voz, conteudo, local_, trocas, menu_fechado_no_lado, eventos[16], n_eventos, bipes, acesa, lado_da_tx, redesenhos;
 static unsigned ble_pede, sem_ganchos;     /* sem_ganchos: a ida de fabrica, como na V4.7T */
 void TROCA_AB(unsigned r0);
-void POSTA_EVENTO(u8 *e) { eventos[n_eventos++ & 15] = e[1]; }
+void POSTA_EVENTO(const u8 *e) { eventos[n_eventos++ & 15] = e[1]; }
 void BIPE(unsigned n) { (void)n; bipes++; }
 void LUZ_ABR(void) { B(0x15386) = 1; }
 void ACORDA(void) {}

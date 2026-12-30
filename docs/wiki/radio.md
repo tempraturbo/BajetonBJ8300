@@ -491,7 +491,8 @@ O que o toque na lateral PF2 faz. As quatro laterais (o PF2, o PF2 LONG, o PF3 e
 - **NOAA:** abre o [NOAA](#18-2-noaa).
 - **SOS:** dispara o alarme, como o [ALARM MODE](#16-1-alarm-mode) manda.
 - **SPECTRUM:** abre o [espectro](#18-5-spectrum).
-- **MONITOR:** abre o squelch do lado em evidência, com a barra S lendo o sinal (aparece **MO** na barra de cima).
+- **MONITOR:** abre o squelch do lado em evidência, com a barra S lendo o sinal (aparece **MO** na barra de cima). No toque, ele liga e
+  desliga; segurado, fica aberto até soltar a tecla.
 - **FLASHLIGHT:** a [lanterna de tela](#18-1-flashlight).
 - **QUICK ACCESS:** abre o [QUICK ACCESS](#9-7-quick-access).
 - **BAND:** a tecla [BAND do BJ-7800](bj-7800.md#-a-tecla-band), em qualquer dos três rádios: no VFO, pula para a próxima faixa
@@ -659,7 +660,7 @@ Como o manipulador transmite:
 
 Em **OFF**, o manipulador só treina: o tom sai no alto-falante, nada vai ao ar, e aparece **PRACT** na barra de cima. Em **ON**, ele
 transmite, na vigia do [TX SIDE](#20-3-tx-side), e aparece **QSK**. Na tela principal, o toque no **PF3** troca entre os dois; com a tela
-apagada, o primeiro toque só a acende, e com o teclado travado ele não troca.
+apagada, o primeiro toque só a acende, e com o teclado travado ou o manipulador no ar ele não troca.
 
 - **O limite de tempo** é o do [TX TIMEOUT](#19-2-tx-timeout), e 60 s com ele em OFF. Depois dele, solte as duas palhetas para recomeçar.
 
@@ -733,7 +734,8 @@ O atraso da cauda da repetidora (o RPT-RL de fábrica).
 
 ### 12-4 TONE BURST
 
-A frequência do tom de abertura de repetidora (o 1750 Hz das europeias).
+A frequência do tom de abertura de repetidora (o 1750 Hz das europeias). Para mandá-lo, segure o **PF3** durante a transmissão: o tom sai
+enquanto ele fica apertado, qualquer que seja a função do [PF3](#9-5-pf3).
 
 **Valores:** 1000, 1450, 1750, 2100 Hz.
 

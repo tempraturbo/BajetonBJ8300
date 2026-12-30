@@ -4,8 +4,10 @@ a leitura (o gancho_teclas, com a lateral_ptt, a TECLA_PRESA e a laterais_tecla,
 historico de tres leituras (b[0x146F0..0x146F2]); com as tres iguais a fabrica aceita: a tecla nova (b[0x7030], a
 conta b[0x14680] em 1), a mesma (a conta sobe, e na 100a manda o codigo longo) ou a soltura (manda o curto, a nao ser
 depois do longo). Confere que a funcao de cada lateral age no curto ou no segurado, e a fabrica nao manda nada; o
-menu e o alarme ficam com a fabrica, e a TX cala as laterais; a trava barra os eventos de 16 em diante (com o bipe),
-como o leitor de fabrica (0x01E464E4); as duas teclas do KSUN HF123D (v207) e a BAND do BJ-7800 (v210), que a fabrica
+menu e o alarme ficam com a fabrica; na TX as laterais calam, menos o PF3, que e o tom de chamada de fabrica: ele e os
+tons do DTMF ligam no aperto, desligam na soltura e deixam a TX acabar, em qualquer ordem de soltar e com a soltura que a
+fabrica perde (v211); a trava barra os eventos de 16 em diante (com o bipe), como o leitor de fabrica (0x01E464E4);
+as duas teclas do KSUN HF123D (v207) e a BAND do BJ-7800 (v210), que a fabrica
 nunca pode ver soltar nem segurar, e o evento das outras com o KEYPAD num dos dois (ksun_evento); o PF3 curto com o
 manipulador de Morse ligado (o TX QSK), pelo mesmo caminho das outras funcoes; com a tela apagada o primeiro toque so a
 acende, em todas as funcoes menos o PTT, e o seguinte age (v205); o PTTB e o PTTC nos longos (o toque rapido faz a funcao
@@ -66,7 +68,13 @@ static u32 porta21[2] = {0, 32};          /* o +4: o bit 5 em 1, o PF2 solto */
 #define B(a) (*(volatile u8 *)(ram + (a)))
 static int eventos[64], n_eventos, bipes, lanternas, luzes, acordes;
 static unsigned keyer, paddles, qsk, qsk_redraws;
-void POSTA_EVENTO(u8 *e) { eventos[n_eventos++] = e[1]; }
+static int fila_tx[64], n_fila;           /* na TX, o evento inteiro, que o trata_tx le no fim da volta */
+void POSTA_EVENTO(const u8 *e)
+{
+    eventos[n_eventos++ & 63] = e[1];
+    if (B(0x1533C) == 1 && n_fila < 64)
+        fila_tx[n_fila++] = e[0] << 8 | e[1];
+}
 void BIPE(unsigned n) { (void)n; bipes++; }
 void lanterna_acende(void) { lanternas++; }
 void LUZ_ABR(void) { luzes++; B(0x15386) = 1; }
@@ -79,14 +87,42 @@ void redraw_keyer_status(void) { qsk_redraws++; }
 ''' + cabeca + teclado + bloco + r'''
 /* a fabrica: o que ela mandou (o curto e o longo de cada tecla crua) */
 static int fab_curto, fab_longo, fab_fora;
-static void zera(void) { n_eventos = bipes = lanternas = luzes = acordes = fab_curto = fab_longo = 0; }
+static void zera(void) { n_eventos = bipes = lanternas = luzes = acordes = fab_curto = fab_longo = n_fila = 0; }
+
+/* A fabrica na TX: o aperto e a soltura vao a fila (0x01E46338), o do PF3 com o 5, sempre, e os da frente com o 16, so
+ * com a luz acesa e sem a trava (0x01E464E8); o do 1 (a crua 6) e igual nos dois (0x01E463B6). O tratador liga o tom ate
+ * o passo 2 e o desliga com qualquer soltura (0x01E4B8FE); com ele ligado, o passo 3 nao anda (0x01E46D7E). */
+#define TOM_NO_AR B(0x15382)
+#define PASSO_TX  B(0x1534A)
+static int ptt, cauda;
+static void fab_tx(unsigned k, unsigned tipo)
+{
+    u8 e[2] = {(u8)(k == 6 ? 0x31 : tipo | 2), k == 1 ? 5 : 16};
+
+    if (B(0x1533C) == 1 && B(0x14950) != 1 && k && (k == 1 || (B(0x15386) && !B(0x14B87))))
+        POSTA_EVENTO(e);
+}
+static void trata_tx(void)
+{
+    for (int i = 0; i < n_fila; i++)
+        if (TOM_NO_AR ? fila_tx[i] & 0x8000 : !(fila_tx[i] & 0x8000) && PASSO_TX <= 2)
+            TOM_NO_AR ^= 1;
+    n_fila = 0;
+    if (PASSO_TX == 2 && !ptt)
+        PASSO_TX = 3;
+    else if (PASSO_TX == 3 && !TOM_NO_AR) {
+        PASSO_TX = 4;
+        cauda = 40;
+    } else if (PASSO_TX == 4 && !--cauda)
+        PASSO_TX = B(0x1533C) = 0;
+}
 
 /* o gancho_teclas, so o que toca as laterais, na ordem dele */
 static unsigned gancho(unsigned k)
 {
     k = lateral_ptt(k);
     if (B(0x14BF1)) {
-        B(0x14BF1) = k == 255 ? B(0x14BF1) - 1 : 5;
+        B(0x14BF1) = k == 255 ? B(0x14BF1) - 1 : (B(0x14BF1) & PRESA_MONITOR) + 5;
         k = 255;
     }
     if (laterais_tecla(k))
@@ -111,6 +147,8 @@ static void volta(unsigned crua)
         fab_fora++;
     if (r >= 18 && r != 255 && B(0x1533C) == 1 && B(0x14950) != 1)
         fab_fora++;
+    if (a != r)
+        fab_tx(a == 255 ? r : a, a == 255 ? 0x10 : 0x80);
     if (r == 255) {
         if (a != 255 && !B(0x146F4))
             fab_curto++;
@@ -138,6 +176,59 @@ static void aperta(unsigned crua, int voltas)
         volta(crua);
     for (int i = 0; i < 10; i++)
         volta(255);
+}
+
+/* O tratador dos eventos do MONITOR: na tela principal o 5 o abre (o modo 5); nele, o 5, o 6 e o 18 (o EXIT) o fecham, e
+ * o resto nada faz (0x01E4BDFE). O 6 fora dele seria um bipe a toa (n_seis). Devolve se ele esta aberto. */
+static int visto, n_seis;
+static int monitor_volta(unsigned crua, int voltas)
+{
+    while (voltas--) {
+        volta(crua);
+        for (; visto < n_eventos; visto++) {
+            int e = eventos[visto & 63];
+            if (B(0x1533D) == 5)
+                B(0x1533D) = e == 5 || e == 6 || e == 18 ? 0 : 5;
+            else if (e == 5)
+                B(0x1533D) = 5;
+            else
+                n_seis += e == 6;
+        }
+    }
+    return B(0x1533D) == 5;
+}
+
+/* Uma TX do PTT com a tecla k por n voltas, e o PTT solto d voltas antes (ou -d depois) dela; no_meio muda algo com ela
+ * apertada: 1 a luz apaga, 2 a trava entra. Devolve 1 se o tom durou o aperto e a TX acabou com nada mais no ar. */
+static int uma_tx(unsigned k, int n, int d, int no_meio)
+{
+    int certo = 1, fim;
+
+    B(0x1533C) = 1;
+    PASSO_TX = 2;
+    ptt = 1;
+    zera();
+    for (int i = 0; i < 20; i++) { volta(255); trata_tx(); }
+    certo &= !n_eventos && !TOM_NO_AR;     /* sem tecla, nenhum evento */
+    for (int i = 0; i < n; i++) {
+        if (d > 0 && i == n - d) ptt = 0;
+        if (no_meio && i == n / 2) B(no_meio == 1 ? 0x15386 : 0x14B87) = no_meio == 2;
+        volta(k); trata_tx();
+        certo &= i < 3 || TOM_NO_AR == 1;  /* o aperto e aceito na terceira leitura */
+        certo &= !ptt_lateral();           /* o longo nao arma o PTTB nem o PTTC */
+    }
+    if (d == 0) ptt = 0;
+    for (fim = 0; fim < 200 && (B(0x1533C) || TOM_NO_AR); fim++) {
+        if (-d == fim) ptt = 0;
+        volta(255); trata_tx();
+        certo &= fim < 4 || !TOM_NO_AR;    /* a soltura, tres leituras, e a volta da guarda */
+    }
+    certo &= fim < 50 + (d < 0 ? -d : 0);
+    B(0x15386) = 1;
+    B(0x14B87) = 0;
+    zera();
+    for (int i = 0; i < 20; i++) volta(255);
+    return certo && !n_eventos && !lanternas && B(0x7030) == 255;
 }
 
 static int falhas;
@@ -205,6 +296,40 @@ int main(void)
     zera(); aperta(0, 150);
     confere("PF2 segurado (MONITOR): o evento 5, uma vez, e a fabrica nada",
             n_eventos == 1 && eventos[0] == 5 && !fab_curto && !fab_longo);
+    /* o MONITOR (v211): segurado, dura ate soltar; no toque, liga e desliga */
+    ok = 1;
+    for (unsigned t = 0; t < 2; t++) {
+        B(0x14BD7) = B(0x14BD9) = 3; B(0x14BD8) = t ? 6 : 9; B(0x14BDA) = t ? 0 : 15;
+        for (int n = 100; n < 400; n += 37) {
+            zera(); visto = 0;
+            ok &= !monitor_volta(t, 95) && monitor_volta(t, n) && monitor_volta(255, 4);   /* o rebote nao o fecha */
+            ok &= monitor_volta(t, 30) && monitor_volta(255, 1) && monitor_volta(t, 1) && !monitor_volta(255, 10);
+            ok &= n_eventos == 2 && eventos[0] == 5 && eventos[1] == 6 && !B(0x14BF1) && !fab_curto && !fab_longo;
+        }
+        zera(); visto = 0;                 /* o PTT o fecha antes: soltar nao manda nada */
+        ok &= monitor_volta(t, 130);
+        B(0x1533D) = 0; B(0x1533C) = 1;
+        ok &= !monitor_volta(t, 30) && !monitor_volta(255, 20) && n_eventos == 1 && !B(0x14BF1);
+        B(0x1533C) = 0;
+        zera(); visto = 0;                 /* a tela apagada: o segurado so a acende, e soltar nao manda nada */
+        B(0x15386) = 0;
+        ok &= !monitor_volta(t, 130) && !monitor_volta(255, 20) && !n_eventos && bipes == 1;
+        zera(); visto = 0;                 /* aberto no toque da outra: o segurado o fecha, e soltar nao manda nada */
+        B(t ? 0x14BD7 : 0x14BD9) = 9;
+        ok &= !monitor_volta(!t, 20) && monitor_volta(255, 60) && !monitor_volta(t, 130) && !monitor_volta(255, 20);
+        ok &= n_eventos == 2 && eventos[1] == 5;
+        ok &= !monitor_volta(!t, 20) && monitor_volta(255, 60) && monitor_volta(!t, 20) && !monitor_volta(255, 60);
+        zera(); visto = 0;                 /* aberto no toque dela: segurar outra funcao nao o fecha */
+        B(t ? 0x14BD9 : 0x14BD7) = 9; B(t ? 0x14BDA : 0x14BD8) = t ? 9 : 0;
+        ok &= !monitor_volta(t, 20) && monitor_volta(255, 60) && monitor_volta(t, 130) && monitor_volta(255, 20);
+        B(0x15386) = 0;                    /* e segurar o MONITOR com a tela apagada so a acende */
+        B(t ? 0x14BDA : 0x14BD8) = t ? 0 : 9;
+        ok &= monitor_volta(t, 130) && monitor_volta(255, 20);
+        B(0x1533D) = 0;
+    }
+    confere("o MONITOR: segurado, fecha ao soltar (o evento 6), e o rebote nao o fecha; no toque, liga e desliga", ok && !n_seis);
+    B(0x14BD7) = 0; B(0x14BD8) = 9; B(0x14BD9) = 6; B(0x14BDA) = 15;
+
     zera(); aperta(1, 20);
     confere("PF3 curto (SPECTRUM): o evento 36", n_eventos == 1 && eventos[0] == 36 && !fab_curto);
     zera(); aperta(1, 150);
@@ -277,8 +402,39 @@ int main(void)
     confere("no alarme: a fabrica (que o para)", n_eventos == 0 && fab_curto == 1);
     B(0x14950) = 0; B(0x1533C) = 1;
     zera(); aperta(0, 20); aperta(0, 150);
-    confere("transmitindo: nada, nem a fabrica", n_eventos == 0 && !fab_curto && !fab_longo);
+    confere("transmitindo, o PF2: nada, nem a fabrica", n_eventos == 0 && !fab_curto && !fab_longo);
     B(0x1533C) = 0;
+
+    /* o tom de chamada do PF3 e o DTMF na TX (v211) */
+    static const int solta_antes[7] = {-20, -1, 0, 1, 2, 5, 15};
+    ok = 1;
+    for (int f = 0; f < 12 * 12 * 2 * 2 * 7; f++) {      /* as funcoes do PF3, curto e longo, o tempo e a ordem de soltar */
+        B(0x14BD9) = bytes_pf[f % 12];
+        B(0x14BDA) = bytes_longo[f / 12 % 12];
+        keyer = f / 144 % 2;
+        ok &= uma_tx(1, f / 288 % 2 ? 150 : 20, solta_antes[f / 576], 0);
+    }
+    keyer = 0;
+    confere("transmitindo, o PF3: o tom enquanto apertado, qualquer que seja a funcao dele e a ordem de soltar, e a TX acaba",
+            ok);
+    ok = 1;
+    for (int m = 0; m < 3; m++)
+        for (int f = 0; f < 14; f++)
+            ok &= uma_tx(1, f / 7 ? 150 : 20, solta_antes[f % 7], m);
+    confere("transmitindo, o PF3 com a luz apagando ou a trava entrando no meio: o mesmo", ok);
+    ok = 1;
+    for (int k = 2; k < 18; k++)
+        for (int m = 0; m < 3; m++)
+            for (int f = 0; f < 14; f++)
+                ok &= uma_tx((unsigned)k, f / 7 ? 150 : 20, solta_antes[f % 7], m);
+    confere("transmitindo, o DTMF das 16 teclas da frente (o 1 tambem): o tom solta e a TX acaba, com a luz ou a trava no meio",
+            ok);
+    B(0x1533C) = B(0x14950) = TOM_NO_AR = 1;
+    zera();
+    for (int i = 0; i < 20; i++) volta(255);
+    confere("no alarme, que tambem transmite, a guarda do tom nao manda nada (qualquer evento o pararia)", !n_eventos);
+    B(0x1533C) = B(0x14950) = TOM_NO_AR = 0;
+    zera();
 
     /* o PTTB e o PTTC, nos longos: o curto faz a funcao dele, e segurada a tecla transmite ate soltar */
     B(0x14BD7) = 6; B(0x14BD8) = 11; B(0x14BD9) = 4; B(0x14BDA) = 2;
@@ -535,10 +691,8 @@ int main(void)
     zera(); aperta(1, 20);
     confere("QSK: com a trava, so o bipe", qsk == 1 && bipes == 1 && !n_eventos);
     B(0x14B87) = 0;
-    B(0x1533C) = 1;
-    zera(); aperta(1, 20);
-    confere("QSK: transmitindo, nada", qsk == 1 && !bipes && !n_eventos && !fab_curto);
-    B(0x1533C) = 0;
+    confere("QSK: transmitindo (a voz do app e das laterais), o PF3 e o tom de chamada, e o QSK nao muda",
+            uma_tx(1, 20, 0, 0) && qsk == 1 && !bipes);
     keyer = 0;
     zera(); aperta(1, 20);
     confere("QSK: com o manipulador em OFF, o PF3 curto e o dele", qsk == 1 && n_eventos == 1 && eventos[0] == 12);
