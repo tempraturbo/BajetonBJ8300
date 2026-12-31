@@ -678,6 +678,9 @@ NA_LIVRE_COD static void zera_envio(void)
 }
 
 void extra_carrega(void);                  /* ajustes.c (v190) */
+#include "morse_ble.h"
+void keyer_startup(void);
+void keyer_disable_qsk(void);
 unsigned extra_do_cabo(void);              /* a copia na RAM vale na hora, como o EQ e o MIC; 1 com o STYLE mudado (v206) */
 /* v200: o PTT das laterais e so dos longos (rapido.c): o PTTB de fabrica (o 7 no PF2) e o PTT curto de uma previa da v200
  * (o 11 no PF2 ou no PF3) vao para o longo da mesma tecla, e o curto fica no RADIO (o 0). Na partida e nos ajustes pelo
@@ -708,7 +711,9 @@ void gancho_partida(void)
     if (watch_vista() == WATCH_SINGLE)     /* no SINGLE a dupla escuta fica desligada (WATCH, abaixo) */
         TDR = 0;
     marca_todos();                         /* v182: o que mudou pelo cabo enquanto ele estava desligado */
+    keyer_startup();
     extra_carrega();                       /* v190: os ajustes novos para a RAM (ajustes.c) */
+    ble_morse_init();
     aplica_filtro(0);
     /* So o lado em evidencia: a partida ja recarregou os dois lados (0x01E56A9E), e uma segunda
      * recarga aqui pediria mais redesenho por cima do logo. */
@@ -1207,10 +1212,18 @@ NA_LIVRE_COD void salva_menu(void)
  * de UHF (250) e o de VHF (234 a 245). Limita a tensao do bias, nao a potencia: so o wattimetro diz quanto caiu. */
 FIRMWARE(PA_FABRICA, 0x01E44526);   void PA_FABRICA(unsigned);
 #define PA_MAXIMO  229u
+#include "iambic.h"
 
 NA_LIVRE_COD void gancho_pa(unsigned bias)
 {
-    PA_FABRICA(bias < PA_MAXIMO ? bias : PA_MAXIMO);
+    bias = bias < PA_MAXIMO ? bias : PA_MAXIMO;
+    unsigned state = *(volatile u8 *)0x00014BF0;
+    if (KEYER_CW_TX(state)) {
+        /* Let the synthesizer settle while the PA is off. The keyer ramps the calibrated bias. */
+        *(volatile u8 *)KEYER_CW_BIAS_ADDR = bias;
+        bias = 0;
+    }
+    PA_FABRICA(bias);
 }
 
 NA_LIVRE_COD void watch_grava(void)
@@ -2288,6 +2301,8 @@ NA_LIVRE_COD void brilho_grava(void)
 NA_LIVRE_COD void gancho_ajustes(void)
 {
     zera_envio();
+    ble_morse_reset();
+    keyer_disable_qsk();
     laterais_migra();
     if (watch_vista() == WATCH_SINGLE)     /* o RESET (VFO e ALL) poe o TDR de fabrica, 1 (a tabela de
                                             * 0x01E607B1), e o CHIRP pode liga-lo: no SINGLE fica em 0 (v82) */

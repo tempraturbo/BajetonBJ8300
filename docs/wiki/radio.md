@@ -591,6 +591,9 @@ O tom do Morse enviado.
 
 **Valores:** de 400 a 1200 Hz, de 50 em 50.
 
+See the English guide for [TX KEYER](radio.en.md#11-4-tx-keyer), [TX QSK](radio.en.md#11-5-tx-qsk)
+and [TX REVERSE](radio.en.md#11-6-tx-reverse).
+
 ## 12 REPEATER
 
 Repetidoras: o deslocamento da TX e os tempos de cauda. O TX SHIFT e o OFFSET valem no VFO; num canal, abrem com

@@ -83,6 +83,9 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as pasta:
 linhas = {l.split()[0]: l.split()[1:] for l in saida.splitlines() if l.strip()}
 v = lambda nome: [int(x) for x in linhas[nome]]
 
+confere('Bluetooth keyer flags, voice PTT, capability, timeout, disconnect and legacy frame',
+        v('phone_keyer'), [0x67, 0, 128, 0, 0, 0])
+
 # 1. o quadro (REM: bits 4:0 a tecla + 1, 5 o PTT, 6 o retrato, 7 a resposta pendente)
 confere('1. o quadro mais novo, no meio do lixo, sem o conferidor', v('quadro_novo'), [0, 0, 18 | 32 | 128])
 confere('1. o PROGRAMBT11U segue para o conferidor (1 abre a sessao)', v('programbt'), [1, 1, 0])

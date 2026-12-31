@@ -123,6 +123,10 @@ unsigned vigia_do_lado(unsigned lado);   /* bancos.c (v181): 0 A, 1 B, 2 a C no 
 #define PTT          32u
 #define TELA         64u
 #define RESPONDER    128u
+#define REMOTE_KEYER RAM(u8, 0x0000D4AF)       /* Reserved byte in the extra settings cache. */
+#define KEYER_REQUEST 128u
+#define KEYER_ENABLED 64u
+#define BLE_HANDLE   RAM(u16, 0x000146D2)
 #define RETRATO      32u                      /* no CONTA */
 #define ESCURO       64u
 #define ACORDADO     128u
@@ -138,6 +142,7 @@ static unsigned remoto_vivo(void)
 
     if (((TIQUE_MS >> 6) - CONTA) & 16) {
         REM = r = 0;
+        REMOTE_KEYER = 0;
         CONTA &= ~ESCURO;
     }
     return r;
@@ -153,17 +158,29 @@ static unsigned soma(const volatile u8 *p, unsigned n)
     return (u8)s;
 }
 
+#include "morse_ble.h"
+
 /* No lugar do conferidor do PROGRAMBT11U, nos dois sitios (o cabo e o BLE). */
 unsigned remoto_cabo(void)
 {
     const volatile u8 *p = CABO, *q = 0;
     unsigned n = CABO_CONTA, i;
 
+#ifndef TESTE_REMOTO
+    if (PELO_BLE && n == 20 && p[0] == '~' && p[1] == 'M') {
+        if (soma(p, 19) == p[19])
+            ble_morse_receive(p);
+        return 0;
+    }
+#endif
     for (i = 0; i + 7 <= n; i++)
         if (p[i] == '~' && p[i + 1] == 'R' && soma(p + i, 6) == p[i + 6])
             q = p + i;
     if (!q)
         return MAGIC();
+    /* The extension is BLE-only and never uses the voice PTT bit. */
+    REMOTE_KEYER = PELO_BLE && BLE_HANDLE && q[4] == 'K' && q[5] < 128
+                 ? KEYER_REQUEST | q[5] : 0;
     REM = (q[2] <= TECLA_VM ? q[2] + 1 : 0) | (q[3] & 3) << 5 | RESPONDER;
     CONTA = (CONTA & CONTA << 1 & ACORDADO) | (TIQUE_MS >> 6 & 31) | (q[3] & 4) << 4;   /* o ACORDADO, so no escuro */
     return 0;
@@ -266,7 +283,7 @@ unsigned remoto_tecla(void)
         e[3] = TX_ESTADO;
         e[4] = ESTADO_RX;
         e[5] = (u8)medidor_s();              /* o 0x100 (o TX entrando, um instante) vai como 0 */
-        e[6] = (u8)quem();
+        e[6] = (u8)(quem() | (REMOTE_KEYER & KEYER_REQUEST));
         e[7] = TENSAO;
         e[8] = (u8)soma(e, 8);
         RESPONDE(e, 9);
@@ -285,7 +302,38 @@ unsigned remoto_tecla(void)
  * v157: o PA12 e tambem o fio do RX da serial do cabo, e os bytes do PC o apertam: na v156 o radio transmitiu do 5o
  * quadro em diante, sem PTT nenhum no quadro (medido em 18/11). Com o remoto ligado pelo cabo, o PTT e so o do quadro:
  * a outra porta falsa, com o +4 em 0x1000, o PTT solto. Pelo BLE o fio nao e usado, e o PTT do radio segue valendo. */
+#include "iambic.h"
+unsigned keyer_active(void);
+
 static const u32 portas_falsas[3] = {0, 0, 0x1000};   /* +0: o +4 em 0 (apertado); +1: o +4 em 0x1000 (solto) */
+
+/* Low bits: paddles A/B, mode (two bits), QSK and reverse. Bit 6 selects phone settings. */
+__attribute__((section(".fim.remote"))) unsigned remote_keyer_settings(void)
+{
+    if (!BLE_HANDLE || !PELO_BLE)
+        return 0;
+    remoto_vivo();
+    return REMOTE_KEYER & KEYER_ENABLED ? REMOTE_KEYER & 127u : 0;
+}
+
+#ifndef TESTE_REMOTO
+/* Read the physical buttons before voice PTT debouncing. PA12 also carries cable UART RX. */
+__attribute__((section(".fim.remote"))) unsigned keyer_read_paddles(void)
+{
+    unsigned remote = remote_keyer_settings(), paddles;
+    volatile u32 *pf2;
+
+    pf2 = PORTA(21);
+    paddles = pf2 && !(pf2[1] & 32) ? IAMBIC_DAH : 0;
+    if (!(RAM(u32, 0x001E5004) & 0x1000) && (!remoto_vivo() || PELO_BLE))
+        paddles |= IAMBIC_DIT;
+    if (remote)
+        return iambic_map_paddles(paddles | (remote & IAMBIC_BOTH), remote & 32u);
+    return iambic_map_paddles(paddles, KEYER_REVERSE_RAM());
+}
+#else
+#define keyer_active() 0
+#endif
 
 /* v200: o PTT das laterais (rapido.c), o PTTB no PF2 LONG e o PTTC no PF3 LONG: com o bit 6 do 0x9046 (a tecla segurada
  * desde o tempo do longo), 2 o PTTB e 3 o PTTC (com os dois no PTT, o pino do PF2, PORTA(21) bit 5, diz qual); sem ele,
@@ -308,9 +356,12 @@ volatile u32 *ptt_c(unsigned n)
 {
     unsigned r = remoto_vivo();
 
+    /* Step 2 must see PTT released to enter the Morse transmit hook. */
+    if (KEYER_TX(RAM(u8, 0x00014BF0)) || RAM(u8, 0x00014BF0) == BLE_MORSE_TX)
+        return (volatile u32 *)portas_falsas + 1;
     if ((r & PTT) || ptt_lateral())
         return (volatile u32 *)portas_falsas;
-    return r && !PELO_BLE ? (volatile u32 *)portas_falsas + 1 : PORTA(n);
+    return (r && !PELO_BLE) || keyer_active() ? (volatile u32 *)portas_falsas + 1 : PORTA(n);
 }
 
 /* O inicio da TX (0x01E41212, com o BLUETOOTH em ON) desliga o BLE, que fecha a ligacao com o motivo 0x13, e o fim

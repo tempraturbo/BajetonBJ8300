@@ -25,6 +25,7 @@ extern u8 memoria[];                                  /* a RAM imitada (previa/p
 #endif
 
 #include "fonte_b.h"
+#include "iambic.h"
 
 FIRMWARE(JANELA, 0x01E3AD34);  void JANELA(unsigned, unsigned, unsigned, unsigned, unsigned, unsigned);
 FIRMWARE(ENVIA, 0x01E3ADBC);   void ENVIA(void);
@@ -981,6 +982,9 @@ SEPARADA static void barra_estado(const struct estado *e)
         quem_recebe(e, x);
         return;
     }
+    if (MODO_TELA == 0 && KEYER_MODE_RAM())
+        x = KEYER_QSK_RAM() ? etiqueta(x, 2, "QSK", COR_CHIP_VERMELHO, COR_SEG_VERMELHO, 0)
+                            : etiqueta(x, 2, "PRACT", COR_CHIP_AMBAR, COR_TEXTO_AMBAR, 0);
     if (e->vox)
         x = etiqueta(x, 2, "VOX", COR_CHIP_DW, COR_TEXTO, 0);
     if (e->dw)
@@ -1116,6 +1120,14 @@ static inline __attribute__((always_inline)) void medidor_b(unsigned estado, uns
     desenha(&e, 0, ALTURA_ESTADO);
 }
 
+NO_TEMPRA void redraw_keyer_status(void)
+{
+    struct estado e;
+
+    le_estado(&e);
+    desenha(&e, 0, ALTURA_ESTADO);
+}
+
 #ifdef PREVIA
 /* Como o b_medidor: nas outras telas (o menu, o radio, o scan QT) e no espectro, so a barra. */
 void tela_b_medidor(unsigned estado, unsigned nivel, unsigned lado)
@@ -1245,7 +1257,7 @@ void gancho_limite(unsigned x0, unsigned x1, unsigned y0, unsigned y1)
  * compilador com 0xFF no primeiro byte - para ficar no .rodata, nao no .bss - e zero no resto, e o
  * montar so escreve neles se achar exatamente isso. */
 __attribute__((section(".fim.tela.menu"), aligned(4))) const unsigned char menu_tabela[128 * 28] = {0xFF};   /* v144: sem o MESSAGE e o SEND do Morse; v112: sem o MESSAGE e o SEND do APRS; v113: o RX GAIN; v167: o THRESHOLD; v178: o CABLE SPEED */
-const unsigned char menu_textos[672] __attribute__((aligned(4))) = {0xFF};   /* o que o menu usa (v144; v178: 548, o CABLE SPEED; v187: 560, o MEMORY; v188: 564, o SSTV; v190: 660, a TOOLS, a SQL e os itens novos da SCAN e da TX; v206: 668, a STYLE) */
+const unsigned char menu_textos[704] __attribute__((aligned(4))) = {0xFF};   /* Includes the QSK DELAY menu item. */
 /* v176: o menu do radio em duas pastas, como o principal: a dos ajustes da banda e a CH MEMORY. O montar.py preenche as
  * tabelas dos itens de fabrica (RADIO_TABELAS): as duas pastas, que a entrada do menu do radio poe (0x01E49026); a CH
  * MEMORY (NAME, DELETE e SAVE, listas no molde do MEMCH); e os ajustes de FM e AM (o FM mostra so o MODE, o AM os 4) e os

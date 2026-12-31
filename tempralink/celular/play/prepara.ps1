@@ -1,13 +1,19 @@
 ﻿<#
 .SYNOPSIS
-  Deixa prontas as bibliotecas do Google (anúncios) de que o app do celular precisa. O compilar.ps1 o chama.
+  Downloads the Android app's Google dependencies and builds its Java bridge.
 .DESCRIPTION
-  1. sdk\: os .aar e .jar do Google Mobile Ads 25.5.0 e do UMP 4.0.0, baixados do Maven do Google
-     e do Maven Central. Eles não ficam no repositório (a licença deles é a do Google); a versão e o SHA-256 de cada um
-     estão travados aqui embaixo, e um arquivo que não confere é recusado.
-  2. ponte.jar: as pontes Java de java\src, compiladas com o JDK e o android.jar que o RAD Studio usa.
-  Só faz o que falta: com tudo no lugar, volta na hora.
+  Missing Maven dependencies are downloaded and checked against their pinned SHA-256 hashes.
+  The Java bridge uses the default Android64 SDK in Delphi unless both tool paths are provided.
+.PARAMETER DownloadOnly
+  Downloads missing dependencies without compiling the Java bridge.
 #>
+param(
+  [string]$BdsVersion,
+  [switch]$DownloadOnly,
+  [string]$AndroidJar,
+  [string]$JdkPath
+)
+
 $ErrorActionPreference = 'Stop'
 $google = 'https://dl.google.com/android/maven2'
 $central = 'https://repo1.maven.org/maven2'
@@ -51,6 +57,8 @@ $arquivos = foreach ($p in $pecas) {
   $f
 }
 
+if ($DownloadOnly) { return }
+
 $ponte = Join-Path $PSScriptRoot 'ponte.jar'
 $fontes = @(Get-ChildItem (Join-Path $PSScriptRoot 'java\src') -Recurse -Filter *.java)
 $velha = -not (Test-Path $ponte)
@@ -60,9 +68,27 @@ if (-not $velha) {
 }
 if (-not $velha) { return }
 
-$bds = Get-ItemProperty 'HKCU:\Software\Embarcadero\BDS\23.0'
-$sdks = 'HKCU:\Software\Embarcadero\BDS\23.0\PlatformSDKs'
-$cfg = Get-ItemProperty (Join-Path $sdks (Get-ItemProperty $sdks).Default_Android64)
+$bdsKey = 'HKCU:\Software\Embarcadero\BDS'
+if (-not $BdsVersion) {
+  $BdsVersion = Get-ChildItem $bdsKey -ErrorAction SilentlyContinue |
+    Where-Object { $_.PSChildName -match '^\d+\.\d+$' -and $_.GetValue('RootDir') } |
+    Sort-Object { [version]$_.PSChildName } -Descending | Select-Object -First 1 -ExpandProperty PSChildName
+}
+if (-not $BdsVersion) { throw 'No Delphi installation is configured for this Windows account.' }
+$bds = Get-ItemProperty (Join-Path $bdsKey $BdsVersion)
+if ($AndroidJar -or $JdkPath) {
+  if (-not ($AndroidJar -and $JdkPath)) { throw 'Specify both -AndroidJar and -JdkPath.' }
+} else {
+  $sdks = Join-Path $bds.PSPath 'PlatformSDKs'
+  $defaultSdk = (Get-ItemProperty $sdks -ErrorAction SilentlyContinue).Default_Android64
+  if (-not $defaultSdk) {
+    throw 'Set a default Android 64-bit SDK in Delphi under Tools > Options > Deployment > SDK Manager.'
+  }
+  $cfg = Get-ItemProperty (Join-Path $sdks $defaultSdk)
+  $AndroidJar = Join-Path $cfg.SDKApiLevelPath 'android.jar'
+  $JdkPath = $cfg.JDKPath
+}
+$AndroidJar = (Resolve-Path -LiteralPath $AndroidJar).Path
 $sistema = Join-Path $bds.RootDir 'lib\android\release'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $obra = Join-Path $env:TEMP ('ponte_' + [Guid]::NewGuid().ToString('N'))
@@ -83,15 +109,15 @@ try {
   }
   $cp += Get-ChildItem $sistema -Filter *.jar | Where-Object { $_.Name -notlike '*.dex.jar' } | ForEach-Object { $_.FullName }
   $a = @('-source', '8', '-target', '8', '-encoding', 'UTF-8', '-Xlint:-options', '-Xlint:unchecked',
-    '-bootclasspath', ('"' + (Join-Path $cfg.SDKApiLevelPath 'android.jar').Replace('\', '/') + '"'),
+    '-bootclasspath', ('"' + $AndroidJar.Replace('\', '/') + '"'),
     '-classpath', ('"' + ($cp -join ';').Replace('\', '/') + '"'), '-d', ('"' + (Join-Path $obra 'classes').Replace('\', '/') + '"')) +
     ($fontes | ForEach-Object { '"' + $_.FullName.Replace('\', '/') + '"' })
   [IO.File]::WriteAllLines((Join-Path $obra 'args.txt'), [string[]]$a)
-  & (Join-Path $cfg.JDKPath 'bin\javac.exe') "@$(Join-Path $obra 'args.txt')"
-  if ($LASTEXITCODE -ne 0) { throw "javac falhou ($LASTEXITCODE)" }
-  & (Join-Path $cfg.JDKPath 'bin\jar.exe') --create --file $ponte -C (Join-Path $obra 'classes') .
-  if ($LASTEXITCODE -ne 0) { throw "jar falhou ($LASTEXITCODE)" }
-  'ponte.jar pronta' | Out-Host
+  & (Join-Path $JdkPath 'bin\javac.exe') "@$(Join-Path $obra 'args.txt')"
+  if ($LASTEXITCODE -ne 0) { throw "javac failed ($LASTEXITCODE)" }
+  & (Join-Path $JdkPath 'bin\jar.exe') --create --file $ponte -C (Join-Path $obra 'classes') .
+  if ($LASTEXITCODE -ne 0) { throw "jar failed ($LASTEXITCODE)" }
+  'Built ponte.jar' | Out-Host
 } finally {
   Remove-Item $obra -Recurse -Force
 }

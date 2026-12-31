@@ -9,8 +9,11 @@
 interface
 
 uses
+{$IFDEF ANDROID}
+  Androidapi.JNI.GraphicsContentViewText,
+{$ENDIF}
   System.SysUtils, System.Classes, System.Types, System.UITypes, System.Math, FMX.Types, FMX.Controls, FMX.Objects,
-  FMX.Layouts, FMX.Graphics, Transporte, Remoto, LogoFormato, ModeloRadio, TemaCelular, Compatibilidade;
+  FMX.Layouts, FMX.Graphics, FMX.Forms, Transporte, Remoto, LogoFormato, ModeloRadio, TemaCelular, Compatibilidade;
 
 const
   // um intervalo maior que este entre dois estados vai ao registro (o rádio que para de responder no TX, 18/11)
@@ -30,6 +33,18 @@ type
     FKsun: Boolean;          // o rádio com o teclado do KSUN HF123D (Remoto.TecladoDoKsun)
     FPtt: TRectangle;
     FPttTexto, FPttDica: TText;
+    FMorseButton: TRectangle;
+    FMorseLabel: TText;
+    FMorsePending: Boolean;
+    FKeyerPage, FKeyerQsk, FKeyerReverse: Boolean;
+    FKeyerMode, FPaddles: Byte;
+    FKeyerTouchEpoch: Integer;
+    FKeyerButtons: array[0..4] of TRectangle;
+    FKeyerLabels: array[0..4] of TText;
+{$IFDEF ANDROID}
+    FKeyerView: JView;
+    FKeyerTouch: JView_OnTouchListener;
+{$ENDIF}
     FEstado: TEstadoRadio;
     FImagem: TBitmap;
     FRemoto: TRemoto;
@@ -54,11 +69,19 @@ type
     procedure PttSaiu(Sender: TObject);
     procedure MarcaPtt(Apertado: Boolean);
     procedure VisorClick(Sender: TObject);
+    procedure MorseClick(Sender: TObject);
+    procedure MarkMorse(Pending: Boolean);
+    procedure KeyerClick(Sender: TObject);
+    procedure UpdateKeyer;
+    function PaddleAt(const Point: TPointF): Integer;
+    procedure SetPaddles(Paddles: Byte);
   public
     OnCaiu: TProc<string>;   // o controle remoto parou sozinho (o rádio sumiu): a mensagem
     OnIncompativel: TProc<TIncompativel, string>;   // nem começou: o firmware do rádio não é um com que o app trabalha
     OnTentaDeNovo: TProc;    // com ele parado, o toque no visor
     OnEstado: TProc<TEstadoRadio>;   // chegou o estado do rádio (e o TelaApagada, que uma tecla do rádio desfaz)
+    OnMorseCompose: TProc;
+    OnMorseResult: TProc<string>;
     constructor Create(Pai: TFmxObject);
     destructor Destroy; override;
     // Liga o controle remoto (numa thread) no transporte que Abre dá, e de novo a cada queda, até o Desliga; com Tela,
@@ -66,6 +89,9 @@ type
     // o PausaTelaNoPtt).
     procedure Liga(const Abre: TFunc<ITransporte>; Tela: Boolean);
     procedure Desliga;
+    procedure ShowMorseButton(Visible: Boolean);
+    procedure ShowKeyer(Visible: Boolean; const Form: TCommonCustomForm);
+    function SendMorse(const Text: string): Boolean;
     // Solta o PTT e a tecla apertada: com o app fora da frente, o dedo que saiu da tela não avisa mais.
     procedure SoltaTudo;
     // Arruma a frente no tamanho de agora (a janela chama depois de mostrá-la: escondida, ela não ouve o tamanho).
@@ -86,12 +112,102 @@ implementation
 
 uses
 {$IFDEF ANDROID}
-  Androidapi.Helpers, Androidapi.JNI.GraphicsContentViewText, Androidapi.JNI.Os, Androidapi.JNIBridge,
+  Androidapi.Helpers, Androidapi.JNI.Os, Androidapi.JNIBridge, Androidapi.JNI.Embarcadero,
+  FMX.Platform.Android, FMX.Platform.UI.Android,
 {$ENDIF}
-  Idioma, RegistroCelular;
+  System.StrUtils, Idioma, RegistroCelular;
 
 const
   VAO = 8;   // entre as teclas
+  PaddleA = 0;
+  PaddleB = 1;
+  QskControl = 2;
+  ModeControl = 3;
+  ReverseControl = 4;
+
+{$IFDEF ANDROID}
+type
+  TKeyerTouch = class(TJavaLocal, JView_OnTouchListener)
+  private
+    FRadio: TTelaRadio;
+    FPointer: array[PaddleA..PaddleB] of Integer;
+    FTracking: Boolean;
+    FEpoch: Integer;
+  public
+    constructor Create(Radio: TTelaRadio);
+    function onTouch(View: JView; Event: JMotionEvent): Boolean; cdecl;
+  end;
+
+constructor TKeyerTouch.Create(Radio: TTelaRadio);
+begin
+  inherited Create;
+  FRadio := Radio;
+  FPointer[PaddleA] := -1;
+  FPointer[PaddleB] := -1;
+end;
+
+function TKeyerTouch.onTouch(View: JView; Event: JMotionEvent): Boolean;
+var
+  Action, Index, PointerId, Paddle, K: Integer;
+  Bits: Byte;
+
+  function PaddleForPointer(PointerIndex: Integer): Integer;
+  begin
+    Result := FRadio.PaddleAt(PlatformAndroid.WindowService.PixelToPoint(
+      PointF(Event.getX(PointerIndex), Event.getY(PointerIndex))));
+  end;
+
+begin
+  Action := Event.getActionMasked;
+  if Action = TJMotionEvent.JavaClass.ACTION_DOWN then
+  begin
+    FPointer[PaddleA] := -1;
+    FPointer[PaddleB] := -1;
+    FTracking := PaddleForPointer(0) >= 0;
+    FEpoch := FRadio.FKeyerTouchEpoch;
+  end;
+  Result := FTracking;
+  if not Result then
+    Exit;
+  if FEpoch <> FRadio.FKeyerTouchEpoch then
+    Exit;
+
+  Index := Event.getActionIndex;
+  if (Action = TJMotionEvent.JavaClass.ACTION_DOWN) or (Action = TJMotionEvent.JavaClass.ACTION_POINTER_DOWN) then
+  begin
+    Paddle := PaddleForPointer(Index);
+    if (Paddle >= 0) and (FPointer[Paddle] < 0) then
+      FPointer[Paddle] := Event.getPointerId(Index);
+  end
+  else if (Action = TJMotionEvent.JavaClass.ACTION_UP) or (Action = TJMotionEvent.JavaClass.ACTION_CANCEL) then
+  begin
+    FPointer[PaddleA] := -1;
+    FPointer[PaddleB] := -1;
+    FTracking := False;
+  end
+  else if Action = TJMotionEvent.JavaClass.ACTION_POINTER_UP then
+  begin
+    PointerId := Event.getPointerId(Index);
+    for K := PaddleA to PaddleB do
+      if FPointer[K] = PointerId then
+        FPointer[K] := -1;
+  end
+  else if Action = TJMotionEvent.JavaClass.ACTION_MOVE then
+    for K := PaddleA to PaddleB do
+      if FPointer[K] >= 0 then
+      begin
+        Index := Event.findPointerIndex(FPointer[K]);
+        if (Index < 0) or (PaddleForPointer(Index) <> K) then
+          FPointer[K] := -1;
+      end;
+
+  Bits := 0;
+  for K := PaddleA to PaddleB do
+    if FPointer[K] >= 0 then
+      Bits := Bits or (1 shl K);
+  FRadio.SetPaddles(Bits);
+end;
+{$ENDIF}
 
 procedure Vibra;
 {$IFDEF ANDROID}
@@ -149,10 +265,26 @@ begin
   FPttTexto.Align := TAlignLayout.Top;
   FPttDica := Texto(FPtt, Tr('segure para transmitir', 'hold to transmit'), 11, $DDFFFFFF);
   FPttDica.Align := TAlignLayout.Bottom;
+  FMorseButton := Caixa(FRaiz, COR_AMBAR, 20);
+  FMorseButton.OnClick := MorseClick;
+  FMorseButton.Visible := False;
+  FMorseLabel := Texto(FMorseButton, 'Morse TX', 14, COR_NAV, True);
+  FMorseLabel.Align := TAlignLayout.Client;
+  for K := Low(FKeyerButtons) to High(FKeyerButtons) do
+  begin
+    FKeyerButtons[K] := Caixa(FRaiz, COR_NAV, 16, COR_DIVISA);
+    FKeyerButtons[K].Tag := K;
+    FKeyerButtons[K].Visible := False;
+    if K >= QskControl then
+      FKeyerButtons[K].OnClick := KeyerClick;
+    FKeyerLabels[K] := Texto(FKeyerButtons[K], '', 13, TAlphaColors.White, True);
+    FKeyerLabels[K].Align := TAlignLayout.Client;
+  end;
 end;
 
 destructor TTelaRadio.Destroy;
 begin
+  ShowKeyer(False, nil);
   Desliga;
   FImagem.Free;
   inherited;
@@ -188,6 +320,8 @@ var
   K: Integer;
   T: TRectangle;
 begin
+  if FKeyerPage then
+    Exit;
   Largura := IfThen(FKsun, (FLado.Width - 3 * VAO) / 4, (FLado.Width - VAO) / 2);
   X := FLado.Left;
   for K := 0 to High(TECLAS_LADO) do
@@ -208,13 +342,28 @@ procedure TTelaRadio.Arruma(Sender: TObject);
 const
   MARGEM = 16;
 var
-  W, H, X, Y, Alto, Visor, Largura, Ptt: Single;
+  W, H, X, Y, Alto, Visor, Largura, Ptt, MorseWidth: Single;
   K, Coluna: Integer;
 begin
   W := FRaiz.Width - 2 * MARGEM;
   H := FRaiz.Height - 2 * MARGEM;
   if (W <= 0) or (H <= 0) then
     Exit;
+  if FKeyerPage then
+  begin
+    Visor := Min(W * RADIO_TELA_ALTURA / RADIO_TELA_LARGURA, H * 0.48);
+    FVisor.SetBounds(MARGEM, MARGEM, W, Visor);
+    Alto := Min(54, (H - Visor - 2 * VAO) / 3);
+    Y := MARGEM + Visor + VAO;
+    Largura := (W - 2 * VAO) / 3;
+    for K := QskControl to ReverseControl do
+      FKeyerButtons[K].SetBounds(MARGEM + (K - QskControl) * (Largura + VAO), Y, Largura, Alto);
+    Y := Y + Alto + VAO;
+    Largura := (W - VAO) / 2;
+    for K := PaddleA to PaddleB do
+      FKeyerButtons[K].SetBounds(MARGEM + K * (Largura + VAO), Y, Largura, MARGEM + H - Y);
+    Exit;
+  end;
   Ptt := 64;
   Visor := Min(W * RADIO_TELA_ALTURA / RADIO_TELA_LARGURA, H * 0.40);
   Alto := EnsureRange((H - Visor - Ptt - 7 * VAO - 6) / 6, 40, 64);
@@ -239,6 +388,12 @@ begin
   FLado := RectF(MARGEM, Y, MARGEM + W, Y + Alto * 0.8);
   ArrumaLado;
   Y := FLado.Bottom + VAO;
+  if (FMorseButton <> nil) and FMorseButton.Visible then
+  begin
+    MorseWidth := Min(120, W * 0.4);
+    FMorseButton.SetBounds(MARGEM + W - MorseWidth, Y, MorseWidth, Max(Ptt, MARGEM + H - Y));
+    W := W - MorseWidth - VAO;
+  end;
   FPtt.SetBounds(MARGEM, Y, W, Max(Ptt, MARGEM + H - Y));
   FPttTexto.Height := FPtt.Height * 0.55;
   FPttDica.Height := FPtt.Height * 0.35;
@@ -312,13 +467,174 @@ end;
 
 procedure TTelaRadio.PttAperta(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
 begin
-  if FRemoto = nil then
+  if (FRemoto = nil) or FMorsePending then
     Exit;
   MarcaPtt(True);
   Vibra;
   FPttApertado := True;
   Anota(Tr('PTT apertado', 'PTT pressed'));
   FRemoto.Ptt(True);
+end;
+
+procedure TTelaRadio.ShowMorseButton(Visible: Boolean);
+begin
+  Visible := Visible and not FKeyerPage;
+  if FMorseButton.Visible <> Visible then
+  begin
+    FMorseButton.Visible := Visible;
+    Rearruma;
+  end;
+end;
+
+procedure TTelaRadio.ShowKeyer(Visible: Boolean; const Form: TCommonCustomForm);
+var
+  Key, K: Integer;
+begin
+  if FKeyerPage = Visible then
+    Exit;
+  SoltaTudo;
+  FKeyerPage := Visible;
+  FPaddles := 0;
+  if Visible then
+  begin
+    FKeyerMode := 1;
+    FKeyerQsk := False;
+    FKeyerReverse := False;
+    FEstado.RemoteKeyer := False;
+  end;
+{$IFDEF ANDROID}
+  if Visible then
+  begin
+    FKeyerView := WindowHandleToPlatform(Form.Handle).View;
+    FKeyerTouch := TKeyerTouch.Create(Self);
+    FKeyerView.setOnTouchListener(FKeyerTouch);
+  end
+  else if FKeyerView <> nil then
+  begin
+    FKeyerView.setOnTouchListener(nil);
+    FKeyerTouch := nil;
+    FKeyerView := nil;
+  end;
+{$ENDIF}
+  for Key := 0 to High(FTeclas) do
+    FTeclas[Key].Visible := not Visible;
+  for K := Low(FKeyerButtons) to High(FKeyerButtons) do
+    FKeyerButtons[K].Visible := Visible;
+  FPtt.Visible := not Visible;
+  UpdateKeyer;
+  Rearruma;
+end;
+
+procedure TTelaRadio.UpdateKeyer;
+const
+  ModeNames: array[0..2] of string = ('Off', 'Iambic A', 'Iambic B');
+var
+  State: Byte;
+  K: Integer;
+begin
+  State := 0;
+  if FKeyerPage then
+  begin
+    State := KEYER_SCREEN or (FKeyerMode shl 2) or FPaddles;
+    if FKeyerQsk then
+      State := State or KEYER_QSK;
+    if FKeyerReverse then
+      State := State or KEYER_REVERSE;
+    FKeyerLabels[PaddleA].Text := IfThen(FKeyerReverse, 'DAH', 'DIT');
+    FKeyerLabels[PaddleB].Text := IfThen(FKeyerReverse, 'DIT', 'DAH');
+    FKeyerLabels[QskControl].Text := 'QSK: ' + IfThen(FKeyerQsk, 'On', 'Off');
+    FKeyerLabels[ModeControl].Text := 'Keyer: ' + ModeNames[FKeyerMode];
+    FKeyerLabels[ReverseControl].Text := 'Reverse: ' + IfThen(FKeyerReverse, 'On', 'Off');
+    for K := PaddleA to PaddleB do
+      if FPaddles and (1 shl K) <> 0 then
+        FKeyerButtons[K].Fill.Color := COR_PTT_APERTADO
+      else
+        FKeyerButtons[K].Fill.Color := COR_PTT;
+    if FKeyerQsk then
+      FKeyerButtons[QskControl].Fill.Color := COR_PTT_APERTADO
+    else
+      FKeyerButtons[QskControl].Fill.Color := COR_NAV;
+  end;
+  if FRemoto <> nil then
+    FRemoto.SetKeyerState(State);
+end;
+
+procedure TTelaRadio.KeyerClick(Sender: TObject);
+begin
+  if not FKeyerPage or (FPaddles <> 0) then
+    Exit;
+  case TRectangle(Sender).Tag of
+    QskControl:
+      if FEstado.RemoteKeyer and (FSituacao = stLigado) and (FKeyerMode <> 0) then
+        FKeyerQsk := not FKeyerQsk;
+    ModeControl:
+      begin
+        FKeyerMode := (FKeyerMode + 1) mod 3;
+        if FKeyerMode = 0 then
+          FKeyerQsk := False;
+      end;
+    ReverseControl: FKeyerReverse := not FKeyerReverse;
+  end;
+  UpdateKeyer;
+end;
+
+function TTelaRadio.PaddleAt(const Point: TPointF): Integer;
+var
+  K: Integer;
+begin
+  for K := PaddleA to PaddleB do
+    if FKeyerButtons[K].LocalRect.Contains(FKeyerButtons[K].AbsoluteToLocal(Point)) then
+      Exit(K);
+  Result := -1;
+end;
+
+procedure TTelaRadio.SetPaddles(Paddles: Byte);
+begin
+  if Paddles = FPaddles then
+    Exit;
+  if Paddles <> 0 then
+  begin
+    if not FKeyerPage or (FSituacao <> stLigado) or FMorsePending or (FKeyerMode = 0) then
+      Exit;
+    if not FEstado.RemoteKeyer then
+    begin
+      if Assigned(OnMorseResult) then
+        OnMorseResult('Bluetooth paddles require the matching radio firmware.');
+      Exit;
+    end;
+  end;
+  FPaddles := Paddles;
+  UpdateKeyer;
+end;
+
+procedure TTelaRadio.MarkMorse(Pending: Boolean);
+begin
+  FMorsePending := Pending;
+  if Pending then
+    FMorseLabel.Text := 'Stop Morse'
+  else
+    FMorseLabel.Text := 'Morse TX';
+end;
+
+procedure TTelaRadio.MorseClick(Sender: TObject);
+begin
+  if FMorsePending then
+  begin
+    if FRemoto <> nil then
+      FRemoto.StopMorse;
+    FMorseLabel.Text := 'Stopping...';
+  end
+  else if Assigned(OnMorseCompose) then
+    OnMorseCompose();
+end;
+
+function TTelaRadio.SendMorse(const Text: string): Boolean;
+begin
+  Result := (FSituacao = stLigado) and (FRemoto <> nil) and not FPttApertado and not FMorsePending;
+  if Result then
+    Result := FRemoto.SendMorse(Text);
+  if Result then
+    MarkMorse(True);
 end;
 
 procedure TTelaRadio.PttSolta(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Single);
@@ -342,6 +658,13 @@ procedure TTelaRadio.SoltaTudo;
 var
   T: TRectangle;
 begin
+  Inc(FKeyerTouchEpoch);
+  FPaddles := 0;
+  FKeyerQsk := False;
+  if FKeyerPage then
+    UpdateKeyer;
+  if FMorsePending and (FRemoto <> nil) then
+    FRemoto.StopMorse;
   PttSaiu(nil);
   for T in FTeclas do
     Saiu(T);
@@ -355,6 +678,9 @@ begin
   R := TRemoto.Create;
   FRemoto := R;
   FSituacao := stConectando;
+  FEstado.RemoteKeyer := False;
+  if FKeyerPage then
+    UpdateKeyer;
   FAviso := '';
   FAvisoTela := '';
   FEstado := Default(TEstadoRadio);
@@ -363,6 +689,19 @@ begin
   R.Apaga(FApaga);
   R.PausaTelaNoPtt := True;
   R.UmRetratoPorVez := True;
+  R.OnMorse :=
+    procedure(Status: string)
+    begin
+      TThread.Queue(nil,
+        procedure
+        begin
+          if FRemoto <> R then
+            Exit;
+          MarkMorse(False);
+          if Assigned(OnMorseResult) then
+            OnMorseResult(Status);
+        end);
+    end;
   R.OnRegistro :=
     procedure(S: string)
     begin
@@ -377,6 +716,8 @@ begin
           if FRemoto <> R then
             Exit;
           FSituacao := stConectando;
+          FEstado.RemoteKeyer := False;
+          SoltaTudo;
           FAviso := '';
           FTela.Repaint;
         end);
@@ -514,6 +855,8 @@ end;
 
 procedure TTelaRadio.Desliga;
 begin
+  SoltaTudo;
+  MarkMorse(False);
   if FRemoto <> nil then
   begin
     FRemoto.Parar := True;

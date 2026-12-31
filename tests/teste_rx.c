@@ -563,6 +563,29 @@ static int radio_teste(void)
     return 0;
 }
 
+static int test_cw(unsigned rekey)
+{
+    cw_test = 1;
+    cw_rekey = rekey;
+    regs[0x30] = 0xC3FA;
+    regs[0x40] = 0x14D0;
+    regs[0x50] = 0x3B20;
+    ROGER = TX_TAIL_CUT = 1;
+    KEYER_CW_BIAS = 160;
+    ESTADO_MSG = 0xC4 | IAMBIC_DIT;
+
+    gancho_fim_tx();
+
+    assert(cw_steps == (rekey ? 22 : 11) && cw_peak_bias == 160 && cw_finish_calls == 1);
+    assert(TIQUE_MS >= (rekey ? 470u : 280u) && TIQUE_MS < (rekey ? 510u : 320u));
+    assert(!RAM(u8, 0x1534D) && !RAM(u8, 0x1534E) && !RAM(u8, 0x15353) && !RAM(u8, 0x15354));
+    assert(!ESTADO_MSG && !KEYER_CW_BIAS);
+    assert(regs[0x40] == 0x14D0 && regs[0x50] == 0x3B20);
+    assert(ROGER == 1 && TX_TAIL_CUT == 1);
+    puts("CW RF gate verified");
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     struct aprs *a = (struct aprs *)registro_aprs;
@@ -579,6 +602,10 @@ int main(int argc, char **argv)
         return canais_teste();
     if (argc == 2 && !strcmp(argv[1], "radio"))
         return radio_teste();
+    if (argc == 2 && !strcmp(argv[1], "cw"))
+        return test_cw(0);
+    if (argc == 2 && !strcmp(argv[1], "cw-rekey"))
+        return test_cw(1);
     if (argc < 6)
         return 2;
     borda = getenv("RX_BORDA") != 0;

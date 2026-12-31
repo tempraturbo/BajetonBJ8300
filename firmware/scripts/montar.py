@@ -410,7 +410,7 @@ PONTEIRO_ANTES = bytes.fromhex('40e03834651c')     # r0 = 13368 ; r5 = r6 + r0
 # e o r4 (0, lido em 0x01E4CBC6) a chamada preserva.
 MENU_VAGAS = 128                                   # v187: 128, no TEMPRA; v65: 87 com as pastas MORSE e APRS; v108: 97 com o EQ; v112: 95; v113: 96; v144: 95; v167: 97; v178: 98
 TABELA_SIMBOLO = 'menu_tabela'
-TEXTOS_SIMBOLO, TEXTOS_VAGAS = 'menu_textos', 672   # v207: 672, o KEYPAD; v206: 668, a STYLE; v190: 660, a TOOLS, a SQL e os itens novos da SCAN e da TX; v188: 564, o SSTV; v187: 560, o MEMORY; v111: o que o menu usa (era 640); v144: 532; v143: 536; v140: 528; v112: 520; v113: 524; v178: 548; item novo pede mais
+TEXTOS_SIMBOLO, TEXTOS_VAGAS = 'menu_textos', 704   # Includes the QSK DELAY menu item.
 R5_R0 = bytes.fromhex('0516')
 
 # v53: os grupos do menu (src/telas.c), um nivel acima dos itens, a pedido do dono. Cada item fica em
@@ -961,6 +961,16 @@ ITENS_DEPOIS[ROGER_ITEM] = [
          set='morse_wpm_grava', titulo='titulo_morse_wpm', exibe='morse_wpm_exibe'),
     dict(nome='MORSE TONE', texto='TONE', molde=ZONE, flags=FLAGS_NUMERO, maximo=17, get='morse_tom_le',
          set='morse_tom_grava', titulo='titulo_morse_tom', exibe='morse_tom_exibe'),
+    dict(nome='MORSE TX KEYER', texto='TX KEYER', molde=TDR_ITEM, flags=0, maximo=3, get='keyer_get_mode',
+         set='keyer_set_mode', titulo='keyer_mode_title', exibe='keyer_mode_options', opcoes_cn='keyer_mode_options'),
+    dict(nome='MORSE TX QSK', texto='TX QSK', molde=TDR_ITEM, flags=0, maximo=2, get='keyer_get_qsk',
+         set='keyer_set_qsk', titulo='keyer_qsk_title', exibe='keyer_qsk_options', opcoes_cn='keyer_qsk_options'),
+    dict(nome='MORSE TX REVERSE', texto='TX REVERSE', molde=TDR_ITEM, flags=0, maximo=2, get='keyer_get_reverse',
+         set='keyer_save_reverse', titulo='keyer_reverse_title', exibe='liga_opcoes', opcoes_cn='liga_opcoes'),
+    dict(nome='MORSE TX MODE', texto='TX MODE', molde=TDR_ITEM, flags=0, maximo=2, get='keyer_get_format',
+         set='keyer_save_format', titulo='keyer_format_title', exibe='keyer_format_options', opcoes_cn='keyer_format_options'),
+    dict(nome='MORSE QSK DELAY', texto='QSK DELAY', molde=TDR_ITEM, flags=0, maximo=6, get='keyer_get_hold',
+         set='keyer_save_hold', titulo='keyer_hold_title', exibe='keyer_hold_options', opcoes_cn='keyer_hold_options'),
     dict(nome='APRS CALLSIGN', texto='CALLSIGN', molde=CH_NAME, flags=FLAGS_EDITOR, maximo=0, get='aprs_ind_le',
          set='aprs_ind_grava', titulo='titulo_aprs_ind', exibe='aprs_ind_exibe'),
     dict(nome='APRS SSID', texto='SSID', molde=ZONE, flags=FLAGS_NUMERO, maximo=16, get='aprs_ssid_le',
@@ -1003,7 +1013,8 @@ PRECISA += RX_GAIN
 LUZ_PWM = ('luz_pwm_le', 'luz_pwm_grava', 'titulo_luz_pwm', 'luz_pwm_opcoes')
 NA_LIVRE += LUZ_PWM
 PRECISA += LUZ_PWM
-GRUPOS['MORSE'] = ('MORSE MESSAGES', 'MORSE SPEED', 'MORSE TONE')
+GRUPOS['MORSE'] = ('MORSE MESSAGES', 'MORSE SPEED', 'MORSE TONE', 'MORSE TX KEYER', 'MORSE TX QSK',
+                  'MORSE TX REVERSE', 'MORSE TX MODE', 'MORSE QSK DELAY')
 GRUPOS['APRS (SMS)'] = ('APRS CALLSIGN', 'APRS DECODE', 'APRS MESSAGES', 'APRS PATH', 'APRS SSID', 'APRS TO')
 MARCA_DIRETO = 128                         # v151: o OK ja executa, e o "OK TO LISTEN" fica na pasta, como no UV-17L
 MENU_MARCAS.update({('MORSE', 'MORSE MESSAGES'): MARCA_DIRETO, ('APRS (SMS)', 'APRS MESSAGES'): MARCA_DIRETO})
@@ -1336,6 +1347,10 @@ MENSAGEM = ('texto15', 'gancho_teclas', 'gancho_ida_ptt', 'gancho_fim_tx', 'ganc
             'aprs_decode_le', 'aprs_decode_grava', 'titulo_aprs_decode', 'aprs_decode_opcoes')
 NA_LIVRE += MENSAGEM
 PRECISA += MENSAGEM
+CHAMADAS_LIVRE += ((0x01E477FC, 0x01E3FF3E, 'keyer_audio_tx', 'Morse: mute the microphone at TX start'),)
+PRECISA += ('keyer_audio_tx', 'keyer_get_mode', 'keyer_set_mode', 'keyer_mode_title', 'keyer_mode_options')
+PRECISA += ('keyer_get_qsk', 'keyer_set_qsk', 'keyer_qsk_title', 'keyer_qsk_options')
+PRECISA += ('keyer_get_reverse', 'keyer_save_reverse', 'keyer_reverse_title')
 
 # v138: o PA no maximo em 90% (bancos.c, gancho_pa): o passo 0 da TX chama 0x01E44526 com o P da calibracao, e
 # e a unica chamada com o P (o fim da TX chama com 0); o gancho limita o P a 229.

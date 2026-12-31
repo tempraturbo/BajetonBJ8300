@@ -119,6 +119,27 @@ At the top right. When off, it **turns the radio's screen off** and saves its ba
 The app says so and reconnects by itself. If it cannot, the message stays on the display: tap it to try again. What happened is
 kept in [**More > Log**](#14-common-problems).
 
+### 3.5 Morse TX over Bluetooth
+
+With the radio connected and showing its main screen, tap **Morse TX** on the app's **Radio** tab. Enter up to
+37 characters and confirm. The radio sends the message over FM (MCW) at the speed and pitch set under
+**MORSE > SPEED** and **MORSE > TONE**. **Stop Morse** cancels a send in progress.
+
+This feature requires firmware with Bluetooth Morse TX support. The app reports when the radio confirms the send.
+The message stays in RAM and leaves the radio's saved Morse message and settings intact.
+
+### 3.6 Iambic keying over Bluetooth
+
+Connect to the radio, leave it on its main screen, and open **More → Iambic Keyer**. The screen shows the radio display,
+two touch paddles, and the **QSK**, **Keyer**, and **Reverse** controls. Touch both paddles to alternate dits and dahs.
+**Keyer** cycles through **Iambic A**, **Iambic B**, and **Off**. **Reverse** swaps the two paddles.
+
+The screen opens in speaker-only practice with **QSK Off**. **QSK On** plays the tone through the radio's speaker
+and sends it on the selected transmit frequency using the radio's **MORSE → TX MODE** setting.
+The radio supplies the timing and pitch from **MORSE → SPEED** and **MORSE → TONE**.
+In CW mode, **MORSE → QSK DELAY** controls how long the radio waits for the next element before returning to receive.
+The screen's keyer settings are temporary. Bluetooth paddles require the matching firmware build.
+
 ## 4. Reading the radio and writing it back
 
 <p align="center"><img src="../imagens/celular-mais-en.png" alt="The More tab" width="300"></p>

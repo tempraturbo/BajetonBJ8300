@@ -64,12 +64,17 @@ static u32 porta21[2] = {0, 32};          /* o +4: o bit 5 em 1, o PF2 solto */
 #define FIRMWARE(nome, endereco)
 #define B(a) (*(volatile u8 *)(ram + (a)))
 static int eventos[64], n_eventos, bipes, lanternas, luzes, acordes;
+static unsigned keyer, paddles, qsk, qsk_redraws;
 void POSTA_EVENTO(u8 *e) { eventos[n_eventos++] = e[1]; }
 void BIPE(unsigned n) { (void)n; bipes++; }
 void lanterna_acende(void) { lanternas++; }
 void LUZ_ABR(void) { luzes++; B(0x15386) = 1; }
 void ACORDA(void) { acordes++; }
 volatile u32 *PORTA(unsigned n) { return n == 21 ? porta21 : 0; }
+unsigned keyer_active(void) { return B(0x1533D) == 0 ? keyer : 0; }
+unsigned keyer_read_paddles(void) { return paddles; }
+void keyer_toggle_qsk(void) { qsk ^= 1; }
+void redraw_keyer_status(void) { qsk_redraws++; }
 ''' + cabeca + teclado + bloco + r'''
 /* a fabrica: o que ela mandou (o curto e o longo de cada tecla crua) */
 static int fab_curto, fab_longo, fab_fora;
@@ -489,6 +494,18 @@ int main(void)
     ev[1] = 31; n_eventos = 0;
     ksun_evento(ev);
     confere("KEYPAD: sem a marca da copia dos ajustes, o do BJ-8300", eventos[0] == 31);
+
+    keyer = 1;
+    zera(); aperta(1, 20);
+    confere("QSK: a short PF3 press turns it on once", qsk == 1 && qsk_redraws == 1 && !n_eventos);
+    paddles = 2;
+    aperta(1, 20);
+    confere("QSK: a held paddle prevents toggling", qsk == 1 && qsk_redraws == 1);
+    paddles = 0;
+    aperta(1, 20);
+    confere("QSK: the second short press turns it off", qsk == 0 && qsk_redraws == 2);
+    aperta(1, 150);
+    confere("QSK: holding PF3 keeps its long-press action", qsk == 0 && qsk_redraws == 2);
 
     printf(falhas ? "%d teste(s) falharam\n" : "todos os testes passaram\n", falhas);
     return falhas != 0;

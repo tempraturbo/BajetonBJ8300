@@ -69,6 +69,28 @@ int main(void)
 {
     unsigned r, i, k;
 
+    /* A Bluetooth keyer frame reports support without asserting voice PTT. */
+    limpa();
+    B(0x153A0) = 1;
+    H(0x146D2) = 1;
+    H(0x1666C) = 7;
+    quadro(0, 255, 0);
+    B(0x16675) = 'K';
+    B(0x16676) = 0x67; /* Iambic A, reversed, both paddles, QSK off. */
+    B(0x16677) = (unsigned char)(B(0x16677) + 'K' + 0x67);
+    remoto_cabo();
+    remoto_tecla();
+    printf("phone_keyer %u %u %u", remote_keyer_settings(), B(0x14BEE) & PTT, fluxo[6] & 128);
+    relogio_ms += 16 * 64;
+    printf(" %u", remote_keyer_settings());
+    remoto_cabo();
+    H(0x146D2) = 0;
+    printf(" %u", remote_keyer_settings());
+    H(0x146D2) = 1;
+    quadro(0, 255, 0);
+    remoto_cabo();
+    printf(" %u\n", remote_keyer_settings());
+
     /* 1. o quadro: em qualquer posicao, o mais novo, e o resto vai ao conferidor */
     limpa();
     memcpy(memoria + 0x16671, "lixo", 4);
