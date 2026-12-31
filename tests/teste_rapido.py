@@ -2,8 +2,8 @@
 proprio fonte e roda sobre uma imitacao do tempo, das teclas, da fila de sons (0x01E38B4C e 0x01E405E2) e do
 decodificador (docs/engenharia-reversa.md, secao 67): o som desliga o receptor e, no fim, mandaria duas mensagens para a
 tarefa da interface, parada na tela. Confere qual bipe cada tecla da, que cada um toca inteiro (v209), que nenhuma
-mensagem sai, que o receptor e o alto-falante voltam depois de cada som, que a tela so devolve com o som fechado, e que
-um decodificador que nunca acaba nao prende o radio.
+mensagem sai, que o receptor e o alto-falante voltam depois de cada som, que a tela so devolve com o som fechado, que o
+PTT a fecha em qualquer modo sem escolher nada (v213), e que um decodificador que nunca acaba nao prende o radio.
 Precisa do zig (pip install ziglang). Uso: python -I tests/teste_rapido.py
 """
 import os
@@ -72,6 +72,8 @@ unsigned remoto_tecla(void)
             return toques[i].k;
     return 255;
 }
+static u32 ptt_de;                             /* o PTT apertado dali em diante; 0, nunca */
+unsigned ptt_fecha(void) { return ptt_de && agora >= ptt_de; }
 void COLUNAS(unsigned n) { (void)n; }
 void WDT(void) {}
 void ESPERA_2MS(unsigned n) { passa(2 * n); }
@@ -242,6 +244,22 @@ int main(void)
             v == 0 && visto == RAPIDO_AVISO * 16 + 1 && LIMPO);
     v = RODA(RAPIDO_AVISO, 1, {500, 520, 255});
     confere("aviso do KEYPAD: o MENU EXIT TIME cancela", v == 0 && LIMPO && agora > 7000);
+
+    /* v213: o PTT fecha a tela, sem bipe, e a TX comeca em seguida */
+    vagas[0] = 4; vagas[1] = 7; vagas[2] = 22;
+    ptt_de = 800;
+    v = RODA(RAPIDO_LISTA, 0, {500, 600, 4}, {900, 1000, 2});
+    confere("o PTT fecha a lista na hora, sem abrir nada", v == 0 && SEQ(6, 2) && LIMPO && agora < 830);
+    v = RODA(RAPIDO_VAGAS, 0, {500, 600, 2}, {700, 760, 4}, {900, 1000, 2});
+    confere("o PTT fecha as vagas, e a que se escolhia fica como estava",
+            v == 0 && vagas[0] == 4 && vagas[1] == 7 && vagas[2] == 22 && LIMPO && agora < 900);
+    v = RODA(RAPIDO_AVISO, 1, {900, 1000, 2});
+    confere("o PTT no aviso do KEYPAD cancela", v == 0 && LIMPO && agora < 830);
+    v = RODA(RAPIDO_LISTA, 1, {780, 850, 4});
+    confere("o PTT no meio de um bipe: a tela sai com o som fechado", v == 0 && LIMPO && agora < 1000);
+    v = RODA(RAPIDO_LISTA, 0, {0, 700, 13});
+    confere("o PTT logo depois do 0 segurado que a abriu: o mesmo", v == 0 && LIMPO && agora < 830);
+    ptt_de = 0;
 
     /* fora da tela, o som e o de fabrica */
     RAM(u8, 0x14BEF) = 0;

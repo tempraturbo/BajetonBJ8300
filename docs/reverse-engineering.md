@@ -1299,7 +1299,9 @@ BANKS CHANNEL; 2 = tick several: BANK and the BANKS CHANNEL), and then the point
 group names. `montar.py` builds both from `GRUPOS` and `MENU_MARCAS`, and `conferir.py`'s `3b` reads
 what was written into the image: groups and items in alphabetical order, each group a list with no
 get or set and its items' names, the marks, and each stock item that stays and each of ours exactly
-once, inside a group.
+once, inside a group. The number of options of a list item is a separate figure, in the item: the arrows do
+not go past it, and an option beyond it vanishes from the menu with no error at all. `3a` (v212) compares the
+two on every item with a list of ours.
 
 **The hooks:**
 
@@ -3231,7 +3233,8 @@ the list of 16-bit UUIDs (`03 02 E0 FF`, the `FFE0`), the name (`0E 09` and the 
 11 02` and 4 bytes), 30 bytes in all; the scan response carries the name again (`0E 09` and the same 13 bytes, 15
 bytes). At `0x01E56C00`, the copy to RAM `0x716C`, which is probably the name read on connection. The length (the `14`
 in `0E`) is an immediate in both, so the new name must be 13 letters: v179 writes `BJ8300-TEMPRA` in its place, through
-the `TEXTOS` list in `montar.py`, with no code.
+the `TEXTOS` list in `montar.py`, with no code. Since v213, the advertisement comes from the copy in RAM, and the name
+follows KEYPAD ([section 74](#74-what-the-owner-found-on-the-radio-on-dec-30-v213)).
 
 **The queue for what goes out over BLE** (v180; checked in the disassembly, and on the radio the screen came over
 Bluetooth). Sending the notification on handle `0x15` (`0x01E4E884`, JieLi's `app_send_user_data`) asks the library how
@@ -4583,7 +4586,7 @@ The thresholds are starting points: the test on the radio is what will settle th
   what the radio does today:
   - The stock beep does not play during TX (above), so an audible TOT warning has no ready-made path.
   - TX step 2 (`0x01E46D3E`) arms TOT at `b[0x1534B]`/`b[0x1534C]` (in 100 ms; TX TIMEOUT × 300, or 600 at index 6, at
-    `0x01E46CDC`). In the last 10 s (the count at 99 or less: the 99 is an immediate at `0x01E46D5E`), every 0.5 s, it
+    `0x01E46CDC`; × 150 since v213). In the last 10 s (the count at 99 or less: the 99 is an immediate at `0x01E46D5E`), every 0.5 s, it
     calls `0x01E4132A(2)`, which toggles bit `0x40` of the BK4819's `0x33` (the chip's GPIO, `0x01E40CAC`).
     Hypothesis: it is the LED blinking as a stock pre-warning. It still has to be seen on the radio.
   - The timers and the % touch screen B, in `.livre`, which has little room.
@@ -5710,10 +5713,11 @@ mode, 4 QSK, 5 reversed, 6 on). Bit 7 of the side in evidence, in the reply, tel
 
 ### The stock TX TIMEOUT
 
-A discrepancy in V0.12, found while checking the keyer's limit and **not measured on the radio yet**: the menu writes the value times 15
-(`0x01E395FE`: 15S, 30S... 75S), but step 1 of TX arms the counter with the value times 300 (`0x01E46D04`), and what counts it down is the 2 ms
-tick, once every 50 (`0x01E417B4`, registered at `0x01E56CFC`): 30 s per step, twice what is written. The keyer and the app's messages follow
-the counter, like the PTT.
+A discrepancy in V0.12, found while checking the keyer's limit: the menu writes the value times 15 (`0x01E395FE`: 15S, 30S... 75S), but step 1
+of TX arms the counter with the value times 300 (`0x01E46D04`), and what counts it down is the 2 ms tick, once every 50 (`0x01E417B4`,
+registered at `0x01E56CFC`): 30 s per step, twice what is written. On the radio, on Dec 30, the owner saw that with 15S it did not cut at 15 s,
+and in the emulator V0.12 and V4.7T cut at 30.0 s with 15S and at 60.0 s with 30S. **v213 fixed it**
+([section 74](#74-what-the-owner-found-on-the-radio-on-dec-30-v213)). The keyer and the app's messages follow the counter, like the PTT.
 
 ### What the tests cover
 
@@ -5756,3 +5760,65 @@ sends a tone nor changes TX QSK.
 **The tests.** `teste_laterais.py` has 62 cases: the imitation of the stock firmware now covers the keys in TX and MO, with the release lost in each
 way. Outside the repository, a pi32v2 emulator ran the whole `.anc` with random key presses: against V0.12, with PF3, DTMF and PTT, the same actions
 on the chip; against v210, differences only in the tone and in MONITOR, and no stuck TX. On a radio, nothing.
+
+## 74. What the owner found on the radio on Dec 30 (v213)
+
+Testing V4.8T on the radio brought up these points. Four were already like that in the stock firmware, and V0.12 does the same in the emulator:
+TX TIMEOUT, a key in TX with the screen off, MONITOR not coming back, and the alarm. The screens that ignored PTT are ours, since V4.6T, and the
+flashlight with the keyer is V4.8T's. The fixes ran in the pi32v2 emulator; **on a radio, not yet**.
+
+**TX TIMEOUT cuts at the time written.** The `r2 * 300` at `0x01E46D04` became `r2 * 150` (`e1e1962f` → `e1e19620`, `AJUSTES_REMENDOS`). The
+keyer (`keyer_tx_limit`) and the app's messages (`ble_morse_stop`), which copied the 30 s per step, went to 15 too. At the cut, the TX machine
+goes to step 8 (`b[0x1534A]`) with `TX_ESTADO` still at 1, the amplifier and the chip already off, and stays there until PTT is released.
+
+**A key in TX with the screen off.** Events from 16 up only count with the light on (`0x01E464E8`). That is why PF3 played its tone on the first
+press, while the front keys only lit the screen. `lateral_ptt` now turns the light on at the first reading, before the stock firmware accepts the
+key, and the tone comes out on the same press. Outside TX nothing changed: the first press only lights the screen.
+
+**MONITOR that comes back.** PTT with PF3 held on MONITOR closed it for good. Now TX sets bit 6 of the held key (`PRESA_VOLTA`, in
+`b[0x14BF1]`), and, once it is over, with the receiver back (`b[0x15367]` ≥ 2) and the key still held, event 5 opens it again.
+
+**PTT on the screens with their own loop.** QUICK ACCESS, SIGNAL INFO and WATERFALL run in their own loop, which did not read PTT: they neither
+closed nor transmitted. `ptt_fecha` (`remoto.c`) reads it three times, 10 ms apart, because PA12 is also the serial's RX, and the screen leaves;
+TX starts in the signal loop, which sees it still pressed. With the keyer on, PTT only counts as a paddle after it is released. SSTV and MESSAGES
+still ignore it.
+
+**The alarm stops with any key,** as on the UV-17L. In the stock firmware, only with PTT and the SOS key. `lateral_ptt` posts event 4, which the
+stock firmware already treats that way with the alarm sounding (`0x01E4B734`, 3 and 4), and the key does nothing else. On **SEND CODE** there is a
+window with no reading: every 6 s the DTMF code holds the radio for 1.1 s, and during it not even the stock firmware reads a key or PTT. Held,
+the key stops it at the end of the window.
+
+**The flashlight with the keyer.** PTT, which is a paddle, did not turn it off. `fecha_tela` now does, and so does the app's request to open
+MESSAGES, which did not open with it on. Nor did the request open with MONITOR open: now it closes it first, with event 6.
+
+### The Bluetooth name follows KEYPAD
+
+`BJ8300-TEMPRA`, `HF123D-TEMPRA` or `BJ7800-TEMPRA`, always 13 letters, because the length is fixed in the advertisement. `ble_nome`
+(`ajustes.c`) changes the first six in the RAM copy (`0x716C`), which characteristic 2A00 already read, and the advertisement now comes from it
+too: at `0x01E3CEC8`, `r9 = 0x01E600F4` became `r9 = 0x716C`. It runs at the end of `extra_carrega`, that is, at startup, when KEYPAD changes in
+the menu and when the settings arrive over the cable. If the name changed and Bluetooth is on, the advertisement is built again (`0x01E3CF5A`).
+With a connection open, the stock firmware only rebuilds it when it ends (`0x01E4E5AC`).
+
+The Tempra Link apps look for the end of the name, `-TEMPRA`: a fourth radio only needs its name in the firmware. The ones released so far (1.7 on
+Windows and 1.1 on Android) only look for `BJ8300-TEMPRA`.
+
+### The session that fails right after connecting
+
+On the owner's PC, in two out of three attempts, the radio opened the PROGRAM screen and the session failed: "The radio did not identify itself"
+(the reply to `F`) and "The radio did not answer". What is known on the radio's side:
+
+- Every byte that arrives puts 200 in `h[0x1666E]`, and the session (`b[0x1666A]`, the PROGRAM screen) closes 2 s after the last one. Until then
+  it does not answer another magic.
+- Sending (`0x01E4E884`) silently loses the reply that does not fit in the library's queue.
+- On Windows, the write to `FFE1` goes without confirmation: a lost piece does not come back.
+
+**The cause was not proven:** in the emulator, hundreds of sessions worked, with the radio idle, asleep, in the middle of a screen change and with
+the keyer on. So the fix is in the apps, for any lost piece: entering is tried up to three times, with 2.5 s of silence in between so that the old
+session closes, and the third one makes the connection again; reading a block is tried twice. Writing is not repeated, because without a piece of
+it the radio waits for the rest. The Log shows what arrived in each attempt.
+
+### The tests
+
+The firmware suite gained cases in `teste_laterais.py`, `teste_manipulador.py`, `teste_rapido.py`, `teste_cascata.py`, `teste_remoto.py`,
+`teste_conversa.py` and `teste_estilo.py`, and `TesteTempraLink`, the connection with lost pieces on a simulated radio. In the emulator, the whole
+`.anc` ran each finding through the keys, and 44 random cases against v212 only differed where the change was on purpose.

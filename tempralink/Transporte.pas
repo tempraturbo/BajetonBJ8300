@@ -27,6 +27,12 @@ type
     function Velocidade(Baud: Cardinal = 0): Cardinal;
   end;
 
+  // O transporte que se refaz inteiro, da conexão às notificações: o Bluetooth (TCaboBJ.Entra, a última tentativa).
+  IReabre = interface
+    ['{6A0F3C52-8E1D-4B7A-9C64-2D5E71B0A8F3}']
+    procedure Reabre;
+  end;
+
   EFalha = class(Exception);       // a conversa parou no meio
   ESemRadio = class(Exception);    // o rádio nunca respondeu
   ECancelado = class(Exception);

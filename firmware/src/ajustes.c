@@ -133,6 +133,31 @@ static void extra_le(struct extra *e)
         e->teclado = 0;
 }
 
+/* v213: o nome do Bluetooth diz de que radio e o teclado: BJ8300-TEMPRA, HF123D-TEMPRA ou BJ7800-TEMPRA (os Tempra Link
+ * procuram o fim dele). As 13 letras moram na RAM, onde a partida as copia da flash (0x01E56C00), onde a ligacao as le
+ * (a caracteristica 2A00, 0x01E4E16C) e de onde sai o anuncio (montar.py, AJUSTES_REMENDOS); o KEYPAD so troca as 6
+ * primeiras. Com o anuncio no ar ele se refaz, como no fim de cada TX. Com uma ligacao aberta a fabrica nada faz aqui, e o
+ * refaz quando ela acaba (0x01E4E5AC). Na partida o Bluetooth ainda esta desligado, e ja liga com o nome certo. */
+#define NOME_BLE     ((volatile u8 *)0x0000716C)
+#define BLE_LIGADO   RAM(u8, 0x0001479C)
+FIRMWARE(BLE_ANUNCIA, 0x01E3CF5A);     void BLE_ANUNCIA(unsigned liga);
+
+static void ble_nome(void)
+{
+    static const char modelo[][6] = {"BJ8300", "HF123D", "BJ7800"};   /* na ordem do KEYPAD (teclado.h) */
+    const char *m = modelo[EXTRA.teclado];
+    unsigned i, muda = 0;
+
+    for (i = 0; i < sizeof *modelo; i++) {
+        muda |= NOME_BLE[i] ^ (u8)m[i];
+        NOME_BLE[i] = (u8)m[i];
+    }
+    if (muda && BLE_LIGADO) {
+        BLE_ANUNCIA(0);
+        BLE_ANUNCIA(1);
+    }
+}
+
 /* A copia na RAM a partir do registro: na partida e quando o cabo grava os ajustes. */
 void extra_carrega(void)
 {
@@ -158,6 +183,7 @@ void extra_carrega(void)
     EXTRA.espera_ate = EXTRA.voz_bruto = 0;
     EXTRA.aberto = 0;
     EXTRA.magia = MAGIA;                   /* o rapido fica: o zera_envio (bancos.c) o zera, e o menu o usa entre cargas */
+    ble_nome();
 }
 
 /* O registro chegou pelo cabo (gancho_cabo, bancos.c): 1 se o STYLE mudou, para a tela se refazer. */
@@ -190,7 +216,11 @@ const char keyer_qsk_title[] = "TX QSK";
 const char keyer_reverse_title[] = "TX REVERSE";
 const char *const keyer_qsk_options[] = {"OFF", "ON"};
 const char keyer_format_title[] = "TX MODE";
-const char *const keyer_format_options[] = {"FM TONE", "CW"};
+const char *const keyer_format_options[1 + KEYER_COM_CW] = {"FM TONE",
+#if KEYER_COM_CW
+    "CW"
+#endif
+};
 const char keyer_hold_title[] = "QSK DELAY";
 const char *const keyer_hold_options[KEYER_HOLD_OPTIONS] = {"50 MS", "100 MS", "200 MS", "300 MS", "500 MS", "1 S"};
 static const u16 keyer_hold_ms[KEYER_HOLD_OPTIONS] = {50, 100, 200, 300, 500, 1000};

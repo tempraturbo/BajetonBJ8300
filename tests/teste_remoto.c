@@ -243,6 +243,28 @@ int main(void)
     remoto_cabo();
     printf("fio_cabo_ptt %u\n", ptt_c(12)[1] & 0x1000);
     porta_falsa[1] = 0x1000;
+    /* v213: o PTT que fecha as telas com laco proprio: (o do radio, o quadro do PC, pelo cabo) -> apertado, esperas, aceita.
+     * O quadro: 0 nenhum, 1 sem o PTT, 2 com ele. E o do radio que solta na segunda leitura. */
+    printf("ptt_fecha");
+    for (k = 0; k < 13; k++) {
+        limpa();
+        porta_falsa[1] = k & 1 || k == 12 ? 0 : 0x1000;
+        B(0x153A0) = k < 6;
+        H(0x146D2) = k < 6;
+        if (k / 2 % 3 && k < 12) {
+            quadro(0, 255, k / 2 % 3 - 1);
+            H(0x1666C) = 7;
+            remoto_cabo();
+        }
+        esperas = aceita = 0;
+        solta_na = k == 12 ? 2 : 0;
+        r = ptt_fecha();
+        printf(" %u%u%u", r, esperas, aceita);
+    }
+    printf("\n");
+    solta_na = 0;
+    porta_falsa[1] = 0x1000;
+    limpa();
     /* v166: o inicio da TX so desliga o BLE sem ligacao aberta (o handle em h[0x146D2]) */
     H(0x146D2) = 0;
     ble_tx();

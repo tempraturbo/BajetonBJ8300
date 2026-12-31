@@ -5,6 +5,63 @@
 Datas de 2026. Cada versão foi gravada e testada no rádio; o que quebrou está registrado com a
 causa, porque é isso que evita repetir.
 
+## v213 (V4.8T) — 30/12 — o que o dono achou no rádio (em teste)
+
+O primeiro teste da V4.8T no rádio: o treino do manipulador e o PF3 passaram, e o resto virou esta versão. Os detalhes estão na
+[seção 74](engenharia-reversa.md#74-o-que-o-dono-achou-no-rádio-em-3012-v213).
+
+**No rádio**
+
+- **O TX TIMEOUT corta no tempo escrito.** Até aqui, e já no firmware de fábrica, ele cortava no dobro: com 15S, em 30 s. Quem tem um valor
+  escolhido passa a ter metade do tempo que tinha. Vale para o PTT, o manipulador e as mensagens mandadas pelo app.
+- **Transmitindo com a tela apagada,** qualquer tecla acende a tela e já toca o tom. Antes, só o PF3 fazia as duas coisas; nas teclas da
+  frente, o primeiro toque só acendia, como na fábrica.
+- **O MONITOR segurado volta** depois de uma transmissão no meio, com a tecla ainda apertada. Na fábrica ele não volta.
+- **O PTT fecha o QUICK ACCESS, a SIGNAL INFO e a WATERFALL,** e transmite. Desde a V4.6T, essas telas o ignoravam. Com o manipulador ligado,
+  ele só as fecha.
+- **Qualquer tecla para o alarme,** como no UV-17L. Antes, só o PTT e a tecla do SOS.
+- **Com o manipulador ligado, o PTT apaga a lanterna,** sem transmitir. Antes, só o PF2, o PF3 e o EXIT.
+- **O nome no Bluetooth segue o KEYPAD:** BJ8300-TEMPRA, HF123D-TEMPRA ou BJ7800-TEMPRA. Pedido do dono.
+- **A MESSAGES pedida pelo app** abre também com o MONITOR ou a lanterna ligados.
+
+**No Tempra Link 1.8 (Windows) e 1.2 (Android)**
+
+- **O aviso de que a tela MESSAGES foi fechada no rádio** virou uma caixa âmbar, com o **Abrir de novo** dentro: passava despercebido.
+- **A conexão pelo Bluetooth tenta de novo sozinha,** até três vezes, quando o rádio abre a tela PROGRAM e a resposta não chega. No PC do dono,
+  isso aconteceu em duas de três tentativas. A causa não foi provada.
+- **A procura mostra todo rádio cujo nome termina em `-TEMPRA`,** e assim um modelo novo não pede um app novo. O 1.7 e o 1.1 só acham o
+  BJ8300-TEMPRA.
+- **Numa janela pequena, a página rola com as barras à vista** (só no Windows). Desde o 1.5, a janela com menos de 1180×720 rolava sem mostrar
+  barra nenhuma, e cortava o menu da esquerda. Agora a lista das páginas, o alto e a barra de baixo ficam sempre no lugar, e só a página rola.
+
+O driver do CHIRP é o mesmo da v210. O manual explica cada ponto.
+
+**Testado só no PC:** a bateria do firmware (20 testes), cada ponto pelas teclas no emulador do processador, 44 casos sorteados contra a v212, o
+teste do Tempra Link (a conexão e as mensagens, que os dois apps usam) e a janela do Windows de 100% a 200%, em três tamanhos. **As correções
+ainda não rodaram em rádio.**
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.285.024 B, sha256 `ba77bbc92cf73a1a35c984741cd4ddfe93ce07443fc6926a04aa26e69bd862d9`.
+
+`TempraLink-BJ8300.exe` (o 1.8): sha256 `ab567191834aae54e7f587ea7cf94bdc8a343c1edf9204305fb69e5af20a0e89`.
+
+## v212 (V4.8T) — 30/12 — o PTTC de volta no menu do PF3 LONG (em teste)
+
+O dono achou no rádio: o **KEYS > PF3 LONG** não oferecia o **PTTC**. Era defeito da v210: a BAND entrou na lista de funções dele, e a
+quantidade de opções do item continuou em 11. O PTTC, o último das 12, ficou fora do alcance das setas. A função nunca deixou de
+funcionar: quem já a tinha, ou a escolheu pelo Tempra Link ou pelo CHIRP, seguiu com ela. A V4.7T não tem o defeito.
+
+- **A correção** é a quantidade, no `montar.py`. No firmware muda um byte em cada uma das 6 imagens, e os CRCs.
+- **O build passou a conferir isso em todos os itens:** a `3a` do `conferir.py` compara a quantidade de opções com o tamanho da lista, nos
+  52 itens que têm lista nossa, e recusa o firmware se alguma for diferente. Com o erro de volta, ela o acusa.
+
+Nenhum ajuste mudou: o Tempra Link 1.8 e o driver do CHIRP são os mesmos da v210.
+
+**Testado só no PC:** a bateria do firmware e o `.anc` no emulador do processador, pelas teclas: as quatro laterais abertas no menu, com
+todas as opções ao alcance, e o PTTC escolhido, gravado e, com o PF3 segurado, transmitindo na C até soltar. **A correção ainda não rodou em
+rádio.**
+
+`BJ8300_BANK.anc` (fora de `firmware/releases/`): 4.285.024 B, sha256 `3210ac949bf780372ad98a2732f0f325b17ef6313aef17fbbe7df027db6b600a`.
+
 ## v211 (V4.8T) — 30/12 — o tom que ficava no ar e o MONITOR que não fechava (em teste)
 
 Três defeitos nas teclas, achados a partir de uma correção do **Hazok652** no PR 6 (`a26749c`). O segundo é da própria fábrica. Os detalhes

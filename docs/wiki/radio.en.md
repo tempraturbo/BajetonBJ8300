@@ -54,7 +54,8 @@ to go straight to it. What changed from one version to another is on the [Releas
 | **PF3** (side) | the function picked in [PF3](#9-5-pf3) | the one in [PF3 LONG](#9-6-pf3-long) |
 
 - **With the screen off,** the first press only turns it on, on the front keys and on the side keys, and the second one
-  does the function. PTT, PTTB and PTTC transmit on the first press.
+  does the function. PTT, PTTB and PTTC transmit on the first press. **While transmitting,** a key turns the screen on and
+  plays its tone on the same press.
 - **On a KSUN HF123D,** with [KEYPAD](#16-5-keypad) on HF123D, VFO/MR and A/B work too, and some keys change:
   [the KSUN HF123D table](ksun-hf123d.en.md#-the-keys). **On a BJ-7800,** with KEYPAD on BJ-7800, it is the same, with the
   **BAND** key added: [the BJ-7800 table](bj-7800.en.md#-the-keys).
@@ -492,10 +493,11 @@ functions:
 - **SCAN:** starts the scan.
 - **SEARCH:** the stock SEARCH function.
 - **NOAA:** opens [NOAA](#18-2-noaa).
-- **SOS:** sets off the alarm, as [ALARM MODE](#16-1-alarm-mode) says.
+- **SOS:** sets off the alarm, as [ALARM MODE](#16-1-alarm-mode) says. Any key stops it, and so does PTT.
 - **SPECTRUM:** opens the [spectrum](#18-5-spectrum).
 - **MONITOR:** opens the squelch of the side in focus, with the S-meter reading the signal (**MO** shows in the top
-  bar). A short press turns it on and off; held, it stays open until you release the key.
+  bar). A short press turns it on and off; held, it stays open until you release the key, and comes back by itself after a
+  transmission in between.
 - **FLASHLIGHT:** the [screen flashlight](#18-1-flashlight).
 - **QUICK ACCESS:** opens [QUICK ACCESS](#9-7-quick-access).
 - **BAND:** the [BJ-7800's BAND key](bj-7800.en.md#-the-band-key), on any of the three radios: on the VFO, it jumps to the next band
@@ -533,7 +535,7 @@ folder, a screen or NONE; picking in a slot what another one already has swaps t
 - **It opens** by holding `0` on the main screen, or from a side key set to QUICK ACCESS.
 - **In the list,** the number, or the arrows and OK, open the destination. EXIT in a folder it opened goes back to the
   list, with the cursor on the last destination.
-- **With no key pressed,** it closes at [MENU EXIT TIME](#7-3-menu-exit-time).
+- **PTT** closes the list and transmits. **With no key pressed,** it closes at [MENU EXIT TIME](#7-3-menu-exit-time).
 - **With nothing picked,** the list shows a help, and OK goes straight to the slots.
 
 ## 10 MIC
@@ -641,9 +643,9 @@ dit and **PF2**, the dah. Holding one repeats its element; holding both alternat
   transmission on and off ([TX QSK](#11-7-tx-qsk)).
 - **While it is on, the radio's PTT does not transmit voice,** on any screen, and neither does VOX. PTTB, PTTC and Tempra Link's PTT still
   transmit voice.
-- **Off the main screen** the keys are the usual ones: in the menu, PTT closes the menu.
-- **With the alarm sounding or the flashlight on,** PTT and PF2 do what they always do: they stop the alarm, and PF2 turns the flashlight
-  off.
+- **Off the main screen** PTT only closes what is open (the menu, QUICK ACCESS, SPECTRUM, SIGNAL INFO, WATERFALL, NOAA or the AM/FM/SSB
+  radio) or stops the scan, without transmitting. The other keys are the usual ones.
+- **With the alarm sounding or the flashlight on,** PTT and PF2 do not key: they stop the alarm and turn the flashlight off.
 - **When the radio is turned on** it is always OFF, and a RESET also turns it off: the keys go back to being the radio's.
 
 **Values:** OFF, IAMBIC A, IAMBIC B.
@@ -887,6 +889,9 @@ The system: the alarm, the battery, Bluetooth, the cable, the reset and the radi
 What the alarm (the side keys' SOS) does: it sounds only on the radio (**ON SITE**), transmits the siren
 (**SEND SOUND**) or transmits a code (**SEND CODE**).
 
+**To stop the alarm,** press any key or PTT. On SEND CODE, hold it until the alarm stops: every 6 s the code goes out for 1 s, and
+meanwhile the radio reads no key at all.
+
 **Values:** ON SITE, SEND SOUND, SEND CODE.
 
 ### 16-2 BATTERY SAVE
@@ -897,8 +902,11 @@ Battery saving: the receiver sleeps between one look and the next, longer in the
 
 ### 16-3 BLUETOOTH
 
-Turns Bluetooth on, for [Tempra Link](tempra-link.en.md) on the PC and on the phone. The radio shows up as
-**BJ8300-TEMPRA**, and with a link open Bluetooth also stays on while transmitting.
+Turns Bluetooth on, for [Tempra Link](tempra-link.en.md) on the PC and on the phone. With a link open, it also stays on while
+transmitting.
+
+The name the radio shows up with follows [KEYPAD](#16-5-keypad): **BJ8300-TEMPRA**, **HF123D-TEMPRA** or **BJ7800-TEMPRA**. Both Tempra
+Link apps find all three.
 
 **Values:** OFF, ON.
 
@@ -923,7 +931,8 @@ plus BAND on the BJ-7800. With the right option they start working, and the othe
 | <img src="../imagens/tela-keypad.png" alt="SYSTEM > KEYPAD" width="360"> | <img src="../imagens/tela-keypad-aviso.png" alt="The question before changing" width="360"> |
 | **The item,** with the three radios | **Changing it asks first:** OK changes, EXIT cancels |
 
-On a BJ-8300, leave it on BJ-8300.
+On a BJ-8300, leave it on BJ-8300. The [radio's Bluetooth name](#16-3-bluetooth) changes with it, right away; with Tempra Link connected
+to it, only when the link ends.
 
 **Values:** BJ-8300, HF123D, BJ-7800. **Factory default:** BJ-8300.
 
@@ -976,7 +985,7 @@ The tools: OK goes straight to the function, without passing through the watch s
 ### 18-1 FLASHLIGHT
 
 The screen flashlight: the whole screen white, at full brightness, with no timeout. EXIT, PF2 or PF3 turn it off, and
-the brightness returns to what it was; PTT transmits without turning it off.
+the brightness returns to what it was. PTT transmits without turning it off; with the [keyer](#11-5-tx-keyer) on, it only turns it off.
 
 ### 18-2 NOAA
 
@@ -1019,6 +1028,7 @@ AFC), the audio tone, the audio level, the adjacent channels (DN and UP), the no
   Doppler, up to ±15 kHz), without changing the channel or TX.
 - **`#`** is **SET SQL**: it sets [THRESHOLD](#13-6-threshold), [SNR LEVEL](#14-4-snr-level) and
   [VOICE LEVEL](#14-6-voice-level) one step below the signal on the screen.
+- **PTT** closes the screen and transmits.
 
 ### 18-5 SPECTRUM
 
@@ -1054,7 +1064,7 @@ window on the sides.
   freezes it.
 - **The graph at the top** moves all the time, and each of its passes becomes a line of the waterfall, which keeps the
   last 29.
-- The step and FM or AM are kept for next time.
+- **PTT** closes the screen and transmits. The step and FM or AM are kept for next time.
 
 ## 19 TX
 
@@ -1079,7 +1089,8 @@ The sound that plays at the end of each transmission. Pressing PTT again cuts it
 
 ### 19-2 TX TIMEOUT
 
-Cuts the transmission after this time, so the radio does not keep transmitting with a stuck PTT.
+Cuts the transmission after this time, so the radio does not keep transmitting with a stuck PTT. It only starts again after you
+release PTT. On the stock firmware, and on TEMPRA up to V4.7T, the cut only came at twice the time you picked.
 
 **Values:** OFF, 15, 30, 45, 60 and 75 s.
 

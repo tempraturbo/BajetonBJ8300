@@ -55,6 +55,9 @@ Este manual segue a ordem das páginas do programa, na lista da esquerda.
 
 ## 2. A janela
 
+Numa janela pequena, a página que não cabe rola, pelas barras ou pela roda do mouse. A lista das páginas, o alto e a barra de baixo ficam
+sempre no lugar.
+
 ### 2.1 O alto
 
 A **porta** do cabo (`USB-SERIAL CH340 (COMx)`; a última opção da lista procura o rádio pelo
@@ -341,7 +344,8 @@ pelo cabo, a página avisa e não envia, porque o rádio transmitindo trava o ch
    controle remoto: a ligação é a mesma, e com ela dá para ir de uma página à outra.
 2. Escolha **Morse** ou **APRS**. O rádio vai para a tela MESSAGES dele, porque é só com ela aberta que ele recebe mensagens, e fica nela
    enquanto esta página está à vista.
-3. **Desconectar**, ou ir a outra página, fecha a tela no rádio. Se alguém a fechar nele, aparece **Abrir de novo**.
+3. **Desconectar**, ou ir a outra página, fecha a tela no rádio. Se alguém a fechar nele, um aviso em âmbar diz que o
+   rádio parou de receber, com o botão **Abrir de novo**.
 
 - **As cores** são as do rádio: em âmbar, o que chega para o seu indicativo; em ciano, à direita, o que você mandou.
 - **✓ entregue:** o outro lado confirmou a sua mensagem de APRS.
@@ -358,6 +362,7 @@ Os acentos saem ao enviar.
 - **No APRS,** o **Para** é o indicativo de quem recebe. Vazio, o texto vai para todos, como status. Clique numa mensagem para responder a
   quem a mandou. O rádio precisa do seu indicativo no [CALLSIGN](radio.md#1-1-callsign).
 - **No Morse,** a mensagem vai em tom no FM, com o SPEED e o TONE do rádio.
+- **Uma mensagem longa** para no [TX TIMEOUT](radio.md#19-2-tx-timeout) do rádio: em Morse, 37 letras a 10 WPM levam uns 40 s.
 - **Se o rádio estiver ocupado,** com o PTT ou uma tecla apertada, nada vai, e a página diz por quê.
 
 A conversa mora no rádio, no histórico das telas MESSAGES. Se a ligação cair, o rádio continua na tela dele: o EXIT a fecha.
@@ -490,11 +495,15 @@ Tudo o que aconteceu desde que o programa abriu, com a hora: é o que ajuda a en
 <a id="13-bluetooth-experimental"></a>
 
 Com o **BLUETOOTH** do rádio em ON (pasta SYSTEM), a última opção da lista de portas procura o rádio pelo Bluetooth do PC
-por 6 s, e os achados entram na lista. Só aparecem os rádios com o nome **BJ8300-TEMPRA**, o do firmware desde a V4.3T:
-com um de antes, que se chama walkie-talkie como o de fábrica, grave a V4.8T pelo cabo. Pelo Bluetooth vão a leitura, a
-gravação dos canais e o controle remoto, com a tela; o firmware só se grava pelo cabo. No rádio, o controle remoto pelo
-Bluetooth, com a tela, que precisa da V4.3T, funcionou com o [app do celular](celular.md) e com o do PC. A leitura e a
-gravação por ele funcionaram com o app do celular; com o do PC ainda não foram testadas.
+por 6 s, e os achados entram na lista. Só aparecem os rádios cujo nome termina em **-TEMPRA**: o **BJ8300-TEMPRA**, o
+**HF123D-TEMPRA** e o **BJ7800-TEMPRA**, conforme o [SYSTEM > KEYPAD](radio.md#16-5-keypad) dele. Com um firmware de antes da V4.3T,
+que se chama walkie-talkie como o de fábrica, grave a V4.8T pelo cabo. O Tempra Link 1.7 e os de antes só acham o BJ8300-TEMPRA.
+
+Se o rádio não responde logo que a ligação abre, o Tempra Link tenta de novo sozinho, até três vezes.
+
+Pelo Bluetooth vão a leitura, a gravação dos canais e o controle remoto, com a tela; o firmware só se grava pelo cabo. No rádio,
+o controle remoto pelo Bluetooth, com a tela, que precisa da V4.3T, funcionou com o [app do celular](celular.md) e com o do PC. A
+leitura e a gravação por ele funcionaram com o app do celular; com o do PC ainda não foram testadas.
 
 **Do Bluetooth para o cabo.** Depois de qualquer conversa pelo Bluetooth, o rádio deixa de ouvir o cabo até o fim de
 uma leitura ou gravação, ou até ser desligado e ligado. A leitura e a gravação terminam assim por conta própria, e o

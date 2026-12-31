@@ -35,7 +35,10 @@ cores = '\n'.join(re.findall(r'^#define COR_\w+ +0x[0-9A-F]{4}u.*?$', tela, re.M
 cores = re.sub(r'/\*.*', '', cores)
 estilo = pedaco(tela, '/* ---------- o STYLE', '/* Abre a janela [x0')
 registro = pedaco(ajustes, 'struct extra {', '/* ---------- o squelch') + ajustes[ajustes.index('/* ---------- a pasta STYLE'):]
-registro = registro.replace('(volatile struct ram_extra *)0x0000D4A8', '(volatile struct ram_extra *)(ram + 0xD4A8)')
+for de, para in (('(volatile struct ram_extra *)0x0000D4A8', '(volatile struct ram_extra *)(ram + 0xD4A8)'),
+                 ('(volatile u8 *)0x0000716C', '(volatile u8 *)(ram + 0x716C)')):
+    assert registro.count(de) == 1, de
+    registro = registro.replace(de, para)
 
 PASTAS = sorted(montar.GRUPOS)
 TOOLS = sorted(montar.GRUPOS['TOOLS'])
@@ -49,6 +52,7 @@ typedef unsigned int u32;
 typedef short s16;
 static u8 ram[0x20000];
 #define RAM(tipo, endereco) (*(volatile tipo *)(ram + (u32)(endereco)))
+#define FIRMWARE(nome, endereco) typedef int fw_##nome
 #define NO_TEMPRA
 #define DADO_NO_TEMPRA
 #define VIDEO     0x10190u
@@ -77,6 +81,16 @@ int le_registro(u32 setor, void *d, unsigned n)
 static unsigned aceita, avisos, avisado;
 unsigned teclado_confirma(unsigned novo) { avisos++; avisado = novo; return aceita; }
 void grava_registro(u32 setor, void *d, unsigned n) { (void)setor; memcpy(chip, d, n); tem = 1; gravou++; }
+/* o anuncio do Bluetooth (0x01E3CF5A): 0 o tira do ar, 1 o refaz com o nome da RAM */
+static char anuncio[14];
+static unsigned anuncios, no_ar;
+void BLE_ANUNCIA(unsigned liga)
+{
+    anuncios++;
+    no_ar = liga;
+    if (liga)
+        memcpy(anuncio, ram + 0x716C, 13);
+}
 ''' + estilo + registro + r'''
 static int ruins;
 static void confere(const char *nome, int ok)
@@ -255,6 +269,51 @@ int main(void)
     }
     chip[24] = 0;
     confere("KEYPAD: um byte invalido vale o BJ-8300", d);
+
+    /* o nome do Bluetooth (v213): as 13 letras da RAM, que a partida copia da flash, e o anuncio refeito so se preciso */
+    {
+        static const char *const nomes[3] = {"BJ8300-TEMPRA", "HF123D-TEMPRA", "BJ7800-TEMPRA"};
+        for (e = 0, d = 1; e < 3; e++) {              /* a partida, com o Bluetooth ainda desligado */
+            memcpy(ram + 0x716C, nomes[0], 13);
+            RAM(u8, 0x1479C) = 0;
+            anuncios = 0;
+            chip[24] = (u8)e;
+            extra_carrega();
+            d &= !memcmp(ram + 0x716C, nomes[e], 13) && !anuncios && ram[0x716B] == 0xAA && ram[0x716C + 13] == 0xAA;
+        }
+        confere("Bluetooth: na partida o nome ja e o do KEYPAD, sem mexer no anuncio nem na RAM em volta", d);
+        RAM(u8, 0x1479C) = 1;
+        for (e = 0, d = 1; e < 9; e++) {              /* o menu, de qualquer um para qualquer um, com ele ligado */
+            VALOR = e / 3;
+            teclado_grava();
+            anuncios = 0;
+            VALOR = e % 3;
+            teclado_grava();
+            d &= !memcmp(ram + 0x716C, nomes[e % 3], 13) && anuncios == (e / 3 == e % 3 ? 0 : 2) &&
+                 (!anuncios || no_ar && !memcmp(anuncio, nomes[e % 3], 13));
+        }
+        confere("Bluetooth: trocar o KEYPAD no menu refaz o anuncio com o nome novo, e o mesmo nao mexe nele", d);
+        aceita = 0;
+        anuncios = 0;
+        VALOR = 0;
+        teclado_grava();
+        d = !anuncios && !memcmp(ram + 0x716C, nomes[2], 13);
+        aceita = 1;
+        chip[24] = 1;                                 /* o KEYPAD gravado pelo cabo */
+        extra_do_cabo();
+        d &= anuncios == 2 && !memcmp(anuncio, nomes[1], 13);
+        RAM(u8, 0x1479C) = 0;
+        chip[24] = 0;
+        extra_do_cabo();
+        d &= anuncios == 2 && !memcmp(ram + 0x716C, nomes[0], 13);
+        confere("Bluetooth: o aviso cancelado nao troca o nome, o cabo troca, e desligado ele nao liga sozinho", d);
+        anuncios = 0;
+        chip[7] = 3;                                  /* outro ajuste pelo cabo */
+        RAM(u8, 0x1479C) = 1;
+        extra_do_cabo();
+        confere("Bluetooth: os outros ajustes nao mexem no anuncio", !anuncios);
+        chip[7] = 0;
+    }
 
     /* o manipulador (v210): os bytes 26 a 28, com o que ja estava gravado como estava */
     chip[23] = 5;

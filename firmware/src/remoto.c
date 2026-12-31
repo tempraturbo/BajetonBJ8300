@@ -367,6 +367,27 @@ volatile u32 *ptt_c(unsigned n)
     return (r && !PELO_BLE) || keyer_active() ? (volatile u32 *)portas_falsas + 1 : PORTA(n);
 }
 
+/* v213: o PTT, do radio ou do app, fecha as telas com laco proprio (o QUICK ACCESS, a SIGNAL INFO e a WATERFALL), como o
+ * do laco do sinal fecha o menu e o espectro; ate a v212 elas o ignoravam. A TX comeca depois, naquele laco, que o ve
+ * ainda apertado. Sao tres leituras, como as da fabrica: o PA12 e tambem o RX da serial. Com o manipulador ligado ele e
+ * uma palheta, e so vale depois de soltar. */
+unsigned keyer_accept_press(unsigned paddles);           /* ajustes.c */
+FIRMWARE(ESPERA_2MS, 0x01E36286);  void ESPERA_2MS(unsigned);
+
+unsigned ptt_fecha(void)
+{
+    unsigned n, r;
+
+    for (n = 0; n < 3; n++) {
+        r = remoto_vivo();
+        if (!(r & PTT) && ((r && !PELO_BLE) || PORTA(12)[1] & 0x1000))
+            return 0;
+        ESPERA_2MS(5);
+    }
+    keyer_accept_press(IAMBIC_BOTH);
+    return 1;
+}
+
 /* O inicio da TX (0x01E41212, com o BLUETOOTH em ON) desliga o BLE, que fecha a ligacao com o motivo 0x13, e o fim
  * dela (0x01E473D4) o religa: o celular perdia o remoto a cada PTT, do radio ou do app, e o PTT do app durava 1 s, o
  * vigia (medido em 18/11). Com uma ligacao aberta o BLE fica (v166), e o religar do fim nao faz nada com ela aberta

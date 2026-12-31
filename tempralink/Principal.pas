@@ -200,7 +200,6 @@ type
     ItemApagar: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
-    procedure FormResize(Sender: TObject);
     procedure FormAfterMonitorDpiChanged(Sender: TObject; OldDPI, NewDPI: Integer);
     procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -276,6 +275,7 @@ type
     FSomNaTarefa: Integer;          // o SOUND que a tarefa grava ou apaga
     FRegistroNaTarefa: TBytes;
     FArrumado: Boolean;             // o FormCreate acabou: daqui em diante as telas se arrumam (ArrumaTudo)
+    FRolagem: TRolagem;             // onde fica a página, que rola quando não cabe (ArrumaPagina)
     FMenu: TMenu;
     FPortas: TArray<TPorta>;
     FRadiosBle: TArray<TRadioBLE>;  // os achados pela última procura, que vêm na lista depois das portas
@@ -387,6 +387,8 @@ type
     procedure Mostra(Cartao: Integer);
     procedure CabeNaTela;
     procedure ArrumaTudo;
+    procedure ArrumaPagina;
+    procedure RolagemResize(Sender: TObject);
     procedure ArrumaTopo;
     procedure ArrumaBancos;
     procedure ArrumaFirmware;
@@ -710,10 +712,10 @@ const
   TECLA_VAO = 8;
   TECLADO_LARGURA = 4 * TECLA_LARGURA + 3 * TECLA_VAO;
   DIGITO_LARGURA = (TECLADO_LARGURA - 2 * TECLA_VAO) div 3;
-  // em 96 dpi (1.5): o conteúdo, que numa janela menor rola em vez de encolher (o ClientWidth e o ClientHeight do
-  // .dfm), e o menor tamanho da janela, se a tela tiver espaço para ele (o Constraints do .dfm)
-  CONTEUDO_LARGURA = 1180;
-  CONTEUDO_ALTURA = 720;
+  // em 96 dpi: o menor lugar em que cabe uma página com lista, que encolhe até ali e daí para baixo rola (as mais altas:
+  // ArrumaPagina); e o menor tamanho da janela, se a tela tiver espaço para ele (o Constraints do .dfm)
+  PAGINA_LARGURA = 848;
+  PAGINA_ALTURA = 480;
   JANELA_MIN_LARGURA = 1080;
   JANELA_MIN_ALTURA = 640;
 
@@ -731,6 +733,10 @@ var
   T: TTecla;
   Arquivo: string;
 begin
+  FRolagem := TRolagem.Create(Self);
+  FRolagem.Parent := PainelConteudo;
+  FRolagem.OnResize := RolagemResize;
+  Cartoes.Parent := FRolagem;
   AplicaTema(Self);
   KeyPreview := True;
   FMenu := TMenu.DoRecurso;
@@ -1214,7 +1220,7 @@ begin
   MostraVersoes;
   MostraGuardados;
   // 1.5: as telas em qualquer escala (ArrumaTudo). Os textos que podem não caber numa linha cortam com reticências e
-  // aparecem inteiros na dica do mouse; o conteúdo rola numa janela menor que o do projeto (CabeNaTela).
+  // aparecem inteiros na dica do mouse; a página que não cabe na janela rola (ArrumaPagina), e a janela, nunca.
   AutoScroll := False;
   LabelEstado.ShowHint := True;
   for var L in [LabelTitulo, LabelRoger, LabelRogerInfo] do
@@ -1235,7 +1241,8 @@ begin
   CabeNaTela;
 end;
 
-procedure TFormPrincipal.FormResize(Sender: TObject);
+// o lugar da página muda com a janela, com uma faixa que aparece no alto e com as próprias barras
+procedure TFormPrincipal.RolagemResize(Sender: TObject);
 begin
   ArrumaTudo;
 end;
@@ -1246,15 +1253,12 @@ begin
   ArrumaTudo;
 end;
 
-// A janela na tela em que está (1.5): o conteúdo nunca fica menor que o do projeto (numa janela menor, ele rola), o
-// mínimo da janela não passa da área útil do monitor, e a janela fica inteira dentro dela.
+// A janela na tela em que está (1.5): o mínimo dela não passa da área útil do monitor, e ela fica inteira lá dentro.
 procedure TFormPrincipal.CabeNaTela;
 var
   Area: TRect;
 begin
   Area := Monitor.WorkareaRect;
-  HorzScrollBar.Range := Escala(Self, CONTEUDO_LARGURA);
-  VertScrollBar.Range := Escala(Self, CONTEUDO_ALTURA);
   Constraints.MinWidth := Min(Escala(Self, JANELA_MIN_LARGURA), Area.Width);
   Constraints.MinHeight := Min(Escala(Self, JANELA_MIN_ALTURA), Area.Height);
   if WindowState = wsNormal then
@@ -1263,7 +1267,7 @@ end;
 
 // As telas que mudam com a escala e com o texto (1.5): cada uma parte das medidas do .dfm, na escala da janela, e
 // cresce onde o texto pedir. Roda depois do FormCreate, a cada mudança de tamanho ou de escala, ao trocar de página e
-// quando muda um texto que pode pedir outra linha.
+// quando muda um texto que pode pedir outra linha. Só arruma a página à vista: as outras, ao aparecerem (Mostra).
 procedure TFormPrincipal.ArrumaTudo;
 var
   Y: Integer;
@@ -1274,22 +1278,50 @@ begin
   Y := LabelModelo.Top + LabelModelo.Height + Escala(Self, 14);
   ListaNav.SetBounds(0, Y, ListaNav.Width, LabelVersao.Top - Escala(Self, 18) - Y);
   ArrumaTopo;
-  ArrumaBancos;
-  AjustaAltura(LabelRadioNota, 32);
-  AjustaAltura(LabelTeclasRemoto, 112);
-  ArrumaFirmware;
-  ArrumaBackup;
-  ArrumaRoger;
-  FPagina.Arruma;
+  case Cartoes.ActiveCardIndex of
+    CARTAO_BANCOS: ArrumaBancos;
+    CARTAO_RADIO: AjustaAltura(LabelRadioNota, 32);
+    CARTAO_AJUSTES: ArrumaRoger;
+    CARTAO_CONTROLE: AjustaAltura(LabelTeclasRemoto, 112);
+    CARTAO_MENSAGENS: FPagina.Arruma;
+    CARTAO_FIRMWARE: ArrumaFirmware;
+    CARTAO_BACKUP: ArrumaBackup;
+  end;
   ArrumaFaixas;
+  ArrumaPagina;   // se uma barra aparecer ou sumir, a largura é outra, e o RolagemResize arruma tudo de novo
 end;
 
-// o título da página até a escolha da porta; o que não couber sai com reticências, e inteiro na dica do mouse
+// O quanto a página pede; o que faltar na janela, ela rola. O controle remoto e o firmware vão até o último controle
+// deles, e a pasta TX dos Ajustes tem a lista inteira e, embaixo dela, o editor do ROGER.
+procedure TFormPrincipal.ArrumaPagina;
+var
+  Fim: Integer;
+begin
+  Fim := 0;
+  case Cartoes.ActiveCardIndex of
+    CARTAO_CONTROLE:
+      Fim := Max(LabelControleNota.BoundsRect.Bottom, LabelTeclasRemoto.BoundsRect.Bottom);
+    CARTAO_FIRMWARE:
+      Fim := BotaoPrograma.BoundsRect.Bottom + Escala(Self, 8);
+    CARTAO_AJUSTES:
+      if PainelRoger.Visible then
+        Fim := GradeAjustes.Margins.Top + GradeAjustes.RowCount * GradeAjustes.DefaultRowHeight +
+               GradeAjustes.Margins.Bottom + PainelRoger.Height;
+  end;
+  FRolagem.Pede(Escala(Self, PAGINA_LARGURA), Max(Escala(Self, PAGINA_ALTURA), Fim));
+end;
+
+// O título da página e a escolha da porta, que cede lugar a ele numa janela estreita; o que não couber do título sai com
+// reticências, e inteiro na dica do mouse.
 procedure TFormPrincipal.ArrumaTopo;
 var
-  W: Integer;
+  W, Direita, Porta: Integer;
 begin
   W := LarguraDoTexto(LabelTitulo);
+  Direita := BotaoAtualizar.Left - Escala(Self, 6);
+  Porta := EnsureRange(Direita - Escala(Self, 12) - LabelTitulo.Left - W, Escala(Self, 90), Escala(Self, 220));
+  ComboPorta.SetBounds(Direita - Porta, ComboPorta.Top, Porta, ComboPorta.Height);
+  SendMessage(ComboPorta.Handle, CB_SETDROPPEDWIDTH, Escala(Self, 220), 0);   // a lista aberta, sempre inteira
   LabelTitulo.Width := Max(0, Min(W, ComboPorta.Left - Escala(Self, 12) - LabelTitulo.Left));
   LabelTitulo.Hint := LabelTitulo.Caption;
   LabelTitulo.ShowHint := LabelTitulo.Width < W;
@@ -1301,6 +1333,7 @@ var
   X, Y, W, A: Integer;
 begin
   X := LabelBancosNota.Left;
+  LabelBancosNota.Width := Min(Escala(Self, 440), CartaoBancos.ClientWidth - X - Escala(Self, 8));
   Y := AjustaAltura(LabelBancosNota, 96) + Escala(Self, 12);
   W := Max(Escala(Self, 150), Max(LarguraDoTexto(BotaoSubirBanco), LarguraDoTexto(BotaoDescerBanco)));
   A := Escala(Self, 33);
@@ -1317,8 +1350,6 @@ procedure TFormPrincipal.ArrumaFirmware;
 var
   Y: Integer;
 begin
-  if not FArrumado then
-    Exit;
   LabelPassos.Top := AjustaAltura(LabelInfo, 48) + Escala(Self, 8);
   BotaoGravar.Top := AjustaAltura(LabelPassos, 150) + Escala(Self, 10);
   BotaoGravar.Width := Max(Escala(Self, 130), LarguraDoTexto(BotaoGravar));
@@ -1341,8 +1372,6 @@ procedure TFormPrincipal.ArrumaBackup;
 var
   X, Y, Direita: Integer;
 begin
-  if not FArrumado then
-    Exit;
   X := LabelBackupNota.Left;
   Direita := X + LabelBackupNota.Width;
   Y := Enfileira(X, AjustaAltura(LabelBackup, 40) + Escala(Self, 12), Direita, 33, 8,
@@ -1361,8 +1390,6 @@ procedure TFormPrincipal.ArrumaRoger;
 var
   M, Direita, T, I, Y: Integer;
 begin
-  if not FArrumado then
-    Exit;
   M := Escala(Self, 16);
   Direita := PainelRoger.ClientWidth - M;
   T := LarguraDoTexto(LabelRoger);
@@ -1487,6 +1514,7 @@ begin
   ListaNav.ItemIndex := Cartao;
   Cartoes.ActiveCardIndex := Cartao;
   LabelTitulo.Caption := ListaNav.Items[Cartao];
+  FRolagem.AoComeco;
   ArrumaTudo;   // a página que aparece tem o tamanho de agora só depois de aparecer
   FPagina.Chat.Aparece(Cartao = CARTAO_MENSAGENS);
   ListaNav.Invalidate;
@@ -2036,7 +2064,7 @@ begin
   end;
   PainelRoger.Visible := (Busca_ = '') and (ListaPastas.ItemIndex >= 0) and
                          (ListaPastas.Items[ListaPastas.ItemIndex] = 'TX');
-  ArrumaRoger;
+  ArrumaTudo;
 end;
 
 procedure TFormPrincipal.PreencheNotas;
@@ -2061,7 +2089,7 @@ begin
     LabelRogerInfo.Font.Color := COR_VERMELHO
   else
     LabelRogerInfo.Font.Color := COR_TEXTO_FRACO;
-  ArrumaRoger;
+  ArrumaTudo;
   MostraNotaEscolhida;
 end;
 
@@ -2328,7 +2356,7 @@ begin
                      [ExtractFileName(FSons[K].Arquivo), FormatFloat('0.0', Length(FSons[K].Amostras) / SOM_TAXA)]);
   LabelSom.Caption := Format('SOUND %d  ·  %s.'#13#10'%s', [K + 1, NoRadio, Pronto]);
   LabelRogerInfo.Caption := '';
-  ArrumaRoger;
+  ArrumaTudo;
   Habilita;
 end;
 
@@ -4858,7 +4886,7 @@ begin
     LabelInfo.Font.Color := COR_VERMELHO;
     LabelInfo.Caption := Erro;
   end;
-  ArrumaFirmware;
+  ArrumaTudo;
   Habilita;
 end;
 
@@ -5065,7 +5093,7 @@ begin
     BotaoPrograma.Caption := Format(Tr('Atualizar o Tempra Link para a %s', 'Update Tempra Link to %s'), [FPrograma.Versao])
   else
     BotaoPrograma.Caption := Tr('Atualizar o Tempra Link', 'Update Tempra Link');
-  ArrumaFirmware;
+  ArrumaTudo;
 end;
 
 // O rádio está com um firmware com que este Tempra Link não trabalha: oferece o certo. Para o mais novo que ele, o
@@ -5560,11 +5588,11 @@ begin
         ListaAsPortas;
         if FRadiosBle = nil then
           Registra(Tr('Nenhum rádio achado pelo Bluetooth. Confira o BLUETOOTH do rádio (menu SYSTEM) em ON e ' +
-                      'procure de novo. O rádio aparece como ' + NOME_RADIO + ' desde o firmware V4.3T: com um de ' +
-                      'antes, grave a V4.3T pelo cabo (página Firmware).',
+                      'procure de novo. Só aparece aqui o rádio com ' + FIM_DO_NOME + ' no fim do nome, o do ' +
+                      'firmware desde a V4.3T: com um de antes, grave o novo pelo cabo (página Firmware).',
                       'No radio found over Bluetooth. Check the radio''s BLUETOOTH (SYSTEM menu) is ON and search ' +
-                      'again. The radio shows up as ' + NOME_RADIO + ' since firmware V4.3T: with an older one, flash ' +
-                      'V4.3T over the cable (Firmware page).'))
+                      'again. Only a radio with ' + FIM_DO_NOME + ' at the end of its name shows up here, the ' +
+                      'firmware''s since V4.3T: with an older one, flash the new one over the cable (Firmware page).'))
         else
         begin
           ComboPorta.ItemIndex := Length(FPortas);

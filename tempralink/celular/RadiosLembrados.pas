@@ -1,10 +1,11 @@
 ﻿unit RadiosLembrados;
 
 { Os rádios que o app já usou, para conectar de novo sem a procura inteira: o endereço do Bluetooth, o nome que o rádio
-  anuncia (o mesmo em todos: BJ8300-TEMPRA desde a V4.3T, walkie-talkie antes) e o apelido que se dá a cada um, para
+  anuncia (o modelo e -TEMPRA, igual em todos os do mesmo modelo: Bluetooth.pas) e o apelido que se dá a cada um, para
   separar dois ou três rádios iguais. Ficam no radios.ini da pasta do app, o usado por último primeiro. Um rádio entra
   na lista quando responde pela primeira vez, ao controle remoto, a uma leitura ou a uma gravação: só assim se sabe que o
-  aparelho tocado era mesmo o rádio. }
+  aparelho tocado era mesmo o rádio. Ele se acha pelo endereço, e o nome se acerta a cada uso: trocar o KEYPAD, que muda
+  o nome, não o tira da lista. }
 
 interface
 

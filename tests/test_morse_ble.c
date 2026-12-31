@@ -145,8 +145,10 @@ static void test_morse(void)
 
     frame(5, 0x80, 0, "CQ");
     assert(ble_morse_start() && !ble_morse_stop());
-    tx_timeout = 1;
-    clock_ms += 30000;
+    tx_timeout = 1;                        /* 15 s a step, as the menu says (v213) */
+    clock_ms += 14999;
+    assert(!ble_morse_stop());
+    clock_ms++;
     assert(ble_morse_stop());
     ble_morse_done(0);
     check_reply(5, STOPPED);

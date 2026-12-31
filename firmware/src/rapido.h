@@ -23,6 +23,8 @@ enum { LAT_RADIO, LAT_POTENCIA, LAT_SCAN, LAT_BUSCA, LAT_NOAA, LAT_SOS, LAT_ESPE
 #define PF3_LONGO_PTT  2u
 #define PRESA_MONITOR  128u               /* na TECLA_PRESA (b[0x14BF1]): a tecla segurada abriu o MONITOR,
                                            * que fecha quando ela solta (v211) */
+#define PRESA_VOLTA    64u                /* e uma TX o fechou com ela ainda apertada: ele volta depois da TX (v213) */
+#define PRESA_CONTA    7u                 /* as leituras soltas que ainda faltam */
 unsigned banda_em_uso(void);              /* rapido.c: a tecla do BJ-7800, ou uma lateral com ela */
 
 /* O que a tela mostra: o modo, o cursor, a vaga que se escolhe e o topo da escolha; na lista, os destinos das vagas

@@ -26,6 +26,16 @@ static unsigned char fluxo[8192], resposta[64];
 static unsigned fluxo_n, resposta_n, respostas, maior;
 static unsigned porta_falsa[2] = {0, 0x1000};      /* o PA12 solto */
 
+/* v213: a espera entre as leituras do PTT, que solta na leitura solta_na, e a palheta que so vale depois de solta */
+static unsigned esperas, solta_na, aceita;
+void ESPERA_2MS(unsigned n)
+{
+    relogio_ms += 2 * n;
+    if (++esperas == solta_na)
+        porta_falsa[1] = 0x1000;
+}
+unsigned keyer_accept_press(unsigned paddles) { aceita = paddles; return 0; }
+
 unsigned MAGIC(void) { magic_vezes++; return magic_devolve; }
 unsigned TECLAS(void) { return tecla_fisica; }
 volatile unsigned *PORTA(unsigned n) { return n == 12 ? porta_falsa : 0; }

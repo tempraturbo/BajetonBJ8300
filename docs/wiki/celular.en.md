@@ -54,8 +54,9 @@ backups. It is free, in English and in Portuguese, and works with the **Bajeton 
 - **The radio** must be running the **TEMPRA firmware**, **V4.3T** or later (the newest, V4.8T, is best: only
   it has the [messages](#4-messages) and the [keyer](#35-the-morse-keyer)). With the stock one the app does not find the radio. **The phone does not flash firmware:** that is done once, over the cable, with Tempra Link for
   Windows or with BinTalk ([how to flash it](gravar.en.md)).
-- **The radio's Bluetooth:** in **MENU > SYSTEM > BLUETOOTH > ON**. It then shows up as **BJ8300-TEMPRA**. **Do not pair it** in
-  Android's settings: the app is what connects.
+- **The radio's Bluetooth:** in **MENU > SYSTEM > BLUETOOTH > ON**. It then shows up as **BJ8300-TEMPRA**,
+  **HF123D-TEMPRA** or **BJ7800-TEMPRA**, following its [SYSTEM > KEYPAD](radio.en.md#16-5-keypad), and the app finds all three. **Do not
+  pair it** in Android's settings: the app is what connects.
 - **No radio around?** The [demo](#24-the-demo-with-no-radio) opens the whole app with a simulated radio.
 
 ## 2. Connecting to the radio
@@ -75,7 +76,7 @@ backups. It is free, in English and in Portuguese, and works with the **Bajeton 
 After the first time, the radio stays under **Used before**: when you open the app, just tap it to connect, with no search. The app
 keeps it after a few seconds in the remote control, or after a reading or writing that worked. For each one:
 
-- **Nickname** gives it a name ("the one in the car"), handy if you have more than one: they are all called BJ8300-TEMPRA.
+- **Nickname** gives it a name ("the one in the car"), handy if you have more than one: those of the same model share the same Bluetooth name.
 - **Forget** takes the radio off the list. The backups stay.
 
 To use another radio, tap **More > Change radio**. The memory you read belongs to the previous radio and does not move to the other
@@ -148,7 +149,7 @@ The **Messages** tab shows, as a chat, what the radio receives and sends in **Mo
 screens ([the Morse one](radio.en.md#11-1-messages) and [the APRS one](radio.en.md#1-3-messages)). It needs firmware **V4.8T** or newer.
 
 - **While the tab is in view, the radio stays on its MESSAGES screen,** because it only receives messages with it open. When you leave the
-  tab, it closes. If someone closes it on the radio, the app says so and shows **Open again**.
+  tab, it closes. If someone closes it on the radio, an amber notice says it stopped receiving, with the **Open again** button.
 - **The colours** are the radio's: amber, what arrives for your callsign; cyan, on the right, what you sent. The APRS ones say who they are
   from and to.
 - **✓ delivered:** the other side acknowledged your APRS message.
@@ -164,6 +165,7 @@ does not change it. Accents are dropped when sending.
 - **In APRS,** **To** is the callsign of who receives it. Empty, the text goes to everyone, as a status. Tap a message to answer who sent
   it. The radio needs your callsign in [CALLSIGN](radio.en.md#1-1-callsign).
 - **In Morse,** the message goes as a tone in FM, with the radio's SPEED and TONE.
+- **A long message** stops at the radio's [TX TIMEOUT](radio.en.md#19-2-tx-timeout): in Morse, 37 letters at 10 wpm take about 40 s.
 - **If the radio is busy,** with PTT or a key pressed, nothing goes, and the app says why.
 
 > [!WARNING]
@@ -319,7 +321,8 @@ or C) and whether the alert has a **sound**. It comes off, and Android only asks
 
 - **"No radio found":** check that the radio's **SYSTEM > BLUETOOTH** is ON, that the phone's Bluetooth is on and that the radio is
   near. The firmware must be TEMPRA V4.3T or newer: with an earlier one the radio shows up under another name and the app does not
-  list it.
+  list it. With **SYSTEM > KEYPAD** on HF123D or BJ-7800, the app must be 1.2 or newer.
+- **The radio did not answer when connecting:** the app tries again by itself, up to three times. If it still does not work, tap it again.
 - **The app does not search:** the nearby devices permission is missing. It is given in Android's Settings, on the app's page.
 - **The radio does not show up, or shows up and does not connect:** it must not be connected to or paired with another phone or
   computer. Close Tempra Link on the PC, remove the radio from the other device's paired list, turn the radio's **BLUETOOTH** off and

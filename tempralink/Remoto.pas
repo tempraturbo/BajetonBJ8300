@@ -471,6 +471,8 @@ var
 begin
   C := TCaboBJ.Create;
   try
+    C.OnRegistro := OnRegistro;
+    C.Desistiu := function: Boolean begin Result := Parar end;
     C.Sessao(T,
       procedure
       begin
@@ -505,11 +507,13 @@ end;
 
 { Pelo Bluetooth, o rádio ignora o cabo depois de qualquer escrita, até o fim de uma sessão ou a partida (o b[0x153A0],
   docs/engenharia-reversa.md, seção 37): depois do remoto, que não abre sessão, o cabo só voltava desligando e ligando o
-  rádio (28/11). No fim do remoto, então, uma sessão curta, a do ConfereFirmware. Antes, o que ainda vem do rádio (a
+  rádio (28/11). No fim do remoto, então, uma sessão curta, sem nada dentro. Antes, o que ainda vem do rádio (a
   resposta ao último quadro, ou o resto de um retrato) se joga fora até a ligação calar: a sessão o leria como a
-  resposta dela. Se ela não dá certo, o Registro diz o que fazer. }
+  resposta dela. Ela tem uma chance só, que quem desconectou não espera mais: se não dá certo, o Registro diz o que
+  fazer. }
 procedure TRemoto.SoltaCabo(const T: ITransporte);
 var
+  C: TCaboBJ;
   Calou, Ate: UInt64;
 begin
   try
@@ -518,7 +522,14 @@ begin
     while (T.Agora < Calou + CALADO_MS) and (T.Agora < Ate) do
       if T.Le <> nil then
         Calou := T.Agora;
-    ConfereFirmware(T);
+    C := TCaboBJ.Create;
+    try
+      C.Tentativas := 1;
+      C.Sessao(T, procedure begin end);
+    finally
+      C.Free;
+    end;
+    T.Dorme(SESSAO_FECHA_MS);
   except
     on E: Exception do
       if Assigned(OnRegistro) then
@@ -769,10 +780,16 @@ begin
           OnTela(nil, TELA_SEM_RETRATO);
       end;
       if (Estados = 0) and (Agora > Inicio + 3000) then
-        raise ESemRadio.Create(Tr('O rádio não respondeu ao controle remoto. Confira se ele está ligado normalmente ' +
-                                  '(fora do modo de gravação), com o cabo bem encaixado.',
-                                  'The radio did not answer the remote control. Check that it is on normally (not in ' +
-                                  'programming mode), with the cable firmly plugged in.'));
+        if T.Velocidade = 0 then
+          raise ESemRadio.Create(Tr('O rádio não respondeu ao controle remoto pelo Bluetooth. Deixe-o perto, ligado ' +
+                                    'normalmente (fora do modo de gravação), e tente de novo.',
+                                    'The radio did not answer the remote control over Bluetooth. Keep it close, on ' +
+                                    'normally (not in programming mode), and try again.'))
+        else
+          raise ESemRadio.Create(Tr('O rádio não respondeu ao controle remoto. Confira se ele está ligado ' +
+                                    'normalmente (fora do modo de gravação), com o cabo bem encaixado.',
+                                    'The radio did not answer the remote control. Check that it is on normally (not ' +
+                                    'in programming mode), with the cable firmly plugged in.'));
       if (Estados > 0) and not FPtt and not Keying and (Agora > Max(Chegou, UltimoPtt) + QUEDA_MS) then
         raise EFalha.CreateFmt(Tr('nada chegou do rádio em %d s', 'nothing came from the radio in %d s'),
                                [QUEDA_MS div 1000]);

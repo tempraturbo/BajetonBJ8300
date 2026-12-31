@@ -238,6 +238,12 @@ static void FECHA_TELAS(unsigned x)
         MENU_FECHA();
 }
 
+static void POSTA_EVENTO(const u8 *e)      /* o 6 fecha o MONITOR (0x01E4BDFE); fora dele, nada */
+{
+    if (e[1] == 6 && MODO_TELA == 5)
+        MODO_TELA = 0;
+}
+
 static void INICIO_TX(void)
 {
     FECHA_TELAS(0);
@@ -509,7 +515,7 @@ int main(void)
 
     /* 1. abrir e fechar, com a luz apagada, a trava, e o radio em cada tela */
     {
-        static const u8 telas[] = {0, 1, 2, 3, 4, 11, 17, 20};
+        static const u8 telas[] = {0, 1, 2, 3, 4, 5, 11, 17, 20};   /* o 5, o MONITOR */
 
         for (morse = 0; morse < 2; morse++) {
             ok = 1;

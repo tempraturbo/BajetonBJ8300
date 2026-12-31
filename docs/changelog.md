@@ -5,6 +5,62 @@
 Dates are 2026. Every version was flashed and tested on the radio; whatever broke is recorded with
 its cause, because that is what stops it happening twice.
 
+## v213 (V4.8T) — Dec 30 — what the owner found on the radio (being tested)
+
+V4.8T's first test on the radio: the keyer's practice mode and PF3 passed, and the rest became this version. The details are in
+[section 74](reverse-engineering.md#74-what-the-owner-found-on-the-radio-on-dec-30-v213).
+
+**On the radio**
+
+- **TX TIMEOUT cuts at the time written.** Until now, and already in the stock firmware, it cut at twice that: with 15S, at 30 s. Whoever has a
+  value picked now gets half the time they had. It goes for PTT, the keyer and the messages sent from the app.
+- **Transmitting with the screen off,** any key turns the screen on and plays its tone. Before, only PF3 did both; on the front keys, the first
+  press only lit the screen, as in the stock firmware.
+- **MONITOR held comes back** after a transmission in between, with the key still pressed. In the stock firmware it does not.
+- **PTT closes QUICK ACCESS, SIGNAL INFO and WATERFALL,** and transmits. Since V4.6T, those screens ignored it. With the keyer on, it only closes
+  them.
+- **Any key stops the alarm,** as on the UV-17L. Before, only PTT and the SOS key.
+- **With the keyer on, PTT turns the flashlight off,** without transmitting. Before, only PF2, PF3 and EXIT did.
+- **The Bluetooth name follows KEYPAD:** BJ8300-TEMPRA, HF123D-TEMPRA or BJ7800-TEMPRA. The owner asked for it.
+- **MESSAGES, when the app asks for it,** also opens with MONITOR or the flashlight on.
+
+**In Tempra Link 1.8 (Windows) and 1.2 (Android)**
+
+- **The notice that MESSAGES was closed on the radio** became an amber box, with **Open again** inside: it went unnoticed.
+- **Connecting over Bluetooth tries again by itself,** up to three times, when the radio opens the PROGRAM screen and the reply does not arrive. On
+  the owner's PC, this happened in two out of three attempts. The cause was not proven.
+- **The search shows every radio whose name ends in `-TEMPRA`,** so a new model does not need a new app. 1.7 and 1.1 only find BJ8300-TEMPRA.
+- **In a small window, the page scrolls with its scroll bars in sight** (Windows only). Since 1.5, a window under 1180×720 scrolled without showing
+  any bar, and cut the menu on the left. Now the page list, the top and the bottom bar always stay in place, and only the page scrolls.
+
+The CHIRP driver is the same as v210's. The manual explains each point.
+
+**Tested on the PC only:** the firmware suite (20 tests), each point through the keys in the processor emulator, 44 random cases against v212,
+Tempra Link's test (the connection and the messages, which both apps use) and the Windows window from 100% to 200%, in three sizes. **The fixes
+have not run on a radio yet.**
+
+`BJ8300_BANK.anc` (not in `firmware/releases/`): 4,285,024 B, sha256 `ba77bbc92cf73a1a35c984741cd4ddfe93ce07443fc6926a04aa26e69bd862d9`.
+
+`TempraLink-BJ8300.exe` (1.8): sha256 `ab567191834aae54e7f587ea7cf94bdc8a343c1edf9204305fb69e5af20a0e89`.
+
+## v212 (V4.8T) — Dec 30 — PTTC back in the PF3 LONG menu (being tested)
+
+The owner found it on the radio: **KEYS > PF3 LONG** did not offer **PTTC**. It was a v210 defect: BAND went into its list of functions, and the
+item's number of options stayed at 11. PTTC, the last of the 12, was out of reach of the arrows. The function itself never stopped working:
+whoever already had it, or chose it in Tempra Link or CHIRP, kept it. V4.7T does not have the defect.
+
+- **The fix** is the number, in `montar.py`. In the firmware, one byte changes in each of the 6 images, and the CRCs.
+- **The build now checks this on every item:** `conferir.py`'s `3a` compares the number of options with the size of the list, on the 52 items
+  that have a list of ours, and refuses the firmware if any differs. With the mistake put back, it reports it.
+
+No setting changed: Tempra Link 1.8 and the CHIRP driver are the same as v210's.
+
+**Tested on the PC only:** the firmware test suite and the `.anc` in the processor emulator, through the keys: the four side keys opened in the
+menu, with every option within reach, and PTTC chosen, saved and, with PF3 held, transmitting on C until released. **The fix has not run on a
+radio yet.**
+
+`BJ8300_BANK.anc` (not in `firmware/releases/`): 4,285,024 B, sha256 `3210ac949bf780372ad98a2732f0f325b17ef6313aef17fbbe7df027db6b600a`.
+
 ## v211 (V4.8T) — Dec 30 — the tone that stayed on the air and the MONITOR that did not close (being tested)
 
 Three key defects, found from a fix by **Hazok652** in PR 6 (`a26749c`). The second one is the factory's own. The details are in

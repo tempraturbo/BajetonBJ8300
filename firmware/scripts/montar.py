@@ -651,8 +651,8 @@ TEXTOS = [
     # itens de fabrica (0x01E5E697, a de MEMCH, STEP, TXP, SQL...), e as duas passam a dizer TTR
     (0x01E5A782, 'TDR', 'TTR'),
     # v179: o nome do Bluetooth, pedido do dono, para os Tempra Link procurarem so ele. Sao 13 letras, como as de
-    # fabrica: o anuncio e a resposta a procura (0x01E3CEC8) e a copia na RAM 0x716C (0x01E56C00) copiam 13 bytes
-    # fixos daqui, e nada mais aponta para a cadeia
+    # fabrica: a copia na RAM 0x716C (0x01E56C00) leva 13 bytes fixos daqui, e o anuncio e a resposta a procura
+    # (0x01E3CEC8) os 13 de la (v213, AJUSTES_REMENDOS). As 6 primeiras seguem o KEYPAD (ajustes.c, ble_nome)
     (0x01E600F4, 'walkie-talkie', 'BJ8300-TEMPRA'),
 ]
 TEXTOS = [t for t in TEXTOS if not any(de <= t[0] < ate for de, ate in MORTOS)]   # v152: quem caiu num trecho morto nao se le mais
@@ -988,8 +988,9 @@ ITENS_DEPOIS[ROGER_ITEM] = [
     dict(nome='APRS MESSAGES', texto='MESSAGES', molde=TDR_ITEM, flags=0, maximo=1, get='acao_le',
          set='aprs_rx_grava', titulo='titulo_aprs_rx', exibe='aprs_rx_opcoes', opcoes_cn='aprs_rx_opcoes'),
     # v76: os formatos decodificados (Mic-E, comprimida, tempo...) ou a info como veio; o 0x903F
-    # v152: a PF3 segurada: o MO de fabrica ou a lanterna de tela (v200: as 10 funcoes das laterais, rapido.c)
-    dict(nome='PF3 LONG', texto='PF3 LONG', molde=TDR_ITEM, flags=0, maximo=11, get='pf3_longo_le', set='pf3_longo_grava',
+    # v152: a PF3 segurada: o MO de fabrica ou a lanterna de tela (v200: as funcoes das laterais e o PTTC, rapido.c; v212:
+    # as 12, que a v210 pos a BAND na lista e esqueceu a quantidade, e o PTTC, o ultimo, ficou fora do menu)
+    dict(nome='PF3 LONG', texto='PF3 LONG', molde=TDR_ITEM, flags=0, maximo=12, get='pf3_longo_le', set='pf3_longo_grava',
          titulo='titulo_pf3_longo', exibe='pf3_longo_opcoes', opcoes_cn='pf3_longo_opcoes'),
     dict(nome='APRS DECODE', texto='DECODE', molde=TDR_ITEM, flags=0, maximo=2, get='aprs_decode_le', set='aprs_decode_grava',
          titulo='titulo_aprs_decode', exibe='aprs_decode_opcoes', opcoes_cn='aprs_decode_opcoes'),
@@ -1244,6 +1245,14 @@ AJUSTES_REMENDOS = ((0x01E55D30, bytes.fromhex('4120'), bytes.fromhex('0000'),
                      'TX SIDE: a ida do PTT o le tambem com o MULTI WATCH em OFF (o "if (TDR != 1)" vira nop; v201)'),
                     (0x01E411AE, bytes.fromhex('bfea50fed8ee4167'), NOP + NOP,
                      'TX recusada: a destroca e o zerar da marca viram nop, e a troca fica ate o PTT soltar (v203)'))
+# v213: o TX TIMEOUT cortava no dobro do que o menu escreve. O texto e o valor x 15 s (0x01E395FE), e o passo 1 da TX arma
+# a contagem com o valor x 300 (0x01E46D04), que o tique desce uma vez a cada 100 ms: 30 s por passo. O dono viu no radio, com
+# 15S (e a V0.12 faz igual). Com x 150, 15S corta em 15 s; o manipulador e os envios do app seguem (mensagem.c, morse_ble.c).
+AJUSTES_REMENDOS += ((0x01E46D04, bytes.fromhex('e1e1962f'), bytes.fromhex('e1e19620'),
+                      'TX TIMEOUT: 15 s por passo, como o menu escreve (r2 * 300 -> r2 * 150; v213)'),
+                     # o "r9 = 0x01E600F4", o nome do Bluetooth na flash, vira "r9 = 0x716C", a copia dele na RAM
+                     (0x01E3CEC8, bytes.fromhex('c9fff400e601'), bytes.fromhex('c9ff6c710000'),
+                      'Bluetooth: o anuncio leva o nome da RAM, que segue o KEYPAD (ajustes.c, ble_nome; v213)'))
 # v109: o medidor S (tela.c, b_sinal) 4 vezes por segundo. O laco do sinal (0x01E4622A, a cada 10 ms) poe
 # o contador lento b[0x14614] de 0 a 9, um passo a cada 10 voltas, e escolhe a tarefa dele no tbh de
 # 0x01E46A38 (r0 = lento - 1; acima de 7, nenhuma): 1 e 6 em 0x01E46A4A, 2 e 7 em 0x01E46C72, 3 e 8 no

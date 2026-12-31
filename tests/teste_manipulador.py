@@ -8,11 +8,12 @@ Confere:
   1. desligado: em toda tela, o PTT do radio, o do app e o VOX fazem o mesmo que a ida de fabrica sem os ganchos, e o PTTB,
      o PTTC e o PF3 seguem os de antes;
   2. ligado: o PTT do radio nunca comeca a voz, com o QSK ligado ou nao; ele fecha o menu, a busca, o espectro e o resto,
-     sai do radio AM/FM e para o alarme, e a palheta so vale depois de soltar;
+     sai do radio AM/FM e para o alarme, e a palheta so vale depois de soltar; e o mesmo no QUICK ACCESS, na SIGNAL INFO
+     e na WATERFALL, que tem laco proprio (v213);
   3. ligado: o PTTC e o PTT do app seguem voz, e o VOX nao;
   4. a palheta toca so no alto-falante no treino, e com o QSK vai ao ar no lado do TX SIDE, que volta no fim;
   5. o SEND sai no lado do TX SIDE, com o menu fechado antes da troca, e o ack no lado que recebeu;
-  6. a lanterna acesa: o PF2 a apaga, e as palhetas nao valem;
+  6. a lanterna acesa: o PTT e o PF2 a apagam, e as palhetas nao valem; e o PF2 para o alarme (v213);
   7. a partida, o RESET e os ajustes pelo cabo desligam o TX KEYER e o TX QSK, e o resto fica;
   8. a mensagem que foi ao ar so vai ao historico com a portadora fora do ar, uma vez, e a palheta espera.
 Roda antes os dois testes em C do PR 6 (test_keyer.c, a escolha dos elementos, e test_morse_ble.c, o texto pelo Bluetooth).
@@ -64,6 +65,8 @@ partes = [
 ]
 bloco = '\n'.join(partes)
 bloco = re.sub(r'\(\*\(volatile (u8|u16|u32) \*\)0x(000[01][0-9A-Fa-f]{4})u?\)', r'RAM(\1, 0x\2)', bloco)
+assert bloco.count('(volatile u8 *)0x0000716C') == 1                               # o nome do Bluetooth (ajustes.c)
+bloco = bloco.replace('(volatile u8 *)0x0000716C', '(volatile u8 *)(ram + 0x716C)')
 bloco = bloco.replace('@IMITA@', r'''
 static struct vigia vigia_falsa;
 static unsigned terceira_falsa = 0xFFFF;
@@ -96,6 +99,7 @@ static u8 ram[0x20000];
 #define ESTADO_MSG           RAM(u8, 0x00014BF0)
 #define TECLA_PRESA          RAM(u8, 0x00014BF1)
 #define TX_SIDE              RAM(u8, 0x00014B7F)
+#define ESTADO_RX            RAM(u8, 0x00015367)
 #define KEYER_CW_BIAS        RAM(u8, KEYER_CW_BIAS_ADDR)
 #define PTT_SOLTO()          (RAM(u32, 0x001E5004) & 0x1000)
 #define ARMADO_MORSE   'M'
@@ -122,6 +126,7 @@ int le_registro(u32 setor, void *d, unsigned n)
     return tem_registro;
 }
 void grava_registro(u32 setor, void *d, unsigned n) { (void)setor; memcpy(chip, d, n); tem_registro = 1; }
+void BLE_ANUNCIA(unsigned liga) { (void)liga; }
 
 /* o radio imitado: o PF2, o que cada rotina de fabrica fez */
 static u32 porta12[2], porta21[2] = {0, 32};
@@ -129,9 +134,15 @@ static volatile u32 *PORTA(unsigned n) { porta12[1] = RAM(u32, 0x001E5004); retu
 static int voz, conteudo, local_, trocas, menu_fechado_no_lado, eventos[16], n_eventos, bipes, acesa, lado_da_tx, redesenhos;
 static unsigned ble_pede, sem_ganchos;     /* sem_ganchos: a ida de fabrica, como na V4.7T */
 void TROCA_AB(unsigned r0);
-void POSTA_EVENTO(const u8 *e) { eventos[n_eventos++ & 15] = e[1]; }
+void POSTA_EVENTO(const u8 *e)
+{
+    eventos[n_eventos++ & 15] = e[1];
+    if (ALARME == 1 && (e[1] == 3 || e[1] == 4))   /* o tratador, 0x01E4B734 */
+        ALARME = TX_ESTADO = 0;
+}
 void BIPE(unsigned n) { (void)n; bipes++; }
 void LUZ_ABR(void) { B(0x15386) = 1; }
+void ESPERA_2MS(unsigned n) { TIQUE_MS += 2 * n; }
 void ACORDA(void) {}
 void lanterna_acende(void) { acesa++; B(0x14BDA) |= 0x80; }
 void redraw_keyer_status(void) { redesenhos++; }
@@ -251,7 +262,7 @@ static void volta(void)
         k = 255;
     k = lateral_ptt(k);
     if (TECLA_PRESA) {
-        TECLA_PRESA = k == 255 ? TECLA_PRESA - 1 : 5;
+        TECLA_PRESA = k == 255 ? TECLA_PRESA - 1 : (TECLA_PRESA & (PRESA_MONITOR | PRESA_VOLTA)) + 5;
         k = 255;
     }
     if (lanterna_tecla(k) || laterais_tecla(k))
@@ -395,6 +406,25 @@ int main(void)
     confere("ligado: o PTT do radio nunca comeca a voz, em nenhuma tela, com o QSK ligado ou nao", ok);
     confere("ligado: ele fecha o menu, o radio, a busca, o espectro, o NOAA e o SCAN QT (a caixa do DTMF fica)", ok2);
     confere("ligado: a palheta que fechou uma tela so vale depois de soltar", ok3);
+    ok = ok2 = 1;
+    for (k = KEYER_OFF; k <= KEYER_B; k++)                          /* v213: a tela com laco proprio, e a volta ao principal */
+        for (q = 0; q < 2; q++)
+            for (m = 0; m < 2; m++) {                               /* a do QUICK ACCESS (o modo 0) e as da TOOLS (o menu) */
+                poe(m, k, q);
+                ok &= !ptt_fecha();
+                ptt(1);
+                ok &= ptt_fecha() == 1;
+                voltas(30);
+                if (!k) {
+                    ok2 &= voz == 1 && !conteudo && !local_;
+                    continue;
+                }
+                ok &= !voz && !conteudo && !local_ && MODO_TELA == 0;
+                ptt(0); voltas(5); ptt(1); volta();
+                ok &= !voz && (q ? conteudo == 1 && !local_ : !conteudo && local_ == 1);
+            }
+    confere("ligado: o PTT que fechou o QUICK ACCESS ou uma tela da TOOLS nada bate; solto e apertado, vale", ok);
+    confere("desligado: esse PTT transmite em seguida, uma vez", ok2);
     ok = 1;
     for (i = 0; i <= 5; i++) {                                      /* a busca em qualquer passo */
         poe(3, KEYER_B, 1);
@@ -409,6 +439,16 @@ int main(void)
     ok = ALARME == 0 && !voz && !conteudo;
     ptt(0); voltas(3); ptt(1); volta();
     confere("ligado: o PTT para o alarme, sem voz nem palheta, e solto e apertado vale", ok && conteudo == 1);
+    ok = 1;
+    for (k = 0; k < 4; k++) {                                       /* o alarme no lugar e no ar, com o QSK ou nao */
+        poe(0, KEYER_A, k & 1);
+        ALARME = 1; TX_ESTADO = (u8)(k >> 1);
+        pf2(1); voltas(20);
+        ok &= ALARME == 0 && n_eventos == 1 && eventos[0] == 4 && !voz && !conteudo && !local_;
+        pf2(0); voltas(8); pf2(1); volta();
+        ok &= k & 1 ? conteudo == 1 && !local_ : !conteudo && local_ == 1;
+    }
+    confere("ligado: o PF2 para o alarme, sem virar palheta nem fazer a funcao dele, e solto e apertado vale", ok);
 
     /* 3. os outros PTT e o VOX */
     ok = ok2 = 1;
@@ -499,15 +539,31 @@ int main(void)
     confere("SEND: a palheta no comeco dele nao vira voz (e o PTT, desligado, vira, como antes)", ok && ESTADO_MSG == 0);
 
     /* 6. a lanterna */
-    poe(0, KEYER_B, 1);
+    ok = ok2 = 1;
+    for (k = 0; k < 2; k++)
+        for (q = 0; q < 2; q++) {
+            poe(0, KEYER_B, q);
+            lanterna_acende(); voltas(2);
+            if (k)
+                ptt(1);
+            else
+                pf2(1);
+            voltas(30);
+            ok &= !acesa && !voz && !conteudo && !local_ && !n_eventos;   /* o toque que apagou nao e uma palheta */
+            ptt(0); pf2(0); voltas(8);
+            if (k)
+                ptt(1);
+            else
+                pf2(1);
+            volta();
+            ok2 &= !voz && (q ? conteudo == 1 && !local_ : !conteudo && local_ == 1);
+        }
+    confere("lanterna: acesa, o PTT e o PF2 a apagam, e as palhetas nao valem", ok);
+    confere("lanterna: apagada, os dois voltam a ser as palhetas depois de soltar", ok2);
+    poe(0, KEYER_OFF, 0);
     lanterna_acende(); voltas(2);
-    ptt(1); voltas(5); ptt(0); voltas(5);
-    ok = acesa == 1 && !voz && !conteudo;
-    pf2(1); voltas(5);
-    ok &= !acesa && !conteudo;                                       /* o toque que apagou nao e uma palheta */
-    pf2(0); voltas(8); pf2(1); volta();
-    confere("lanterna: acesa, o PF2 a apaga e as palhetas nao valem; apagada, o PF2 volta a ser a palheta",
-            ok && conteudo == 1);
+    ptt(1); voltas(5);
+    confere("lanterna: sem o manipulador, o PTT transmite sem apaga-la, como antes", acesa == 1 && voz == 1);
 
     /* o PF3 e as laterais com ele ligado */
     poe(0, KEYER_B, 0);

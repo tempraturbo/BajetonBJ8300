@@ -409,9 +409,8 @@ begin
     stAberta: Result := Format(Tr('Recebendo. O rádio está na tela %s.', 'Receiving. The radio is on the %s screen.'),
                                [Tela]);
     stChegando: Result := Tr('Chegando uma mensagem...', 'A message is arriving...');
-    stFechadaNoRadio: Result := Format(Tr('A tela %s foi fechada no rádio, e sem ela ele não recebe mensagens.',
-                                          'The %s screen was closed on the radio, and without it no message arrives.'),
-                                       [Tela]);
+    stFechadaNoRadio: Result := Format(Tr('O rádio parou de receber: a tela %s foi fechada nele.',
+                                          'The radio stopped receiving: the %s screen was closed on it.'), [Tela]);
     stMuda: Result := Tr('O rádio não respondeu agora: ele pode estar recebendo um pacote atrás do outro, transmitindo ' +
                          'ou em outra tela (SPECTRUM, SSTV, SIGNAL INFO).',
                          'The radio did not answer just now: it may be receiving one packet after another, transmitting ' +

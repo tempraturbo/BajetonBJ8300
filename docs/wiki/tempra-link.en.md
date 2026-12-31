@@ -54,6 +54,9 @@ Over Bluetooth, it shows and sends the Morse and APRS **messages**. It is a sing
 
 ## 2. The window
 
+In a small window, a page that does not fit scrolls, with the scroll bars or the mouse wheel. The page list, the top and the bottom bar
+always stay in place.
+
 ### 2.1 The top
 
 The cable **port** (`USB-SERIAL CH340 (COMx)`; the last item of the list looks for the radio over
@@ -343,7 +346,8 @@ The radio's **Morse** and **APRS** messages, as a chat: the same ones as on its 
    remote control one: the connection is the same, and with it you can go from one page to the other.
 2. Pick **Morse** or **APRS**. The radio goes to its MESSAGES screen, because it only receives messages with it open, and stays there while
    this page is in view.
-3. **Disconnect**, or going to another page, closes the screen on the radio. If someone closes it there, **Open again** shows up.
+3. **Disconnect**, or going to another page, closes the screen on the radio. If someone closes it there, an amber notice says that
+   the radio stopped receiving, with the **Open again** button.
 
 - **The colours** are the radio's: amber, what arrives for your callsign; cyan, on the right, what you sent.
 - **✓ delivered:** the other side acknowledged your APRS message.
@@ -360,6 +364,7 @@ does not change it. Accents are dropped when sending.
 - **In APRS,** **To** is the callsign of who receives it. Empty, the text goes to everyone, as a status. Click a message to answer who sent
   it. The radio needs your callsign in [CALLSIGN](radio.en.md#1-1-callsign).
 - **In Morse,** the message goes as a tone in FM, with the radio's SPEED and TONE.
+- **A long message** stops at the radio's [TX TIMEOUT](radio.en.md#19-2-tx-timeout): in Morse, 37 letters at 10 wpm take about 40 s.
 - **If the radio is busy,** with PTT or a key pressed, nothing goes, and the page says why.
 
 The chat lives on the radio, in the history of the MESSAGES screens. If the link drops, the radio stays on its screen: its EXIT closes it.
@@ -494,12 +499,15 @@ Everything that happened since the program opened, with the time: it is what hel
 <a id="13-bluetooth-experimental"></a>
 
 With the radio's **BLUETOOTH** ON (SYSTEM folder), the last item of the port list looks for the radio over the PC's
-Bluetooth for 6 s, and the ones found join the list. Only radios named **BJ8300-TEMPRA** show up, the firmware's name
-since V4.3T: with an older one, named walkie-talkie like the stock firmware, flash V4.8T over the cable. Over Bluetooth
-go reading, writing the channels and the remote control, with the screen; the firmware only flashes over the cable. On
-the radio, the remote control over Bluetooth, with the screen, which needs V4.3T, worked with the
-[phone app](celular.en.md) and with the PC one. Reading and writing over it worked with the phone app; with the PC one they
-have not been tested yet.
+Bluetooth for 6 s, and the ones found join the list. Only radios whose name ends in **-TEMPRA** show up: **BJ8300-TEMPRA**,
+**HF123D-TEMPRA** and **BJ7800-TEMPRA**, following their [SYSTEM > KEYPAD](radio.en.md#16-5-keypad). With a firmware older than V4.3T,
+named walkie-talkie like the stock one, flash V4.8T over the cable. Tempra Link 1.7 and older only find BJ8300-TEMPRA.
+
+If the radio does not answer as soon as the connection opens, Tempra Link tries again by itself, up to three times.
+
+Over Bluetooth go reading, writing the channels and the remote control, with the screen; the firmware only flashes over the cable. On
+the radio, the remote control over Bluetooth, with the screen, which needs V4.3T, worked with the [phone app](celular.en.md) and with
+the PC one. Reading and writing over it worked with the phone app; with the PC one they have not been tested yet.
 
 **From Bluetooth to the cable.** After any exchange over Bluetooth, the radio stops listening to the cable until a read
 or write ends, or until it is turned off and on. Reading and writing end that way on their own, and so does the remote

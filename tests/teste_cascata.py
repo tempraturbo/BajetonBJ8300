@@ -9,7 +9,8 @@ medidos no radio):
   4. cada sinal cai no seu ponto com o seu nivel, dos dois lados da virada do 0x39 (que so se grava quando muda);
   5. o centro digitado recomeca a passada nele;
   6. na saida o 0x30 fica como estava, a memoria e solta e o passo se guarda;
-  7. a conta da velocidade: 4 acessos ao chip por ponto, e a passada no tempo previsto.
+  7. a conta da velocidade: 4 acessos ao chip por ponto, e a passada no tempo previsto;
+  8. o PTT sai no mesmo ponto, com o 0x30, a memoria e o passo como na saida pelo EXIT (v213).
 Os tempos sao do modelo: a tecla e o desenho nao contam. No radio so a gravacao do dono os confirma.
 Uso: python -I tests/teste_cascata.py   (precisa do zig: pip install ziglang)
 """
@@ -57,6 +58,9 @@ def main():
         confere('7. ate 4 acessos por ponto, com as releituras dos 2 sinais' + q, n['acessos'] <= 4 * 80 + 10, True)
         ms = n['passada_us'] // 1000
         confere(f'7b. a passada em {ms} ms (ate {teto}), a tela cheia em {29 * ms / 1000:.0f} s' + q, ms <= teto, True)
+        r = subprocess.run([exe, str(acesso), '1500', '100'], capture_output=True, text=True, check=True)
+        c = dict(linha.split() for linha in r.stdout.splitlines())
+        confere('8. o PTT sai no mesmo ponto' + q, (c['pontos'], c['r30'], c['livre'], c['guardou']), ('100', 'bff1', '1', '3'))
     print('tudo certo' if not falhas else '%d FALHARAM: %s' % (len(falhas), ', '.join(falhas)))
     return not falhas
 

@@ -22,7 +22,12 @@
 
   Três cuidados que vêm do rádio: nada vai antes do magic (ele termina em 'U', que é comando do modo UPDATE, e fora de
   sincronia o rádio entra em UPDATE sozinho); todo pacote tem 4 bytes ou 68, nunca 5 (o quinto fica pendente e engole
-  o comando seguinte); e uma sessão por operação (depois do 'E' a sessão só fecha quando nenhum byte chega). }
+  o comando seguinte); e uma sessão por operação (depois do 'E' a sessão só fecha quando nenhum byte chega).
+
+  Pelo Bluetooth há mais um: um pedaço pode se perder (a escrita na FFE1 vai sem confirmação, e a notificação também),
+  mais logo depois de conectar: em 30/12, no PC do dono, o rádio abria a tela PROGRAM e a resposta não chegava, em duas
+  de três vezes. A entrada e a leitura então se repetem; a gravação, não: sem um pedaço dela, o rádio fica à espera do
+  resto, e a segunda entraria torta. }
 
 interface
 
@@ -41,6 +46,10 @@ const
   VERSAO_CABLE_SPEED = 'V4.3T';
   // depois do 'E', o rádio só fecha a sessão quando nenhum byte chega por um tempo: a próxima conversa espera isto
   SESSAO_FECHA_MS = 1500;
+  // A sessão que ficou no meio fecha sozinha 2 s depois do último byte, e até lá o rádio não responde a outro magic;
+  // qualquer byte recomeça a conta, o 'E' também (medido no emulador do firmware).
+  SILENCIO_MS = 2500;
+  TENTATIVAS_BLE = 3;
 
 type
   // o firmware que o rádio mostrou na sessão: nenhum (não respondeu), o de fábrica ou o TEMPRA
@@ -49,16 +58,20 @@ type
   TCaboBJ = class
   private
     FT: ITransporte;
-    FDentro: Boolean;  // o rádio aceitou o magic: a sessão fecha com o 'E'
+    FDentro: Boolean;  // o rádio aceitou a cifra: a sessão fecha com o 'E' (antes dela, ele não o ouve)
     FResto: TBytes;    // o que chegou além do que se pediu
     procedure Registra(const Msg: string);
     procedure Anda;
     function Recebe(N: Integer; EsperaMs: Cardinal): TBytes;
     procedure Envia(const B: TBytes);
+    procedure Cala;
+    procedure Apresenta;
     procedure Entra;
     procedure Sai;
   public
     Cancelar: Boolean;
+    Desistiu: TFunc<Boolean>;  // o mesmo, perguntado: entre as tentativas de entrar (o Parar do controle remoto)
+    Tentativas: Integer;       // as de entrar pelo Bluetooth; pelo cabo é sempre uma
     OnRegistro: TProc<string>;
     OnProgresso: TProc<Integer, Integer>;
     Identificacao: string;  // os 16 bytes do 'F', em hexadecimal
@@ -66,6 +79,7 @@ type
     Versao: string;         // a que o TEMPRA disse (vazia nos de antes da v170)
     Velocidade: Cardinal;   // a do cabo em que o rádio aceitou o magic; 0 no Bluetooth ou sem resposta
     Feito, Total: Integer;  // os blocos, para o progresso; o Total quem chama põe
+    constructor Create;
     // Entra (conferindo que o rádio é um BJ-8300 com um firmware TEMPRA da FAIXA: senão, EIncompativel), faz o Corpo e
     // sai, mesmo com erro no meio (e mesmo quando o rádio não serve: o 'E' fecha a sessão que o magic abriu).
     procedure Sessao(const T: ITransporte; Corpo: TProc);
@@ -128,6 +142,11 @@ end;
 
 { TCaboBJ }
 
+constructor TCaboBJ.Create;
+begin
+  Tentativas := TENTATIVAS_BLE;
+end;
+
 procedure TCaboBJ.Registra(const Msg: string);
 begin
   if Assigned(OnRegistro) then
@@ -145,6 +164,12 @@ procedure TCaboBJ.Envia(const B: TBytes);
 begin
   if Cancelar then
     raise ECancelado.Create(Tr('Cancelado.', 'Cancelled.'));
+  // pelo Bluetooth, a resposta que atrasou ou se repetiu tomaria o lugar da deste pacote
+  if FT.Velocidade = 0 then
+  begin
+    FResto := nil;
+    FT.LimpaEntrada;
+  end;
   FT.Escreve(B);
 end;
 
@@ -161,9 +186,56 @@ begin
   SetLength(Result, Min(N, Length(Result)));
 end;
 
+// SILENCIO_MS sem mandar nada; o que ainda vier da conversa que não deu certo se perde
+procedure TCaboBJ.Cala;
+var
+  Ate: UInt64;
+begin
+  Ate := FT.Agora + SILENCIO_MS;
+  while FT.Agora < Ate do
+  begin
+    if Cancelar or Assigned(Desistiu) and Desistiu() then
+      raise ECancelado.Create(Tr('Cancelado.', 'Cancelled.'));
+    FT.Le;
+  end;
+end;
+
+// Pelo Bluetooth, a que não dá certo se repete na mesma ligação, já assentada, e a última vai numa ligação nova.
 procedure TCaboBJ.Entra;
 var
-  R: TBytes;
+  K: Integer;
+  Ligacao: IReabre;
+begin
+  for K := 1 to Tentativas do
+  begin
+    if K > 1 then
+    begin
+      FDentro := False;
+      Cala;
+      Registra(Format(Tr('Tentando de novo (%d de %d)...', 'Trying again (%d of %d)...'), [K, Tentativas]));
+      if (K = TENTATIVAS_BLE) and Supports(FT, IReabre, Ligacao) then
+        Ligacao.Reabre;
+    end;
+    try
+      Apresenta;
+      Exit;
+    except
+      on E: Exception do
+        if (FT.Velocidade = 0) and ((E is EFalha) or (E is ESemRadio)) then
+          Registra(E.Message)
+        else
+          raise;
+    end;
+  end;
+  raise ESemRadio.Create(Tr('O rádio não respondeu direito pelo Bluetooth. Deixe-o perto, com o BLUETOOTH em ON ' +
+                            '(menu SYSTEM), e tente de novo. Se continuar, desligue e ligue o rádio.',
+                            'The radio did not answer properly over Bluetooth. Keep it close, with BLUETOOTH set to ' +
+                            'ON (SYSTEM menu), and try again. If it keeps happening, turn the radio off and on.'));
+end;
+
+procedure TCaboBJ.Apresenta;
+var
+  P, R: TBytes;
   I, K: Integer;
 begin
   FT.LimpaEntrada;
@@ -188,10 +260,7 @@ begin
         end;
     end;
   if (R = nil) and (FT.Velocidade = 0) then
-    raise ESemRadio.Create(Tr('O rádio não respondeu. Confira se ele está ligado, com o cabo bem encaixado, e se a ' +
-                              'porta é a do cabo.',
-                              'The radio did not answer. Check that it is on, with the cable firmly plugged in, and ' +
-                              'that the port is the cable''s.'));
+    raise ESemRadio.Create(Tr('O rádio não respondeu.', 'The radio did not answer.'));
   // depois do Bluetooth, o rádio ignora o cabo até o fim de uma sessão ou a partida (Remoto.SoltaCabo)
   if R = nil then
     raise ESemRadio.Create(Tr('O rádio não respondeu. Confira se ele está ligado, com o cabo bem encaixado, e se a ' +
@@ -210,7 +279,6 @@ begin
                               'rádio e tente de novo.',
                               'The radio answered %.2X instead of entering programming mode. Turn the radio off ' +
                               'and on and try again.'), [R[0]]);
-  FDentro := True;
   FT.Escreve([Ord('F')]);
   R := Recebe(16, ESPERA_MS);
   Identificacao := '';
@@ -223,6 +291,7 @@ begin
   R := Recebe(1, ESPERA_MS);
   if (R = nil) or (R[0] <> ACK) then
     raise EFalha.Create(Tr('O rádio não aceitou a cifra do protocolo.', 'The radio did not accept the protocol''s cipher.'));
+  FDentro := True;
   // o firmware TEMPRA responde o estendido com 64 bytes; o de fábrica, com o tamanho que recebeu (mais de 128)
   FT.Escreve(Pacote('R', ESTENDIDO_INICIO));
   R := Recebe(4, ESPERA_MS);
@@ -238,9 +307,10 @@ begin
     raise EFalha.Create(Tr('O rádio não respondeu à leitura de teste.', 'The radio did not answer the test read.'));
   Firmware := fnTempra;
   // a versão (v170): "TEMPRA " e ela, até o primeiro byte que não é letra
-  FT.Escreve(Pacote('R', VERSAO_CABO));
+  P := Pacote('R', VERSAO_CABO);
+  FT.Escreve(P);
   R := Recebe(4 + BLOCO, ESPERA_MS);
-  if (Length(R) <> 4 + BLOCO) or (R[0] <> Ord('R')) or (R[3] <> BLOCO) then
+  if (Length(R) <> 4 + BLOCO) or (R[0] <> P[0]) or (R[1] <> P[1]) or (R[2] <> P[2]) or (R[3] <> BLOCO) then
     raise EFalha.Create(Tr('O rádio não respondeu à leitura da versão.', 'The radio did not answer the version read.'));
   Versao := '';
   if CompareMem(@R[4], PAnsiChar(RawByteString('TEMPRA ')), 7) then
@@ -256,10 +326,13 @@ begin
   ConfereVersao(Versao, FAIXA);
 end;
 
+// Pelo Bluetooth, sem o ACK a sessão pode ter ficado aberta (o 'E' se perdeu, ou caiu no meio de uma gravação): quem a
+// fecha é o silêncio, e o que viesse antes dele, os quadros do controle remoto ou outro magic, entraria nela.
 procedure TCaboBJ.Sai;
 begin
   FT.Escreve([Ord('E')]);
-  Recebe(1, 300);
+  if (Recebe(1, 500) = nil) and (FT.Velocidade = 0) then
+    FT.Dorme(SILENCIO_MS);
 end;
 
 procedure TCaboBJ.Sessao(const T: ITransporte; Corpo: TProc);
@@ -279,13 +352,25 @@ end;
 function TCaboBJ.LeBloco(Endereco: Cardinal): TBytes;
 var
   P, R: TBytes;
+  K: Integer;
+  Problema: string;
 begin
   P := Pacote('R', Endereco);
-  Envia(P);
-  R := Recebe(4 + BLOCO, ESPERA_MS);
-  if (Length(R) <> 4 + BLOCO) or (R[0] <> P[0]) or (R[1] <> P[1]) or (R[2] <> P[2]) or (R[3] <> BLOCO) then
-    raise EFalha.CreateFmt(Tr('O rádio não respondeu direito à leitura de %.6X.', 'The radio did not answer the read ' +
-                              'of %.6X properly.'), [Endereco]);
+  // pelo Bluetooth, duas vezes: a ESPERA_MS acaba antes de o rádio fechar a sessão
+  for K := 1 to 2 do
+  begin
+    Envia(P);
+    R := Recebe(4 + BLOCO, ESPERA_MS);
+    if (Length(R) = 4 + BLOCO) and (R[0] = P[0]) and (R[1] = P[1]) and (R[2] = P[2]) and (R[3] = BLOCO) then
+      Break;
+    Problema := Format(Tr('O rádio não respondeu direito à leitura de %.6X.', 'The radio did not answer the read of ' +
+                          '%.6X properly.'), [Endereco]);
+    if (K = 2) or (FT.Velocidade > 0) then
+      raise EFalha.Create(Problema);
+    Registra(Problema + ' ' + Tr('Pedindo de novo...', 'Asking again...'));
+    if Length(R) = 4 + BLOCO then
+      Recebe(MaxInt, 300);   // era a resposta de outro pedido: a deste ainda vem, e tomaria o lugar da próxima
+  end;
   Result := Copy(R, 4, BLOCO);
   if Endereco < $F000 then
     Result := Cifra(Result);

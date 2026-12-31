@@ -54,8 +54,9 @@ com o firmware TEMPRA.
 - **O rádio** precisa estar com o **firmware TEMPRA**, da **V4.3T** em diante (o melhor é a mais nova, a V4.8T: só
   ela tem as [mensagens](#4-mensagens) e o [manipulador](#35-o-manipulador-de-morse)). Com o de fábrica o app não acha o rádio. **O celular não grava firmware:** isso se faz uma vez, pelo cabo, com o Tempra Link do
   Windows ou com o BinTalk ([como gravar](gravar.md)).
-- **O Bluetooth do rádio:** em **MENU > SYSTEM > BLUETOOTH > ON**. Ele passa a aparecer como **BJ8300-TEMPRA**. **Não o pareie**
-  nas configurações do Android: quem conecta é o app.
+- **O Bluetooth do rádio:** em **MENU > SYSTEM > BLUETOOTH > ON**. Ele passa a aparecer como **BJ8300-TEMPRA**,
+  **HF123D-TEMPRA** ou **BJ7800-TEMPRA**, conforme o [SYSTEM > KEYPAD](radio.md#16-5-keypad) dele, e o app acha os três. **Não o
+  pareie** nas configurações do Android: quem conecta é o app.
 - **Sem rádio por perto?** A [demonstração](#24-a-demonstração-sem-rádio) abre o app inteiro com um rádio simulado.
 
 ## 2. Conectar ao rádio
@@ -74,7 +75,7 @@ com o firmware TEMPRA.
 Depois da primeira vez, o rádio fica em **Usados antes**: ao abrir o app, é só tocar nele para conectar, sem procurar. O app
 o guarda depois de uns segundos no controle remoto, ou de uma leitura ou gravação que deu certo. Em cada um:
 
-- **Apelido** dá um nome a ele ("o do carro"), bom para quem tem mais de um: todos se chamam BJ8300-TEMPRA.
+- **Apelido** dá um nome a ele ("o do carro"), bom para quem tem mais de um: os do mesmo modelo têm o mesmo nome no Bluetooth.
 - **Esquecer** tira o rádio da lista. Os backups ficam.
 
 Para usar outro rádio, toque em **Mais > Trocar de rádio**. A memória lida é a do rádio de antes e não passa para o outro; para
@@ -142,7 +143,7 @@ A aba **Mensagens** mostra, como numa conversa, o que o rádio recebe e manda em
 MESSAGES dele ([a do Morse](radio.md#11-1-messages) e [a do APRS](radio.md#1-3-messages)). Precisa do firmware **V4.8T** ou mais novo.
 
 - **Com a aba à vista, o rádio fica na tela MESSAGES,** porque é só com ela aberta que ele recebe mensagens. Ao sair da aba, ela se
-  fecha. Se alguém a fechar no rádio, o app avisa e mostra **Abrir de novo**.
+  fecha. Se alguém a fechar no rádio, um aviso em âmbar diz que ele parou de receber, com o botão **Abrir de novo**.
 - **As cores** são as do rádio: em âmbar, o que chega para o seu indicativo; em ciano, à direita, o que você mandou. As do APRS dizem de
   quem e para quem.
 - **✓ entregue:** o outro lado confirmou a sua mensagem de APRS.
@@ -158,6 +159,7 @@ muda. Os acentos saem ao enviar.
 - **No APRS,** o **Para** é o indicativo de quem recebe. Vazio, o texto vai para todos, como status. Toque numa mensagem para responder a
   quem a mandou. O rádio precisa do seu indicativo no [CALLSIGN](radio.md#1-1-callsign).
 - **No Morse,** a mensagem vai em tom no FM, com o SPEED e o TONE do rádio.
+- **Uma mensagem longa** para no [TX TIMEOUT](radio.md#19-2-tx-timeout) do rádio: em Morse, 37 letras a 10 WPM levam uns 40 s.
 - **Se o rádio estiver ocupado,** com o PTT ou uma tecla apertada, nada vai, e o app diz por quê.
 
 > [!WARNING]
@@ -312,7 +314,9 @@ A, B ou C) e se o aviso tem **som**. Vem desligado, e o Android só pede a permi
 <a id="14-problemas-comuns"></a>
 
 - **"Nenhum rádio achado":** confira o **SYSTEM > BLUETOOTH** do rádio em ON, o Bluetooth do celular ligado e o rádio perto. O
-  firmware precisa ser o TEMPRA V4.3T ou mais novo: com um de antes, o rádio aparece com outro nome e o app não o mostra.
+  firmware precisa ser o TEMPRA V4.3T ou mais novo: com um de antes, o rádio aparece com outro nome e o app não o mostra. Com o
+  **SYSTEM > KEYPAD** em HF123D ou BJ-7800, o app precisa ser o 1.2 ou mais novo.
+- **O rádio não respondeu ao conectar:** o app tenta de novo sozinho, até três vezes. Se ainda assim não der, toque nele outra vez.
 - **O app não procura:** falta a permissão de dispositivos por perto. Ela se dá nas Configurações do Android, na página do app.
 - **O rádio não aparece, ou aparece e não conecta:** ele não pode estar conectado nem pareado com outro celular ou computador.
   Feche o Tempra Link do PC, tire o rádio da lista de pareados do outro aparelho, desligue e ligue o **BLUETOOTH** do rádio e

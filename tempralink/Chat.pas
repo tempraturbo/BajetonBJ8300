@@ -52,7 +52,8 @@ type
     function Mandando: Boolean;
     function PodeEnviar: Boolean;
     function PodeAbrir: Boolean;
-    function Atencao: Boolean;             // a situação pede alguma coisa da pessoa
+    function Atencao: Boolean;             // a situação merece um aviso
+    function Parado: Boolean;              // e nada chega enquanto a pessoa não fizer alguma coisa
     function Visiveis: TArray<TMensagem>;
     function TextoSemMensagens: string;
     function TextoSituacao: string;        // com a ligação pronta
@@ -338,8 +339,13 @@ end;
 
 function TChat.Atencao: Boolean;
 begin
+  Result := Parado or (FLigacao = lgPronta) and (FSituacao in [stMuda, stAlheio]);
+end;
+
+function TChat.Parado: Boolean;
+begin
   Result := (FLigacao in [lgCabo, lgAntigo]) or
-            (FLigacao = lgPronta) and (FSituacao in [stSemLigacao, stFechadaNoRadio, stMuda, stAlheio]);
+            (FLigacao = lgPronta) and (FSituacao in [stSemLigacao, stFechadaNoRadio]);
 end;
 
 function TChat.Visiveis: TArray<TMensagem>;

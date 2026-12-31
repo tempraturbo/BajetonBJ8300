@@ -12,7 +12,7 @@ uses
   System.SysUtils, System.Classes, System.IOUtils, System.ZLib, System.Math, System.StrUtils, System.RegularExpressions,
   Idioma, Transporte, CaboBJ, Ajustes, BJ8300, Csv, Logo, LogoFormato, Remoto, TelaBJ, SimuladorBJ, GravadorBJ,
   SimuladorUpdate, Atualizacao, Compatibilidade, Guardados, SomRoger, System.DateUtils, ProvaMensagens, ProvaRadio,
-  RegrasAnuncio in 'celular\RegrasAnuncio.pas';
+  Bluetooth, RegrasAnuncio in 'celular\RegrasAnuncio.pas';
 
 var
   Pasta: string;
@@ -2261,6 +2261,233 @@ begin
                  'registro: %s)', [R.Sessoes, Registro]));
 end;
 
+// Uma sessão que lê um bloco do rádio R (que quem chama segura): o erro ('' sem ele), e o que ela registrou.
+function SessaoDeProva(R: TRadioBJSimulado; Tique: TProc<TCaboBJ>; out Registro: string): string;
+var
+  C: TCaboBJ;
+  Linhas: string;
+  Lido: TBytes;
+begin
+  Result := '';
+  Linhas := '';
+  C := TCaboBJ.Create;
+  try
+    C.OnRegistro :=
+      procedure(S: string)
+      begin
+        Linhas := Linhas + S + '|';
+      end;
+    if Assigned(Tique) then
+      Tique(C);
+    try
+      C.Sessao(R, procedure begin Lido := C.LeBloco($0000) end);
+      if not Iguais(Lido, R.Pega($0000, BLOCO)) then
+        Result := 'o bloco lido não é o do rádio';
+    except
+      on E: Exception do
+        Result := E.ClassName + ': ' + E.Message;
+    end;
+  finally
+    C.Free;
+  end;
+  Registro := Linhas;
+end;
+
+{ A entrada pelo Bluetooth, que falhava às vezes no PC do dono (30/12): uma resposta que se perde, se corta ou se repete
+  em qualquer passo se resolve sozinha, com o silêncio que fecha a sessão e outra tentativa, e a terceira refaz a ligação.
+  Nada vai fora de hora (o Lixo do simulador), e pelo cabo tudo segue como era. }
+procedure TesteEntradaPeloBluetooth;
+const
+  PASSOS: array[1..5] of string = ('ao magic', 'ao F', 'à cifra', 'à leitura de teste', 'à leitura da versão');
+  DEFEITOS: array[0..2] of string = ('perdida', 'cortada', 'repetida');
+var
+  R: TRadioBJSimulado;
+  T: ITransporte;
+  Rem: TRemoto;
+  Registro, Erro: string;
+  Passo, Defeito, Conta, Alvo, Escritas: Integer;
+  Sobra: Boolean;
+  Inicio: UInt64;
+
+  procedure Novo;
+  begin
+    R := NovoRadio;
+    R.FilaBle := FILA_BLE;
+    T := R;
+    Conta := 0;
+    Escritas := 0;
+  end;
+
+begin
+  Novo;
+  Erro := SessaoDeProva(R, nil, Registro);
+  Confere((Erro = '') and (R.Sessoes = 1) and (R.Religadas = 0) and not R.Lixo and not Registro.Contains('de novo'),
+          'Bluetooth: sem nada perdido, uma tentativa só (' + Erro + ')');
+  for Passo := 1 to High(PASSOS) do
+    for Defeito := 0 to High(DEFEITOS) do
+    begin
+      if (Defeito = 1) and (Passo in [1, 3]) then
+        Continue;   // a resposta de um byte não se corta
+      Novo;
+      Alvo := Passo;
+      R.NaVolta :=
+        function(B: TBytes): TBytes
+        begin
+          Inc(Conta);
+          Result := B;
+          if Conta = Alvo then
+            case Defeito of
+              0: Result := nil;
+              1: Result := Copy(B, 0, Length(B) div 2);
+              2: Result := B + B;
+            end;
+        end;
+      Erro := SessaoDeProva(R, nil, Registro);
+      Sobra := (Passo = 5) and (Defeito = 2);   // a da versão repetida se joga fora no pedido do bloco
+      Confere((Erro = '') and (R.Sessoes = IfThen(Sobra, 1, 2)) and (R.Religadas = 0) and not R.Lixo and
+              not R.NaSessao and (Registro.Contains('Tentando de novo (2 de 3)') <> Sobra),
+              Format('Bluetooth: a resposta %s %s se resolve sozinha (%d sessões, %s, %s)',
+                     [PASSOS[Passo], DEFEITOS[Defeito], R.Sessoes, IfThen(Erro = '', 'sem erro', Erro),
+                      IfThen(R.Lixo, 'COM byte fora de hora', 'nada fora de hora')]));
+    end;
+  // o que se perde na ida: cada escrita, do magic ao pedido da versão
+  for Alvo := 1 to 5 do
+  begin
+    Novo;
+    R.NaIda :=
+      function(B: TBytes): TBytes
+      begin
+        Inc(Escritas);
+        Result := B;
+        if Escritas = Alvo then
+          Result := nil;
+      end;
+    Erro := SessaoDeProva(R, nil, Registro);
+    Confere((Erro = '') and (R.Religadas = 0) and not R.Lixo and not R.NaSessao and
+            Registro.Contains('Tentando de novo (2 de 3)'),
+            Format('Bluetooth: a escrita %d perdida se resolve na segunda tentativa (%s)',
+                   [Alvo, IfThen(Erro = '', 'sem erro', Erro)]));
+  end;
+  // a ligação que não entrega nada até se refazer
+  Novo;
+  R.NaVolta :=
+    function(B: TBytes): TBytes
+    begin
+      Result := B;
+      if R.Religadas = 0 then
+        Result := nil;
+    end;
+  Erro := SessaoDeProva(R, nil, Registro);
+  Confere((Erro = '') and (R.Religadas = 1) and (R.Sessoes = 3) and not R.Lixo,
+          Format('Bluetooth: a terceira tentativa vai numa ligação nova (%d sessões, %d religada; %s)',
+                 [R.Sessoes, R.Religadas, Erro]));
+  // nem assim: o erro fala do Bluetooth, e não do cabo
+  Novo;
+  R.NaVolta := function(B: TBytes): TBytes begin Result := nil end;
+  Inicio := R.Agora;
+  Erro := SessaoDeProva(R, nil, Registro);
+  Confere(Erro.StartsWith('ESemRadio') and Erro.Contains('BLUETOOTH') and not Erro.Contains('cabo') and
+          (R.Religadas = 1) and (R.Sessoes = 3) and not R.Lixo and (R.Agora - Inicio < 12000),
+          Format('Bluetooth: três sem resposta param em %d ms, com o texto dele (%s)', [R.Agora - Inicio, Erro]));
+  // quem cancela no meio da espera não a cumpre, e nada mais vai ao rádio
+  Novo;
+  R.NaVolta := function(B: TBytes): TBytes begin Result := nil end;
+  R.NaIda := function(B: TBytes): TBytes begin Inc(Escritas); Result := B end;
+  Erro := SessaoDeProva(R,
+    procedure(C: TCaboBJ)
+    begin
+      R.Tique := procedure begin C.Cancelar := R.Agora >= 2000 end;
+    end, Registro);
+  Confere(Erro.StartsWith('ECancelado') and (R.Agora < 2100) and (Escritas = 1),
+          Format('Bluetooth: o Cancelar vale no meio da espera (%d ms, %d escrita; %s)', [R.Agora, Escritas, Erro]));
+  // o controle remoto: a entrada que falha não o para, e o Parar vale entre as tentativas
+  for Defeito := 0 to 1 do
+  begin
+    Novo;
+    R.NaVolta :=
+      function(B: TBytes): TBytes
+      begin
+        Inc(Conta);
+        Result := B;
+        if (Conta = 2) or (Defeito = 1) then
+          Result := nil;
+      end;
+    Registro := '';
+    Erro := '';
+    Rem := TRemoto.Create;
+    try
+      Rem.OnRegistro := procedure(S: string) begin Registro := Registro + S + '|' end;
+      R.Tique := procedure begin Rem.Parar := R.Agora >= UInt64(IfThen(Defeito = 1, 2000, 12000)) end;
+      try
+        Rem.ExecutaReligando(function: ITransporte begin Result := T end, False);
+      except
+        on E: Exception do
+          Erro := E.Message;
+      end;
+    finally
+      Rem.Free;
+    end;
+    if Defeito = 0 then
+      Confere((Erro = '') and (R.RemQuadros > 0) and Registro.Contains('Tentando de novo') and not R.Lixo and
+              not R.PeloBle,
+              Format('Bluetooth: o controle remoto liga na segunda tentativa (%d quadros; %s)', [R.RemQuadros, Erro]))
+    else
+      Confere((Erro = '') and (R.RemQuadros = 0) and (R.Agora < 2100),
+              Format('Bluetooth: o Desconectar vale entre as tentativas (%d ms; %s)', [R.Agora, Erro]));
+  end;
+  // dentro da sessão: a leitura se pede de novo, a gravação não, e o fim sem o ACK espera o silêncio
+  Novo;
+  R.NaVolta :=
+    function(B: TBytes): TBytes
+    begin
+      Inc(Conta);
+      Result := B;
+      if Conta = 6 then
+        Result := Copy(B, 0, 40);
+    end;
+  Erro := SessaoDeProva(R, nil, Registro);
+  Confere((Erro = '') and (R.Sessoes = 1) and Registro.Contains('Pedindo de novo') and not R.Lixo,
+          'Bluetooth: o bloco lido pela metade se pede de novo, na mesma sessão (' + Erro + ')');
+  Novo;
+  R.NaVolta :=
+    function(B: TBytes): TBytes
+    begin
+      Inc(Conta);
+      Result := B;
+      if Conta = 7 then
+        Result := nil;
+    end;
+  R.NaIda := function(B: TBytes): TBytes begin Result := B; if B[0] = Ord('E') then Inc(Escritas) end;
+  Erro := SessaoDeProva(R, nil, Registro);
+  Inicio := R.Agora;
+  Confere((Erro = '') and (Escritas = 1) and (Inicio > 2500) and not R.Lixo,
+          Format('Bluetooth: o fim sem confirmação espera a sessão fechar no silêncio (%d ms; %s)', [Inicio, Erro]));
+  // o cabo: uma tentativa, com o texto dele
+  R := NovoRadio;
+  T := R;
+  R.NaVolta := function(B: TBytes): TBytes begin Result := nil end;
+  Erro := SessaoDeProva(R, nil, Registro);
+  Confere(Erro.StartsWith('ESemRadio') and Erro.Contains('cabo') and (Registro = '') and (R.Religadas = 0),
+          'cabo: sem resposta, uma tentativa só e o texto do cabo, como antes');
+  Conta := 0;
+  R := NovoRadio;
+  T := R;
+  R.NaVolta := function(B: TBytes): TBytes begin Inc(Conta); Result := B; if Conta = 6 then Result := nil end;
+  Erro := SessaoDeProva(R, nil, Registro);
+  Confere(Erro.StartsWith('EFalha') and not Registro.Contains('de novo') and (R.Sessoes = 1),
+          'cabo: o bloco que não vem para a leitura, como antes (' + Erro + ')');
+end;
+
+// Quem aparece na procura pelo Bluetooth: qualquer rádio com o firmware TEMPRA, o que ainda não existe também.
+procedure TesteNomesDoBluetooth;
+begin
+  Confere(EhRadio('BJ8300-TEMPRA') and EhRadio('HF123D-TEMPRA') and EhRadio('BJ7800-TEMPRA') and
+          EhRadio('XY1234-TEMPRA'), 'Bluetooth: os três nomes de hoje aparecem na procura, e o de um modelo novo também');
+  Confere(not EhRadio('walkie-talkie') and not EhRadio('') and not EhRadio('TEMPRA') and
+          not EhRadio('Fone TEMPRA 2') and not EhRadio('BJ8300-TEMPRA 2'),
+          'Bluetooth: o de fábrica e os outros aparelhos não');
+end;
+
 { O firmware que a conversa pelo cabo mostra (o Verificar da página Firmware): o TEMPRA com a velocidade em que
   respondeu, que dá a faixa da versão, o de fábrica e o rádio mudo. }
 procedure TesteFirmwareNoRadio;
@@ -2768,6 +2995,8 @@ begin
       TesteTelaBluetooth;
       TesteTeclaBluetooth;
       TesteCaboDepoisDoBluetooth;
+      TesteEntradaPeloBluetooth;
+      TesteNomesDoBluetooth;
       TesteMensagens(procedure(Ok: Boolean; const Oque: string) begin Confere(Ok, Oque) end);
       TesteRadio(procedure(Ok: Boolean; const Oque: string) begin Confere(Ok, Oque) end);
       TesteFirmwareNoRadio;

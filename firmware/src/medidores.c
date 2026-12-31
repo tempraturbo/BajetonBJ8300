@@ -63,6 +63,7 @@ FIRMWARE(PEDE_AMPLI, 0x01E39E2C);      void PEDE_AMPLI(unsigned);
 FIRMWARE(AMPLI, 0x01E39CFC);           void AMPLI(unsigned);
 FIRMWARE(COPIA_MEM, 0x021127A8);       void COPIA_MEM(void *, const void *, unsigned);   /* o memcpy da ROM (bancos.c) */
 unsigned remoto_tecla(void);           /* remoto.c: a varredura, ou a tecla do controle remoto */
+unsigned ptt_fecha(void);              /* remoto.c: o PTT apertado, que fecha a tela (v213) */
 void tela_sinal(const struct medidas *m, unsigned congelado);   /* telas.c */
 void sql_niveis(unsigned snr, unsigned voz);                     /* ajustes.c: o SNR LEVEL e o VOICE LEVEL (1 a 10) */
 #define TIQUE_MS     RAM(u32, 0x00014810)
@@ -220,7 +221,7 @@ static void sql_pela_tela(struct medidas *v)
     sql_niveis(v->sql_snr, v->sql_voz);
 }
 
-/* O set do item SIGNAL INFO: a tela, ate o EXIT. */
+/* O set do item SIGNAL INFO: a tela, ate o EXIT ou o PTT. */
 void sinal_grava(void)
 {
     struct medidas m, vista;                  /* vista: o que a tela mostra (o HOLD a congela, o SET SQL a le) */
@@ -248,7 +249,7 @@ void sinal_grava(void)
     for (;;) {
         WDT();
         k = tecla();
-        if (k != antes && k == TECLA_EXIT)
+        if ((k != antes && k == TECLA_EXIT) || ptt_fecha())
             break;
         if (k != antes && k == TECLA_OK) {
             congelado ^= 1;
@@ -363,7 +364,7 @@ unsigned espectro_rssi(unsigned reg)
  * as 29 ultimas ficam no malloc de fabrica enquanto a tela esta aberta (2,4 KB), a mais nova em cima, com a cor pela
  * forca (do azul do ruido ao vermelho do sinal forte), e em cima delas o espectro da passada atual. Como no espectro, o *
  * troca AM e FM (a rotina de fabrica 0x01E440C4: 1 e AM; ela so grava os registradores quando o modo muda) e os numeros
- * digitam o centro (6 digitos, em kHz); o # congela a tela, e o EXIT apaga o ultimo digito ou sai. Na saida o radio
+ * digitam o centro (6 digitos, em kHz); o # congela a tela, o EXIT apaga o ultimo digito ou sai, e o PTT sai. Na saida o radio
  * sintoniza de novo, e o passo e o AM ficam no registro dos ajustes para a proxima vez (ajustes.c). O alto-falante fica
  * mudo (a sintonia anda o tempo todo). Transmissao mais curta que uma passada pode aparecer como um ponto, ou passar.
  *
@@ -421,6 +422,7 @@ void cascata_grava(void)
                 WDT();
                 k = tecla();
                 limpa = 0;
+                sai = ptt_fecha();
                 if (k != antes && k != 255) {
                     d = digito(k);
                     if (k == TECLA_EXIT) {

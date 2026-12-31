@@ -1420,8 +1420,8 @@ NA_RESERVA static void espera_soltar(void)
  * de [obj+4] desligado) - a fabrica aguenta isso porque so aceita a mesma tecla em tres leituras seguidas.
  * Na v114 uma leitura assim soltava a marca do #, a fabrica via o # segurado e, em 1 s, ligava a trava do
  * teclado (o codigo longo do #, o evento 2: 0x01E49630 alterna b[0x14B87], o 0x901B dos ajustes). */
-#define TECLA_PRESA   RAM(u8, 0x00014BF1)   /* 0: nenhuma; 1 a 5: presa, as leituras soltas que ainda faltam; e o bit 7,
-                                             * o PRESA_MONITOR (rapido.h) */
+#define TECLA_PRESA   RAM(u8, 0x00014BF1)   /* 0: nenhuma; 1 a 5: presa, as leituras soltas que ainda faltam; e os bits 7 e
+                                             * 6, o PRESA_MONITOR e o PRESA_VOLTA (rapido.h) */
 #define ESTADO_RX     RAM(u8, 0x00015367)   /* 0 e 1 sintoniza, 2 espera, 3 vigia, 4 recebendo, 5 MO */
 
 /* A caixa da tela MESSAGES (v112). O # curto abre por cima da tela a caixa MESSAGE TO SEND, sempre vazia, e o
@@ -1465,8 +1465,8 @@ static NO_FIM unsigned keyer_mode(void)
     return remote ? (remote >> 2) & 3u : keyer_get_mode();
 }
 
-/* As palhetas valem na tela principal. Com o alarme tocando ou a lanterna acesa elas dao a vez: o PTT e o PF2 param o
- * alarme, e o PF2 apaga a lanterna (o bit 7 do PF3 LONG, abaixo), como sem o manipulador. */
+/* As palhetas valem na tela principal. Com o alarme tocando ou a lanterna acesa (o bit 7 do PF3 LONG, abaixo) elas dao a
+ * vez: o PTT e o PF2 param o alarme (o PF2, como qualquer tecla) e apagam a lanterna. */
 NO_FIM unsigned keyer_active(void)
 {
     return MODO_TELA == 0 && ALARME != 1 && !(RAM(u8, 0x00014BDA) >> 7) ? keyer_mode() : KEYER_OFF;
@@ -1553,19 +1553,26 @@ NO_FIM static unsigned volta_fim(void)
  * faz. Ela e um estado, e nao um laco: o laco do sinal segue, e o PTT transmite. */
 #define PF3_LONGO     RAM(u8, 0x00014BDA)
 #define LANTERNA_PF   8u
+#define LANTERNA_ACESA (PF3_LONGO >> 7)
 static void lanterna(unsigned liga);
+
+/* A tecla que a apaga nada mais faz, e o que o PF3 LONG faz fica (v199: a TOOLS > FLASHLIGHT a acende com qualquer). */
+static NO_FIM void lanterna_apaga(void)
+{
+    unsigned c = PF3_LONGO & 15u;
+
+    lanterna(0);
+    PF3_LONGO = (u8)c;
+    TECLA_PRESA = 5;
+}
 
 /* Devolve 1 se a tecla foi dela: a fabrica nao ve nada. */
 __attribute__((noinline)) NO_FIM static unsigned lanterna_tecla(unsigned k)
 {
-    if (PF3_LONGO >> 7) {                  /* acesa: so o PTT, que nao passa por aqui, e a saida */
+    if (LANTERNA_ACESA) {                  /* so o PTT, que nao passa por aqui, e a saida */
         LUZ_ABR();                         /* o tempo da luz nao corre */
-        if (k == TECLA_EXIT || k == TECLA_PF3 || k == TECLA_PF2) {   /* v200: e o PF2, que tambem a acende */
-            k = PF3_LONGO & 15u;           /* v199: o que o PF3 LONG faz (a TOOLS > FLASHLIGHT a acende com qualquer) */
-            lanterna(0);
-            PF3_LONGO = (u8)k;
-            TECLA_PRESA = 5;
-        }
+        if (k == TECLA_EXIT || k == TECLA_PF3 || k == TECLA_PF2)   /* v200: e o PF2, que tambem a acende */
+            lanterna_apaga();
         return 1;
     }
     return 0;                              /* v200: apagada, as laterais (laterais_tecla, rapido.c) */
@@ -1614,7 +1621,8 @@ __attribute__((noinline)) NO_FIM static unsigned rapido_injeta(unsigned k)
     return (j & 15) < 5 && (j & 0x70) ? TECLA_OK : 255;   /* o primeiro ciclo, parado */
 }
 
-/* v210: fechar o que esta na tela, como o inicio da TX: a busca para pelo passo 5 dela, e a caixa do DTMF fica. */
+/* v210: fechar o que esta na tela, como o inicio da TX: a busca para pelo passo 5 dela, e a caixa do DTMF fica. v213: e a
+ * lanterna, que se apaga (com o PTT do manipulador, e para a conversa do app, que com ela acesa nao abria). */
 FIRMWARE(FECHA_TELAS, 0x01E40768);       void FECHA_TELAS(unsigned);
 FIRMWARE(MENU_FECHA, 0x01E3C29C);        void MENU_FECHA(void);          /* fora do menu, nada */
 #define BUSCA_PASSO   RAM(u32, 0x000148BC)
@@ -1622,15 +1630,19 @@ static NO_FIM void fecha_tela(void)
 {
     unsigned m = MODO_TELA;
 
-    if (m == 3)
+    if (LANTERNA_ACESA)                    /* so com o modo em 0 */
+        lanterna_apaga();
+    else if (m == 3)
         BUSCA_PASSO = 5;
     else if (m == 1 || m == 2 || m == 4 || m == 11 || m == 17 || m == 20)
         FECHA_TELAS(0);
 }
 
 /* v210: a conversa do Tempra Link (morse_ble.c) com a tela MESSAGES fechada. O pedido de abrir fecha o que estiver na
- * tela e, na volta seguinte dele, na principal, pede a volta da tela, que os OK injetados abrem; ele espera a caixa
- * aberta, um envio e as outras injecoes. O de fechar desiste da volta e fecha o menu, que o laco da tela deixou aberto. */
+ * tela (v213: e o MONITOR, pelo evento que a fabrica poe ao soltar a tecla dele, 0x01E46404) e, na volta seguinte dele, na
+ * principal, pede a volta da tela, que os OK injetados abrem; ele espera a caixa aberta, um envio e as outras injecoes. O
+ * de fechar desiste da volta e fecha o menu, que o laco da tela deixou aberto. */
+FIRMWARE(POSTA_EVENTO, 0x01E43E84);    void POSTA_EVENTO(const u8 *);
 /* A volta comeca: o bipe das teclas calado, a trava fora e a luz acesa. Devolve o INJETA, com o bipe de antes no bit 7. */
 __attribute__((noinline)) static NO_FIM unsigned volta_comeca(void)
 {
@@ -1654,6 +1666,7 @@ __attribute__((noinline)) static NO_FIM void fora_responde(void)
 
 __attribute__((noinline)) static NO_FIM void conversa_fora(void)
 {
+    static const u8 fecha_mo[2] = {0, 6};
     unsigned p = chat_pedido(), t = TELA_APRS;
 
     if (!p)
@@ -1664,7 +1677,9 @@ __attribute__((noinline)) static NO_FIM void conversa_fora(void)
         if (MODO_TELA == 1 && !(t & CAIXA))
             MENU_FECHA();
     } else if ((p & CHAT_ABRE) && !(t & (CAIXA | VOLTA | 32)) && !INJETA && !ESTADO_MSG && !TX_ESTADO && !ALARME) {
-        if (MODO_TELA)
+        if (MODO_TELA == 5)
+            POSTA_EVENTO(fecha_mo);
+        else if (MODO_TELA || LANTERNA_ACESA)
             fecha_tela();
         else
             TELA_APRS = (u8)((t & 64u) | VOLTA | (p & CHAT_MORSE ? TELA_MORSE : 0));
@@ -1686,7 +1701,7 @@ unsigned gancho_teclas(void)
         k = 255;                           /* PF2 acts as a paddle in this mode. */
     k = lateral_ptt(k);                    /* v200: o PF2 em PTTB e o PF3 em PTTC (rapido.c) */
     if (TECLA_PRESA) {                     /* a tecla que ja agiu segurada: nada passa ate soltar de vez */
-        TECLA_PRESA = k == 255 ? TECLA_PRESA - 1 : (TECLA_PRESA & PRESA_MONITOR) + 5;
+        TECLA_PRESA = k == 255 ? TECLA_PRESA - 1 : (TECLA_PRESA & (PRESA_MONITOR | PRESA_VOLTA)) + 5;
         k = 255;
     } else if (k == TECLA_EXIT && editor && CONTA_TECLA >= 60) {
         EDITOR_CURSOR = 0;
@@ -1769,7 +1784,7 @@ static NO_FIM unsigned ptt_palheta(void)
 
 /* v210: na ida do PTT de fabrica, a leitura do TX SIDE (0x01E43F92) e o inicio da TX (0x01E43FC4). Fora da tela principal
  * a palheta ainda chega como PTT, e faz o que ele faria antes de transmitir: fecha o menu e para o alarme (a ida de
- * fabrica, antes daqui), sai do radio AM/FM (o inicio da TX so faz isso nele), para a busca (o passo 5 e o de parar,
+ * fabrica, antes daqui), apaga a lanterna, sai do radio AM/FM (o inicio da TX so faz isso nele), para a busca (o passo 5 e o de parar,
  * 0x01E46ED2) e fecha a do NOAA, o SCAN QT, o espectro e o modo 4 - e a voz nao vai ao ar. */
 NO_FIM unsigned gancho_ida_abc(void)
 {
@@ -2188,8 +2203,8 @@ unsigned roger_som(void);                        /* som.c (v192): o ROGER em som
 
 static NO_FIM unsigned keyer_tx_limit(void)
 {
-    unsigned timeout = RAM(u8, 0x00014B71);     /* Same setting as 0x01E46CFC. */
-    return timeout && timeout != 6 ? timeout * 30000u : 60000u;
+    unsigned timeout = RAM(u8, 0x00014B71);     /* Same setting, and the same 15 s step (v213), as 0x01E46CFC. */
+    return timeout && timeout != 6 ? timeout * 15000u : 60000u;
 }
 
 static NO_FIM void finish_keyer_cw(unsigned state)

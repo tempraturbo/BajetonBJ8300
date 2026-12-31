@@ -261,12 +261,13 @@ begin
                        'Nearby, only the radios used before: tap one of them to connect.'))
             else
               Avisa(Tr('Nenhum rádio achado. Confira o BLUETOOTH do rádio em ON e o Bluetooth do celular ligado ' +
-                       '(até o Android 11, a localização também). O rádio aparece como ',
+                       '(até o Android 11, a localização também). Só aparece aqui o rádio com ' + FIM_DO_NOME +
+                       ' no fim do nome, o do firmware desde a V4.3T: com um de antes, grave o novo pelo cabo, no ' +
+                       'Tempra Link do PC.',
                        'No radio found. Check that BLUETOOTH is ON on the radio and that the phone''s Bluetooth ' +
-                       'is on (up to Android 11, the location too). The radio shows up as ') + NOME_RADIO +
-                         Tr(' desde o firmware V4.3T: com um de antes, grave a V4.3T pelo cabo, no Tempra Link do ' +
-                            'PC.', ' since firmware V4.3T: with an older one, write V4.3T over the cable, with ' +
-                                   'Tempra Link on the PC.'), COR_AMBAR);
+                       'is on (up to Android 11, the location too). Only a radio with ' + FIM_DO_NOME + ' at the end ' +
+                       'of its name shows up here, the firmware''s since V4.3T: with an older one, write the new one ' +
+                       'over the cable, with Tempra Link on the PC.'), COR_AMBAR);
           end;
         end);
     end).Start;

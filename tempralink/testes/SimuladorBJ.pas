@@ -17,7 +17,9 @@
   cabe se perde (o envio do firmware, 0x01E4E884); a cada IntervaloBle ms saem até PorEventoBle. Com o VoltaBle, o
   quadro do remoto não se atende na hora: fica guardado, o mais novo no lugar do que o rádio ainda não atendeu (o REM
   do remoto_cabo, firmware/src/remoto.c), até a volta seguinte do laço das teclas, e a tecla nova para o laço por
-  OcupaTecla ms.
+  OcupaTecla ms. A sessão que para no meio fecha 2 s depois do último byte; antes da cifra, o rádio não responde ao que
+  não espera, e um 'E' de sobra depois do fim não faz nada (medido no emulador do firmware, 30/12). O NaVolta e o NaIda
+  perdem, cortam ou repetem o que passa por eles.
   As mensagens de Morse e de APRS (V4.8T, Mensagens.pas): a tela MESSAGES abre AbreMs depois do pedido, o histórico
   são setores de 31 registros, de que ficam os dois últimos, e um envio vai ao ar por TxMs, com a tela fechada, e
   entra no histórico. Com o Conversa, o rádio da demonstração confirma e responde ao que se manda. }
@@ -32,12 +34,13 @@ const
   FILA_BLE = 736;        // desde a v180 (o MTU 23)
 
 type
-  TRadioBJSimulado = class(TInterfacedObject, ITransporte)
+  TRadioBJSimulado = class(TInterfacedObject, ITransporte, IReabre)
   private
     FRelogio: UInt64;
     FEntrada, FSaida: TBytes;
     FBuffer: TBytes;   // o buffer de 64 B do cabo no rádio (0x14E02): o último bloco lido ou gravado
     FEstado: Integer;  // 0 esperando o magic, 1 o 'F', 2 a cifra, 3 na sessão
+    FUltimoByte: UInt64;     // quando chegou o último, para o silêncio que fecha a sessão
     FFila: TQueue<TBytes>;   // as notificações na fila do BLE, e o que elas ocupam nela
     FOcupada: Integer;
     FEvento: UInt64;         // o próximo evento da ligação BLE
@@ -53,6 +56,7 @@ type
     FResponde: array[0..1] of UInt64;   // com o Conversa: quando chegam a confirmação e a resposta
     FRespondePara: string;
     procedure GravaFabrica(Endereco: Cardinal; const Dados: TBytes);
+    procedure FechaNoSilencio;
     procedure Processa;
     procedure Manda(const B: TBytes);
     procedure Remoto;
@@ -94,6 +98,8 @@ type
                                   // fim de uma sessão (o 'E') ou a partida (docs/engenharia-reversa.md, seção 37)
     Outro: TBytes;                // a tela troca com a tecla: o Retrato passa a ser este, e este o de antes
     Tique: TProc;                 // a cada leitura, antes do resto: o teste age numa hora só dele
+    NaVolta, NaIda: TFunc<TBytes, TBytes>;   // o que o rádio manda, e o que chega a ele (nil, sem mudar nada)
+    Religadas: Integer;           // quantas vezes o app refez a ligação (o Reabre)
     // as mensagens (o índice True é o Morse)
     MsgAberta, MsgMorse: Boolean; // a tela MESSAGES, e qual
     Historico: array[Boolean] of TArray<TBytes>;
@@ -120,6 +126,8 @@ type
     function Agora: UInt64;
     procedure Dorme(Ms: Cardinal);
     function Velocidade(Baud: Cardinal = 0): Cardinal;
+    // IReabre
+    procedure Reabre;
   end;
 
 implementation
@@ -199,16 +207,19 @@ end;
 procedure TRadioBJSimulado.Manda(const B: TBytes);
 var
   P: Integer;
-  N: TBytes;
+  M, N: TBytes;
 begin
+  M := B;
+  if Assigned(NaVolta) then
+    M := NaVolta(B);
   if FilaBle = 0 then
-    FSaida := FSaida + B
+    FSaida := FSaida + M
   else
   begin
     P := 0;
-    while P < Length(B) do
+    while P < Length(M) do
     begin
-      N := Copy(B, P, 20);
+      N := Copy(M, P, 20);
       if FOcupada + Length(N) + 6 <= FilaBle then
       begin
         FFila.Enqueue(N);
@@ -509,6 +520,15 @@ begin
   end;
 end;
 
+procedure TRadioBJSimulado.FechaNoSilencio;
+begin
+  if (FEstado = 0) or (FilaBle = 0) or (FRelogio < FUltimoByte + 2000) then
+    Exit;
+  FEstado := 0;
+  FEntrada := nil;
+  PeloBle := False;
+end;
+
 procedure TRadioBJSimulado.Processa;
 var
   Letra, Tam: Byte;
@@ -540,6 +560,11 @@ begin
               Remoto;
             Continue;
           end;
+          if (FilaBle > 0) and (FEntrada[0] = Ord('E')) then
+          begin
+            Delete(FEntrada, 0, 1);
+            Continue;
+          end;
           SetLength(M, Length(MAGIA));
           Move(MAGIA[1], M[0], Length(MAGIA));
           if Length(FEntrada) < Length(M) then
@@ -565,18 +590,25 @@ begin
       1:
         begin
           if FEntrada[0] <> Ord('F') then
-            Lixo := True
-          else
           begin
-            SetLength(M, Length(IDENT));
-            Move(IDENT[0], M[0], Length(IDENT));
-            Manda(M);
+            Lixo := True;
+            FEntrada := nil;
+            Exit;
           end;
+          SetLength(M, Length(IDENT));
+          Move(IDENT[0], M[0], Length(IDENT));
           Delete(FEntrada, 0, 1);
           FEstado := 2;
+          Manda(M);
         end;
       2:
         begin
+          if FEntrada[0] <> Ord('S') then
+          begin
+            Lixo := True;
+            FEntrada := nil;
+            Exit;
+          end;
           if Length(FEntrada) < 25 then
             Exit;
           Delete(FEntrada, 0, 25);
@@ -673,7 +705,12 @@ begin
     Inc(Ruido, Length(B));
     Exit;
   end;
-  FEntrada := FEntrada + B;
+  FechaNoSilencio;
+  FUltimoByte := FRelogio;
+  if Assigned(NaIda) then
+    FEntrada := FEntrada + NaIda(B)
+  else
+    FEntrada := FEntrada + B;
   Processa;
 end;
 
@@ -684,6 +721,7 @@ var
 begin
   if Assigned(Tique) then
     Tique();
+  FechaNoSilencio;
   AndaMensagens;
   if (FGuardado <> nil) and (FRelogio >= FVolta) then
   begin
@@ -732,6 +770,13 @@ begin
     FSaida := nil;
   end;
   Result := Porta;
+end;
+
+procedure TRadioBJSimulado.Reabre;
+begin
+  Inc(Religadas);
+  FFila.Clear;
+  FOcupada := 0;
 end;
 
 end.

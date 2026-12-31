@@ -12,8 +12,8 @@ Verifica, sem precisar do radio:
   - que o diretorio das vozes esta como o de fabrica (desde a v187 o codigo nao mora mais nele) e que a tela B
     esta no lugar do decodificador G.729, fora do registro dos decodificadores e sem porta nova para la;
   - que a tabela nova, no vetor menu_tabela do .livre (v43), tem os itens de fabrica que ficam
-    (saem os de montar.ITENS_FORA) e os nossos certos, cada um uma vez num grupo (v53), e que o
-    firmware vai contar exatamente os grupos;
+    (saem os de montar.ITENS_FORA) e os nossos certos, cada um uma vez num grupo (v53), que o
+    firmware vai contar exatamente os grupos, e que cada item tem tantas opcoes quantas a lista dele (v212);
   - que cada chamada trocada aponta o gancho certo e que o ponteiro da tabela virou a chamada do
     menu_abre;
   - que no app.bin mudou **so** o que esta previsto, nada em area protegida.
@@ -89,6 +89,22 @@ for e in entradas:
     if not ok:
         erros.append(f"CRC de {e['name']} nao confere")
 print(f'1. CRCs das {len(entradas)} entradas: ' + ('ok' if not erros else 'FALHOU'))
+
+
+def simbolos_do_elf(elf):
+    """(nome, endereco, tamanho, tipo) de cada simbolo da .symtab: o tipo 1 e dado (STT_OBJECT), o 2, rotina (STT_FUNC)."""
+    e = open(elf, 'rb').read()
+    shoff = struct.unpack_from('<I', e, 0x20)[0]
+    tam_sh, n_sh = struct.unpack_from('<HH', e, 0x2E)
+    secoes = [struct.unpack_from('<10I', e, shoff + i * tam_sh) for i in range(n_sh)]
+    for sh in secoes:
+        if sh[1] != 2:                                      # SHT_SYMTAB
+            continue
+        nomes = secoes[sh[6]][4]                            # os nomes, na .strtab dela
+        for o in range(sh[4], sh[4] + sh[5], sh[9]):
+            nome, valor, tamanho, info = struct.unpack_from('<IIIB', e, o)
+            yield e[nomes + nome:e.index(b'\0', nomes + nome)].decode(), valor, tamanho, info & 0xF
+
 
 # 2. codigo novo e tabela presentes, decifrados, nas 6 imagens
 elf = os.path.splitext(codigo)[0] + '.elf'
@@ -591,6 +607,19 @@ for quem in montar.ordem_da_copia():
     if not bate:
         erros.append(f"item {quem['nome']} errado")
 
+# 3a. a quantidade de opcoes de cada item e o tamanho da lista dele, quando a lista e nossa: na v210 a BAND entrou na do
+# PF3 LONG, a quantidade ficou em 11, e o PTTC, o ultimo, sumiu do menu do radio (v212)
+listas = {valor: (nome, tamanho // 4) for nome, valor, tamanho, tipo in simbolos_do_elf(elf) if tipo == 1}
+com_lista = [(o // T, *listas[lista], struct.unpack_from('<H', tabela_esperada, o + 1)[0])
+             for o in range(0, len(tabela_esperada), T)
+             for lista in struct.unpack_from('<I', tabela_esperada, o + montar.CAMPO['exibe']) if lista in listas]
+curtas = [f'item {p}, {nome}: {tem} opcoes na lista e {quantas} no item' for p, nome, tem, quantas in com_lista
+          if tem != quantas]
+print(f'3a. a quantidade de opcoes dos {len(com_lista)} itens com lista nossa e o tamanho dela: '
+      + ('ok' if com_lista and not curtas else 'FALHOU ' + '; '.join(curtas)))
+if curtas or not com_lista:
+    erros.append('quantidade de opcoes diferente da lista: ' + '; '.join(curtas))
+
 
 # 3b. os grupos do menu (v53), lidos da tabela e dos textos GRAVADOS na imagem, com a regra do C
 # (telas.c, menu_inicio): os grupos primeiro, os itens do grupo g depois dos grupos e dos itens dos
@@ -877,19 +906,7 @@ def faixas_de_codigo(elf):
     """[inicio, fim) de cada funcao do ELF (simbolo FUNC com tamanho, da .symtab). O desmontado le
     tudo como instrucao, e a .rodata do tela.o fica intercalada com o codigo na faixa .livre (o
     linker poe as secoes na ordem do arquivo): uma cadeia como "\\x85\\x86\\x87" sai como um goto."""
-    e = open(elf, 'rb').read()
-    shoff = struct.unpack_from('<I', e, 0x20)[0]
-    tam_sh, n_sh, _ = struct.unpack_from('<HHH', e, 0x2E)
-    faixas = []
-    for i in range(n_sh):
-        sh = struct.unpack_from('<10I', e, shoff + i * tam_sh)
-        if sh[1] != 2:                                  # SHT_SYMTAB
-            continue
-        for o in range(sh[4], sh[4] + sh[5], sh[9]):
-            _, valor, tamanho, info, _, _ = struct.unpack_from('<IIIBBH', e, o)
-            if info & 0xF == 2 and tamanho:              # STT_FUNC
-                faixas.append((valor, valor + tamanho))
-    return faixas
+    return [(valor, valor + tamanho) for _, valor, tamanho, tipo in simbolos_do_elf(elf) if tipo == 2 and tamanho]
 
 
 # o codigo: as funcoes em C e os desvios em assembly da tela B (sem tamanho no ELF; a 4m os confere
@@ -1002,6 +1019,16 @@ for sitio, antes, depois, oque in montar.AJUSTES_REMENDOS:
     if not ok:
         erros.append(f'ajustes: remendo errado em {sitio:#x}')
 previsto_tela += [(s_, s_ + len(a_) - 1, 'ajustes: ' + d_) for s_, a_, _, d_ in montar.AJUSTES_REMENDOS]
+# v213: os nomes do Bluetooth, um por KEYPAD: 6 letras cada, na ordem do teclado.h, sobre as 13 da flash, que a partida leva
+# para a mesma RAM de onde o anuncio agora sai (o "r0 = r3 + 316" do 0x01E56C06, com o r3 em 0x7030)
+o, c = 0x01E600F4 - montar.BASE_APP, 0x01E56C00 - montar.BASE_APP
+nome = bytes(app[o:o + 14])
+nosso_bin = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'build', 'bancos.bin'), 'rb').read()
+ok = (nome == b'BJ8300-TEMPRA\0' and nosso_bin.count(b'BJ8300HF123DBJ7800') == 1
+      and bytes(app[c:c + 12]) == bytes(app_velho[c:c + 12]) == bytes.fromhex('c8fff400e601' '00e13c31' '8116'))
+print('4j. Bluetooth: o nome de cada KEYPAD, BJ8300-, HF123D- e BJ7800-TEMPRA, na RAM que o anuncio le: ' + ('ok' if ok else 'FALHOU'))
+if not ok:
+    erros.append('Bluetooth: os nomes')
 # 4v. o medidor S (v109): as entradas do tbh do contador lento para os tiques 4 e 5 vao da do fim do laco
 # a do medidor, a mesma dos tiques 3 e 8 (e a do 3 continua 0x0120).
 for sitio, antes, depois, oque in montar.SINAL_REMENDOS:

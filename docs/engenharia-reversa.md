@@ -1277,7 +1277,9 @@ a partir do 4 uma marca por posição (1 = sem valor no "L": RESET, MEMCH, DELCH
 grupos. O `montar.py` monta os dois a partir do `GRUPOS` e do `MENU_MARCAS`, e a `3b` do `conferir.py`
 lê o que ficou gravado na imagem: os grupos e os itens em ordem alfabética, cada grupo uma lista sem
 get nem set com os nomes dos itens dele, as marcas, e cada item de fábrica que fica e cada um dos
-nossos uma vez só, dentro de um grupo.
+nossos uma vez só, dentro de um grupo. A quantidade de opções de um item de lista é um número à parte, no
+item: as setas não passam dela, e uma opção além dela some do menu sem erro nenhum. A `3a` (v212) compara
+as duas em todo item com lista nossa.
 
 **Os ganchos:**
 
@@ -3172,6 +3174,8 @@ de 16 bits (`03 02 E0 FF`, o `FFE0`), o nome (`0E 09` e os 13 bytes) e um dado d
 30 bytes ao todo; a resposta à procura leva o nome de novo (`0E 09` e os mesmos 13 bytes, 15 bytes). Em `0x01E56C00`, a
 cópia para a RAM `0x716C`, que deve ser o nome lido na ligação. O tamanho (o `14` do `0E`) é imediato nos dois, então o
 nome novo tem de ter 13 letras: a v179 grava `BJ8300-TEMPRA` no lugar, pela lista `TEXTOS` do `montar.py`, sem código.
+Desde a v213, o anúncio sai da cópia na RAM, e o nome segue o KEYPAD
+([seção 74](#74-o-que-o-dono-achou-no-rádio-em-3012-v213)).
 
 **A fila do que sai pelo BLE** (v180; conferido no desmontado, e no rádio a tela veio pelo Bluetooth). O envio da
 notificação no handle `0x15` (`0x01E4E884`, o `app_send_user_data` da JieLi) pergunta à biblioteca quanto cabe
@@ -4491,7 +4495,7 @@ teste no rádio é que vai acertá-los.
   CTCSS) dependem do que o rádio faz hoje:
   - O bipe de fábrica não toca durante a TX (acima), então um aviso sonoro do TOT não tem caminho pronto.
   - O passo 2 da TX (`0x01E46D3E`) arma o TOT em `b[0x1534B]`/`b[0x1534C]` (em 100 ms; o TX TIMEOUT × 300, ou 600 no
-    índice 6, em `0x01E46CDC`). Nos últimos 10 s (a conta em 99 ou menos: o 99 é imediato em `0x01E46D5E`), a cada
+    índice 6, em `0x01E46CDC`; × 150 desde a v213). Nos últimos 10 s (a conta em 99 ou menos: o 99 é imediato em `0x01E46D5E`), a cada
     0,5 s, ele chama `0x01E4132A(2)`, que alterna o bit `0x40` do `0x33` do BK4819 (o GPIO do chip, `0x01E40CAC`).
     Hipótese: é o LED piscando como pré-aviso de fábrica. Falta ver no rádio.
   - Os cronômetros e a % mexem na tela B, no `.livre`, que tem pouco espaço.
@@ -5592,10 +5596,11 @@ USB. Cada quadro tem até 20 bytes, e acaba na soma dos anteriores (`morse_ble.c
 
 ### O TX TIMEOUT de fábrica
 
-Uma diferença do V0.12, achada ao conferir o limite do manipulador e **ainda não medida no rádio**: o menu escreve o valor vezes 15
-(`0x01E395FE`: 15S, 30S... 75S), mas o passo 1 da TX arma a contagem com o valor vezes 300 (`0x01E46D04`), e quem a desconta é o tique de
-2 ms, uma vez a cada 50 (`0x01E417B4`, registrado em `0x01E56CFC`): 30 s por passo, o dobro do que está escrito. O manipulador e os envios
-do app seguem a contagem, como o PTT.
+Uma diferença do V0.12, achada ao conferir o limite do manipulador: o menu escreve o valor vezes 15 (`0x01E395FE`: 15S, 30S... 75S), mas o
+passo 1 da TX arma a contagem com o valor vezes 300 (`0x01E46D04`), e quem a desconta é o tique de 2 ms, uma vez a cada 50 (`0x01E417B4`,
+registrado em `0x01E56CFC`): 30 s por passo, o dobro do que está escrito. O dono viu no rádio, em 30/12, que com 15S ele não cortava em 15 s,
+e no emulador o V0.12 e a V4.7T cortam em 30,0 s com 15S e em 60,0 s com 30S. **A v213 o corrigiu**
+([seção 74](#74-o-que-o-dono-achou-no-rádio-em-3012-v213)). O manipulador e os envios do app seguem a contagem, como o PTT.
 
 ### O que os testes cobrem
 
@@ -5637,3 +5642,64 @@ muda o TX QSK.
 **Os testes.** O `teste_laterais.py` tem 62 casos: a imitação da fábrica agora cobre as teclas na TX e o MO, com a soltura perdida de cada jeito.
 Fora do repositório, um emulador do pi32v2 rodou o `.anc` inteiro, com toques sorteados: contra a V0.12, com o PF3, o DTMF e o PTT, as mesmas
 ações no chip; contra a v210, diferença só no tom e no MONITOR, e nenhuma TX presa. Em rádio, nada.
+
+## 74. O que o dono achou no rádio em 30/12 (v213)
+
+Os testes da V4.8T no rádio trouxeram estes pontos. Quatro já eram assim na fábrica, e a V0.12 no emulador faz igual: o TX TIMEOUT, a tecla na
+TX com a tela apagada, o MONITOR que não voltava e o alarme. As telas que ignoravam o PTT são nossas, desde a V4.6T, e a lanterna com o
+manipulador é da V4.8T. As correções foram rodadas no emulador do pi32v2; **em rádio, ainda não**.
+
+**O TX TIMEOUT corta no tempo escrito.** O `r2 * 300` do `0x01E46D04` virou `r2 * 150` (`e1e1962f` → `e1e19620`, `AJUSTES_REMENDOS`). O
+manipulador (`keyer_tx_limit`) e os envios do app (`ble_morse_stop`), que imitavam os 30 s por passo, também passaram a 15. No corte, a
+máquina da TX vai ao passo 8 (`b[0x1534A]`) com o `TX_ESTADO` ainda em 1, o amplificador e o chip já desligados, e fica ali até o PTT soltar.
+
+**A tecla na TX com a tela apagada.** Os eventos de 16 em diante só valem com a luz acesa (`0x01E464E8`). Por isso o PF3 tocava o tom já no
+primeiro toque, e as teclas da frente só acendiam a tela. A `lateral_ptt` agora acende a luz na primeira leitura, antes de a fábrica aceitar a
+tecla, e o tom sai no mesmo toque. Fora da TX nada mudou: o primeiro toque só acende.
+
+**O MONITOR que volta.** O PTT com o PF3 segurado no MONITOR o fechava de vez. Agora a TX marca o bit 6 da tecla presa (`PRESA_VOLTA`, em
+`b[0x14BF1]`), e, com ela acabada, o receptor de volta (`b[0x15367]` ≥ 2) e a tecla ainda apertada, o evento 5 o abre de novo.
+
+**O PTT nas telas com laço próprio.** O QUICK ACCESS, a SIGNAL INFO e a WATERFALL rodam no laço delas, que não lia o PTT: nem fechavam, nem
+transmitiam. A `ptt_fecha` (`remoto.c`) o lê três vezes, a cada 10 ms, porque o PA12 é também o RX da serial, e a tela sai; a TX começa no laço
+do sinal, que o vê ainda apertado. Com o manipulador ligado, o PTT só conta como palheta depois de soltar. O SSTV e a MESSAGES continuam a
+ignorá-lo.
+
+**O alarme para com qualquer tecla,** como no UV-17L. De fábrica, só com o PTT e a tecla do SOS. A `lateral_ptt` põe o evento 4, que com o
+alarme tocando a fábrica já trata assim (`0x01E4B734`, o 3 e o 4), e a tecla não faz mais nada. No **SEND CODE** há uma janela sem leitura: a
+cada 6 s o código DTMF ocupa o rádio por 1,1 s, e nela nem a fábrica lê tecla ou PTT. Segurada, a tecla o para no fim da janela.
+
+**A lanterna com o manipulador.** O PTT, que é palheta, não a apagava. O `fecha_tela` passou a apagá-la, e o pedido do app de abrir a
+MESSAGES também, que com ela acesa não abria. Com o MONITOR aberto o pedido também não abria: agora ele o fecha antes, pelo evento 6.
+
+### O nome do Bluetooth segue o KEYPAD
+
+`BJ8300-TEMPRA`, `HF123D-TEMPRA` ou `BJ7800-TEMPRA`, sempre com 13 letras, porque o tamanho é fixo no anúncio. O `ble_nome` (`ajustes.c`) troca
+as seis primeiras na cópia da RAM (`0x716C`), de onde a característica 2A00 já saía, e o anúncio passou a sair dela também: em `0x01E3CEC8`, o
+`r9 = 0x01E600F4` virou `r9 = 0x716C`. Ele roda no fim do `extra_carrega`, ou seja, na partida, ao trocar o KEYPAD no menu e quando os ajustes
+chegam pelo cabo. Se o nome mudou e o Bluetooth está ligado, o anúncio se refaz (`0x01E3CF5A`). Com uma ligação aberta, a fábrica só o refaz
+quando ela acaba (`0x01E4E5AC`).
+
+Os Tempra Link procuram o fim do nome, `-TEMPRA`: um quarto rádio só precisa do nome dele no firmware. Os lançados até aqui (o 1.7 do Windows e
+o 1.1 do Android) só procuram o `BJ8300-TEMPRA`.
+
+### A sessão que falha logo depois de conectar
+
+No PC do dono, em duas de três tentativas, o rádio abria a tela PROGRAM e a sessão falhava: "O rádio não se identificou" (a resposta do `F`) e
+"O rádio não respondeu". O que se sabe do lado do rádio:
+
+- Cada byte que chega põe 200 em `h[0x1666E]`, e a sessão (`b[0x1666A]`, a tela PROGRAM) fecha 2 s depois do último. Até lá ele não responde a
+  outro magic.
+- O envio (`0x01E4E884`) perde, sem aviso, a resposta que não cabe na fila da biblioteca.
+- No Windows, a escrita na `FFE1` vai sem confirmação: um pedaço perdido não volta.
+
+**A causa não foi provada:** no emulador, centenas de sessões deram certo, com o rádio parado, dormindo, no meio da troca de tela e com o
+manipulador ligado. Por isso a correção é nos apps, para qualquer pedaço perdido: a entrada se repete até três vezes, com 2,5 s de silêncio
+entre elas, para a sessão velha fechar, e a terceira refaz a ligação; a leitura de um bloco se repete uma vez. A gravação não se repete, porque
+sem um pedaço dela o rádio fica à espera do resto. O Registro mostra o que chegou em cada tentativa.
+
+### Os testes
+
+A bateria do firmware ganhou casos em `teste_laterais.py`, `teste_manipulador.py`, `teste_rapido.py`, `teste_cascata.py`, `teste_remoto.py`,
+`teste_conversa.py` e `teste_estilo.py`, e o `TesteTempraLink`, a conexão com pedaços perdidos num rádio simulado. No emulador, o `.anc` inteiro
+rodou cada achado pelas teclas, e 44 casos sorteados contra a v212 só diferiram no que mudou de propósito.

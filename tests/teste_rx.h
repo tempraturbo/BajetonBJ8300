@@ -265,6 +265,7 @@ static void LUZ_ABR(void);
 static void INICIO_TX(void);
 static void MENU_FECHA(void);
 static void FECHA_TELAS(unsigned);
+static void POSTA_EVENTO(const u8 *);
 static void RESPONDE(const void *, unsigned);
 #else
 static void ACORDA(void) {}
@@ -273,6 +274,7 @@ static void LUZ_ABR(void) {}
 static void INICIO_TX(void) {}
 static void MENU_FECHA(void) {}
 static void FECHA_TELAS(unsigned x) { (void)x; }
+static void POSTA_EVENTO(const u8 *e) { (void)e; }
 static void RESPONDE(const void *p, unsigned n) { (void)p, (void)n; }
 #endif
 /* v210: a troca de lado do TX SIDE e as telas que o PTT fecha; quem as confere e o tests/teste_manipulador.py */

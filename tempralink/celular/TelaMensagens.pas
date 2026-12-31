@@ -16,7 +16,7 @@ type
   private
     FChat: TChat;
     FRaiz, FFaixaAbas, FFaixaSituacao, FFaixaTudo, FFaixaPara, FFaixaTexto, FFaixaDica: TLayout;
-    FMorse, FAprs, FAbrir, FEnviar: TRectangle;
+    FMorse, FAprs, FAlerta, FAbrir, FEnviar: TRectangle;
     FTextoMorse, FTextoAprs, FSituacao, FTextoTudo, FConta, FTextoEnviar, FDica: TText;
     FChaveTudo: TChave;
     FPara, FTexto: TEdit;
@@ -63,6 +63,7 @@ const
   VAO = 8;
   ALTO_CAMPO = 46;
   FONTE_AVISO = 13;
+  FONTE_ALERTA = 15;
 
 constructor TTelaMensagens.Create(Pai: TFmxObject);
 
@@ -111,11 +112,15 @@ begin
   FAprs.Margins.Left := 8;
   Botao(FFaixaAbas, Tr('Ajustes', 'Settings'), 92, TAlignLayout.Right, COR_SUPERFICIE_ALTA, COR_TEXTO, AjustesClick, T);
 
-  // como está a ligação e a tela do rádio
+  // como está a ligação e a tela do rádio; com a conversa parada, numa caixa âmbar
   FFaixaSituacao := Faixa;
   FFaixaSituacao.HitTest := True;
   FFaixaSituacao.OnClick := SituacaoClick;
-  FAbrir := Botao(FFaixaSituacao, Tr('Abrir de novo', 'Open again'), 118, TAlignLayout.Right, COR_AMBAR, COR_NAV,
+  FAlerta := Caixa(FFaixaSituacao, COR_AMBAR_FUNDO, 14, COR_AMBAR);
+  FAlerta.Align := TAlignLayout.Contents;
+  FAlerta.Stroke.Thickness := 2;
+  FAlerta.HitTest := False;
+  FAbrir := Botao(FFaixaSituacao, Tr('Abrir de novo', 'Open again'), 118, TAlignLayout.Right, COR_VERDE, COR_NAV,
                   AbrirClick, T);
   FAbrir.Margins.Left := 10;
   FSituacao := Aviso(FFaixaSituacao);
@@ -206,13 +211,14 @@ end;
 // De cima para baixo, as faixas de cada altura; a conversa fica com o que sobra.
 procedure TTelaMensagens.Arruma(Sender: TObject);
 var
-  Largura, Y, Topo, AltoPara, AltoDica: Single;
+  Largura, Y, Topo, AltoPara, AltoDica, Dentro, AltoSituacao: Single;
 
   function Alto(T: TText; Largura: Single): Single;
   begin
     if T.Text = '' then
       Exit(0);
-    Result := MedeTexto(T.Text, FONTE_AVISO, Largura).Height + 2;
+    Result := MedeTexto(T.Text, T.TextSettings.Font.Size, Largura,
+                        TFontStyle.fsBold in T.TextSettings.Font.Style).Height + 2;
   end;
 
   // sem altura, a faixa some
@@ -232,10 +238,12 @@ begin
   Y := 10;
   Poe(FFaixaAbas, 38);
   FAbrir.Visible := FChat.PodeAbrir;
-  if FAbrir.Visible then
-    Poe(FFaixaSituacao, Max(34, Alto(FSituacao, Largura - 128)))
-  else
-    Poe(FFaixaSituacao, Alto(FSituacao, Largura));
+  Dentro := IfThen(FAlerta.Visible, 14, 0);     // a margem da caixa âmbar
+  FFaixaSituacao.Padding.Rect := RectF(Dentro, Dentro, Dentro, Dentro);
+  AltoSituacao := Alto(FSituacao, Largura - 2 * Dentro - IfThen(FAbrir.Visible, 128, 0));
+  if AltoSituacao > 0 then
+    AltoSituacao := Max(IfThen(FAbrir.Visible, 44, 0), AltoSituacao) + 2 * Dentro;
+  Poe(FFaixaSituacao, AltoSituacao);
   Poe(FFaixaTudo, IfThen(FChat.Morse or FComTeclado, 0, Max(34, Alto(FTextoTudo, Largura - FChaveTudo.Width - 10))));
   Topo := Y;
 
@@ -362,7 +370,18 @@ begin
   else
     FSituacao.Text := FChat.TextoSituacao;
   end;
-  if FChat.Atencao or (FChat.Ligacao = lgNenhuma) and (FMotivo <> '') then
+  FAlerta.Visible := FChat.Parado or (FChat.Ligacao = lgNenhuma) and (FMotivo <> '');
+  if FAlerta.Visible then
+  begin
+    FSituacao.TextSettings.Font.Size := FONTE_ALERTA;
+    FSituacao.TextSettings.Font.Style := [TFontStyle.fsBold];
+  end
+  else
+  begin
+    FSituacao.TextSettings.Font.Size := FONTE_AVISO;
+    FSituacao.TextSettings.Font.Style := [];
+  end;
+  if FAlerta.Visible or FChat.Atencao then
     FSituacao.TextSettings.FontColor := COR_AMBAR
   else
     FSituacao.TextSettings.FontColor := COR_TEXTO_FRACO;

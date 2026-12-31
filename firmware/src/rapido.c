@@ -39,6 +39,7 @@ unsigned ferr_pede(unsigned v);        /* medidores.c: o item da TOOLS que age p
 unsigned remoto_tecla(void);           /* remoto.c: a varredura, ou a tecla do controle remoto */
 unsigned keyer_active(void);
 unsigned keyer_read_paddles(void);
+unsigned ptt_fecha(void);              /* remoto.c: o PTT apertado, que fecha a tela */
 void keyer_toggle_qsk(void);
 void redraw_keyer_status(void);
 void rapido_vagas_le(u8 *v);           /* ajustes.c */
@@ -197,7 +198,8 @@ static unsigned escolhe(struct rapido_vista *t, unsigned *da_lista)
  * uma pasta (volta), a fabrica ainda toca o bipe do EXIT depois dela (0x01E4D59A): o da saida fica com ele, menos
  * indo a uma tela da TOOLS, que o cala.
  * v207: e o aviso do SYSTEM > KEYPAD (teclado_confirma), com o teclado escolhido no volta: o OK devolve 1, e o EXIT ou o
- * MENU EXIT TIME, 0; as outras teclas so bipam. */
+ * MENU EXIT TIME, 0; as outras teclas so bipam.
+ * v213: o PTT a fecha, como fecha o menu, e a TX comeca em seguida; ate a v212 ela o ignorava. */
 #define REPETE_DEPOIS 800u
 #define REPETE_CADA   150u
 
@@ -227,7 +229,7 @@ static unsigned rapido_tela(unsigned modo, unsigned volta)
     if (modo == RAPIDO_LISTA)                  /* as vagas abrem com o bipe do OK do menu, que ja esta na fila */
         BIPE(volta ? 2 : 6);
     espera_soltar(som);                        /* o 0 segurado, a lateral ou o OK que abriu */
-    while (!sai && MENU_CONTA) {               /* o MENU EXIT TIME: como o EXIT */
+    while (!sai && MENU_CONTA && !ptt_fecha()) {   /* o MENU EXIT TIME e o PTT: como o EXIT */
         WDT();
         som_passo(som);
         a = !SQL_NIVEL || REG_R(0x0C) >> 1 & 1;
@@ -440,22 +442,44 @@ void lanterna_acende(void);            /* mensagem.c */
 
 /* v207: e devolve a tecla do laco. As teclas a mais do KSUN HF123D e do BJ-7800 (teclado.h) nao passam com a TX no ar:
  * nela a fabrica poe um evento ja no aperto, pelas tabelas de 18 entradas, que elas nao tem; fora dela o aperto nao poe
- * nada (0x01E46398). No alarme, que tambem transmite, o aperto segue o caminho de fora da TX (0x01E4632C), e elas
- * passam: qualquer tecla o para.
+ * nada (0x01E46398).
  * v211: com o tom ligado e nenhuma tecla aceita, a soltura se perdeu, e a TX nunca acabaria (0x01E46D7E): ela vai aqui.
  * A fabrica a perde com o 1 (0x01E463B6: o evento de soltar sai igual ao de apertar) e, nas outras teclas da frente,
  * com a luz que apaga ou a trava que entra durante o aperto (0x01E464EC), ou solta no instante em que o PTT entra.
  * E o MONITOR segurado fecha quando a tecla solta, se ainda estiver aberto (o modo 5; o PTT o fecha antes): da v200 a
- * v210 ele ficava aberto. No toque ele liga e desliga, porque o evento 5 no modo 5 tambem o fecha (0x01E4BDFE). */
+ * v210 ele ficava aberto. No toque ele liga e desliga, porque o evento 5 no modo 5 tambem o fecha (0x01E4BDFE).
+ * v213, os achados do dono no radio:
+ * - o MONITOR segurado volta depois da TX que o fechou, com a tecla ainda apertada e o radio ja sintonizado de novo;
+ * - qualquer tecla para o alarme, como no UV-17L, e nada mais faz; de fabrica so o PTT e a tecla do SOS o param. Ele para
+ *   pelo evento 4, que a fabrica ja trata assim com ele tocando (0x01E4B734: o 3 e o 4) e que sem ele nada faz. A tecla que
+ *   o ligou esta presa ate soltar, e nao conta;
+ * - na TX com a tela apagada, a tecla acende a tela e toca o tom no mesmo aperto. De fabrica so o PF3 fazia isso: os
+ *   eventos de 16 em diante so valem com a luz acesa (0x01E464E8), e nas teclas da frente o primeiro toque se perdia.
+ *   Aqui a luz acende na primeira leitura, antes de a fabrica aceitar a tecla, e nao apaga com ela apertada. */
 unsigned lateral_ptt(unsigned k)
 {
     static const u8 solta[2] = {0x80, 5};    /* o bit 7: a tecla soltou */
+    static const u8 abre_mo[2] = {0, 5};
     static const u8 fecha_mo[2] = {0, 6};    /* o que a fabrica manda ao soltar o MO (0x01E46404) */
+    static const u8 para_alarme[2] = {0, 4};
+    unsigned p = TECLA_PRESA;
 
-    if (TECLA_PRESA == PRESA_MONITOR) {
-        TECLA_PRESA = 0;
-        if (MODO_TELA == 5)
-            POSTA_EVENTO(fecha_mo);
+    if (p & PRESA_MONITOR) {
+        if (!(p & PRESA_CONTA)) {
+            TECLA_PRESA = 0;
+            if (MODO_TELA == 5)
+                POSTA_EVENTO(fecha_mo);
+        } else if (TX_ESTADO) {
+            TECLA_PRESA = (u8)(p | PRESA_VOLTA);
+        } else if ((p & PRESA_VOLTA) && k != 255 && !MODO_TELA && ESTADO_RX >= 2) {
+            TECLA_PRESA = (u8)(p & ~PRESA_VOLTA);
+            POSTA_EVENTO(abre_mo);
+        }
+    } else if (ALARME == 1 && !p && k != 255 && LIDA_1 == k && LIDA_2 == k) {   /* aceita como a fabrica aceita */
+        TECLA_PRESA = 5;
+        POSTA_EVENTO(para_alarme);
+        LUZ_ABR();
+        ACORDA();
     }
     if (TELA_APRS & 64u) {
         if (k == TECLA_PF2 || k == TECLA_PF3)
@@ -465,15 +489,17 @@ unsigned lateral_ptt(unsigned k)
     }
     if (TX_ESTADO != 1 || ALARME == 1)
         return k;
+    if (k != 255 && !TECLA_PRESA)
+        LUZ_ABR();
     if (TOM_LIGADO && ANTERIOR == 255)
         POSTA_EVENTO(solta);
     return TECLA_A_MAIS(k) ? 255 : k;
 }
 
 /* O segurado na 98a volta (a fabrica manda o longo na 100a) e o curto quando a fabrica aceita a mudanca (a mesma leitura
- * tres vezes, 0x01E46280..0x01E462F8). Nos dois a tecla aceita vai a 255, e a fabrica nao manda nada. No menu e no
- * alarme (que para com a tecla) a fabrica faz outra coisa com elas e fica com tudo, menos o PTT, que vale em qualquer
- * tela, como o do radio. Transmitindo, o PF3 e so da fabrica (v211): e o tom de chamada (o TONE BURST), que ela liga no
+ * tres vezes, 0x01E46280..0x01E462F8). Nos dois a tecla aceita vai a 255, e a fabrica nao manda nada. No menu a fabrica
+ * faz outra coisa com elas e fica com tudo, menos o PTT, que vale em qualquer tela, como o do radio; no alarme elas sao
+ * uma tecla qualquer, que o para (lateral_ptt). Transmitindo, o PF3 e so da fabrica (v211): e o tom de chamada (o TONE BURST), que ela liga no
  * aperto e so desliga com a soltura, e a TX nao acaba com ele ligado (0x01E46D7E); da v200 a v210 a soltura parava aqui,
  * e o radio seguia no ar com o tom depois de tudo solto. As outras nada fazem nela. O que age: o PTT, o evento da tecla,
  * como o leitor das laterais o poria (0x01E464E4: o de 16 em diante so sem a trava, senao o bipe dele), a lanterna ou o

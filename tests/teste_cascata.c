@@ -3,8 +3,8 @@
  *  - cada acesso ao BK4819 custa <acesso>, e cada pedaco enviado a tela, 15 ms por 10240 bytes;
  *  - o ESPERA_2MS e o de fabrica: espera 2n no relogio que anda 2 a cada 2 ms;
  *  - o RSSI sobe do chiado ao nivel do ponto em <assenta>, a partir da gravacao do 0x30 que religa o receptor.
- * Uso: teste_cascata <acesso us> <assenta us>. Imprime "nome valor" por conferencia, e o teste_cascata.py compara. */
-static unsigned agora, acesso, assenta, religou, acessos, pedacos, bytes, regs[128];
+ * Uso: teste_cascata <acesso us> <assenta us> [ponto em que o PTT aperta]. Imprime "nome valor" por conferencia, e o teste_cascata.py compara. */
+static unsigned ptt_no_ponto, pontos, agora, acesso, assenta, religou, acessos, pedacos, bytes, regs[128];
 #define ENVIADO(n) (pedacos++, bytes += (n), agora += (n) * 15000u / 10240u)
 #include "../firmware/previa/maquina.c"
 
@@ -63,6 +63,7 @@ void ESPERA_2MS(unsigned n)
 }
 
 void WDT(void) {}
+unsigned ptt_fecha(void) { return ptt_no_ponto && pontos >= ptt_no_ponto; }
 void COLUNAS(unsigned c) { (void)c; }
 void ACORDA(void) {}
 void DESARMA_DW(void) {}
@@ -119,7 +120,7 @@ unsigned remoto_tecla(void)
     }
     if (livre)
         return 255;
-    v = n++;
+    v = pontos = n++;
     if (v == 8)                            /* 8 pontos medidos: o pedaco do espectro ja mudou, sem a passada acabar */
         primeira_mudou = pedacos;
     if (v == 160) {
@@ -172,10 +173,12 @@ int main(int n, char **a)
         return 2;
     acesso = atoi(a[1]);
     assenta = atoi(a[2]);
+    ptt_no_ponto = n > 3 ? atoi(a[3]) : 0;
     regs[0x30] = 0xBFF1;
     regs[0x38] = base & 0xFFFF;
     regs[0x39] = base >> 16;
     cascata_grava();
+    printf("pontos %u\n", pontos);
     printf("bloco %u\nlivre %u\nguardou %u\niguais %u\nvivo %u\nparada %u\n", tamanho, livre, guardou, iguais,
            primeira_mudou, congelada_igual);
     printf("sinal1 %u\nsinal2 %u\ncentro %u\nr30 %x\n", voltas & 255, voltas >> 8 & 255, voltas >> 16, regs[0x30]);

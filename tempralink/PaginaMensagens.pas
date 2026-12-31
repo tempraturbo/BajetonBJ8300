@@ -54,12 +54,19 @@ type
     procedure Mostra(const Quais: TArray<TMensagem>; Morse: Boolean; const Vazia: string);
   end;
 
+  { A situação da ligação: uma linha de texto ou, com a conversa parada, uma caixa âmbar (a cor diz qual das duas é). }
+  TCaixaSituacao = class(TPanel)
+  protected
+    procedure Paint; override;
+  end;
+
   TPaginaMensagens = class(TPanel)
   private
     FChat: TChat;
     FArrumada, FMostrando: Boolean;
     FBotaoMorse, FBotaoAprs, FBotaoConectar, FBotaoAjustes, FBotaoAbrir, FBotaoEnviar: TButton;
     FTudo: TCheckBox;
+    FSituacao: TCaixaSituacao;
     FBaloes: TBaloes;
     FPara, FTexto: TEdit;
     FLabelPara, FLabelConta, FLabelSituacao, FLabelEnvio: TLabel;
@@ -367,6 +374,16 @@ begin
   end;
 end;
 
+{ TCaixaSituacao }
+
+procedure TCaixaSituacao.Paint;
+begin
+  Canvas.Brush.Color := COR_FUNDO;
+  Canvas.FillRect(ClientRect);
+  if Color <> COR_FUNDO then
+    Arredondado(Canvas, ClientRect, Escala(Self, 8), Color, COR_AMBAR, Escala(Self, 2));
+end;
+
 { TPaginaMensagens }
 
 constructor TPaginaMensagens.Create(AOwner: TComponent);
@@ -415,8 +432,14 @@ begin
   FTudo.Parent := Self;
   FTudo.Caption := Tr('Mostrar tudo (posições, status e confirmações)', 'Show everything (positions, status and acks)');
   FTudo.OnClick := TudoClick;
+  FSituacao := TCaixaSituacao.Create(Self);
+  FSituacao.Parent := Self;
+  FSituacao.BevelOuter := bvNone;
   FLabelSituacao := Rotulo(COR_TEXTO);
+  FLabelSituacao.Parent := FSituacao;
   FBotaoAbrir := Botao(Tr('Abrir de novo', 'Open again'), AbrirClick);
+  FBotaoAbrir.Parent := FSituacao;
+  Destaca(FBotaoAbrir, tbPrincipal);
   FBaloes := TBaloes.Create(Self);
   FBaloes.Parent := Self;
   FBaloes.Font.Height := -14;
@@ -456,7 +479,7 @@ end;
 // Em cima, a escolha e a situação; embaixo, a caixa e o que aconteceu com o envio; a conversa fica com o resto.
 procedure TPaginaMensagens.Arruma;
 var
-  X, Y, D, V, W: Integer;
+  X, Y, D, V, W, M, A: Integer;
   Fila: TArray<TPeca>;
 begin
   if not FArrumada or not HandleAllocated then
@@ -468,17 +491,22 @@ begin
   if not FChat.Morse then
     Fila := Fila + [Peca(FTudo, 16, 0, 7)];
   Y := Enfileira(X, V, D, 33, 8, Fila) + V;
-  W := D - X;
+  M := IfThen(FChat.Parado, Escala(Self, 14), 0);       // a margem de dentro da caixa âmbar
+  W := D - X - 2 * M;
+  A := 0;
   if FBotaoAbrir.Visible then
   begin
-    FBotaoAbrir.SetBounds(0, Y, Max(Escala(Self, 130), Visual.LarguraDoTexto(FBotaoAbrir)), Escala(Self, 33));
-    FBotaoAbrir.Left := D - FBotaoAbrir.Width;
+    A := Escala(Self, 33);
+    FBotaoAbrir.SetBounds(0, M, Max(Escala(Self, 130), Visual.LarguraDoTexto(FBotaoAbrir)), A);
+    FBotaoAbrir.Left := D - X - M - FBotaoAbrir.Width;
     W := W - FBotaoAbrir.Width - 2 * V;
   end;
-  FLabelSituacao.SetBounds(X, Y, W, FLabelSituacao.Height);
-  Y := AjustaAltura(FLabelSituacao, 18);
-  if FBotaoAbrir.Visible then
-    Y := Max(Y, FBotaoAbrir.Top + FBotaoAbrir.Height);
+  FLabelSituacao.SetBounds(M, M, W, FLabelSituacao.Height);
+  A := Max(A, AjustaAltura(FLabelSituacao, 18) - M);
+  FLabelSituacao.Top := M + (A - FLabelSituacao.Height) div 2;
+  FBotaoAbrir.Top := M + (A - FBotaoAbrir.Height) div 2;
+  FSituacao.SetBounds(X, Y, D - X, A + 2 * M);
+  Y := FSituacao.Top + FSituacao.Height;
   FBaloes.SetBounds(X, Y + V, D - X, FBaloes.Height);
 
   FLabelEnvio.SetBounds(X, 0, D - X, FLabelEnvio.Height);
@@ -572,10 +600,19 @@ begin
   else
     FLabelSituacao.Caption := FChat.TextoSituacao;
   end;
-  if FChat.Atencao then
-    FLabelSituacao.Font.Color := COR_AMBAR
+  FLabelSituacao.Font.Color := IfThen(FChat.Atencao, COR_AMBAR, COR_TEXTO);
+  if FChat.Parado then
+  begin
+    FSituacao.Color := COR_MUDOU;
+    FLabelSituacao.Font.Style := [fsBold];
+    FLabelSituacao.Font.Height := -Escala(Self, 15);
+  end
   else
-    FLabelSituacao.Font.Color := COR_TEXTO;
+  begin
+    FSituacao.Color := COR_FUNDO;
+    FLabelSituacao.Font.Style := [];
+    FLabelSituacao.Font.Height := -Escala(Self, 12);
+  end;
 
   if Mandando then
   begin

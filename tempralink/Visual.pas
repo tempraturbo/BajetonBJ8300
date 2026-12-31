@@ -115,6 +115,18 @@ type
     property Girando: Boolean read GetGirando write SetGirando;  // e só aparece girando
   end;
 
+  // A página, que rola quando não cabe na janela. É uma caixa, e não a própria janela: com o estilo da VCL, a janela rola,
+  // mas não deixa lugar para as barras nem as desenha. O foco também a rola, para mostrar quem o recebeu, e a barra só
+  // acompanha o que o programa rola se for repintada.
+  TRolagem = class(TScrollBox)
+  protected
+    procedure AutoScrollInView(AControl: TControl); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure Pede(Largura, Altura: Integer);   // o lugar que a página pede, em pixels
+    procedure AoComeco;
+  end;
+
 procedure Destaca(B: TButton; Tipo: TTipoBotao);
 // As cores do tema nos painéis, grades, listas, campos e rótulos de dentro de Raiz (os de cor própria ficam). Antes
 // de as janelas existirem: mudar o estilo de um controle que já tem janela faz a VCL recriá-la.
@@ -488,6 +500,46 @@ begin
   ACanvas.Brush.Style := bsClear;
   R.Inflate(-Escala(Control, 6), 0);
   DrawText(ACanvas.Handle, PChar(B.Caption), -1, R, DT_CENTER or DT_VCENTER or DT_SINGLELINE or DT_END_ELLIPSIS);
+end;
+
+{ TRolagem }
+
+constructor TRolagem.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Align := alClient;
+  BorderStyle := bsNone;
+  AutoScroll := False;   // o tamanho da página é o do Pede
+  HorzScrollBar.Tracking := True;
+  VertScrollBar.Tracking := True;
+  UseWheelForScrolling := True;
+end;
+
+procedure TRolagem.AutoScrollInView(AControl: TControl);
+begin
+  inherited;
+  Perform(WM_NCPAINT, 0, 0);
+end;
+
+// A barra que aparece ou some muda a largura da página, e o OnResize pode pedir outra altura por causa disso. Enquanto
+// arruma as barras, a VCL não aceita outro pedido: por isso o Resize do fim, com elas prontas.
+procedure TRolagem.Pede(Largura, Altura: Integer);
+var
+  Antes: Integer;
+begin
+  Antes := ClientWidth;
+  HorzScrollBar.Range := Largura;
+  VertScrollBar.Range := Altura;
+  Realign;   // com as barras já na tela, a caixa não muda de tamanho, e a página não se arrumaria
+  if ClientWidth <> Antes then
+    Resize;
+end;
+
+procedure TRolagem.AoComeco;
+begin
+  HorzScrollBar.Position := 0;
+  VertScrollBar.Position := 0;
+  Perform(WM_NCPAINT, 0, 0);
 end;
 
 procedure Destaca(B: TButton; Tipo: TTipoBotao);

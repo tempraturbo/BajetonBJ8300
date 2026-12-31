@@ -54,7 +54,7 @@ que mudou de uma versão para outra fica na página [Versões](versoes.md).
 | **PF3** (lateral) | a função escolhida em [PF3](#9-5-pf3) | a de [PF3 LONG](#9-6-pf3-long) |
 
 - **Com a tela apagada,** o primeiro toque só a acende, nas teclas da frente e nas laterais, e o segundo faz a função. O
-  PTT, o PTTB e o PTTC transmitem de primeira.
+  PTT, o PTTB e o PTTC transmitem de primeira. **Transmitindo,** a tecla acende a tela e já toca o tom, no mesmo toque.
 - **Num KSUN HF123D,** com o [KEYPAD](#16-5-keypad) em HF123D, a VFO/MR e a A/B também funcionam, e algumas teclas
   mudam: [a tabela do KSUN HF123D](ksun-hf123d.md#-as-teclas). **Num BJ-7800,** com o KEYPAD em BJ-7800, é igual, com a
   tecla **BAND** a mais: [a tabela do BJ-7800](bj-7800.md#-as-teclas).
@@ -489,10 +489,10 @@ O que o toque na lateral PF2 faz. As quatro laterais (o PF2, o PF2 LONG, o PF3 e
 - **SCAN:** liga a busca.
 - **SEARCH:** a função SEARCH de fábrica.
 - **NOAA:** abre o [NOAA](#18-2-noaa).
-- **SOS:** dispara o alarme, como o [ALARM MODE](#16-1-alarm-mode) manda.
+- **SOS:** dispara o alarme, como o [ALARM MODE](#16-1-alarm-mode) manda. Qualquer tecla o para, e o PTT também.
 - **SPECTRUM:** abre o [espectro](#18-5-spectrum).
 - **MONITOR:** abre o squelch do lado em evidência, com a barra S lendo o sinal (aparece **MO** na barra de cima). No toque, ele liga e
-  desliga; segurado, fica aberto até soltar a tecla.
+  desliga; segurado, fica aberto até soltar a tecla, e volta sozinho depois de uma transmissão no meio.
 - **FLASHLIGHT:** a [lanterna de tela](#18-1-flashlight).
 - **QUICK ACCESS:** abre o [QUICK ACCESS](#9-7-quick-access).
 - **BAND:** a tecla [BAND do BJ-7800](bj-7800.md#-a-tecla-band), em qualquer dos três rádios: no VFO, pula para a próxima faixa
@@ -530,7 +530,7 @@ pasta, uma tela ou NONE; escolher numa vaga o que já está em outra troca as du
 - **Abre** segurando o `0` na tela principal, ou por uma lateral programada como QUICK ACCESS.
 - **Na lista,** o número ou as setas e o OK abrem o destino. O EXIT de uma pasta aberta por ela volta à lista, com o
   cursor no último destino.
-- **Sem tecla,** ela fecha no [MENU EXIT TIME](#7-3-menu-exit-time).
+- **O PTT** fecha a lista e transmite. **Sem tecla,** ela fecha no [MENU EXIT TIME](#7-3-menu-exit-time).
 - **Com nada escolhido,** a lista mostra uma ajuda, e o OK vai direto às vagas.
 
 ## 10 MIC
@@ -639,8 +639,9 @@ O **manipulador**: bater Morse à mão nas teclas do rádio, como num manipulado
   transmissão (o [TX QSK](#11-7-tx-qsk)).
 - **Enquanto ele está ligado, o PTT do rádio não transmite voz,** em tela nenhuma, nem o VOX. O PTTB, o PTTC e o PTT do Tempra Link
   seguem transmitindo voz.
-- **Fora da tela principal** as teclas são as de sempre: no menu, o PTT fecha o menu.
-- **Com o alarme tocando ou a lanterna acesa,** o PTT e o PF2 fazem o de sempre: param o alarme, e o PF2 apaga a lanterna.
+- **Fora da tela principal** o PTT só fecha o que estiver aberto (o menu, o QUICK ACCESS, o SPECTRUM, a SIGNAL INFO, a WATERFALL, o NOAA ou
+  o rádio AM/FM/SSB) ou para a busca, sem transmitir. As outras teclas são as de sempre.
+- **Com o alarme tocando ou a lanterna acesa,** o PTT e o PF2 não batem: param o alarme e apagam a lanterna.
 - **Ao ligar o rádio** ele está sempre em OFF, e um RESET também o desliga: as teclas voltam a ser as do rádio.
 
 **Valores:** OFF, IAMBIC A, IAMBIC B.
@@ -878,6 +879,9 @@ O sistema: o alarme, a bateria, o Bluetooth, o cabo, o reset e as informações 
 O que o alarme (o SOS das laterais) faz: soa só no rádio (**ON SITE**), transmite a sirene (**SEND SOUND**) ou
 transmite um código (**SEND CODE**).
 
+**Para parar o alarme,** aperte qualquer tecla ou o PTT. No SEND CODE, segure até ele parar: a cada 6 s o código sai por 1 s, e
+enquanto isso o rádio não lê tecla nenhuma.
+
 **Valores:** ON SITE, SEND SOUND, SEND CODE.
 
 ### 16-2 BATTERY SAVE
@@ -888,8 +892,11 @@ A economia de bateria: o receptor dorme entre uma olhada e outra, mais tempo nos
 
 ### 16-3 BLUETOOTH
 
-Liga o Bluetooth, para o [Tempra Link](tempra-link.md) do PC e o do celular. O rádio aparece como **BJ8300-TEMPRA**, e
-com uma ligação aberta o Bluetooth fica ligado também durante a transmissão.
+Liga o Bluetooth, para o [Tempra Link](tempra-link.md) do PC e o do celular. Com uma ligação aberta, ele fica ligado também
+durante a transmissão.
+
+O nome com que o rádio aparece acompanha o [KEYPAD](#16-5-keypad): **BJ8300-TEMPRA**, **HF123D-TEMPRA** ou **BJ7800-TEMPRA**. Os
+Tempra Link acham os três.
 
 **Valores:** OFF, ON.
 
@@ -914,7 +921,8 @@ BAND no BJ-7800. Com a opção certa, elas passam a funcionar, e as outras agem 
 | <img src="../imagens/tela-keypad.png" alt="SYSTEM > KEYPAD" width="360"> | <img src="../imagens/tela-keypad-aviso.png" alt="A pergunta antes de trocar" width="360"> |
 | **O item,** com os três rádios | **Trocar pergunta antes:** OK troca, EXIT cancela |
 
-Num BJ-8300, deixe em BJ-8300.
+Num BJ-8300, deixe em BJ-8300. O [nome do rádio no Bluetooth](#16-3-bluetooth) muda junto, na hora; com o Tempra Link ligado nele, só
+quando a ligação acaba.
 
 **Valores:** BJ-8300, HF123D, BJ-7800. **De fábrica:** BJ-8300.
 
@@ -966,7 +974,7 @@ As ferramentas: o OK vai direto à função, sem passar pela tela das vigias.
 ### 18-1 FLASHLIGHT
 
 A lanterna de tela: a tela toda branca, no brilho máximo, sem apagar por tempo. O EXIT, o PF2 ou o PF3 a apagam, e o
-brilho volta ao que estava; o PTT transmite sem apagá-la.
+brilho volta ao que estava. O PTT transmite sem apagá-la; com o [manipulador](#11-5-tx-keyer) ligado, ele só a apaga.
 
 ### 18-2 NOAA
 
@@ -1008,6 +1016,7 @@ o tom do áudio, o nível do áudio, os canais vizinhos (DN e UP), o ruído e os
   um satélite, até ±15 kHz), sem mudar o canal nem o TX.
 - **`#`** é o **SET SQL**: põe o [THRESHOLD](#13-6-threshold), o [SNR LEVEL](#14-4-snr-level) e o
   [VOICE LEVEL](#14-6-voice-level) um degrau abaixo do sinal da tela.
+- **O PTT** fecha a tela e transmite.
 
 ### 18-5 SPECTRUM
 
@@ -1041,7 +1050,7 @@ lados.
 
 - **OK** troca o passo (de 6,25 a 25 kHz); **`*`** troca o FM e o AM; **os números** digitam o centro; **`#`** congela.
 - **O gráfico de cima** anda o tempo todo, e cada passada dele vira uma linha da cascata, que guarda as últimas 29.
-- O passo e o FM ou AM ficam guardados para a próxima vez.
+- **O PTT** fecha a tela e transmite. O passo e o FM ou AM ficam guardados para a próxima vez.
 
 ## 19 TX
 
@@ -1065,7 +1074,8 @@ O som que toca no fim de cada transmissão. O PTT apertado de novo o corta.
 
 ### 19-2 TX TIMEOUT
 
-Corta a transmissão depois desse tempo, para o rádio não ficar transmitindo com o PTT preso.
+Corta a transmissão depois desse tempo, para o rádio não ficar transmitindo com o PTT preso. Ela só recomeça depois de soltar o
+PTT. No firmware de fábrica, e no TEMPRA até a V4.7T, o corte só vinha no dobro do tempo escolhido.
 
 **Valores:** OFF, 15, 30, 45, 60 e 75 s.
 

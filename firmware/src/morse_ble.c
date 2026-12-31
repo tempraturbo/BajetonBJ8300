@@ -231,7 +231,7 @@ unsigned ble_morse_stop(void)
 
     if (!job || job->state != ACTIVE || job->cancel || job->handle != BLE_HANDLE)
         return 1;
-    return timeout && CLOCK_MS - job->since >= (timeout == 6 ? 60000u : timeout * 30000u);
+    return timeout && CLOCK_MS - job->since >= (timeout == 6 ? 60000u : timeout * 15000u);
 }
 
 unsigned ble_morse_aprs(void)

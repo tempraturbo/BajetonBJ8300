@@ -209,8 +209,8 @@ CHIRP instalados, os testes conferem também contra o driver do CHIRP:
   respondendo a escala pedida (o `GetDpiForMonitor` e o `GetDpiForWindow` desviados dentro dele), e passa por todas as
   páginas e pastas dos Ajustes no tamanho normal, no mínimo e numa janela pequena, e com as faixas do alto: nada se
   sobrepõe ao vizinho, nada sai do painel, os textos cabem (ou cortam com reticências e ficam inteiros na dica), e a
-  janela menor que o conteúdo rola. A janela aparece por uns segundos em cada escala; com uma pasta no segundo
-  argumento (`TesteLayout.exe 120 <pasta>`), ele grava a foto de cada página.
+  página que não cabe rola, com as barras na tela e o menu no lugar. A janela aparece por uns segundos em cada escala;
+  com uma pasta no segundo argumento (`TesteLayout.exe 120 <pasta>`), ele grava a foto de cada página.
 
 Sem o CHIRP, os testes usam o `radio.bin` e o `esperado.txt` que já estão no repositório.
 

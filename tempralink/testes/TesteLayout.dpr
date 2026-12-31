@@ -27,6 +27,7 @@ var
   Fotos: string;
   Erros, Conferidos: Integer;
   F: TFormPrincipal;
+  Rolam: TStringList;   // as páginas que não couberam no tamanho da vez
 
 // ---------- a escala fingida ----------
 
@@ -320,11 +321,73 @@ begin
       Result := Result + '-';
 end;
 
+// um campo privado, pelo RTTI; vazio se o objeto não o tem
+function ValorDe(O: TObject; const Nome: string): TValue;
+var
+  Ctx: TRttiContext;
+  C: TRttiField;
+begin
+  C := Ctx.GetType(O.ClassType).GetField(Nome);
+  if C = nil then
+    Result := TValue.Empty
+  else
+    Result := C.GetValue(O);
+end;
+
+function Campo(const Nome: string): TObject;
+begin
+  Result := nil;
+  if not ValorDe(F, Nome).IsEmpty then
+    Result := ValorDe(F, Nome).AsObject;
+end;
+
+// O que está naquele ponto da caixa é uma barra de rolagem: com o estilo da VCL, uma janelinha irmã dela, por cima do
+// lugar da barra. O IsScrollBarVisible não serve: ele só diz que a barra foi pedida, e a janela principal, que rolava até
+// a 1.7 do BJ-8300, a pedia e nunca a mostrava.
+function BarraEm(C: TWinControl; X, Y: Integer): Boolean;
+var
+  Classe: array[0..63] of Char;
+begin
+  GetClassName(ChildWindowFromPointEx(C.Parent.Handle, Point(C.Left + X, C.Top + Y), CWP_SKIPINVISIBLE), Classe,
+               Length(Classe));
+  Result := string(Classe).EndsWith('TScrollWindow');
+end;
+
+// A página rola na caixa dela, e só quando não cabe: as barras na tela são as dos lados que faltam, a roda do mouse anda,
+// e no fim delas a ponta da página aparece. O menu e as barras de cima e de baixo ficam sempre no lugar.
+procedure ConfereRolagem(const Onde: string);
+var
+  C: TScrollingWinControl;
+  H, V: Boolean;
+begin
+  C := Campo('FRolagem') as TScrollingWinControl;
+  H := C.HorzScrollBar.Range > C.ClientWidth;
+  V := C.VertScrollBar.Range > C.ClientHeight;
+  if H or V then
+    Rolam.Add(Onde);
+  if (BarraEm(C, C.ClientWidth div 2, C.Height - 5) <> H) or (BarraEm(C, C.Width - 5, C.ClientHeight div 2) <> V) then
+    Problema(Format('%s: a página pede %dx%d num lugar de %dx%d, e as barras na tela não são as que faltam',
+                    [Onde, C.HorzScrollBar.Range, C.VertScrollBar.Range, C.ClientWidth, C.ClientHeight]));
+  SendMessage(F.Cartoes.Handle, WM_MOUSEWHEEL, WPARAM(Word(-WHEEL_DELTA)) shl 16, 0);
+  if (C.VertScrollBar.Position > 0) <> V then
+    Problema(Format('%s: a roda do mouse levou a página a %d', [Onde, C.VertScrollBar.Position]));
+  C.HorzScrollBar.Position := C.HorzScrollBar.Range;
+  C.VertScrollBar.Position := C.VertScrollBar.Range;
+  if (F.Cartoes.BoundsRect.BottomRight <> C.ClientRect.BottomRight) or
+     (F.PainelNav.BoundsRect <> Rect(0, 0, F.PainelNav.Width, F.ClientHeight)) or
+     (F.PainelConteudo.BoundsRect <> Rect(F.PainelNav.Width, 0, F.ClientWidth, F.ClientHeight)) then
+    Problema(Format('%s: no fim das barras, a página está em %s num lugar de %s, ou o menu saiu do lugar',
+                    [Onde, Ret(F.Cartoes.BoundsRect), Ret(C.ClientRect)]));
+  C.HorzScrollBar.Position := 0;
+  C.VertScrollBar.Position := 0;
+end;
+
 procedure ConferePagina(const Onde, Foto: string);
 begin
   Espera(150);
   ConfereFilhos(F, Onde);
   Fotografa(Foto);
+  ConfereRolagem(Onde);
 end;
 
 // Todas as páginas, e nos Ajustes todas as pastas, num tamanho da janela.
@@ -332,12 +395,18 @@ procedure TestaPaginas(const Tamanho: string);
 var
   C, P: Integer;
   Pagina: string;
+  Barra: TControlScrollBar;
 begin
   Writeln(Format('       a janela %s: %dx%d', [Tamanho, F.Width, F.Height]));
+  Rolam.Clear;
+  Barra := (Campo('FRolagem') as TScrollingWinControl).VertScrollBar;
   for C := 0 to F.ListaNav.Count - 1 do
   begin
+    Barra.Position := Barra.Range;   // a página que estava aberta, rolada até o fim: a seguinte abre no começo
     F.ListaNav.ItemIndex := C;
     F.ListaNavClick(nil);
+    if Barra.Position > 0 then
+      Problema(Format('%s: a página %s abriu rolada', [Tamanho, F.ListaNav.Items[C]]));
     Pagina := Tamanho + ': ' + F.ListaNav.Items[C];
     if not (SameText(F.ListaNav.Items[C], 'Ajustes') or SameText(F.ListaNav.Items[C], 'Settings')) then
       ConferePagina(Pagina, Format('%s-%d-%s', [Tamanho, C, Arquivo(F.ListaNav.Items[C])]))
@@ -349,6 +418,10 @@ begin
         ConferePagina(Pagina + ' > ' + F.ListaPastas.Items[P],
                       Format('%s-%d-%s-%s', [Tamanho, C, Arquivo(F.ListaNav.Items[C]),
                                              Arquivo(F.ListaPastas.Items[P])]));
+        if F.PainelRoger.Visible then
+          Confere(F.GradeAjustes.VisibleRowCount = F.GradeAjustes.RowCount - 1,
+                  Format('%s: a lista da pasta TX aparece inteira em cima do editor (%d de %d linhas)',
+                         [Tamanho, F.GradeAjustes.VisibleRowCount, F.GradeAjustes.RowCount - 1]));
         // v192: na pasta TX, o painel do SOUND do ROGER, no lugar do editor de notas
         if F.ListaPastas.Items[P] = 'TX' then
         begin
@@ -360,19 +433,9 @@ begin
   end;
 end;
 
-// Numa janela menor que o conteúdo, a barra de rolagem daquele lado aparece (o conteúdo não encolhe nem corta).
-procedure ConfereRolagem(const Tamanho: string);
-begin
-  Confere((F.ClientWidth >= F.HorzScrollBar.Range) or F.HorzScrollBar.IsScrollBarVisible,
-          Format('%s: o conteúdo de %d px numa janela de %d rola na horizontal, ou cabe',
-                 [Tamanho, F.HorzScrollBar.Range, F.ClientWidth]));
-  Confere((F.ClientHeight >= F.VertScrollBar.Range) or F.VertScrollBar.IsScrollBarVisible,
-          Format('%s: o conteúdo de %d px numa janela de %d rola na vertical, ou cabe',
-                 [Tamanho, F.VertScrollBar.Range, F.ClientHeight]));
-end;
-
 // O tamanho com que a janela abre (o do projeto, na escala), o menor que ela aceita e um bem menor, de uma tela
-// pequena para a escala (o mínimo só vai até a área útil do monitor, e dali para baixo o conteúdo rola).
+// pequena para a escala (o mínimo só vai até a área útil do monitor). No menor, só rolam as páginas que não têm o que
+// encolher.
 procedure VaiPara(const Pt, En: string);
 begin
   F.ListaNav.ItemIndex := F.ListaNav.Items.IndexOf(Tr(Pt, En));
@@ -443,41 +506,24 @@ procedure TestaTamanhos;
 begin
   F.ClientWidth := MulDiv(1180, F.CurrentPPI, 96);
   F.ClientHeight := MulDiv(720, F.CurrentPPI, 96);
-  ConfereRolagem('normal');
   TestaPaginas('normal');
+  Confere(Rolam.Count = 0, 'normal: nenhuma página rola ' + Rolam.CommaText);
   TestaTeclados('normal');
-  F.Width := F.Constraints.MinWidth;
-  F.Height := F.Constraints.MinHeight;
-  ConfereRolagem('minimo');
-  TestaPaginas('minimo');
-  TestaTeclados('minimo');
+  Confere((F.Constraints.MinWidth = Min(E(1080), F.Monitor.WorkareaRect.Width)) and
+          (F.Constraints.MinHeight = Min(E(640), F.Monitor.WorkareaRect.Height)), 'o menor tamanho da janela');
   F.Constraints.MinWidth := 0;
   F.Constraints.MinHeight := 0;
-  F.Width := MulDiv(800, F.CurrentPPI, 96);
-  F.Height := MulDiv(500, F.CurrentPPI, 96);
-  ConfereRolagem('pequena');
+  F.Width := E(1080);
+  F.Height := E(640);
+  TestaPaginas('minimo');
+  Confere(Rolam.CommaText = Format('"minimo: %s > TX","minimo: %s","minimo: Firmware"',
+                                   [Tr('Ajustes', 'Settings'), Tr('Controle remoto', 'Remote control')]),
+          'minimo: só rolam as que não encolhem: ' + Rolam.CommaText);
+  TestaTeclados('minimo');
+  F.Width := E(800);
+  F.Height := E(500);
   TestaPaginas('pequena');
   TestaTeclados('pequena');
-end;
-
-// um campo privado, pelo RTTI; vazio se o objeto não o tem
-function ValorDe(O: TObject; const Nome: string): TValue;
-var
-  Ctx: TRttiContext;
-  C: TRttiField;
-begin
-  C := Ctx.GetType(O.ClassType).GetField(Nome);
-  if C = nil then
-    Result := TValue.Empty
-  else
-    Result := C.GetValue(O);
-end;
-
-function Campo(const Nome: string): TObject;
-begin
-  Result := nil;
-  if not ValorDe(F, Nome).IsEmpty then
-    Result := ValorDe(F, Nome).AsObject;
 end;
 
 // As faixas do alto de uma vez (cada uma só aparece numa situação: o rádio mais lento que o cabo, um firmware ou um
@@ -632,9 +678,9 @@ function Botao(const Pt, En: string): TButton;
 var
   I: Integer;
 begin
-  for I := 0 to F.Pagina.ControlCount - 1 do
-    if (F.Pagina.Controls[I] is TButton) and (TButton(F.Pagina.Controls[I]).Caption = Tr(Pt, En)) then
-      Exit(TButton(F.Pagina.Controls[I]));
+  for I := 0 to F.Pagina.ComponentCount - 1 do
+    if (F.Pagina.Components[I] is TButton) and (TButton(F.Pagina.Components[I]).Caption = Tr(Pt, En)) then
+      Exit(TButton(F.Pagina.Components[I]));
   raise Exception.Create('a página não tem o botão ' + Pt);
 end;
 
@@ -910,6 +956,7 @@ begin
     LigaEstilo;
     Application.CreateForm(TFormPrincipal, FormPrincipal);
     F := FormPrincipal;
+    Rolam := TStringList.Create;
     TGancho.Velho := F.WindowProc;
     F.WindowProc := TGancho.Janela;
     SetTimer(0, 0, 100, @Responde);
